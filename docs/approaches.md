@@ -14,6 +14,7 @@ What each approach has done and has not, and why, by area:
 A finding names its cause, its deciding numbers and its commits (`git show <commit>` reads the story), and
 one a later reading contradicts is replaced. *Repeated*: shown three or more times. *Shown*: once or twice,
 plainly. *Counted*: from what was recorded, with nothing changed. *Suspected*: the cause inferred.
+Every reading in full: `git show 50587ec9e:docs/approaches/<area>.md`.
 
 ## What is broken
 

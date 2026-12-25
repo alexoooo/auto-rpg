@@ -35,31 +35,7 @@ README naming its files.
 | the root: the look | `look.mjs` (a skill's movement drawn in strips at its key moments, its verdict and counts kept in `looks/`, its strips redrawn by `npm run look` and not kept in Git), `look-gate.mjs` (the look a search, a training run or a record's write needs before it starts: of the skill alone where it runs a learned actor, and, for a search or a training on its drill, its count), `look-image.mjs` (the drawing) |
 | the root: shared | `cma.mjs` (the resumable CMA-ES every search shares), `drill-trials.mjs` (a drill's trial pool), `worker-jobs.mjs`, `lag.mjs`, `yaw-pitch-roll.mjs`, `bvh.mjs` (reads the CMU clips the run cycle is fitted to; `run-cycle.mjs` names them and their licence) |
 
-Two data files are provenance, not scripts: `skills/strikes/held-blow/club-unit.json` is the club
-blow that sets the damage unit, the Warrior's strongest one-handed blow
-with the wooden club; `skills/strikes/sword-thrust/sword-thrust-search.json` is the searched
-schedule `assets/skills/strikes/sword-thrust/drive.json` names as how it was made. The searches
-that the sword thrust's, the club blow's and the bonk's records name as how they were made
-(`punch-drill.mjs`, `swing-drill.mjs`, each scored on its strike's drill) were last in the tree at
-`ffa9014d5`.
-
-## Commands
-
-```powershell
-node research/skills/locomotion/walk/walk-envelope.mjs --legs run --models man --holds empty --walks
-node research/blow-shares.mjs                     # the tables of docs/reference/wounds.md
-```
-
-## Found here
-
-- **Training speed**: a case environment trains fastest on every logical processor with 8
-  environments each: 243 decisions a second on the 16-core development host, against 221 with 2
-  each and 187 stepped together (`learning-speed.mjs`, last in the tree at `c12418663`, read on a
-  sparring punch's environment, which is no longer in the tree). The run's environment plays its drill's training twin.
-- **A travel policy seed declares its observation transform** (`normalization`). Estimate a
-  transform over standing, entry and running. Replay the initial and critic-only exports against
-  the seed before reading a learned checkpoint: input clipping and float32 conversion change
-  physical outcomes while the actor's weights are held.
-- **The bare foot, the palm and the passive toe hold no support posture the boot does not**
-  (`humanoid/posture/man-postures.mjs --envelopes boot,barefoot,toe`, last in the tree at
-  `c12418663`).
+Two data files say how a kept record was made: `skills/strikes/held-blow/club-unit.json`, the club blow
+that sets the damage unit, and `skills/strikes/sword-thrust/sword-thrust-search.json`, the schedule
+`assets/skills/strikes/sword-thrust/drive.json` names. The searches behind the thrust's, the club blow's
+and the bonk's records are in Git at `ffa9014d5`.

@@ -1,8 +1,7 @@
 # Traps
 
-What has bitten in code that calls Rapier or Babylon, handles a pointer, or is checked in a
-browser, and in the tools on the development machine. Read the section before changing code of
-its kind or running those tools.
+What has bitten in code that calls Rapier or Babylon, handles a pointer or is checked in a browser,
+and in the tools on the development machine. Read the section before work of its kind.
 
 ## Rapier
 
@@ -14,12 +13,10 @@ its kind or running those tools.
   gyroscopic torque included).
 - **Bodies never sleep**; **linear velocity is the centre of mass's**, not the node's.
 - **Zero self-contacts proves only that no pair was admitted**: measure clearance geometrically.
-- **A muscle's velocity motor is a servo whose gain the step sets**: with infinite damping it
-  takes the joint to its asked speed within each step, up to its ceiling, so the same activation
-  and ceiling deliver another torque at another rate. A motion tuned at 120 Hz is read at 120 Hz; a search's
-  confirmation at 480 reads the body's other answer, not the skill's luck.
-- **Fixed boxes set end to end trap a small part at their joint**: a hand pressed in there is pushed sideways by both and out by
-  neither. Make a straight wall one box, or let its boxes overlap (`wallRuns`, [solids.ts](../src/game/dungeon/solids.ts)).
+- **A muscle's velocity motor is a servo whose gain the step sets**: the same activation and ceiling
+  deliver another torque at another rate. A motion tuned at 120 Hz is read at 120 Hz.
+- **Fixed boxes set end to end trap a small part at their joint.** Make a straight wall one box, or let
+  its boxes overlap (`wallRuns`, [solids.ts](../src/game/dungeon/solids.ts)).
 
 ## Babylon
 
@@ -28,23 +25,19 @@ its kind or running those tools.
 - **Read a mesh's transform from `position` and `rotationQuaternion`**: `getWorldMatrix()` caches
   per render id. Turn a vector with `applyRotationQuaternionToRef`, never `rotateByQuaternionToRef`.
 - **Materials belong to the scene**: a body part disposes with `dispose(false, false)`.
-- **Material plugins on one material share one shader**: a GLSL function a plugin adds is named by
-  that plugin (`valueNoise(name, …)`), or two plugins' copies of it fail to compile together.
-  `getCustomCode` is first called from `MaterialPluginBase`'s constructor, before a subclass has
-  set its fields, and again when the shader compiles: it reads a field as maybe unset.
+- **Material plugins on one material share one shader**: a GLSL function a plugin adds is named by that
+  plugin. `getCustomCode` is first called from `MaterialPluginBase`'s constructor, before a subclass
+  has set its fields.
 - **Observers are removed asynchronously**: count the active ones, not the calls to remove.
-- **A transparent overlay drawing over geometry keeps stencil masks read-only**
-  (`material.stencil.enabled = true`, `mask = 0`); otherwise a HighlightLayer can fill its quad
-  with a character's silhouette.
-- **An environment map's brightest pixel must fit a half float** (65504): Babylon filters the map
-  into half-float textures, and a phone uploads it as them. A desktop GPU clamps a brighter
-  value; a phone's makes it infinite, and every surface whose reflection reaches it loses that
-  channel. `node scripts/art/radiance.mjs cap` dims such pixels, and `npm run assets:check`
-  refuses them.
-- **The Tactical view turns the scene's textures off** (`scene.texturesEnabled`): a standard
-  material that is nothing but its textures then draws a black quad. What must read in both views
-  carries a colour of its own (a route's chalk) or draws with a `ShaderMaterial`, which samples
-  its texture whatever the flag (a contact marker).
+- **A transparent overlay over geometry keeps stencil masks read-only** (`material.stencil.enabled = true`,
+  `mask = 0`), or a HighlightLayer fills its quad with a character's silhouette.
+- **An environment map's brightest pixel must fit a half float** (65504): a phone makes a brighter one
+  infinite and every surface reflecting it loses that channel. `node scripts/art/radiance.mjs cap` dims
+  such pixels, and `npm run assets:check` refuses them.
+- **The Tactical view turns the scene's textures off** (`scene.texturesEnabled`): a material that is only
+  its textures draws black there. What must read in both views carries a colour of its own or draws
+  with a `ShaderMaterial`.
+- `Material.isReady(mesh)` is false outside a render pass; use `mesh.material`, not `scene.materials`.
 
 ## Pointers
 
@@ -53,114 +46,56 @@ its kind or running those tools.
 
 ## In a browser
 
-- **A browser check uses the Chrome on this machine**: the browser tools can reach the owner's
-  other computer too, and both report themselves local; the one on this machine is the one that
-  loads its preview server. Where only the other is connected, its tab shows an error page for a
-  server `curl` reads; the look is then made headless with this machine's Edge
-  (`msedge.exe --headless=new --remote-debugging-port=<port>`, a `--user-data-dir` under `.tmp/`),
-  driven over its debugging protocol with Node's own `WebSocket`: `Runtime.evaluate` and
-  `Page.captureScreenshot`. A look at a given screen size is made the same way
-  (`Emulation.setDeviceMetricsOverride`, a phone's with `mobile: true`): the tools' own tab can
-  be zoomed, 307 px wide at a device pixel ratio of 2.5, and resizing its window does not change
-  that.
+- **A hidden tab does not render**: check `document.visibilityState` and that `engine.frameId` moves.
+  After a hot reload, navigate.
+- **The browser tools can reach a browser on another computer**: use the one that loads this machine's
+  preview server. Without it, or for a given screen size, drive this machine's Edge headless
+  (`msedge.exe --headless=new --remote-debugging-port=<port>`, a `--user-data-dir` under `.tmp/`) over
+  its debugging protocol: `Runtime.evaluate`, `Page.captureScreenshot`,
+  `Emulation.setDeviceMetricsOverride`.
 - **A link that names its matchup starts the bout itself**: clicking Fight again restarts it.
-  The Arena keeps its world and mind workers until the screen closes. Each bout owns a fresh
-  world, minds and message ports.
-- **A hidden tab does not render**: check `document.visibilityState` and that `engine.frameId`
-  moves.
-- **The Arena's, crowd's and Crypt's worlds are in workers**: `await __arena.step(n)` (or
-  `__crowd`, `__dungeon`) steps and draws; `__arena.world.tape()`, `__arena.verdict` and
-  `__dungeon.run` read the state.
-- **A probe of a page's frames reads the world's time**: `received()` empties on each call and the
-  page's frame meter calls it every frame, so a probe reads none of it; `__arena.world.newest[0]`
-  is the newest step's time in seconds. Headless Edge draws a frame every 18 ms, so a count of
-  frames over 16.7 ms counts them all.
-- **A file at one address that names hashed files is fetched with `cache: "no-cache"`** (the art
-  list, `assets/generated/manifest.json`): GitHub Pages lets a browser keep a file ten minutes,
-  and a list kept from before a publish names files the publish replaced. Their requests fail,
-  and a body whose skin does not load is drawn as its plain shapes (`dresserFor`), which looks
-  like the Tactical view; the Arena's setup then says so.
-- `Material.isReady(mesh)` is false outside a render pass; use `mesh.material`, not
-  `scene.materials`; after a hot reload, navigate.
+- **The Arena's, crowd's and Crypt's worlds are in workers**: `await __arena.step(n)` (or `__crowd`,
+  `__dungeon`) steps and draws; `__arena.world.tape()`, `__arena.verdict` and `__dungeon.run` read the
+  state. `__arena.world.newest[0]` is the newest step's time in seconds; `received()` is emptied by the
+  page every frame.
+- **A file at one address that names hashed files is fetched with `cache: "no-cache"`** (the art list,
+  `assets/generated/manifest.json`): GitHub Pages lets a browser keep it ten minutes, and an old list
+  names files the publish replaced. A body whose skin does not load is drawn as its plain shapes.
+
+## Worktrees and packages
+
+- **`git worktree remove`, or `npm ci`, on a worktree whose `node_modules` is a junction empties the main
+  checkout's.** Remove the junction itself first, with backslashes (`cmd /c rmdir <tree>\node_modules`),
+  and see it gone. Git Bash's `ls` shows it as a plain folder; PowerShell's
+  `(Get-Item -Force <tree>\node_modules).LinkType` says `Junction`. A `.cache` junction the same.
+- **A worktree keeps what it played in its own `.cache/evaluations/`**: copy what is worth keeping to
+  `research/runs/<task>/` before the tree is deleted.
+- **`npm ci` cannot run while a dev server holds the native bindings** (`EPERM` on `rolldown-binding`), and a
+  failed one has already deleted `node_modules`. Move `node_modules` into `.tmp/` (Windows renames a
+  loaded binding), then run `npm ci`, never `--silent`. After a merge it is needed only where
+  `package-lock.json` changed.
 
 ## Tools on Windows
 
-- **In Claude Code's auto mode a command can be refused by the session's own permission check,
-  which is not this repository's rule, and not the same way twice.** The owner can run what it refuses
-  (`! <command>` at the prompt).
-- **PowerShell runs `npm` as `npm.ps1`, which its execution policy refuses** (`Restricted`):
-  call `npm.cmd` there, with the same arguments; the policy is left as it is.
+- **PowerShell refuses `npm.ps1`** (`Restricted`): call `npm.cmd`.
+- **Python writes cp1252 and `\r\n` by default**: pass `encoding='utf-8', newline='\n'`. Vite refuses the
+  first while `tsc` and the tests pass; a research load hook that patches source by `\n` refuses the
+  second. `git ls-files --eol` names such a file.
+- **A shell rewrites quotes, backticks and `$` in text passed inline**: write an edit script or a commit
+  message to a file and pass its path (`git commit -F <file>`).
+- **Stopping a background task leaves its children running**, and the chain's later lines still run. Stop
+  the tree by its PID (`taskkill /PID <pid> /T /F`), and give a wait a timeout.
+- **Git Bash dies in its own startup at times**, leaving `bash.exe.stackdump`, mostly when many start at once.
 
-- **`git worktree remove` on a worktree with a `node_modules` junction empties the main
-  checkout's**, and so does `npm ci` in it (it deletes through the junction, then installs a
-  folder of the tree's own). Delete the folder with `npm run clean` (or Node's `rmSync`), then
-  `git worktree prune`; before an `npm ci` in a worktree (an old commit's lockfile), remove the
-  junction itself (`cmd /c rmdir <tree>\node_modules`). `npm ci` in the main checkout restores it.
-  Git Bash's `ls` shows the junction as a plain folder; PowerShell's
-  `(Get-Item -Force <tree>\node_modules).LinkType` says `Junction`. From Git Bash, `cmd /c rmdir`
-  takes backslashes: a path with forward slashes is read as a switch ("Invalid switch") and the
-  junction stays, so see it gone before the tree is removed.
-- **A worktree at a commit that does not ignore `.cache/` lists a `.cache/bank` junction's every
-  save as untracked**, and that commit's `evaluate` fails on `git status`'s output (over a MiB).
-  Remove the junction itself (`cmd /c rmdir`) before moving the tree to such a commit.
-- **`npm ci` cannot run while a dev server holds the native bindings** (`EPERM` unlinking
-  `rolldown-binding.win32-x64-msvc.node`), and port 5180's is the owner's: restore a gutted
-  `node_modules` with `npm install --no-save`, which installs the lockfile's versions around the
-  held files, then check each package's version against `package-lock.json`. Or move the gutted
-  `node_modules` into `.tmp/` (Windows renames a loaded binding) and run `npm ci`, which then
-  installs the exact lockfile; the server runs on from the moved folder until it is restarted.
-  After a merge, `npm ci` is needed only where `package-lock.json` changed. Run it without
-  `--silent`: a failed one deletes `node_modules` first, and silent it says nothing, so every
-  measure and check after it fails to resolve a package.
-- **A worktree keeps what it played in its own `.cache/evaluations/`**, not the main checkout's,
-  so deleting the tree deletes every row it played. Copy that folder (and the tree's `.tmp/`) under
-  `research/runs/<task>/` first.
-- **Python's `open(path, 'w')` writes cp1252**: Vite's build then refuses the file while `tsc` and
-  `npm test` pass. Pass `encoding='utf-8'`.
-- **Python's text mode writes `\r\n`**: Git commits the file as LF, so the commit looks right, but
-  the working copy keeps CRLF, and a research load hook that finds the source it patches by `\n`
-  (`move-prior-hook.mjs`, `option-fork-hook.mjs`) refuses it there. Pass `newline='\n'`;
-  `git ls-files --eol` names a file left so, and deleting it and checking it out again mends it.
-- **Git Bash dies in its own startup at times**, leaving `bash.exe.stackdump` in the repository
-  root (every frame in `msys-2.0.dll`, the runtime's fatal-error exit). Many bash launches at
-  once or in quick succession are the common thread. A dump's first lines and time, and what was
-  running, are read before `npm run clean` deletes it; the remedy left is a newer Git for Windows.
-- **A shell rewrites quotes, backticks and `$` in text passed inline** (`node -e`, a heredoc,
-  `git commit -m`): an edit script or a commit message is written to a file with the file tool,
-  then run or passed by path (`node <file>`, `git commit -F <file>`). One file is edited with the
-  edit tool, not a script.
-- **A background wait ends on its own**: a watcher loop outlives the tool that started it, so it
-  gets a timeout or an exit condition, and its pattern must be able to match (a training run's
-  checkpoints are named by decisions, `model-12060672`, not round millions).
-- **A background chain stopped by its tool goes on**: stopping the task leaves `npm`'s and
-  `node`'s children and the shell's chain alive, and the chain's later lines still run, a
-  restore `cp` among them, over whatever was set in its place since. A chain is stopped by its
-  tree's PID (`taskkill /PID <pid> /T /F`), and a chain that restores a file is not left to run
-  past a change to that file.
-- **A hub started again holds a listed probe of the main tree until it has measured main's
-  committed code**: the task's step reads "measure" where its baseline's code is not HEAD's, a
-  probe of the main tree waits on that step, and the measure refuses a main tree with a change not
-  committed. `GET /probes` says so of each probe it holds ("state": "waiting", its "why" naming
-  the files). A probe of a worktree to its cell does not wait: it plays beside the measure, on a
-  commit of main's (`treeRefusal`).
-- **The laptop sustains about half its CPU for simulation**: its lanes are set once to half its
-  hardware threads (`setx AUTO_RPG_LANES 50%`).
-- **Every simulation worker holds the game and a physics world, some 150 to 200 MB.** `AUTO_RPG_LANES`
-  is the machine's lanes, shared by every run on it (`simulationWorker`, `scripts/lanes.mjs`): its
-  workers are never more than that, whatever runs.
-- **A bout's thread CPU time is not its own on a loaded machine**: cores that share caches and a clock
-  slow each other's threads, and it reads up to twice its quiet figure. Compute is read alone, in the
-  ratings job.
-- **A bare `python` is the Microsoft Store stub**: it is not on `PATH`, and the stub can hang a
-  command rather than fail. Python is `py`.
-- **A saved evaluation result is found again when only the foe's character changed**: a strike
-  rung's foe is its body as its character holds its skills (`assets/characters/characters.json`),
-  and the key a result is kept by does not hold them. A subject played against a foe holding one
-  variation is "found" against a foe holding another and reads the first; play it with `--fresh`.
-- **A change to code alone finds the rows played before it**: a row's key holds the question and
-  the mind data it loads, not the code (`keyOf`, `run.ts`), so a reading of a code change made in
-  place, committed or not, or of a worktree moved from one commit to another, reads the old code's
-  rows as the new code's. A records change plays fresh rows; a code change does not. An A/B of code is
-  read where its header says `0 found`, or with `--fresh`.
-- **A shared array posted to a worker past 4 GB arrives cut short, and nothing says so** (Node 24): its
-  length is taken modulo 2^32 bytes. Such rows are kept in blocks under 1 GB (`priorLaid`).
+## Measuring
+
+- **Every simulation worker holds the game and a physics world**, 150 to 200 MB. `AUTO_RPG_LANES` is the
+  machine's lanes, shared by every run on it (`simulationWorker`, `scripts/lanes.mjs`).
+- **A thread's CPU time reads up to twice its quiet figure on a loaded machine**: compute is read alone.
+- **A saved row is found by its question, not by the code**: a reading of a code change finds the old
+  code's rows. Play it with `--fresh`, or read it only where its header says `0 found`. The same where
+  only the foe's character changed: a strike rung's key does not hold it.
+- **A hub probe of the main tree waits** until the hub has measured main's committed code, which a change
+  not committed prevents; `GET /probes` says why. A worktree's probe does not wait.
+- **A shared array posted to a worker past 4 GB arrives cut short, and nothing says so** (Node 24): keep
+  such rows in blocks under 1 GB (`priorLaid`).

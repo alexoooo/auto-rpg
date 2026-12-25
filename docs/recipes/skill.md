@@ -21,7 +21,7 @@ decides what to keep.
   back, the foot bearing), never on a clock. Time is only the limit at which it gives up, and it
   then ends saying so.
 - **A skill says where it leaves its body** (`AsSkill.ends`, `src/parts/parts.ts`).
-- **A step and a strike are each a skill**, met by the Mind and the Move. An Option is one skill
+- **Everything a fighter selects is a skill**: a step and a strike are each one, met by the Mind and the Move. An Option is one skill
   used one way.
 - **No body is named in control code.** A body's own way of doing a skill is a variation
   (`Part.variations`), its settings a record per body (`SkillRecord`).
