@@ -63,13 +63,13 @@ function crowded({ senses, legs }, focus, reach) {
       .map(([x, z]) => solids.filter(one => clearanceExit([x, height, z], reach, [one])).map(one => one.name)) };
 }
 
-/** How `view`'s body stands and every body it senses lies, so what it finds from there may be worked out again. */
+/** How `view`'s body stands and every body it senses lies, its parts and their speeds, so what it finds from there may be worked out again. */
 function posed({ legs, senses, time }) {
   const place = ({ x, y, z }) => [x, y, z].map(seconds);
   return { time: seconds(time), centre: place(legs.centre), facing: seconds(legs.facing), ground: seconds(legs.support.y),
-    others: senses.others.map(o => ({ id: o.id, down: o.down, out: o.out, centre: place(o.centre),
-      segments: Object.fromEntries([...o.segments].map(([part, { centre, position, rotation: r }]) =>
-        [part, [place(centre), place(position), [r.x, r.y, r.z, r.w].map(seconds)]])) })) };
+    others: senses.others.map(o => ({ id: o.id, down: o.down, out: o.out, seen: seconds(o.time ?? time), centre: place(o.centre),
+      segments: Object.fromEntries([...o.segments].map(([part, { centre, position, rotation: r, velocity }]) =>
+        [part, [place(centre), place(position), [r.x, r.y, r.z, r.w].map(seconds), place(velocity)]])) })) };
 }
 
 /** How he stands at a moment, kept for how a fall came: his centre and its speed, each sole and the part of a body lying nearest it, m. */
