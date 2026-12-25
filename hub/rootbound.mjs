@@ -91,7 +91,7 @@ function footing({ body, minded }, time) {
  * asked are over the ground, that place's height, how far out he is (`BalanceReading.unheld`), each of his parts against
  * another body's; and his facing, where each sole is asked to bear and the force asked there, the force the soles cannot give, and
  * each leg's hip, knee and ankle, bent forward, with the place and turn of his root, for the swing as it goes against its forecast;
- * and the life `foes` have left between them.
+ * and the life `foes` have left between them, and each part of his that something fixed pushes on, with how far up it pushes.
  */
 function stroke({ body, minded }, time, foes) {
   const { balance, effectors, root } = body.commanded.view, kick = minded.report.actions?.find(({ action }) => action === "low-kick");
@@ -110,7 +110,7 @@ function stroke({ body, minded }, time, foes) {
     [balance.shortfall.force.x, balance.shortfall.force.z].map(seconds),
     ["left", "right"].map(side => ["hip", "knee", "ankle"].map(joint => seconds(body.commanded.view.angles[`${joint}.${side} flexion`] ?? 0))),
     [root.position.x, root.position.y, root.position.z, root.rotation.x, root.rotation.y, root.rotation.z, root.rotation.w].map(seconds),
-    foes.reduce((sum, foe) => sum + foe.vitality, 0)];
+    foes.reduce((sum, foe) => sum + foe.vitality, 0), propped(body.built)];
 }
 
 /** How a kick was begun: what he chose and every strike and walk on offer, each its worth and what its model said; how he stood and all lay. */
@@ -125,6 +125,12 @@ function against({ segments, physics }) {
   const parts = [...segments.values()], own = new Set(parts.map(({ body }) => body));
   return parts.flatMap(({ body, spec }) => physics.contactsOf(body, other => other !== null && !own.has(other))
     .map(({ other }) => [spec.name, other.pose.name]));
+}
+
+/** Each part of `built` that a fixed thing, the ground or a wall, pushed on this step, and how far up the push points (1 straight up). */
+function propped({ segments, physics }) {
+  return [...segments.values()].flatMap(({ body, spec }) => physics.contactsOf(body)
+    .filter(({ fixed, impulse }) => fixed !== null && impulse > 0).map(({ normal }) => [spec.name, seconds(-normal[1])]));
 }
 
 /** How far a spot moves between two steps before it counts as another, m. */
