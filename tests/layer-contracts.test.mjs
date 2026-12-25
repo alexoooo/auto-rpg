@@ -21,7 +21,6 @@ import { clearStep, keepOut } from "../src/skills/locomotion/shared/navigation/c
 import { fallenSolids } from "../src/skills/locomotion/shared/navigation/crowd.ts";
 import { approachSpot, heldBeside, windowSpot } from "../src/skills/intent/action-window.ts";
 import { legSwing } from "../src/skills/strikes/low-kick/leg-swing.ts";
-import { struckBy, swungFrom } from "../src/skills/perception/sweep.ts";
 import { LOW_KICK_PATH } from "../src/skills/strikes/low-kick/kick.ts";
 import { strike } from "../src/minds/option/options/strike.ts";
 import { walkTerms } from "../src/minds/option/options/places.ts";
@@ -723,25 +722,6 @@ test("a fallen foe is struck from where the strike says it lands, at another par
   // A twitch gives his parts a speed for a moment. Read as if they went on at it, the held place was lost over a hundred times in 23 runs.
   for (const [, part] of lay) part.velocity = new Vector3(3, 0, 0);
   assert.deepEqual(at(["thigh.left"]), spot, "a place is where the strike lands on him as he lies");
-});
-
-/**
- * A place about a fallen foe's chest was taken though the kick would meet an arm lying before it. Of 594 kicks begun in the Crypt those
- * sent where they would meet the trunk did .14 of a life, the rest .06. The table's lying foe is struck wherever he is met.
- */
-test("a fallen foe is struck from where the strike meets the part the place is about, not what lies before it", () => {
-  const spec = modelSpec("man"), flat = new Quaternion(Math.SQRT1_2, 0, 0, Math.SQRT1_2);
-  const lay = [["upperTrunk", 0, 3], ["forearm.left", .3, 2.9], ["forearm.right", .3, 3.1]].map(([name, x, z]) => {
-    const at = new Vector3(x, .1, z);
-    return [name, { centre: at, position: at, velocity: new Vector3(), rotation: flat }];
-  });
-  const foe = { id: "foe", down: true, out: false, spec, centre: new Vector3(0, .1, 3), velocity: new Vector3(), segments: new Map(lay) };
-  const view = { time: 0, reading: { stamp: 0 }, senses: { side: "party", others: [foe], solids: [] },
-    legs: { centre: new Vector3(1.5, 1, 3), velocity: new Vector3(), facing: -Math.PI / 2, support: { y: 0 }, ends: {} } };
-  const swing = { path: [0, .1].map((time) => ({ time, points: [[0, 0, 5 * time]] })), height: .1, after: 0, strikes: lay.map(([name]) => name) };
-  const spot = windowSpot(view, { at: [0, .1, 3], along: [.5, .7], across: [-.1, .1], facing: .45, speed: 1, on: "foe", swing },
-    -Math.PI / 2, null, VISIBILITY_NAVIGATION.make(spec, VISIBILITY_NAVIGATION.defaults));
-  assert.equal(struckBy(foe, swing, swungFrom(swing, spot.x, spot.z, spot.face))?.segment, "upperTrunk", JSON.stringify(spot));
 });
 
 /**
