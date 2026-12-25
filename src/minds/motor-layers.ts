@@ -13,7 +13,7 @@ type StepListener = (step: number, time: number) => void;
 
 /**
  * **The command layers over a body**: its motor, the reader of its view (`BodyViewReader`), and
- * the queue that holds each decision for the command's delay (`DecisionQueue`, `World.delay`).
+ * the queue that holds each decision for the command's delay (`DecisionQueue`, `World.delay`) and the Mind's own (`deciding`).
  * They are a tool with steps and decide nothing. The Mind that owns them (`CommandingMind`)
  * calls the steps in order each control step; `D` is what that Mind decides.
  *
@@ -43,7 +43,8 @@ export class CommandLayers<D> {
   // step before it is read, so it is no memory.
   private current: BodyControl | null = null;
 
-  constructor(own: OwnBody, options: LayerOptions, clock: Clock) {
+  /** `deciding` is how many steps after it is made a decision of the Mind's takes effect, on top of the command's delay. */
+  constructor(own: OwnBody, options: LayerOptions, clock: Clock, deciding = 0) {
     const { built } = own;
     const maker = options.motor;
     const made = maker.make(own, { seconds: options.servoSeconds, posture: {}, balance: options.balance, assist: own.assist });
@@ -66,7 +67,8 @@ export class CommandLayers<D> {
       feedback: this.feedback?.state ?? null,
       dt: clock.dt,
     });
-    this.queue = new DecisionQueue<D>(own.delay);
+    const delay = own.delay + deciding;
+    this.queue = new DecisionQueue<D>(delay);
     this.state = { view: this.reader.state, motor: motor.state, decisions: this.queue.state };
     this.body = {
       dt: clock.dt,
@@ -75,7 +77,7 @@ export class CommandLayers<D> {
       assist: own.assist,
       view: this.reader.view,
       envelope: maker.envelope(own.spec, options),
-      delay: own.delay,
+      delay,
       readCommand: (out) => {
         const { current } = this;
         if (!current) {
@@ -133,7 +135,7 @@ export class CommandLayers<D> {
     this.reader.read(this.clock.time);
   }
 
-  /** Queues what was decided this step, to be carried out once the body's delay has passed. A null keeps the body's command. */
+  /** Queues what was decided this step, to be carried out once its delay has passed (`Body.delay`). A null keeps the body's command. */
   decided(decision: D | null): void {
     this.queue.push(decision);
     this.reader.decided();

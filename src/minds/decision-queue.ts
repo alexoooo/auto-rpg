@@ -1,6 +1,6 @@
 /**
  * **The decisions a Mind has made that its body has not yet carried out**, oldest first. A
- * decision waits the command's delay (`World.delay`) in steps: it is carried out on the step
+ * decision waits its delay (`Body.delay`) in steps: it is carried out on the step
  * that many decisions have been queued behind it.
  */
 export class DecisionQueue<D> {

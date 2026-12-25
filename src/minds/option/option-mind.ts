@@ -21,7 +21,7 @@ import type { Pace } from "./assembly/pace.ts";
 /** **What an Option Mind is made of**: each part made once, by its build (`buildOptionMind`). */
 interface OptionMindParts {
   /** The command layers on its body. */
-  readonly layers: CommandLayers<Intent>;
+  readonly layers: CommandLayers<Decided>;
   /** Its skills, which carry out what its Options ask. */
   readonly skills: Skills;
   /** What reads its situation each decision. */
@@ -38,6 +38,12 @@ interface OptionMindParts {
   readonly facing: (now: Situation) => number;
 }
 
+/** **What an Option Mind decides**: what it asks of its skills, and when it is to decide afresh unasked, s (`Chooser.next`). */
+export interface Decided {
+  readonly intent: Intent;
+  readonly next: number;
+}
+
 /**
  * Everything an Option Mind remembers, in two halves: what goes with its body, stepped every step, and what goes with its
  * `decision`, which a decision alone writes and nothing that carries one out reads. A decision reads the body's half and writes
@@ -48,8 +54,10 @@ interface OptionMindState extends Commanding {
   readonly skills: object;
   /** Its pace's: when it last decided, and on what. */
   readonly pace: object;
-  /** The intent it last decided, which stands until it decides again. */
-  asked: Intent | null;
+  /** What it last decided, which stands until it decides again. */
+  asked: Decided | null;
+  /** When its chooser next decides unasked, s, as the last decision to take effect left it (`Decided.next`): null before the first. */
+  next: number | null;
   /** What its decisions remember. */
   readonly decision: DecisionState;
 }
@@ -103,7 +111,7 @@ interface Unmet {
  * An Option Mind. Each decision it reads its situation, chooses among its Options by what they
  * are predicted to bring, and asks its skills to carry out what the chosen Options ask.
  */
-export class OptionMind extends CommandingMind<Intent> {
+export class OptionMind extends CommandingMind<Decided> {
   // The parts it is made of. None is replaced after the Mind is built.
   /** Its skills, which carry out what it decides. A screen or a test reads their report. */
   readonly skills: Skills;
@@ -144,7 +152,7 @@ export class OptionMind extends CommandingMind<Intent> {
     this.facing = parts.facing;
     const state: OptionMindState = this.state = {
       layers: parts.layers.state, idle: false,
-      skills: parts.skills.state, pace: parts.pace.state, asked: null,
+      skills: parts.skills.state, pace: parts.pace.state, asked: null, next: null,
       decision: {
         situation: parts.reader.state, record: parts.record.state, chooser: parts.chooser.state,
         options: parts.options.map((option) => option.state), issued: 0,
@@ -172,13 +180,14 @@ export class OptionMind extends CommandingMind<Intent> {
   }
 
   /** Asked every step it has its body. It chooses anew only when its pace says a decision is due. */
-  protected decide(view: BodyView, dt: number): Intent | null {
-    const since = this.pace.since(view, dt, lastEnded(this.skills.report.ledger), this.chooser.next);
-    if (since !== null) this.state.asked = this.choose(since);
+  protected decide(view: BodyView, dt: number): Decided | null {
+    const since = this.pace.since(view, dt, lastEnded(this.skills.report.ledger), this.state.next);
+    if (since !== null) this.state.asked = { intent: this.choose(since), next: this.chooser.next };
     return this.state.asked;
   }
 
-  protected carry(view: BodyView, intent: Intent, dt: number): BodyCommand {
+  protected carry(view: BodyView, { intent, next }: Decided, dt: number): BodyCommand {
+    this.state.next = next;
     return this.skills.command(view, intent, dt);
   }
 

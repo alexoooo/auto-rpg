@@ -1,6 +1,6 @@
 # Deciding apart from moving
 
-**Planned 2026-12-09. Built: the two halves of step 1; no fight is decided apart yet.** The owner asked “how can we really get to a steady state 120 steps/s”. On
+**Planned 2026-12-09. Built: the two halves of step 1 and step 2's delay, 0 unless set; no fight is decided apart yet.** The owner asked “how can we really get to a steady state 120 steps/s”. On
 how: “the implementation must be done in a simple and general way, without any ad-hoc hard-coded
 hacks. for example, it shouldn't only work in the Arena, and it should be configurable”; “not all
 minds will have slow thinking, we already have fast-thinking minds (i.e. that don't do any tree
@@ -73,18 +73,19 @@ not assumed: By tree for certain, By worth to be checked.
 
 ## 2. The delay, in one thread, pickable in the game
 
-- [ ] Add the decision's delay to the commanding Mind as a config field, in seconds and rounded to
-  steps like `rate` and `rethink`, offered in the Mind editor; 0 unless set. Decisions made and
-  not yet in effect are dropped where the queue's are dropped today: when the body goes limp or
-  is taken (`interrupt`, `CommandLayers.dropDecisions`). Orders given by a person are read when a
-  decision is made, so they too act k steps later.
-- [ ] A save holds the decisions not yet in effect, with their steps, so a fork, a Replay and the
-  hub's fork runner pick up the same fight. In one thread they are known when they are made.
-  Apart, a save waits until the decisions up to its step are back.
-- [ ] Check that at 0 the fingerprint and inventory are unchanged. Through a hub task, add a By
-  tree preset with a delay of its `rethink`. Judge it against the same preset at 0 for strength
-  (reaction to a hit or a fall comes k steps later) and for the hub's compute measure. The
-  owner can pick both in the Arena.
+- [x] The delay is an Option Mind's setting (`delay`, "Acts on a decision after" in the Mind editor), in seconds, rounded to steps, 0
+  unless set. It adds to the command's own delay in the queue that was already there (`CommandLayers`), so everything that
+  predicts from `Body.delay` allows for it, and an undelivered decision is dropped where the queue's always were. Orders given
+  by a person are read when a decision is made, so they too act that much later.
+- [x] When a chooser next decides unasked travels with its decision (`Decided.next`) and is asked for once, so the body's side
+  needs nothing of the chooser's memory.
+- [x] A save holds the decisions not yet in effect: four fights at delays of .05, .1 and .2 s, saved and loaded into fresh Minds
+  every 37 to 53 steps, each save with decisions waiting, end on straight play's save. Apart, a save waits until the decisions
+  up to its step are back.
+- [x] At 0 the sample fingerprint moves no pose and no row of the inventory differs.
+- [ ] Read what a delay costs in strength, through the hub's `ratings` task: the Tuned Warrior at .05, .1 and .2 s against the
+  frontier, beside the same fighter at 0 on the same opponents. The delay a preset gets is the longest that costs little; the
+  owner can pick any of them in the Arena.
 
 ## 3. Decisions on their own workers
 
@@ -116,6 +117,10 @@ not assumed: By tree for certain, By worth to be checked.
 - The body's half whole is too much: 54 kB as text at a decision of the tuned Warrior, 2.9 ms to save, 1.6 to copy and 2.0 to
   load on a busy machine, against 7 ms for the decision (medians). Most of it is the view (19 kB), the actions (12), the navigator
   (11) and the motor (7).
+- A decision reads little of it. Watching every plain field over two Warrior fights found 76 kinds of field read: the balance's
+  reading, the view's hands, feet, head, trunk and ground, which actions are live, the gait, and the navigator's reach and fallen
+  bodies. That is a floor: the watch does not see into maps, number arrays, frozen values or getters. So send what is read, as
+  numbers in the slots, and have a check fail where a decision reads something that was not sent.
 - [ ] The body's part of the state is plain data of any shape and crosses as text
   (`encodeExact`) or as a structured copy. Measure its bytes and its allocation per decision
   before choosing. If it is large, send only what changed since the last decision, or write the
