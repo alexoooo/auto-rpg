@@ -88,8 +88,8 @@ function footing({ body, minded }, time) {
  * A step of a low kick, kept for how it ends: when, its stage, the centre's height, speed up and level, the support's height,
  * what the legs do and whose step it is, each sole's height and load, how high its toes point (1 straight up) and the body it
  * touches, and how far the swinging sole is from where its step asks it, level; then where the centre, each sole and the place
- * asked are over the ground, that place's height, how far out he is (`BalanceReading.unheld`), and each of his parts against
- * another body's.
+ * asked are over the ground, that place's height, how far out he is (`BalanceReading.unheld`), each of his parts against
+ * another body's; and his facing, where each sole is asked to bear and the force asked there, and the force the soles cannot give.
  */
 function stroke({ body, minded }, time) {
   const { balance, effectors, root } = body.commanded.view, kick = minded.report.actions?.find(({ action }) => action === "low-kick");
@@ -103,7 +103,9 @@ function stroke({ body, minded }, time) {
     balance.phase, balance.whose, ...Object.values(balance.ends).flatMap(({ middle, load }) => [seconds(middle.y), seconds(load)]),
     ...Object.keys(balance.ends).flatMap(end => [seconds(toes(effectors[end])), effectors[end].feedback?.contact?.target.body ?? null]), seconds(off),
     [balance.centre, ...Object.values(balance.ends).map(({ middle }) => middle), balance.swingPath].map(({ x, z }) => [seconds(x), seconds(z)]),
-    seconds(balance.swingPath.y), balance.unheld === null ? null : seconds(balance.unheld), against(body.built)];
+    seconds(balance.swingPath.y), balance.unheld === null ? null : seconds(balance.unheld), against(body.built),
+    seconds(body.commanded.view.legs.facing), Object.values(balance.ends).map(({ asked: { at, force } }) => [at.x, at.z, force.x, force.y, force.z].map(seconds)),
+    [balance.shortfall.force.x, balance.shortfall.force.z].map(seconds)];
 }
 
 /** Each part of `built` against a part of another body, by both names. */
