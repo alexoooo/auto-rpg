@@ -21,8 +21,8 @@ import { CAMERA_AZIMUTH, cameraToward } from "../../../game/dungeon/bearing.ts";
 export const FOG_LOOK = Object.freeze({
   /** What remembered ground and walls darken toward, in linear light: a cold near-black, plus a share of the
    * surface's own lit brightness so that remembered stone stays readable. */
-  memory: Object.freeze([0.035, 0.04, 0.05] as const),
-  memoryLuminance: 0.18,
+  memory: Object.freeze([0.012, 0.014, 0.019] as const),
+  memoryLuminance: 0.6,
   /** What is behind everything, in linear light, and what a surface fades to where the unknown begins, so that no
    * unseen wall shows against it. */
   unseen: Object.freeze([0.008, 0.010, 0.016] as const),
@@ -131,9 +131,9 @@ vec4 dungeonBeside = vec4(
 vec4 dungeonNear = vec4((1.0 - dungeonFraction.x) * (1.0 - dungeonFraction.y), dungeonFraction.x * (1.0 - dungeonFraction.y),
   (1.0 - dungeonFraction.x) * dungeonFraction.y, dungeonFraction.x * dungeonFraction.y);
 float dungeonCoverage = dot(dungeonNear, step(vec4(${f(SOLID / 2 / 255)}), dungeonBeside));
-// Solid rock is known and has no brightness of its own: a wall beside it is as bright as its other neighbours.
-float dungeonRock = dungeonCoverage - dot(dungeonNear, step(vec4(${f(FOG_SAMPLE.drawnFrom)}), dungeonBeside));
-float dungeonFog = dot(dungeonNear, dungeonBeside) / max(1.0 - dungeonRock, 0.0001);
+// Its brightness is that of the seen cells it lies among: solid rock and the unseen have none of their own to blend in.
+vec4 dungeonSeen = dungeonNear * step(vec4(${f(FOG_SAMPLE.drawnFrom)}), dungeonBeside);
+float dungeonFog = dot(dungeonSeen, dungeonBeside) / max(dot(dungeonSeen, vec4(1.0)), 0.0001);
 vec2 dungeonAhead = vPositionW.xz - fogHero;
 float dungeonAlong = dot(dungeonAhead, fogToward), dungeonAcross = dungeonAhead.x * fogToward.y - dungeonAhead.y * fogToward.x;
 float dungeonUp = (vPositionW.y - ${f(CUT_AWAY.centre)}) * fogBand.x - dungeonAlong * fogBand.y;

@@ -24,7 +24,8 @@ export interface BodyShapes {
 }
 
 
-function shapeMesh(name: string, frame: SegmentFrame, shape: ShapeSpec, scene: Scene): Mesh {
+/** `shape` as a mesh in its segment's coordinates; a capsule's `ends` are round as it collides, or flat, as a turned haft is cut. */
+function shapeMesh(name: string, frame: SegmentFrame, shape: ShapeSpec, scene: Scene, ends: "round" | "flat" = "round"): Mesh {
   switch (shape.kind) {
     case "capsule": {
       const r = shape.radius.value;
@@ -34,7 +35,10 @@ function shapeMesh(name: string, frame: SegmentFrame, shape: ShapeSpec, scene: S
         mesh.position = Vector3.FromArray(localPoint(frame, shape.from.value));
         return mesh;
       }
-      const mesh = MeshBuilder.CreateCapsule(name, { radius: r, height: length(span) + 2 * r, tessellation: 16, subdivisions: 1 }, scene);
+      const height = length(span) + 2 * r;
+      const mesh = ends === "round"
+        ? MeshBuilder.CreateCapsule(name, { radius: r, height, tessellation: 16, subdivisions: 1 }, scene)
+        : MeshBuilder.CreateCylinder(name, { diameter: 2 * r, height, tessellation: 16 }, scene);
       const from = Vector3.FromArray(localPoint(frame, shape.from.value));
       const to = Vector3.FromArray(localPoint(frame, shape.to.value));
       mesh.position = from.add(to).scaleInPlace(0.5);
@@ -156,7 +160,7 @@ export function drawBody(built: DrawnBody, scene: Scene, tint: Color3): BodyShap
  * and not wholly metal, so that it has a colour of its own where nothing is reflected, as in the Tactical view.
  */
 const CARRIED = Object.freeze({
-  wood: { colour: new Color3(.36, .26, .17), metallic: 0, roughness: .85 },
+  wood: { colour: new Color3(.44, .31, .2), metallic: 0, roughness: .7 },
   metal: { colour: new Color3(.62, .65, .68), metallic: .55, roughness: .45 },
 });
 /** How far a carried item's faces are shaded as if rounded, from 0, flat: a blade is ground to a curve, and its shine runs along it. */
@@ -206,7 +210,7 @@ export function drawCarried(built: DrawnBody, scene: Scene): BodyShapes {
         material.roughness = roughness;
         materials.set(substance, material);
       }
-      const mesh = shapeMesh(`${segment.node.name}.carried.${i}`, segment.frame, shape, scene);
+      const mesh = shapeMesh(`${segment.node.name}.carried.${i}`, segment.frame, shape, scene, "flat");
       mesh.parent = segment.node;
       mesh.material = material;
       meshes.push(mesh);
