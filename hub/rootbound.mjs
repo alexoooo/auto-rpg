@@ -55,6 +55,15 @@ function crowded({ senses, legs }, focus, reach) {
       .map(([x, z]) => solids.filter(one => clearanceExit([x, height, z], reach, [one])).map(one => one.name)) };
 }
 
+/** How `view`'s body stands and every body it senses lies, so what it finds from there may be worked out again. */
+function posed({ legs, senses, time }) {
+  const place = ({ x, y, z }) => [x, y, z].map(seconds);
+  return { time: seconds(time), centre: place(legs.centre), facing: seconds(legs.facing), ground: seconds(legs.support.y),
+    others: senses.others.map(o => ({ id: o.id, down: o.down, out: o.out, centre: place(o.centre),
+      segments: Object.fromEntries([...o.segments].map(([part, { centre, position, rotation: r }]) =>
+        [part, [place(centre), place(position), [r.x, r.y, r.z, r.w].map(seconds)]])) })) };
+}
+
 /** How far a spot moves between two steps before it counts as another, m. */
 const MOVED = .15;
 /** How near its spot a walk counts as there, m. */
@@ -161,6 +170,8 @@ async function dungeon({ seed, cover }) {
     const { hero, enemies } = run, door = layout.doors[layout.battle.exitDoor];
     const life = enemies.map(e => e.vitality), gaps = [], observations = [], kicks = kickWalks();
     let last = 0, longest = 0, killed = null, opened = null, early = false;
+    // How everything lies the first time he holds three seconds on end by a fallen target with every kick refused.
+    let idle = 0, stuck = null;
     const interval = end => {
       longest = Math.max(longest, end - last);
       if (end - last > 10) gaps.push([seconds(last), seconds(end)]);
@@ -183,6 +194,9 @@ async function dungeon({ seed, cover }) {
         const target = hero.target ?? (cover ? enemies[0] : null);
         observations.push({ ...observation(hero.fighter, time, target?.id), target: target?.id, fallen: target?.fighter?.body.down,
           blocked: target && !clearSegment(layout, hero.feet(), target.feet(), 0, true), life: [...life] });
+        const { chosen, down, fallen, strikes } = observations.at(-1);
+        idle = chosen === "hold" && !down && fallen && strikes?.every(([, , said]) => said === "blocked") ? idle + 1 : 0;
+        if (idle === 3) stuck ??= { on: target.id, ...posed(hero.fighter.body.commanded.view) };
       }
     }
     if (killed === null) interval(run.clock);
@@ -190,7 +204,7 @@ async function dungeon({ seed, cover }) {
       status: run.status === "playing" ? "incomplete" : run.status, observed: seconds(run.clock),
       kills: enemies.filter(e => !e.alive).length, hero: hero.vitality, enemies: life,
       lastKill: killed === null ? null : seconds(killed), door: opened === null ? null : seconds(opened),
-      early, exit: run.status === "won" ? seconds(run.clock) : null, longest: seconds(longest), gaps, kickWalks: kicks.walks,
+      early, exit: run.status === "won" ? seconds(run.clock) : null, longest: seconds(longest), gaps, stuck, kickWalks: kicks.walks,
     } };
   } finally { run.dispose(); }
 }
