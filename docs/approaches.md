@@ -470,6 +470,17 @@ the margins, and lets no other work wait for it.
 
 ### The low kick at a lying foe
 
+- **A stalled Warrior rarely has a kick ready.** In three stock Rootbound fights
+  (`5726a5332`, `4f6d53800`, Node, rapier-coordinate at 120 Hz, one step of delay),
+  five windows against a lying foe spanned eleven foot readings. At fresh choices both
+  ready kicks against downed foes were offered and started. Of 54 ready feet against
+  standing foes, all reached the offers, 24 were asked for and 23 started. One lost
+  its window before delivery. Forcing the other 30 produced 16 wounds but less mean
+  outgoing damage in four seconds, 0.300 HP against 0.534. Two earlier kicks rejected
+  for uncertain transfer did wound a downed skeleton (`4863a857a`). At the three late
+  stalls both feet against both survivors launched 12 times without a foot wound.
+  See [the walk](#walks). *Shown.*
+
 The owner: "it doesn't have to be a stomp, it can be like kicking a football or anything". The stomp went on the owner's
 word (2026-12-01), the retired `low-kick/front` with it. *Works*: a window read at the target's height and drawn in to
 what the leg reaches there, begun in 41.5% of falls stood over for 13.0 (`d667c9199`); a way round the body swept along
@@ -650,6 +661,51 @@ from a delayed view, so adding or removing a skill cannot change what a fighter 
   fallen body. Picked by the foe alone, it stood inside the crypt's sarcophagus or the next skeleton for 249 of 250 refused
   seconds. One clearance says where a walk goes and what it is sent off: a second, .9 m about a fallen body, held it still between
   the two for two minutes. *Shown.*
+
+#### Earlier Rootbound and navigator comparisons
+
+- **A refused approach could keep winning the search.** Before strike sites used clearance,
+  the Warrior killed one of three on each diagnosis seed. Across the three final damage gaps,
+  309.41 of 351.54 s reported an unreachable
+  walk (`5726a5332`). On 858824858 and 177013 the walking margin overlapped the fallen
+  body's box at the start but cleared its individual limb bounds. With collisions intact,
+  steering toward the refused spot reached a usable kick on 13 and 177013 before reaching
+  the spot. On 177013 steering around also reached a kick and avoided the fall on the direct
+  line. Neither way reached a strike in six seconds on 858824858 (`4863a857a`). *Shown.*
+- **Trying another angle after a failed approach helped some clears but left stalls.**
+  The walk Option's `blocked: "range"` (`9bc5fcc05`) asked the navigator for another
+  angle at the same range while pricing the original place. Against three unarmed 2 HP
+  skeletons, the stock and alternate walk cleared 0 and 1 of 3 diagnosis runs, 0 and 2 of
+  3 reserved, 2 and 4 of 6 additional. Gaps over ten seconds fell from 42 to 35, yet the
+  only clear without one was stock on 491053. Its longest gap rose from 9.27 to 70.16 s.
+  Both won all three single-foe controls, each with stalls in two. The eight matched Arena
+  results were unchanged.
+- **With one walk and the kick's own forecast** (`e6e2f3081`, hub diagnosis, 180 s),
+  the alternate angle cleared 13 in 142.11 s where stock killed two. On 858824858 it
+  killed one where stock killed three and opened the door at 164.99 s but had yet to
+  exit. Both cleared 177013 in 77.25 s. All six runs had gaps over ten seconds.
+  The longest gaps in seed order 13, 858824858, 177013 were 23.34, 24.33, 13.53 s
+  for stock and 20.18, 24.33, 13.53 s for the alternate angle. *Alternate angle retired.*
+- **Removing a walk branch changes what the Mind thinks a position is worth.** Visibility
+  alone scored 0.405, margin −0.003, on the older `option-lean` (`93c1b09cf`). That test
+  changed both the routing choices and the search. In the hub on the tuned empty-handed Warrior
+  (`5799bdb81`, Node, rapier-coordinate, 120 Hz, one step delay), making Local use Visibility's
+  detours, or routing both choices through one Visibility navigator, preserved every sampled
+  centre and outcome. The controls covered eight open Warrior fights, one Skeleton fight,
+  three Rootbound seeds and a sarcophagus. On all 90 failed Local searches Visibility also
+  failed. With only Visibility on `walk-to`, the Warrior won 11 of 20 against stock over ten
+  gaps with sides exchanged, 19 fights ending by drain. It exited three of six Rootbound runs
+  against stock's zero. All six had stalls. Disabling Local for the
+  Warrior's whole kit also cleared three, gaining 177013 and losing 1874131591, and left
+  a 171.5 s gap on 406861439 (`0aebca9a5`, `8570c5cf0`). These panels establish no
+  general strength advantage.
+- **The fitted leaf counts the duplicate walks.** In the first ten seconds of the eight Warrior
+  controls, 830 of 832 searches reproduced every price and the random stream word on replay
+  (`0aebca9a5`). On those same roots dropping Local walks changed the highest-priced line
+  27 times, ignoring the navigator label. In 24 of those the line followed the walk count
+  shown to the [state value](../src/minds/option/predictions/value/state-value.ts) whichever
+  branches were searched. The other three followed the search. Walk edges per root halved
+  from 18.94 to 9.47, actual walk model calls barely moved from 302 to 300. *Shown.*
 
 ### The leaf and the state value
 

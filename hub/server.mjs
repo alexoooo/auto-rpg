@@ -773,13 +773,15 @@ createServer(async (request, response) => {
     if (request.method === "GET" && path === "/") return send(response, 200, readFileSync(PAGE), "text/html; charset=utf-8");
     if (request.method === "GET" && path === "/tasks") return send(response, 200, [shown(), ...skills.list()]);
     if (path === "/tasks/rootbound") {
-      const sets = ["diagnosis", "development", "reserved", "fresh", "arena", "cover"];
+      const sets = ["diagnosis", "development", "reserved", "additional", "fresh", "arena", "cover", "single"];
       if (request.method === "GET") return send(response, 200, {
         id: "rootbound", sets, running: logged.running("rootbound"),
-        steps: ["POST /tasks/rootbound { by, set, tree? }: tree, a worktree on a commit of main's, whose game it plays", "Read the returned log for each case's observations and result."],
+        steps: ["POST /tasks/rootbound { by, set, tree?, mind? }",
+          "Optionally choose a worktree on a commit of main and a Warrior Mind config.",
+          "Read the returned log for each case's observations and result."],
       });
       if (request.method === "POST") {
-        const { by, set, tree = "." } = await bodyOf(request);
+        const { by, set, mind, tree = "." } = await bodyOf(request);
         if (!named(by)) return send(response, 400, WHO);
         if (!sets.includes(set)) return send(response, 400, { error: "Unknown Rootbound set", sets });
         const checkout = logged.checkout(tree);
@@ -788,8 +790,8 @@ createServer(async (request, response) => {
         const commit = checkout.commit();
         const job = logged.start("rootbound", { by, set, tree, commit }, BUDGET_HOURS, async log => {
           if (checkout.commit() !== commit || checkout.refusal()) return log.say("Stopped: the checkout changed while waiting.");
-          log.say(JSON.stringify({ commit, set }));
-          await log.play(["hub/rootbound.mjs", set, pathToFileURL(join(checkout.path, "/")).href], ROOT);
+          log.say(JSON.stringify({ commit, set, mind }));
+          await log.play(["hub/rootbound.mjs", set, pathToFileURL(join(checkout.path, "/")).href, JSON.stringify(mind ?? null)], ROOT);
         });
         return send(response, 202, job);
       }
