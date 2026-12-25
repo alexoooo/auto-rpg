@@ -69,6 +69,18 @@ function posed({ legs, senses, time }) {
         [part, [place(centre), place(position), [r.x, r.y, r.z, r.w].map(seconds)]])) })) };
 }
 
+/** How he stands at a moment, kept for how a fall came: his centre and its speed, each sole and the part of a body lying nearest it, m. */
+function footing({ body, minded }, time) {
+  const { legs, senses } = body.commanded.view, lying = senses.others.filter(o => o.down || o.out);
+  const place = ({ x, y, z }) => [x, y, z].map(seconds);
+  return { at: seconds(time), chosen: minded.report.engagement?.phase ?? null, legs: legs.phase, centre: place(legs.centre), velocity: place(legs.velocity),
+    facing: seconds(legs.facing), pace: [...legs.pace].map(seconds), actions: minded.report.actions?.map(({ action, limb, phase, stage }) => [action, limb, phase, stage]),
+    soles: Object.fromEntries(Object.entries(legs.ends).map(([end, { middle }]) => {
+      const near = lying.flatMap(o => [...o.segments].map(([part, { centre }]) => [seconds(Math.hypot(centre.x - middle.x, centre.z - middle.z)), part, seconds(centre.y), o.id, o.out]));
+      return [end, { at: place(middle), near: near.sort((a, b) => a[0] - b[0])[0] ?? null }];
+    })) };
+}
+
 /** How far a spot moves between two steps before it counts as another, m. */
 const MOVED = .15;
 /** How many of a run's places let go for another are kept, with how everything lay the step before and the step it was let go. */
@@ -195,7 +207,7 @@ async function dungeon({ seed, cover }) {
     let idle = 0, stuck = null;
     // Each time he goes down: when, for how long, and what he had chosen last on his feet.
     const falls = [];
-    let doing = null, fell = false;
+    let doing = null, fell = false, trace = [];
     const interval = end => {
       longest = Math.max(longest, end - last);
       if (end - last > 10) gaps.push([seconds(last), seconds(end)]);
@@ -204,9 +216,13 @@ async function dungeon({ seed, cover }) {
       run.step();
       const time = run.clock;
       if (hero.fighter.body.down) {
-        if (!fell) falls.push({ at: seconds(time), doing, down: 0 });
+        if (!fell) falls.push({ at: seconds(time), doing, down: 0, trace });
         falls.at(-1).down = seconds(time - falls.at(-1).at);
-      } else doing = hero.fighter.minded.report.engagement?.phase ?? null;
+        trace = [];
+      } else {
+        doing = hero.fighter.minded.report.engagement?.phase ?? null;
+        if (!trace.length || time >= trace.at(-1).at + .1) trace = [...trace.slice(-19), footing(hero.fighter, time)];
+      }
       fell = hero.fighter.body.down;
       kicks.read(hero.fighter, time, hero.target?.id, hero.target?.fighter?.body.down);
       if (enemies.some((e, i) => e.vitality < life[i])) {
