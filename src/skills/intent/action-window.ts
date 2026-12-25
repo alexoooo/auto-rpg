@@ -365,7 +365,9 @@ function besideLying(
     groundRoute(obstacles, from, [x, y, z], face, LYING.footRadius, LYING.column, spread, room, forced);
   const target = view.senses.others.find((other) => other.id === window.on) ?? lying;
   const { swing } = window;
-  const lands = (x: number, z: number, face: number): boolean => !swing || struckBy(target, swing, swungFrom(swing, x, z, face)) !== null;
+  // Whether the strike lands from a place on that body as it lies: how a twitch has its parts going now is over once he is there.
+  const lands = (x: number, z: number, face: number): boolean =>
+    !swing || struckBy(target, swing, swungFrom(swing, x, z, face), false) !== null;
   // Whether a place does for a body anywhere within `spare` m of it.
   const does = (x: number, z: number, face: number, spare: number): boolean => feetClear(x, z, face, spare)
     && (spare > 0 ? [[0, 0], [spare, 0], [-spare, 0], [0, spare], [0, -spare]] : [[0, 0]])
