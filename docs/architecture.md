@@ -353,7 +353,8 @@ Level-clearer leads the free members and takes each back as its order ends or is
 An expedition can bypass a fight. In a battle the last enemy's defeat opens the gate.
 An upright survivor must cross it to win.
 
-The hub's `GET /tasks/rootbound` lists the sets for `POST /tasks/rootbound`. Send `by` and `set`,
+The hub's `GET /tasks/rootbound` lists the sets for `POST /tasks/rootbound`. Send `by` and `set`
+(one of them, or the seeds of a few starts to look into, `"1112,1147"`),
 optionally a Warrior `mind` config and a `tree` (a worktree on a commit of main) to play that
 checkout's game with the same diagnostics. Compare the 24 `development` starts against the
 previous commit. The smaller `diagnosis`, `reserved` and `additional` sets have all been read.

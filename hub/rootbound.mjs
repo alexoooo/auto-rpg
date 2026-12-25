@@ -245,6 +245,14 @@ function kickWalks() {
   } };
 }
 
+/** A second of the walk out: when, where he is and how fast he goes, his facing, how far he has left and where he goes next, and each
+ * of his parts against another body's. */
+function leaving({ body, minded }, time) {
+  const { centre, velocity, facing } = body.commanded.view.legs, { status, remaining, route } = minded.report.navigation ?? {};
+  return [time, centre.x, centre.z, velocity.x, velocity.z, facing].map(seconds)
+    .concat([status, remaining && seconds(remaining), route?.slice(0, 2).map(({ x, z }) => [seconds(x), seconds(z)]), against(body.built)]);
+}
+
 /** One observation per simulated second. Damage intervals below are read on every step. */
 function observation(fighter, time, target) {
   const report = fighter.minded.report;
@@ -278,6 +286,9 @@ async function dungeon({ seed, cover, single, mind }) {
     const { hero, enemies } = run, door = layout.doors[layout.battle.exitDoor];
     const life = enemies.map(e => e.vitality), gaps = [], observations = [], kicks = kickWalks();
     let last = 0, longest = 0, killed = null, opened = null, early = false;
+    // Each second of his walk out, on his feet once every foe is dead; and how everything lies the first time five of them take him nowhere.
+    const out = [];
+    let halted = null;
     // How everything lies the first time he holds three seconds on end by a fallen target with every kick refused.
     let idle = 0, stuck = null;
     // Each time he goes down: when, for how long, what he had chosen last on his feet, and ten times a second how he gets up. Down again
@@ -329,6 +340,11 @@ async function dungeon({ seed, cover, single, mind }) {
           blocked: target && !clearSegment(layout, hero.feet(), target.feet(), 0, true), life: [...life] });
         const { chosen, down, fallen, strikes } = observations.at(-1);
         idle = chosen === "hold" && !down && fallen && strikes?.every(([, , said]) => said === "blocked") ? idle + 1 : 0;
+        if (killed !== null && !down) {
+          out.push(leaving(hero.fighter, time));
+          const [, x, z] = out.at(-1), past = out.at(-6);
+          if (past && Math.hypot(x - past[1], z - past[2]) < .3) halted ??= posed(hero.fighter.body.commanded.view);
+        }
         if (idle === 3) stuck ??= { on: target.id, ...posed(hero.fighter.body.commanded.view) };
       }
     }
@@ -337,7 +353,7 @@ async function dungeon({ seed, cover, single, mind }) {
       status: run.status === "playing" ? "incomplete" : run.status, observed: seconds(run.clock),
       kills: enemies.filter(e => !e.alive).length, hero: hero.vitality, enemies: life,
       lastKill: killed === null ? null : seconds(killed), door: opened === null ? null : seconds(opened),
-      early, exit: run.status === "won" ? seconds(run.clock) : null, longest: seconds(longest), gaps, falls, strokes, launches, stuck, kickWalks: kicks.walks, jumps: kicks.jumps,
+      early, exit: run.status === "won" ? seconds(run.clock) : null, longest: seconds(longest), gaps, falls, strokes, launches, stuck, out, halted, kickWalks: kicks.walks, jumps: kicks.jumps,
     } };
   } finally { run.dispose(); }
 }
@@ -366,7 +382,8 @@ if (isMainThread) {
     [false, true].map(command => ({ right, gap, command }))))
     : set === "cover" ? [{ seed: STARTS.diagnosis[0], cover: true }]
     : set === "single" ? STARTS.diagnosis.map(seed => ({ seed, single: true }))
-    : STARTS[set].map(seed => ({ seed }));
+    // A set is one of the named ones, or the seeds of some starts to look into, `1112,1147`.
+    : (STARTS[set] ?? set.split(",").map(Number)).map(seed => ({ seed }));
   await workerJobs(jobs, {
     lanes: defaultLanes(), create: signal => simulationWorker(new URL(import.meta.url), { signal, workerData: { tree } }),
     message: (job, id) => ({ job: { ...job, mind }, id }),

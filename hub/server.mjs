@@ -801,7 +801,7 @@ createServer(async (request, response) => {
       if (request.method === "POST") {
         const { by, set, mind, tree = "." } = await bodyOf(request);
         if (!named(by)) return send(response, 400, WHO);
-        if (!sets.includes(set)) return send(response, 400, { error: "Unknown Rootbound set", sets });
+        if (!sets.includes(set) && !/^\d+(,\d+)*$/.test(set)) return send(response, 400, { error: "Neither a Rootbound set nor seeds, 1112,1147", sets });
         const checkout = logged.checkout(tree);
         const refusal = checkout ? checkout.refusal() : `no checkout ${tree}`;
         if (refusal) return send(response, 409, { error: refusal });
