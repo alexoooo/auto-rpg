@@ -9,9 +9,6 @@ better than the game stays pickable in the game and is reported first; nothing s
 measured or collected is removed without the owner's word. A setting or variation added only to
 test something is not covered: remove it once the test is read.
 
-**What is worked on**: the empty-handed Warrior (the owner, 2026-12-25). Every other body and loadout is a target
-for him to defeat: a change may move them, and no significant time goes on them.
-
 **How work is chosen and reported**:
 
 - Work is traced to what the owner asked for. No requirement, limit or stopping rule of an agent's own is
