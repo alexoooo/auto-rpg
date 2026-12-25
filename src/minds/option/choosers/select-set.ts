@@ -117,7 +117,8 @@ interface Stream {
 /**
  * **A selection's memory**, plain data: which choices run (their places in its choices, the first
  * chosen first), the target each runs at or last ran at (-1 for one with no targets, or not yet
- * run at one) and since when, when it decided, when it next rethinks, the event at the situation
+ * run at one) and since when, the way each runs in or last ran in (`Offer.way`; -1 for none),
+ * when it decided, when it next rethinks, the event at the situation
  * it chose as it decided, whether the first chosen was at its exit, the offers it chose from, its
  * stream's word where it draws, and each other situation's best held where it holds them. What it
  * is made with (`Selecting.memory`) is kept beside them.
@@ -131,6 +132,7 @@ interface Remembered {
   offers: Offer[];
   aims: number[];
   since: number[];
+  ways: number[];
   random?: object;
   others?: Record<string, { held: Held; best: number }>;
 }
@@ -157,8 +159,8 @@ interface Decided {
  * as `holding` says, where it is not null. A rest choice takes a resource nothing else is worth
  * more on: it is chosen with whichever of its claims are
  * still free, the others all of theirs or not at all. What a choice claims is what its entry last
- * answered (`Entry.claims`). A choice begun is told its target (`Option.begin`), and so is a
- * running one chosen again at another target. Its memory is in `state` (`Remembered`).
+ * answered (`Entry.claims`). A choice begun is told its target and way (`Option.begin`), and so is a
+ * running one chosen again at another target or in another way. Its memory is in `state` (`Remembered`).
  */
 export class Selection implements Chooser {
   readonly state: Remembered;
@@ -174,6 +176,8 @@ export class Selection implements Chooser {
   private readonly records: Choice[];
   /** The target the last pricing found best for each choice, -1 where it has none or none was on offer. */
   private readonly aimed: number[];
+  /** The way each choice was priced in there (`Offer.way`), -1 where it has one alone or was not priced. */
+  private readonly ways: number[];
   /** Each choice's worth as the last pricing compared them, by its place: -Infinity where it is not on offer. */
   private readonly values: number[] = [];
   /** The choices the last pricing found on offer, the best first. */
@@ -205,12 +209,14 @@ export class Selection implements Chooser {
     this.state = {
       running: [], decided: -Infinity, next: -Infinity, event: "", exiting: false, offers: [],
       aims: choices.map(() => -1), since: choices.map(() => -Infinity),
+      ways: choices.map(() => -1),
       ...(this.stream ? { random: this.stream.state } : {}),
       ...(holding ? { others: {} } : {}),
       ...memory,
     };
     this.records = choices.map((option) => ({ option, target: 0, claims: NOTHING }));
     this.aimed = choices.map(() => -1);
+    this.ways = choices.map(() => -1);
   }
 
   get running(): readonly Running[] { return this.current(); }
@@ -260,15 +266,16 @@ export class Selection implements Chooser {
     }
     for (const i of this.order) if (!this.chosen.includes(i) && this.runnable(i)) this.take(i);
     for (const i of state.running) if (!this.chosen.includes(i)) this.choices[i]!.end();
-    // Each choice begun, or chosen again at another target, is told its target and keeps it from now (`Deciding.keep`).
+    // Each choice begun, or chosen again at another target or in another way, is told both; it keeps a target from now (`Deciding.keep`).
     for (const i of this.chosen) {
-      const moved = this.aimed[i]! >= 0 && this.aimed[i] !== state.aims[i];
-      if (state.running.includes(i) && !moved) continue;
-      if (this.aimed[i]! >= 0) {
+      const stays = state.running.includes(i) && !(this.aimed[i]! >= 0 && this.aimed[i] !== state.aims[i]);
+      if (stays && (this.ways[i]! < 0 || this.ways[i] === state.ways[i])) continue;
+      if (!stays && this.aimed[i]! >= 0) {
         state.aims[i] = this.aimed[i]!;
         state.since[i] = now.time;
       }
-      this.choices[i]!.begin(at, this.runsAt(i));
+      state.ways[i] = this.ways[i]!;
+      this.choices[i]!.begin(at, this.runsAt(i), state.ways[i]!);
     }
     state.running = [...this.chosen];
     state.exiting = this.exitingOf(at);
@@ -416,11 +423,13 @@ export class Selection implements Chooser {
     const choice = this.choices[i]!;
     this.values.push(-Infinity);
     this.aimed[i] = -1;
+    this.ways[i] = -1;
     if (this.chosen.includes(i)) return;
     const targets = choice.targets.length;
     const kept = targets > 0 ? this.keptTarget(i, now) : -1;
     let best = -Infinity;
     let at = -1;
+    let way = -1;
     for (let pass = kept >= 0 ? 0 : 1; pass < 2 && at < 0; pass++) {
       const first = pass === 0 ? kept : 0;
       const end = pass === 0 ? kept + 1 : Math.max(1, targets);
@@ -433,10 +442,12 @@ export class Selection implements Chooser {
         if (!(value > best)) continue;
         best = value;
         at = k;
+        way = offer.way ?? -1;
       }
     }
     if (at < 0) return;
     this.aimed[i] = targets ? at : -1;
+    this.ways[i] = way;
     this.values[i] = best;
     this.order.push(i);
   }

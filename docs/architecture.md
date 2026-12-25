@@ -153,7 +153,8 @@ driven points, a balance goal) into muscle commands.
   way of travelling is a gait, named by the legs' part that walks it (`GaitPart.gaits`: square,
   staggered, run and others), and a body walks by those whose variation its character has
   (`stockGaits`, `src/skills/locomotion/move/gaits.ts`). Option Mind builds one walk
-  Option, which goes by the quickest enabled gait for the way it has left (`quickestGait`).
+  Option, which prices each way by every enabled gait and goes by the one its rule picks (`WalkConfig.picks`,
+  `GAIT_RULES`): the quickest there, or the one worth most with what is on offer where it arrives.
 - **The assist** (`Assist`, `src/core/bodies/assist.ts`) is a force at the root and a moment that no muscle gives:
   asked by the mind, shortened to the body's ceiling, metered. The ceiling is the character's
   steadiness (`Rulebook.steadiness`); with none it gives nothing.

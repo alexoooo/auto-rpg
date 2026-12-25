@@ -74,8 +74,11 @@ export interface Option {
   readonly bound: ((now: Situation) => boolean) | null;
   /** Where it is now, running (`Status`). */
   status(now: Situation): Status;
-  /** It runs at `target` from now: begun afresh, or sent there from another target while it runs. */
-  begin(now: Situation, target: number): void;
+  /**
+   * It runs at `target` from now, in the way `way` its price was of (`Terms.way`; -1 where it was not priced, or has
+   * one way): begun afresh, or sent there from another target or way while it runs.
+   */
+  begin(now: Situation, target: number, way: number): void;
   /** It is over, run out or given up. */
   end(): void;
   /**

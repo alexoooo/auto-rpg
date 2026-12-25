@@ -60,8 +60,12 @@ const BRANCHED = `    const best = this.stream ? this.order.find(this.runnable) 
         // Within the keep of a running choice's target, priced there alone where it has it on offer (\`Deciding.keep\`).
         const kept = targets ? this.keptTarget(i, at) : -1;
         if (kept >= 0 && aimed[i] === kept && k !== kept) return false;
-        if (this.offered(i, at, k) && this.appraise(choice, i, at, k, records[i].claims)) { aimed[i] = targets ? k : -1; forced = i; return true; }
-        return false;
+        const offer = this.offered(i, at, k) ? this.appraise(choice, i, at, k, records[i].claims) : null;
+        if (!offer) return false;
+        aimed[i] = targets ? k : -1;
+        this.ways[i] = offer.way ?? -1;
+        forced = i;
+        return true;
       } });
     if ((forced ?? drawnFirst) !== undefined) this.take(forced ?? drawnFirst);
 `;
