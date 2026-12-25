@@ -470,8 +470,7 @@ the margins, and lets no other work wait for it.
   leg more often on the foe before it drove (176 of 499 kicks for 145 of 474), and each did .084 of a life for .107: 36 of 48 crypts
   won for 44 (−.17 ±.15). Taken out. *Shown.*
 - **With it, a place where the kick meets the heaviest part it is about** (`fa4fc56a0`): the chest was still met first in 8%, 38 of 48
-  won. Taken out; never read with the old forecast. *Shown.*
-- **That place with the forecast as it was** (`96a94e001`): 36 of 48 starts won against 44 (-.17 +-.12), 2.8 falls a start against 2.3.
+  won. With the forecast as it was (`96a94e001`), 36 won for 44 (−.17 ±.12), 2.8 falls a start for 2.3. Taken out. *Shown.*
 - **At a standing foe the step in before the kick is what loses**: 9% of 892 kicks, 1.2 s to the swing for .2, −6.1
   ±2.4% of a life each for +.93 ±.35 of the rest. *Counted.*
 - **What it meets decides what it brings, and the part it is sent at does not foretell it**: trunk or head 15.8% of a

@@ -336,6 +336,7 @@ test("a low quadruped clears its supporting arena floor while retaining real par
 
 import { COVER_GUARD } from "../../src/skills/guard/cover-guard/index.ts";
 import { LOW_KICK_PART } from "../../src/skills/strikes/low-kick/index.ts";
+import { supportReadiness } from "../../src/skills/strikes/shared/support-readiness.ts";
 import { STAGED_DOWN } from "../../src/skills/recovery/staged-down/index.ts";
 import { stepUpTuning } from "../../src/skills/recovery/shared/staged/records.ts";
 import { TROT_PART } from "../../src/skills/locomotion/paw-trot/index.ts";
@@ -472,6 +473,29 @@ test("a kick set so waits for its standing foot to land and keeps a punch off it
     assert.notEqual(asked(free, "foot.right").reason, waits.reason, "unset, it begins as it did");
     assert.deepEqual([set, free].map((one) => hasResource(one.needs("low-kick", "foot.right"), TRUNK_RESOURCE)), [true, false]);
   } finally { hub.dispose(); body.dispose(); stand.dispose(); }
+});
+
+/**
+ * In the Crypt he stood over a fallen foe with an arm on a tomb, shifted his weight for the kick 35 times and never swung, each settle
+ * running out its time too: the arm counted as a hand or a knee on the floor. An empty Arena has nothing of that height to lean on.
+ */
+test("an arm that leans on something beside him is no support of a kick's, one on the floor is", async () => {
+  const stand = await coreStand(stock);
+  try {
+    stand.step(stand.seconds(.2));
+    const { built } = stand, arm = built.segments.get("upperArm.left").body;
+    const beside = stand.world.physics.addFixedBox([5, .5, 5], [1, 1, 1]);
+    const leaning = (on) => {
+      const contact = { fixed: on.id, other: null, impulse: 1, normal: [0, -1, 0] };
+      const { contactsOf } = built.physics;
+      const support = supportReadiness({ ...built, segments: built.segments,
+        physics: { contactsOf: (body) => body === arm ? [contact] : contactsOf.call(built.physics, body) } });
+      support.read(new Vector3(0, 1, 0), new Vector3(), 1 / 120);
+      assert.ok(support.state.loads.left > 0 && support.state.loads.right > 0, "he stands on both feet");
+      return support.state.otherSupport;
+    };
+    assert.deepEqual([leaning(beside), leaning(stand.floor)], [false, true]);
+  } finally { stand.dispose(); }
 });
 
 /**
