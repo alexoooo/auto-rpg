@@ -3,7 +3,7 @@
 <div id="hud"></div>
 <!-- What a bout is watched and led with, behind one button of the bar: the same at every size of window. -->
 <div id="arena-settings">
-  <button id="arena-settings-button" type="button" title="Settings: control, speed, view and sound" aria-label="Settings">
+  <button id="arena-settings-button" type="button" title="Settings: control, view and sound" aria-label="Settings">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h8v2H4ZM16 6h4v2h-4ZM13 4h2v6h-2ZM4 11h3v2H4ZM11 11h9v2h-9ZM8 9h2v6H8ZM4 16h10v2H4ZM18 16h2v2h-2ZM15 14h2v6h-2Z"/></svg>
   </button>
   <div id="arena-settings-panel" role="group" aria-label="Settings">
@@ -19,7 +19,6 @@
       <span class="label">Choices</span>
       <span><input id="pause-on-choice" type="checkbox"> Pause on choice</span>
     </label>
-    <div class="field"><span class="label">Speed</span><div id="arena-speed"></div></div>
     <div id="arena-view-fields"></div>
     <div class="field"><span class="label">Audio</span><div id="arena-sound"></div></div>
     <div class="field" title="Left / right" hidden><span class="label">Assist</span><span id="arena-help-line"></span></div>
@@ -77,10 +76,10 @@
   <div class="panel">
     <h1>Controls</h1>
     <dl class="keys">
-      <dt>Settings</dt><dd>Watch or lead either fighter, the speed, the view and its camera, and the sound; works while paused</dd>
+      <dt>Settings</dt><dd>Watch or lead either fighter, the view and its camera, and the sound; works while paused</dd>
       <dt>W A S D, or the arrows</dt><dd>Move relative to camera</dd>
       <dt>Shift, with a move</dt><dd>Walk, not run</dd>
-      <dt>steps/s</dt><dd>How fast the bout plays; a click shows what each frame and step takes</dd>
+      <dt>steps/s</dt><dd>How fast the bout plays; a click opens the speed to choose, and what each frame and step takes</dd>
       <dt>Click an opponent</dt><dd>Target and attack them</dd>
       <dt>Hold the left button</dt><dd>Keep updating the destination or opponent under the pointer</dd>
       <dt>Click the floor</dt><dd>Go there</dd>

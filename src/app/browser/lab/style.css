@@ -75,7 +75,8 @@
 :where(#screen-root[data-screen="lab"]) #transport .label { display: none; }
 :where(#screen-root[data-screen="lab"]) #transport .options { flex-wrap: nowrap; gap: 4px; }
 :where(#screen-root[data-screen="lab"]) #transport button { flex: none; min-width: 36px; padding: 4px 10px; }
-:where(#screen-root[data-screen="lab"]) #transport select { width: auto; }
+/* Room for the longest speed, so the slider keeps its place as it is dragged. */
+:where(#screen-root[data-screen="lab"]) #transport .playback-speed > output { min-width: 14ch; }
 :where(#screen-root[data-screen="lab"]) #timeline { flex: 1; min-width: 0; accent-color: var(--accent); }
 :where(#screen-root[data-screen="lab"]) #clock { font-variant-numeric: tabular-nums; min-width: 64px; text-align: right; color: var(--dim); }
 /* Narrow: the sections in one column that scrolls under the wheel, over the transport. */

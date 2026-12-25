@@ -184,7 +184,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     engine.setHardwareScalingLevel(canvasScaling());
     const hover = new EnemyHover();
     const audio = new GameAudio({ dungeon: true, mount: need("dungeon-sound") });
-    const meter = frameMeter(engine, context.signal);
+    const meter = frameMeter(engine, speed, context.signal);
     const panel = need("dungeon-view");
     panel.querySelector("summary")!.addEventListener("click", event => (event.currentTarget as HTMLElement).blur());
     for (const type of ["pointerdown", "pointermove", "wheel"]) {
@@ -200,7 +200,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     };
     viewFields.push(...viewControls(() => view, chooseView, cameras));
     need("dungeon-view-controls").append(...viewFields.map(control => control.element));
-    need("pause-button").before(meter.element, speed.element);
+    need("pause-button").before(meter.element);
     const abort = new AbortController();
     const page: DungeonPage = {
       skeletonArt,

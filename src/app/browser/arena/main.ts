@@ -284,7 +284,7 @@ class ArenaPage {
     document.addEventListener("visibilitychange", () => this.sync(), { signal: context.signal });
     context.own(() => this.end());
 
-    this.meter = frameMeter(this.engine, context.signal);
+    this.meter = frameMeter(this.engine, this.speed, context.signal);
     this.hud = new BoutHud(this.need("hud"), {
       settings: this.need("arena-settings"),
       meter: this.meter.element,
@@ -505,13 +505,12 @@ class ArenaPage {
     for (const control of this.viewFields) control.refresh();
   }
 
-  /** The settings' button and its panel, which floats under it, with the speed and the view's fields in it. */
+  /** The settings' button and its panel, which floats under it, with the view's fields in it. */
   private wireSettings(): void {
     const settings = this.need("arena-settings");
     const button = this.need<HTMLButtonElement>("arena-settings-button");
     floatingPanel(button, this.need("arena-settings-panel"), this.context.signal);
     button.addEventListener("click", () => button.blur());
-    this.need("arena-speed").append(this.speed.element);
     for (const type of ["pointerdown", "pointermove", "wheel"]) settings.addEventListener(type, (event) => event.stopPropagation());
     const choose = (patch: Partial<ArenaView>) => this.chooseView(patch);
     // The focus is asked only of a camera that offers more than one.

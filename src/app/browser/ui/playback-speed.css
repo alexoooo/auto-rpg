@@ -1,14 +1,42 @@
-select.playback-speed {
+/* The speed's slider (`PlaybackSpeed`). The input lies over its marks, so a click on a mark picks it. */
+.playback-speed {
+  --thumb: 18px;
+  /* The app's colours, or the same ones on a page without its style sheet. */
+  --speed-ink: var(--ui-ink, #e8e1d2);
+  --speed-dim: var(--ui-dim, #afa99b);
+  --speed-brass: var(--ui-brass, #d4b17e);
+  --speed-edge: var(--ui-edge, #8e705066);
+  display: flex;
+  align-items: center;
+  gap: 10px;
   pointer-events: auto;
-  cursor: pointer;
-  color-scheme: dark;
-  font: 13px system-ui, sans-serif;
+  color: var(--speed-ink);
+  font: 13px/1 system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
-  color: #e7dfd0;
-  background: #13171b;
-  border: 1px solid #8e713f70;
-  border-radius: 3px;
-  padding: 8px;
+  letter-spacing: normal;
+  white-space: nowrap;
 }
-
-#screen-root select.playback-speed { min-height: 40px; }
+.playback-speed > .track { position: relative; flex: 0 1 190px; min-width: 130px; height: 40px; }
+/* Each mark is as wide as the thumb, so its middle is where the thumb stops. */
+.playback-speed .marks { position: absolute; inset: auto 0 2px; display: flex; justify-content: space-between; color: var(--speed-dim); font-size: 15px; }
+.playback-speed .marks > span { width: var(--thumb); text-align: center; }
+.playback-speed .marks > .chosen { color: var(--speed-brass); }
+:where(.playback-speed) > output { min-width: 3ch; }
+.playback-speed input {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0 0 18px;
+  box-sizing: border-box;
+  appearance: none;
+  background: none;
+  cursor: pointer;
+  touch-action: none;
+}
+.playback-speed input::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--speed-edge); }
+.playback-speed input::-moz-range-track { height: 4px; border-radius: 2px; background: var(--speed-edge); }
+.playback-speed input::-webkit-slider-thumb { appearance: none; width: var(--thumb); height: var(--thumb); margin-top: -7px; border: 0; border-radius: 50%; background: var(--speed-brass); }
+.playback-speed input::-moz-range-thumb { width: var(--thumb); height: var(--thumb); border: 0; border-radius: 50%; background: var(--speed-brass); }

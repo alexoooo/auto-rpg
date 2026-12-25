@@ -53,7 +53,6 @@ export async function bootCrowd(context: ScreenContext): Promise<void> {
   });
   // The worker builds the world while the page builds the scene.
   const speed = new PlaybackSpeed();
-  need("crowd-menu").after(speed.element);
   const playback = readPlayback(location.search, speed);
   const opening = openWorld<TeamCard>({ kind: "team", start: { recipe, aftermath: AFTERMATH_SECONDS } }, context.signal, playback);
   context.own(() => void opening.then((link) => link.dispose(), () => { /* A world that failed to open has no worker left. */ }));
@@ -115,7 +114,7 @@ export async function bootCrowd(context: ScreenContext): Promise<void> {
     hud.append(row);
     return fill;
   });
-  const meter = frameMeter(engine, context.signal);
+  const meter = frameMeter(engine, speed, context.signal);
   hud.append(meter.element);
 
   link.listen({

@@ -258,7 +258,7 @@ function linkWorld<Card>({ worker, port, close }: { worker: Worker; port: WorldP
               clock.scale = speed.scale;
               send({ kind: "speed", scale: clock.scale, shown: clock.shown });
             };
-            speed.element.addEventListener("change", change, { signal: events.signal });
+            speed.element.addEventListener("input", change, { signal: events.signal });
             change();
           }
           const slots = Math.max(FRAMES_KEPT, 2 * (Math.ceil(LEADS_KEPT * lead * data.hz) + 2));
