@@ -1,6 +1,6 @@
 import type { GroundPoint } from "../../skills/framework/movement.ts";
 import { distance } from "./goals.ts";
-import type { SensedBody } from "./team.ts";
+import type { SensedBody } from "./senses.ts";
 
 /**
  * How attackers are spread over foes (`spread`), m: what each attacker already given a foe adds to

@@ -6,7 +6,7 @@
  * Commander; the reference is the level-clearer.
  */
 import { kindOf } from "../../parts/kinds.ts";
-import type { CommanderConfig } from "../../minds/command/kind.ts";
+import type { CommanderConfig } from "../../minds/command/commander.ts";
 import { recordingKey } from "../../core/world/recording.ts";
 import type { Evaluation, Json, Subject } from "../evaluation.ts";
 import { sha256Text } from "../sha256.ts";

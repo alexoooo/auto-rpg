@@ -1,12 +1,12 @@
 import type { Hook } from "../../core/bodies/step-host.ts";
-import type { SensedBody } from "../../minds/command/team.ts";
+import type { SensedBody } from "../../minds/command/senses.ts";
 import type { GroundPoint } from "../../skills/framework/movement.ts";
 import type { Duel } from "./duel.ts";
 import { createScript, type OrderScript, type ScriptBody, type ScriptConfig, type ScriptRegistry } from "./order-script.ts";
 import { type ArenaSeat as Side, otherSeat as otherSide } from "./seat.ts";
 
 /** Where `side`'s body stands on the ground: its centre of mass. */
-export function standsAt(duel: Duel, side: Side): GroundPoint {
+function standsAt(duel: Duel, side: Side): GroundPoint {
   const { x, z } = duel.duelists[side].body.physical.centre;
   return { x, z };
 }

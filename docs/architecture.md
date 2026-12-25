@@ -330,30 +330,33 @@ presets, each kind scoped `<name>:`, listed in `ENTRANTS` (`src/app/entrants.ts`
 
 ## Command
 
-The two contracts in [team.ts](../src/minds/command/team.ts) share a clock, memory and reports.
-`COMMANDERS` registers both kinds for the Arena and Dungeon.
+A [Team](../src/minds/command/team.ts) gives its members' Minds their orders each step. A member
+obeys what its person told it, if anything, and otherwise its Commander's objective. One with
+neither stands. An order that is done with, or that the navigator cannot carry out, gives way
+once the Commander has an objective for that member.
 
-- A **Commander** reads the team's positions, health, availability, progress and visible foes
-  (`TeamView`) and the level (`TeamLevel`). The Level-clearer, Mob and Independent assign each
-  active member one objective. It can engage a foe by ID, travel to a destination, hold a post
-  or follow a teammate. Travel serves exploration, regrouping, withdrawal, a last sighting or
-  the exit. A destination must never track a foe to position a fighter for a blow.
-- An **ExplicitCommander** reads the detailed reports and live input (`ExplicitTeamView`) and
-  issues [orders](../src/minds/orders.ts). The player's controls use this contract. A plain attack names only the foe. The player can specify a skill, limb
-  or aim. A hold lasts until cancelled or replaced.
+- A [Commander](../src/minds/command/commander.ts) reads its members' positions, health and
+  progress, the foes they see (`TeamView`) and the level (`TeamLevel`), and names each member's
+  `Objective`: fight a foe, go to a place, hold one or follow a teammate. It is one interface with
+  equal kinds, registered in `COMMANDERS`: Level-clearer, Mob, Independent and Led by you, whose
+  companions keep with the leader. A destination must never track a foe to position a fighter
+  for a blow.
+- [PlayerOrders](../src/minds/command/player-orders.ts) keeps what a person told each member:
+  sent somewhere, set on a foe, held, turned or steered by the keys. It is no Commander and leads
+  nobody. The person can name a skill, limb or aim. A hold lasts until cancelled or replaced.
 
-[Delivery](../src/minds/command/delivery.ts) projects the narrow view for autonomous policies.
-An engagement becomes exactly `{ foe: id, face: null }`. Omitting `move` leaves footwork to the
-Mind. A null move would ask it to stop. The Mind chooses its skills, range, facing and timing,
-and its navigator finds a route. The Arena tape records the orders actually delivered.
+Only the team turns an objective into [orders](../src/minds/orders.ts). One to fight becomes
+exactly `{ foe: id, face: null }`. Omitting `move` leaves footwork to the Mind, and a null move
+would ask it to stop. The Mind chooses its skills, range, facing and timing, and its navigator
+finds a route. Each side of a Crypt run is a team. So is an Arena side a person leads
+([ledSide](../src/game/arena/led-side.ts)), which has no Commander and whose orders go on the
+bout's tape.
 
 A drill's opponent and its subject are led by no Commander. Each is given its orders by a
 **script** ([OrderScript](../src/game/arena/order-script.ts)): Drill, Stand, Sway and Beats, in
 `src/evaluation/scripts/`, registered in `SCRIPTS` and named by a bout's recipe
 (`DuelRecipe.scripts`).
 
-The [party](../src/minds/command/party.ts) gives player input priority per member. The
-Level-clearer leads the free members and takes each back as its order ends or is cancelled.
 An expedition can bypass a fight. In a battle the last enemy's defeat opens the gate.
 An upright survivor must cross it to win.
 
@@ -496,7 +499,7 @@ Lab has its own `index.html`.
 |---|---|---|
 | Arena | `src/game/arena/` | two bodies under a `Duel`, to a verdict; a person may lead a side |
 | Crowd fight | `src/app/browser/arena/crowd.ts` | two teams (`crowdFight`, `TeamBout`) |
-| Crypt | `src/game/dungeon/` | an expedition or a single battle (`DungeonRun`), each side under a Commander |
+| Crypt | `src/game/dungeon/` | an expedition or a single battle (`DungeonRun`), each side a team under a Commander |
 | Lab | `src/game/lab/` | one body in a scenario (`scenarios.ts`) |
 | Ratings | `src/app/browser/ratings/` | each evaluation's results; a drill's trials open in the Arena as a reel |
 

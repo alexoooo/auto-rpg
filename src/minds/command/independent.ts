@@ -1,8 +1,8 @@
-import { commanderEntry } from "./kind.ts";
+import { commanderEntry } from "./commander.ts";
 import { distance } from "./goals.ts";
 import { pursuit } from "./mob.ts";
 import type { Attacker } from "./spread.ts";
-import type { SensedBody } from "./team.ts";
+import type { SensedBody } from "./senses.ts";
 
 /** Each member picks its nearest visible foe regardless of the other members' targets. */
 function nearest(attackers: readonly Attacker[]): Map<string, SensedBody> {
@@ -22,5 +22,5 @@ function nearest(attackers: readonly Attacker[]): Map<string, SensedBody> {
 
 export const INDEPENDENT = commanderEntry<{ readonly kind: "independent" }>({
   label: "Independent", sides: ["enemies"], defaults: { kind: "independent" }, keys: { kind: true }, faults: () => [],
-  create: host => pursuit(host, nearest),
+  create: (level) => pursuit(level, nearest),
 });

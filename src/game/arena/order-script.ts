@@ -1,7 +1,7 @@
 import { deepFreeze } from "../../core/state.ts";
 import { configured, type Kind, type Kinds } from "../../parts/kinds.ts";
 import type { PartConfig } from "../../parts/parts.ts";
-import type { SensedBody } from "../../minds/command/team.ts";
+import type { SensedBody } from "../../minds/command/senses.ts";
 import type { Orders } from "../../minds/orders.ts";
 import type { ActionStatus, Ended } from "../../skills/framework/action.ts";
 import type { GroundPoint } from "../../skills/framework/movement.ts";

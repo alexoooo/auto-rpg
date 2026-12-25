@@ -8,7 +8,7 @@ import { isRefused, type Refused } from "../../core/refusal.ts";
  * run with no script (`CryptCase`), bit-equal between JavaScript engines (`crypt.ts`); the run plays
  * as the game's, and only this reading knows the price.
  */
-import type { CommanderConfig } from "../../minds/command/kind.ts";
+import type { CommanderConfig } from "../../minds/command/commander.ts";
 import { commanderFaults } from "../../minds/command/commander.ts";
 import { kindOf } from "../../parts/kinds.ts";
 import { envelopePace } from "../../control/balance/walk-envelope.ts";

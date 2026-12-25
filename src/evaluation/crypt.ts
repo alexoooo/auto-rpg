@@ -10,7 +10,7 @@ import { isRefused, type Refused } from "../core/refusal.ts";
  * its look (decals, dressing, the fog's shader) decides nothing a body meets.
  */
 import type { AttributeOverrides } from "../core/bodies/character-attributes.ts";
-import type { CommanderConfig } from "../minds/command/kind.ts";
+import type { CommanderConfig } from "../minds/command/commander.ts";
 import type { Command } from "../minds/command/commands.ts";
 import { loadEngine, type EngineName } from "../core/physics/engines.ts";
 import type { MindConfig } from "../minds/catalog/config.ts";

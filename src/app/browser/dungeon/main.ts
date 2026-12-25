@@ -59,7 +59,7 @@ import { cryptLook, dressReference, REFERENCE_LOOK, type ReferenceDressing, type
 import { need as find } from "../dom.ts";
 import type { ScreenContext } from "../ui/screen.ts";
 import type { Command } from "../../../minds/command/commands.ts";
-import type { CommanderConfig } from "../../../minds/command/kind.ts";
+import type { CommanderConfig } from "../../../minds/command/commander.ts";
 import { kindOf } from "../../../parts/kinds.ts";
 import { COMMANDERS } from "../../registration/commanders.ts";
 
@@ -217,7 +217,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       selectedScenario: "generated",
       selectedQuality: "high",
       reference: false,
-      commanders: { party: { kind: "party" }, enemies: { kind: "mob" } },
+      commanders: { party: { kind: "follow-leader" }, enemies: { kind: "mob" } },
       seed: 0,
       cryptPlan: undefined,
       scene: null,

@@ -1,4 +1,4 @@
-import type { SensedBody } from "../../minds/command/team.ts";
+import type { SensedBody } from "../../minds/command/senses.ts";
 import { distance } from "../../minds/command/goals.ts";
 import type { ScriptView } from "../../game/arena/order-script.ts";
 

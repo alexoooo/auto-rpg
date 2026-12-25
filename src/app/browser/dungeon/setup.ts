@@ -1,7 +1,7 @@
 import { characterNamed, modelCharacter, modelLabel, type BodyModel } from "../../../core/bodies/models.ts";
 import { HEROES, RunPlayers } from "./run-players.ts";
 import { COMMANDERS } from "../../registration/commanders.ts";
-import type { CommanderEntry } from "../../../minds/command/kind.ts";
+import type { CommanderEntry } from "../../../minds/command/commander.ts";
 import { need as find } from "../dom.ts";
 import { publicAssetUrl } from "../asset-url.ts";
 import type { ScreenContext } from "../ui/screen.ts";

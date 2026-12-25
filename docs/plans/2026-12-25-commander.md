@@ -84,6 +84,8 @@ No change in behaviour, but for the differences listed. Three commits on main, e
   not for good.
 - On an escape level under the Level-clearer, an attack or a hold a person gave no longer lets go of a foe because it has lain 30 s.
 - An enemy may be found waiting one step later than now. If the fingerprint shows it, the cases moved are named.
+- A body nobody leads counts as waiting, so it is fixed at its post while the party is far off. The Stand script's never was. Only the hub's
+  cover diagnosis has one.
 
 **Checks**: `npm run check`, `npm test`, `npm run build`; the fingerprint, every case it moves named and explained by the list above or else
 mended; a browser look at the Crypt under both party Commanders (select, go, drawn route, attack, hold, regroup, turn), and at the Arena with
@@ -138,5 +140,8 @@ Order inside the step:
 
 ## Where it stands
 
-The plan is written. Nothing of it is built. A second session works on the [Crypt plan](2026-12-24-crypt.md) in worktrees and lands on
-main; neither edits the other's files.
+Step 1 is built: the cases (`8b01c1c9c`), the scripts (`d6b7c648e`, which moved none of the fingerprint's readings) and the split itself.
+What is left of it is to read the fingerprint of the split and look at the Crypt and the Arena in a browser. An objective to fight names one
+`foe` until step 2, as `Orders` does. Steps 2 and 3 are not begun.
+
+A second session works on the [Crypt plan](2026-12-24-crypt.md) in worktrees and lands on main; neither edits the other's files.

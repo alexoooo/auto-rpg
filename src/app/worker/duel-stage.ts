@@ -13,7 +13,7 @@ import type { GameContext } from "../../game/context.ts";
 import { SIDES, type Duel, type DuelRecipe, type OrdersEntry } from "../../game/arena/duel.ts";
 import type { Verdict } from "../../game/arena/fight.ts";
 import { arenaPlayback } from "../../game/arena/playback.ts";
-import { teamOfOne, type TeamOfOne } from "../../game/arena/team.ts";
+import { ledSide, type LedSide } from "../../game/arena/led-side.ts";
 import { aimPoint, rayTarget } from "../../game/arena/orders-input.ts";
 import { trialTrace, type TrialTrace } from "../../game/arena/trial-trace.ts";
 import { fighterReading, type FighterReading } from "../../game/arena/fighter-readout.ts";
@@ -28,10 +28,6 @@ import type { Stage, StageRuntime } from "./stage.ts";
 import type { MindPlace } from "../../minds/seat/apart.ts";
 import { bySeat, type ArenaSeat as Side } from "../../game/arena/seat.ts";
 import { damageCues } from "./damage-cues.ts";
-import type { PartyConfig } from "../../minds/command/party.ts";
-
-/** The Commander a person leads a side by: the party's, each member fighting only the foe it is told to. */
-const LED: PartyConfig = Object.freeze({ kind: "party", picks: false });
 
 /** **A duel as the Arena plays it** (`duelStage`): a drill's trial, or a bout a person may lead a side of. */
 export interface DuelStart {
@@ -41,7 +37,7 @@ export interface DuelStart {
   readonly played: number | null;
   readonly engine?: EngineName;
   readonly timing?: BoutTiming;
-  /** The side a person leads as a team of one (`teamOfOne`), or null. */
+  /** The side a person leads (`ledSide`), or null. */
   readonly person: Side | null;
   /** Whether the bout holds where the person's side has a new choice (`choiceWatch`). */
   readonly hold: boolean;
@@ -156,7 +152,7 @@ const framed = (duel: Duel): FramedBody[] => SIDES.map((side) => {
 /**
  * **A duel's stage**: `start`'s bout built by `buildBout`, its minds' data loaded first, played as
  * the Arena plays it (`arenaPlayback`), its tape played as it steps, and the side a person leads
- * led as a team of one, whose orders go on its tape. Each step's news is what the Arena shows of
+ * led by its orders alone, which go on its tape. Each step's news is what the Arena shows of
  * it (`DuelNews`); a new choice for the person's side holds it, where they asked.
  */
 export async function duelStage(
@@ -177,7 +173,7 @@ export async function duelStage(
     const airAt = new Vector3();
     const trace = scope.own(start.traced ? trialTrace(duel) : null);
     duel.play(start.tape);
-    const leadSide = (side: Side | null): TeamOfOne | null => side ? teamOfOne(duel, side, LED, context.commanders) : null;
+    const leadSide = (side: Side | null): LedSide | null => side && ledSide(duel, side);
     let led = leadSide(start.person);
     scope.own({ dispose: () => led?.dispose() });
     const readings = bySeat((side) => fighterReading(duel.duelists[side], () => duel.blows));

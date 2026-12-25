@@ -73,11 +73,10 @@ import { arenaViewSearch, cameraFocuses, normalizeArenaView, readArenaView, type
  * body between the last two steps it holds, and shows what each step's news tells (`DuelNews`), so
  * it keeps its frame rate when the world cannot keep real time and the bout plays in slow motion.
  *
- * A person who takes a side leads it as a team of one (`teamOfOne`) under the party's Commander,
- * which picks no foe untold and gives the side its orders (`Duel.order`): the keys walk it, as the
- * camera sees the ground. Clicking selects an opponent or floor destination;
+ * A person who takes a side leads it by their orders alone (`ledSide`), under no Commander: the
+ * keys walk it, as the camera sees the ground. Clicking selects an opponent or floor destination;
  * holding the left button updates that order. The page turns the keys and pointer into world directions
- * and a ray (`orders-input.ts`, `PlayerLead`) before the worker's Commander reads them, so nothing of
+ * and a ray (`orders-input.ts`, `PlayerLead`) before the worker reads them, so nothing of
  * the camera reaches a mind.
  *
  * Each side shows its choices (`MenuEntry`, `choicePanel`); the person picks one of their side's,

@@ -1,8 +1,7 @@
 import { cos, hypot, sin } from "../../core/math/real.ts";
-import { placeMovement, sameMovement, type GroundPoint, type MovementRequest } from "../../skills/framework/movement.ts";
-import type { NavigationReport } from "../../skills/framework/navigation.ts";
-import type { TeamOrder } from "./commands.ts";
-import type { ExplicitMemberView, MemberView, SensedBody, SharedView, TeamLevel } from "./team.ts";
+import type { GroundPoint, MovementRequest } from "../../skills/framework/movement.ts";
+import type { MemberView } from "./commander.ts";
+import type { SensedBody, TeamLevel, TeamSenses } from "./senses.ts";
 
 /**
  * Arrival tolerances, m: how near counts as there for an ordered destination or where an enemy is
@@ -23,7 +22,7 @@ const onBearing = (at: GroundPoint, bearing: number, metres: number): GroundPoin
 const PASS_OVER_DOWN = 30;
 
 /** Only an escaping team can pass over a fallen foe. In a battle every living foe remains a target. */
-export function lyingSince(since: Record<string, number>, view: SharedView, level: TeamLevel): void {
+export function lyingSince(since: Record<string, number>, view: Pick<TeamSenses, "time" | "others">, level: TeamLevel): void {
   if (level.objective === "battle") return;
   for (const other of view.others) {
     if (other.down) since[other.id] ??= view.time;
@@ -34,6 +33,17 @@ export function lyingSince(since: Record<string, number>, view: SharedView, leve
 /** Whether `foe` is one to fight at `time`: in the fight, and not lying down `PASS_OVER_DOWN` s or longer (`lyingSince`). */
 export const worthFighting = (foe: SensedBody, since: Readonly<Record<string, number>>, time: number): boolean =>
   foe.fighting && !(foe.down && time - (since[foe.id] ?? time) >= PASS_OVER_DOWN);
+
+/** How near a foe is upon a member, m: one near enough to be fought where the member stands. */
+export const UPON = 2;
+
+/** The foe of `foes` upon a member at `at` that it is to fight, by id: `current`, or else the nearest it sees; null for none. */
+export function foeUpon(level: TeamLevel, at: GroundPoint, current: string | null, foes: readonly SensedBody[]): string | null {
+  const upon = foes.filter((foe) => level.sees(at, foe.at, UPON));
+  if (upon.some((foe) => foe.id === current)) return current;
+  const nearest = upon.reduce<SensedBody | null>((best, foe) => !best || distance(foe.at, at) < distance(best.at, at) ? foe : best, null);
+  return nearest?.id ?? null;
+}
 
 /** The room a goal is given beyond a body's footprint, m: about what a club carried at its side reaches out. */
 const ROOM = 0.4;
@@ -63,74 +73,9 @@ export const TRAIL_METRES = 2.5;
 export const follow = (focus: string): MovementRequest =>
   ({ kind: "range", focus, near: TRAIL_METRES * .8, far: TRAIL_METRES });
 
-/** `member`'s navigation report where it is of `request`, and else none: its Mind may have walked a request of its own since. */
-export function reportOf(member: ExplicitMemberView, request: MovementRequest | null): NavigationReport | null {
-  const report = member.navigation;
-  return report && sameMovement(report.request, request) ? report : null;
-}
-
 /** Whether `member` stands within `near` of `point`, and its navigator, where it has one, says it has arrived there. */
-export function arrived(member: MemberView, point: GroundPoint, near: number): boolean {
+export function arrived(member: Pick<MemberView, "at" | "navigation">, point: GroundPoint, near: number): boolean {
   if (distance(member.at, point) > near) return false;
   const report = member.navigation;
   return !report || report.status === "arrived" && report.goal?.x === point.x && report.goal.z === point.z;
-}
-
-/** Where a body of the view stands, member or sensed, by id. */
-function placeOf(view: SharedView, id: string): GroundPoint | null {
-  return view.members.find(member => member.id === id)?.at ?? view.others.find(other => other.id === id)?.at ?? null;
-}
-
-/** The door a member is on its way to open, for which request (as JSON), and where it stands to open it. */
-export interface Opening {
-  readonly door: number;
-  readonly point: GroundPoint;
-  readonly request: string
-}
-
-/**
- * What a member remembers of its way through doors: the door it is opening, and, where it walks a
- * drawn route, its order and how far along it has come.
- */
-interface DoorMemory {
-  opening: Opening | null;
-  routeStart?: number;
-  readonly order?: TeamOrder;
-}
-
-/**
- * `request`, or, where `member`'s navigator finds it unreachable and a closed door is in the way,
- * the place before that door: the door opens as a body comes near it, and the request resumes. A
- * drawn route resumes from the point the door was met on the way to.
- */
-export function throughDoors(
-  memory: DoorMemory, member: ExplicitMemberView, request: MovementRequest | null, view: SharedView, level: TeamLevel,
-): MovementRequest | null {
-  if (!request || request.kind === "direct") {
-    memory.opening = null;
-    return request;
-  }
-  const key = JSON.stringify(request);
-  if (memory.opening) {
-    if (memory.opening.request !== key || level.open(memory.opening.door)) memory.opening = null;
-    else return placeMovement(memory.opening.point);
-  }
-  const report = reportOf(member, request);
-  if (report?.status !== "unreachable") return request;
-  let goal = report.goal;
-  if (!goal && request.kind === "range") goal = placeOf(view, request.focus);
-  if (!goal && request.kind === "place") goal = request.points[0] ?? null;
-  if (!goal) return request;
-  const interaction = level.doorway(member.at, goal, member.radius);
-  if (!interaction) return request;
-  // A drawn route's request is its points from where the member resumes, and what it walks past their end.
-  if (request.kind === "place" && memory.order?.kind === "force") {
-    const index = request.points.findIndex(point => point.x === goal.x && point.z === goal.z);
-    if (index >= 0) {
-      memory.routeStart = (memory.routeStart ?? 0) + index;
-      request = { ...request, points: request.points.slice(index).map(point => ({ ...point })) };
-    }
-  }
-  memory.opening = { ...interaction, request: JSON.stringify(request) };
-  return placeMovement(interaction.point);
 }

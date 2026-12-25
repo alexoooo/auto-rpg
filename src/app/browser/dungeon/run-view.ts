@@ -74,7 +74,7 @@ export class RunView {
   status: RunStatus = "playing";
   /** The run's clock, s. */
   clock = 0;
-  /** What the party's Commander tells the person of the party's movement, or "". */
+  /** What the person is told of the walks they asked of the party, or "". */
   notice = "";
   /** Which party members the person's commands go to, by id. */
   selected: ReadonlySet<string> = new Set();
@@ -245,7 +245,7 @@ export class RunView {
     this.link.input({ kind: "select", ids });
   }
 
-  /** The person's command, sent to the party's Commander after the current lead. */
+  /** The person's command, sent to the run after the current lead. */
   command(command: Command): void {
     this.send();
     this.link.input({ kind: "command", command });

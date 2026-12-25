@@ -32,6 +32,7 @@ import { facesTravel } from "../src/skills/framework/intent.ts";
 import { MOB } from "../src/minds/command/mob.ts";
 import { INDEPENDENT } from "../src/minds/command/independent.ts";
 import { stoppingWithin } from "../src/skills/locomotion/shared/travel.ts";
+import { createTeam } from "../src/minds/command/team.ts";
 import { CLEARER } from "../src/minds/command/clearer.ts";
 import { referenceChamber } from "../src/game/dungeon/reference.ts";
 import { dungeonSolids } from "../src/game/dungeon/solids.ts";
@@ -292,11 +293,11 @@ test("a solo Level-clearer fights between orders and hands back on arrival or ca
   const map = referenceChamber();
   const level = { objective: "battle", look() {}, sees: () => true, fits: () => true, passes: () => true, frontier: () => null,
     exit: (at, radius) => exitGoal(map, new Set(), at, radius) };
-  const team = CLEARER.create({ level }, CLEARER.defaults);
+  const team = createTeam(level, CLEARER.create(level, CLEARER.defaults));
   const hero = { id: "hero", at: map.start, fighting: true, fixed: false, vitality: 1, radius: .35, navigation: null };
   const others = map.spawns.map((at, i) => ({ id: String(i), at, fighting: true, down: false, life: 1 }));
   const view = { time: 0, look: true, members: [hero], others, lead: null };
-  const decide = () => team.decide(view).orders.get(hero.id);
+  const decide = () => team.step(view).orders.get(hero.id);
   const fighting = decide();
   assert.ok(others.some(foe => foe.id === fighting.foe), "must engage a skeleton despite the odds");
   view.look = false;
@@ -351,22 +352,22 @@ test("a solo Level-clearer fights between orders and hands back on arrival or ca
  */
 test("a selected member's hold leaves the companion's assignment alone", () => {
   const level = { objective: "battle", look() {}, sees: () => true, exit: () => null };
-  const team = CLEARER.create({ level }, CLEARER.defaults);
+  const team = createTeam(level, CLEARER.create(level, CLEARER.defaults));
   const members = ["hero", "ally"].map((id, i) => ({
     id, at: { x: -i, z: 0 }, fighting: true, fixed: false, vitality: 1, radius: .35, navigation: null,
   }));
   const others = [1, 3].map(x => ({ id: String(x), at: { x, z: 0 }, fighting: true, down: false, life: 1 }));
   const view = { members, others, time: 0, look: true, lead: null };
-  const first = team.decide(view).orders;
+  const first = team.step(view).orders;
   assert.deepEqual(first, new Map([["hero", { foe: "1", face: null }], ["ally", { foe: "3", face: null }]]));
   view.look = false;
   team.hear({ kind: "select", members: ["hero"] }, view);
   team.hear({ kind: "hold" }, view);
-  const holding = team.decide(view).orders;
+  const holding = team.step(view).orders;
   assert.deepEqual(holding.get("hero").move.points, [members[0].at]);
   assert.deepEqual(holding.get("ally"), first.get("ally"));
   team.hear({ kind: "stop" }, view);
-  assert.deepEqual(team.decide(view).orders, first);
+  assert.deepEqual(team.step(view).orders, first);
 });
 
 /**
@@ -383,10 +384,10 @@ test("autonomous engagement assigns only a foe even across cover and in a group"
   assert.equal(clearSegment(map, members[0].at, foe.at, 0, true), false, "the sarcophagus must block the direct approach");
   const view = { time: 0, look: true, members, others: [foe], lead: null };
   for (const entry of [CLEARER, MOB, INDEPENDENT]) {
-    const team = entry.create({ level }, entry.defaults);
+    const team = createTeam(level, entry.create(level, entry.defaults));
     for (const down of [false, true]) {
       foe.down = down;
-      assert.deepEqual(team.decide(view).orders, new Map(members.map(m => [m.id, { foe: foe.id, face: null }])));
+      assert.deepEqual(team.step(view).orders, new Map(members.map(m => [m.id, { foe: foe.id, face: null }])));
     }
   }
 });
@@ -398,13 +399,13 @@ test("autonomous engagement assigns only a foe even across cover and in a group"
 test("the Level-clearer tries the other fallen body's clearance if the first walk fails", () => {
   const map = referenceChamber();
   const level = { objective: "battle", look() {}, sees: () => true, exit: () => map.exit };
-  const team = CLEARER.create({ level }, CLEARER.defaults);
+  const team = createTeam(level, CLEARER.create(level, CLEARER.defaults));
   const hero = { id: "hero", at: { x: 12.4, z: 8.12 }, fighting: true, vitality: .88, radius: .35,
     navigation: { status: "stopped", request: null } };
   const others = [{ id: "left", at: { x: 11.26, z: 7.62 } }, { id: "right", at: { x: 13.28, z: 7.41 } }]
     .map(body => ({ ...body, fighting: false, down: true, life: 0 }));
   const view = { time: 0, look: true, members: [hero], others, lead: null };
-  const decide = () => team.decide(view).orders.get(hero.id);
+  const decide = () => team.step(view).orders.get(hero.id);
   const first = decide();
   assert.equal(first.move.by, "right");
   hero.navigation = { status: "unreachable", request: first.move };

@@ -1,5 +1,5 @@
 import { STAND_ORDERS, type Orders } from "../../minds/orders.ts";
-import type { SensedBody } from "../../minds/command/team.ts";
+import type { SensedBody } from "../../minds/command/senses.ts";
 import { scriptEntry, type OrderScript, type ScriptConfig } from "../../game/arena/order-script.ts";
 
 /**
