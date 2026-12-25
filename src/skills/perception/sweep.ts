@@ -1,11 +1,29 @@
 import type { BodySense } from "../../core/bodies/senses.ts";
+import { cos, sin } from "../../core/math/real.ts";
 import type { Vec3 } from "../../core/quantity.ts";
+import type { Swing } from "../framework/action.ts";
 import { surfaceContains, surfaceEntry } from "./openings.ts";
 
 /** The same points of a striking surface at each sample, in world coordinates, seconds from the observation. */
 export interface SweepSample {
   readonly time: number;
   readonly points: readonly Vec3[];
+}
+
+/** `swing` made from the ground point (`x`, `z`) facing `face`. */
+export function swungFrom({ path, height, after }: Swing, x: number, z: number, face: number): readonly SweepSample[] {
+  const forward = sin(face);
+  const right = cos(face);
+  return path.map(({ time, points }) => ({
+    time: time + after,
+    points: points.map(([px, h, pz]): Vec3 => [x + px * right + pz * forward, height + h, z - px * forward + pz * right]),
+  }));
+}
+
+/** What `swing`, made along `samples` (`swungFrom`), strikes of `foe`: the first surface it meets, where one of its parts; else null. */
+export function struckBy(foe: BodySense, swing: Swing, samples: readonly SweepSample[]): Crossing | null {
+  const hit = firstCrossing(foe, samples);
+  return hit && hit.closing > 0 && swing.strikes.includes(hit.segment) ? hit : null;
 }
 
 /** The first surface crossed by the stroke, with the speed into it in metres per second. */

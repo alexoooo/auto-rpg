@@ -1,16 +1,17 @@
 import type { BodyView } from "../../../control/body.ts";
+import { deepFreeze } from "../../../core/state.ts";
 import { pointAtToRef, specChainTo } from "../../../control/kinematics.ts";
 import { scalarPathToRef } from "../../../control/point-path.ts";
 import type { Side } from "../../../core/bodies/bilateral.ts";
 import { channelName } from "../../../core/bodies/muscle/driver.ts";
 import { segmentOf, type BodySpec } from "../../../core/bodies/spec/body.ts";
-import { asin, cos, hypot, sin } from "../../../core/math/real.ts";
+import { asin, hypot } from "../../../core/math/real.ts";
 import { Vector3 } from "../../../core/math/vector.ts";
 import type { BodySense } from "../../../core/bodies/senses.ts";
 import type { Vec3 } from "../../../core/quantity.ts";
 import type { ActionAround, Readiness, TargetRef } from "../../framework/action.ts";
 import { regionSegments, sensedActionTarget } from "../../framework/action-aim.ts";
-import { firstCrossing, type Crossing, type SweepSample } from "../../perception/sweep.ts";
+import { firstCrossing, struckBy, swungFrom, type SweepSample } from "../../perception/sweep.ts";
 import { nearestSurface } from "../../perception/targets.ts";
 import { surfaceEntry } from "../../perception/openings.ts";
 import type { LowKickTuning } from "./kick.ts";
@@ -77,30 +78,14 @@ export function legSwing({ spec, side, path, reach }: {
   });
   // The joint paths move fastest halfway through extension. Aim the walk at the toe's height then.
   const toeAtDrive = stroke[(stroke.length - 1) / 2]!.points[1]!;
-  // Where the other foot, which bears the weight, stands about the body's centre, standing square.
+  /** The stroke about the ground point under a body whose bearing sole stands at (`x`, `z`) from it, facing 0. */
+  const about = (x: number, z: number): readonly SweepSample[] => stroke.map(({ time, points }) => ({
+    time, points: points.map(([px, h, pz]): Vec3 => [x + px, h, z + (pz - sole[2] + path.ahead)]),
+  }));
+  const fromSole = about(0, 0);
+  // As the body stands square, the other foot, which bears the weight, stands here from its centre.
   const [besideX, , besideZ] = segmentOf(spec, `foot.${side === "left" ? "right" : "left"}`)!.points!.sole!.value;
-  /** The swing over a sole at (`x`, `z`) facing `facing`, its edge `y` over the toe's own height, begun `after` s from now. */
-  const over = (x: number, y: number, z: number, facing: number, after: number): readonly SweepSample[] => {
-    const forward = sin(facing);
-    const right = cos(facing);
-    return stroke.map((sample) => ({
-      time: sample.time + after,
-      points: sample.points.map(([px, h, pz]): Vec3 => [
-        x + px * right + (pz - sole[2] + path.ahead) * forward,
-        y + h,
-        z - px * forward + (pz - sole[2] + path.ahead) * right,
-      ]),
-    }));
-  };
-  /**
-   * What the swing meets of `foe` that it may strike, one of `region`; null with none. A hand or foot can stop a bare strike
-   * without a wound, so where the order allows a choice it is no strike.
-   */
-  const struck = (foe: BodySense, region: readonly string[], samples: readonly SweepSample[]): Crossing | null => {
-    const hit = firstCrossing(foe, samples);
-    return hit && hit.closing > 0 && region.includes(hit.segment)
-      && (region.length === 1 || !foe.spec.wounds.bareExtremities?.includes(hit.segment)) ? hit : null;
-  };
+  const fromCentre = deepFreeze(about(besideX, besideZ));
   return {
     chamber, extend, retract,
     readiness({ view, target, around, approach, bearing, launching }) {
@@ -109,9 +94,12 @@ export function legSwing({ spec, side, path, reach }: {
       // How high the swing is carried over the sole under it.
       const raised = -sole[1] - path.lower - around.lower;
       const since = Math.max(0, view.time - (foe.time ?? view.time));
-      const samples = over(bearing.x, bearing.y + raised, bearing.z, view.legs.facing, since - (launching ? path.transferSeconds : 0));
       const region = regionSegments(foe.spec, target.region);
-      const hit = struck(foe, region, samples);
+      // A hand or foot can stop a bare strike without a wound: where the order allows a choice it is none to strike.
+      const strikes = region.length === 1 ? region : region.filter((part) => !foe.spec.wounds.bareExtremities?.includes(part));
+      const swing = { path: fromSole, height: bearing.y + raised, after: since - (launching ? path.transferSeconds : 0), strikes };
+      const samples = swungFrom(swing, bearing.x, bearing.z, view.legs.facing);
+      const hit = struckBy(foe, swing, samples);
       const centre = view.legs.centre;
       // The walk is aimed as the kick swings with its sole down: a stride lifts the sole, and its toe over one part and the next.
       const driven = view.legs.support.y + raised + toeAtDrive[1];
@@ -121,10 +109,7 @@ export function legSwing({ spec, side, path, reach }: {
       const window = {
         at: hit ? hit.at : goal?.at ?? approach, on: foe.id,
         ...(segment ? { strike: { segment, seconds, ...(hit ? { closing: hit.closing } : {}) } } : {}),
-        ...(foe.down ? { lands: (x: number, z: number, face: number): boolean => struck(foe, region, over(
-          x + besideX * cos(face) + besideZ * sin(face), view.legs.support.y + raised,
-          z - besideX * sin(face) + besideZ * cos(face), face, since,
-        )) !== null } : {}),
+        ...(foe.down ? { swing: { path: fromCentre, height: view.legs.support.y + raised, after: since, strikes } } : {}),
         along: [path.alongNear * reach, path.alongFar * reach] as const,
         across: [-path.across * reach, path.across * reach] as const,
         facing: path.facing, speed: path.admitSpeed,

@@ -8,6 +8,7 @@ import { groundRoute } from "../perception/downed/route.ts";
 import { placeMovement, stands, SWAY, type GroundPoint, type MovementRequest } from "../framework/movement.ts";
 import type { BodySense } from "../../core/bodies/senses.ts";
 import type { Clearance } from "../framework/navigation.ts";
+import { struckBy, swungFrom } from "../perception/sweep.ts";
 import { lyingAxis } from "../perception/targets.ts";
 import { ownShapesOf, sensedNearest, stepObstacle } from "../locomotion/shared/navigation/sensed-bounds.ts";
 import { CROWD } from "../locomotion/shared/navigation/crowd.ts";
@@ -270,12 +271,12 @@ function lyingNear(view: BodyView, window: Window): BodySense | null {
   return nearest;
 }
 
-/** `window` about each part of the body `lying`, the heaviest first, at its target's height. */
-const aimsOn = (lying: BodySense, window: Window): readonly Window[] => lying.spec.segments
-  .filter((segment) => lying.segments.has(segment.name))
+/** `window` about each part of the body `foe`, the heaviest first, at its target's height. */
+const aimsOn = (foe: BodySense, window: Window): readonly Window[] => foe.spec.segments
+  .filter((segment) => foe.segments.has(segment.name))
   .sort((a, b) => b.mass.value - a.mass.value)
   .map((segment) => {
-    const { x, z } = lying.segments.get(segment.name)!.centre;
+    const { x, z } = foe.segments.get(segment.name)!.centre;
     return { ...window, at: [x, window.at[1], z] };
   });
 
@@ -314,9 +315,9 @@ export const SIDES: readonly Side[] = Object.freeze([1, -1]);
  * those the body has room to stand at, as at every corner of its way there (`Clearance.room`), and
  * where each foot, as the body stands square (`Clearance.feet`), keeps `LYING.footRadius` clear
  * of the colliders of every body lying over its column (`stepObstacle`), and from where the strike lands
- * (`Window.lands`), backed off from the window's middle `LYING.back` m a ring at a time where no place in
+ * (`Window.swing`), backed off from the window's middle `LYING.back` m a ring at a time where no place in
  * the ring does (so no place is over that body), about each other part of that body in turn where none about
- * the target does; or, where the strike does not say from where it lands, the nearest clear place, outside the
+ * the target does; or, where its window carries no swing, the nearest clear place, outside the
  * window where none in it clears; on `side` of that
  * body's length (`Side`; on either with none, where one there clears on the side `going`, a walk
  * under way to a place beside that body, goes to), the one whose way
@@ -358,13 +359,14 @@ function besideLying(
     for (const [dx, dz] of feet) if (!stands(x + dx * c + dz * s, z - dx * s + dz * c)) return false;
     return feet.length > 0 || stands(x, z);
   };
-  const lands = window.lands ?? (() => true);
   // The way from where the body is carried to in to a place (`x`, `z`) facing `face`, round every body lying; null with none.
   const wayTo = (x: number, z: number, face: number): readonly Vec3[] | null => {
     const route = groundRoute(obstacles, from, [x, y, z], face, LYING.footRadius, LYING.column, spread);
     return route && route.every((point) => room(point[0], point[2])) ? route : null;
   };
   const target = view.senses.others.find((other) => other.id === window.on) ?? lying;
+  const { swing } = window;
+  const lands = (x: number, z: number, face: number): boolean => !swing || struckBy(target, swing, swungFrom(swing, x, z, face)) !== null;
   const drift: readonly Drift[] | null = kept
     ? [lying, target].map((one) => ({ at: [one.centre.x, one.centre.z], within: CROWD.settled }))
     : null;
@@ -379,10 +381,10 @@ function besideLying(
   }
   let best: Beside | null = null;
   let least = Infinity;
-  // About its target first, then, where it says itself what it strikes, about each other part of that body, the heaviest first.
-  const aims = window.lands ? [window, ...aimsOn(lying, window)] : [window];
+  // About its target first, then, where its window carries its swing, about each other part of that body, the heaviest first.
+  const aims = swing ? [window, ...aimsOn(target, window)] : [window];
   // How far back from the window's middle a place is tried: to the window's end, or, where only its feet say, past it.
-  const farthest = window.lands ? (window.along[1] - window.along[0]) / 2 : LYING.farthest;
+  const farthest = swing ? (window.along[1] - window.along[0]) / 2 : LYING.farthest;
   // How far a point stands to one side of that body's length, m; the side its place is held on.
   const across = (x: number, z: number): number => (x - lying.centre.x) * cos(axis) - (z - lying.centre.z) * sin(axis);
   const end = going?.kind === "place" && going.by === lying.id ? going.points[going.points.length - 1] : undefined;

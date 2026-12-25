@@ -618,7 +618,8 @@ test("a place held beside a fallen foe stays as the kick's window goes to anothe
 
 /**
  * The walk to a low kick on a fallen foe was aimed at the toe's height over a sole the stride had lifted, so its target went from
- * the trunk to a thigh or the head and back, .4 m a time. No drill follows a walk's target from step to step.
+ * the trunk to a thigh or the head and back, .4 m a time. No drill follows a walk's target from step to step. What it says is copied
+ * between the game's threads: a function in its window stopped a Crypt run, and the browser's menus are copied the same way.
  */
 test("the walk to a low kick on a fallen foe keeps its target as a stride lifts the sole", () => {
   const spec = modelSpec("man"), flat = new Quaternion(Math.SQRT1_2, 0, 0, Math.SQRT1_2);
@@ -633,7 +634,7 @@ test("the walk to a low kick on a fallen foe keeps its target as a stride lifts 
       legs: { centre: new Vector3(3, 1, 3), velocity: new Vector3(), facing: 0, support: new Vector3(3, 0, 3) } };
     const said = swing.readiness({ view, target: { kind: "body", body: "foe", region: { kind: "mark", mark: "any" } }, around: { lower: 0 }, approach: [0, .2, 3],
       bearing: new Vector3(3, lifted, 3) });
-    return said.window.strike.segment;
+    return structuredClone(said).window.strike.segment;
   });
   assert.equal(new Set(aimed).size, 1, `aimed at ${aimed.join(", ")}`);
 });
@@ -674,23 +675,22 @@ test("a fallen foe is struck from where the strike says it lands, at another par
   const spec = modelSpec("man"), flat = new Quaternion(Math.SQRT1_2, 0, 0, Math.SQRT1_2);
   const lay = [["upperTrunk", 0, 3], ["middleTrunk", 0, 2.8], ["thigh.left", -.1, 2.2]].map(([name, x, z]) => {
     const at = new Vector3(x, .1, z);
-    return [name, { centre: at, position: at, rotation: flat }];
+    return [name, { centre: at, position: at, velocity: new Vector3(), rotation: flat }];
   });
   const foe = { id: "foe", down: true, out: false, spec, centre: new Vector3(0, .1, 2.8), velocity: new Vector3(), segments: new Map(lay) };
   const navigation = VISIBILITY_NAVIGATION.make(spec, VISIBILITY_NAVIGATION.defaults);
   const view = { time: 0, reading: { stamp: 0 }, senses: { side: "party", others: [foe], solids: [] },
     legs: { centre: new Vector3(1, 1, 1), velocity: new Vector3(), facing: 0, support: { y: 0 }, ends: {} } };
-  const at = (lands, kept) => windowSpot(view, { at: [0, .1, 3], along: [.26, .54], across: [-.1, .1], facing: .45, speed: 1, on: "foe", lands }, 0, 1,
-    navigation, kept);
-  const only = (x, z) => Math.hypot(x + .1, z - 2.2) < .6 && Math.hypot(x, z - 3) > .6;
-  const spot = at(only);
-  assert.ok(spot && only(spot.x, spot.z), `goes to ${JSON.stringify(spot)}`);
-  let asked = 0;
-  const kept = heldBeside(), never = () => { asked++; return false; };
-  assert.equal(at(never, kept), null);
-  const once = asked;
-  assert.equal(at(never, kept), null);
-  assert.equal(asked, once, "that there is none is held too");
+  const path = [0, .1].map((time) => ({ time, points: [[0, 0, 5 * time]] }));
+  const at = (strikes, kept) => windowSpot(view, { at: [0, .1, 3], along: [.26, .54], across: [-.1, .1], facing: .45, speed: 1, on: "foe",
+    swing: { path, height: .1, after: 0, strikes } }, 0, 1, navigation, kept);
+  const spot = at(["thigh.left"]);
+  assert.ok(spot && Math.hypot(spot.x + .1, spot.z - 2.2) < .6, `goes to ${JSON.stringify(spot)}`);
+  const kept = heldBeside();
+  assert.equal(at([], kept), null);
+  view.time = .5;
+  assert.equal(at([], kept), null);
+  assert.equal(kept.held.made, 0, "that there is none is held too");
 });
 
 /**
