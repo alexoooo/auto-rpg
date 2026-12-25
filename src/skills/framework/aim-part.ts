@@ -18,9 +18,9 @@ export interface Aim {
 }
 
 /**
- * **How a body's aims are being asked**: by its mind's own work, which keeps what an aim finds
- * (`keeps`), or by a reading of the mind (its menu, `keepingNothing`), which answers as the mind's
- * own ask would and keeps nothing.
+ * **How a body's aims are being asked**: by the action being carried out, which keeps what an aim finds
+ * (`keeps`), or by whoever only asks (a decision, a menu: `keepingNothing`), answered as the action's own
+ * ask would be and nothing kept.
  */
 export interface AimAsking { keeps: boolean }
 
@@ -30,10 +30,10 @@ export interface Aims {
   readonly asking: AimAsking;
 }
 
-/** What `aims` hold between steps (`Aim.state`): what a mind hangs on its state. */
+/** What `aims` hold between steps (`Aim.state`): what the skills hang on theirs. */
 export const aimsState = (aims: Aims): readonly object[] => [...aims.of.values()].flatMap((aim) => aim.state ? [aim.state] : []);
 
-/** `read` with `aims` keeping nothing they find (`AimAsking`): a reading of a mind moves nothing it keeps. */
+/** `read` with `aims` keeping nothing they find (`AimAsking`): a question moves nothing the skills keep. */
 export function keepingNothing<T>(aims: Aims | undefined, read: () => T): T {
   if (!aims) return read();
   const keeps = aims.asking.keeps;

@@ -49,7 +49,7 @@ const buried = (view: BodyView, at: Vec3): boolean => view.senses.others.some((f
  * It holds what it found on the foe's segment, led `biteLead` s by its motion, with its tooth
  * (`Aimed.with`), until the target is another foe or region, the jaw has ended a bite since
  * (`ledger`), the point leaves the mouth's reach or height, the mouth is inside a foe, or another
- * had the body (`BodyView.resumed`). A reading of the mind (`AimAsking`) answers alike and holds nothing.
+ * had the body (`BodyView.resumed`). A question (`AimAsking`) is answered alike and holds nothing.
  */
 function firstExposed(spec: Parameters<AimPart["make"]>[0], config: FirstExposedConfig, asking: Readonly<AimAsking>): Aim {
   const T = biteSettings(spec, config);

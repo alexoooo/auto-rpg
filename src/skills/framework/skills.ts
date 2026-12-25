@@ -68,7 +68,10 @@ export interface SkillsActions {
    * changes nothing of the skills: its aims keep nothing they find (`keepingNothing`).
    */
   menu(): readonly MenuEntry[];
-  /** Whether `action` can begin with `effector` on `target`, the skills beside it as `around` says. */
+  /**
+   * Whether `action` can begin with `effector` on `target`, the skills beside it as `around` says; like the menu, asking changes
+   * nothing of the skills.
+   */
   readiness(view: BodyView, action: string, effector: string, target: TargetRef, around: ActionAround): Readiness;
   /** What `action` holds with `effector` once admitted (`Executor.needs`): none for one it does not bind. */
   needs(action: string, effector: string): readonly Resource[];

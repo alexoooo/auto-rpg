@@ -1,6 +1,6 @@
 # Deciding apart from moving
 
-**Planned 2026-12-09, none of it built.** The owner asked “how can we really get to a steady state 120 steps/s”. On
+**Planned 2026-12-09. Built: the two halves of step 1; no fight is decided apart yet.** The owner asked “how can we really get to a steady state 120 steps/s”. On
 how: “the implementation must be done in a simple and general way, without any ad-hoc hard-coded
 hacks. for example, it shouldn't only work in the Arena, and it should be configurable”; “not all
 minds will have slow thinking, we already have fast-thinking minds (i.e. that don't do any tree
@@ -55,20 +55,21 @@ not assumed: By tree for certain, By worth to be checked.
 
 ## 1. Split what a decision owns from what the body owns
 
-- [ ] For each commanding Mind, list which of its state its `decide` reads and which it writes.
-  For the Option Mind ([option-mind.ts](../../src/minds/option/option-mind.ts)) the decision
-  writes the chooser's, the Options', the situation reader's, its record and what it said. Carrying
-  writes the command layers' and the skills'. Find every place where the two cross. One is known:
-  `decide` resumes the skills when the body is back (`skills.resume`), a body-side job that moves
-  to the body side. A decision reads the body's state as it stood at its step. Carrying never
-  reads the decision's state.
+- [x] What a decision reads and what it writes. An Option Mind's state is in two halves
+  ([option-mind.ts](../../src/minds/option/option-mind.ts), `OptionMindState`): its body's (the command layers', the skills',
+  the pace, the intent last decided) and its `decision`'s (the situation reader's, the record, the chooser's, the Options',
+  what it said, the count of actions it asked). A decision reads its body's half and writes nothing of it; nothing that carries
+  a decision out writes the decision's. Read by comparing both halves about every decision of fights with falls, on the Warrior,
+  the skeleton, the rat and the reptile. What crossed, and how each went: the skills resuming when the body is back is the body's
+  side's (`CommandingMind.regained`); the decision numbers its own actions (`Sight.instance`); a question of the room by a fallen
+  body reads what the navigator keeps and writes nothing (`lyingNow`); an aim's memory is the skills', and a decision's question
+  keeps nothing (`keepingNothing`).
+- [x] A scripted Mind's driver has one state, whole: its decisions are quick and take no delay.
 - [ ] When to decide (`Pace.since`: on a beat, on new orders, when an action ends, or when the
   chooser's time to decide afresh comes) is checked every step and is cheap, so it stays on the
-  body side. It reads one thing the decision owns, the chooser's next time to search
-  (`Chooser.next`). With a delay it reads that as the last decision to take effect left it.
-  That way neither side waits on the other.
-- [ ] Split each Mind's `state` (plain data that saves, loads and forks) into the decision's part
-  and the body's part. Commit with the fingerprint unchanged: this moves no result.
+  body side, where its state is. It is still asked inside `decide`, and reads one thing the decision owns, the chooser's next
+  time to search (`Chooser.next`). With a delay it reads that as the last decision to take effect left it.
+  That way neither side waits on the other. Moves with step 2.
 
 ## 2. The delay, in one thread, pickable in the game
 
@@ -112,6 +113,9 @@ not assumed: By tree for certain, By worth to be checked.
   like the motor channel's numbers. A snapshot is then a copy into memory that is already there,
   and the copy reads it in place. A shared counter says which slots are filled and which are
   read. None of this allocates once the fight is running.
+- The body's half whole is too much: 54 kB as text at a decision of the tuned Warrior, 2.9 ms to save, 1.6 to copy and 2.0 to
+  load on a busy machine, against 7 ms for the decision (medians). Most of it is the view (19 kB), the actions (12), the navigator
+  (11) and the motor (7).
 - [ ] The body's part of the state is plain data of any shape and crosses as text
   (`encodeExact`) or as a structured copy. Measure its bytes and its allocation per decision
   before choosing. If it is large, send only what changed since the last decision, or write the

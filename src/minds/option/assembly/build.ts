@@ -1,6 +1,5 @@
 import { scoped } from "../../../core/construction.ts";
 import { configuredAims } from "../../../skills/assembly/action-config.ts";
-import { aimsState } from "../../../skills/framework/aim-part.ts";
 import { motorLayerOptions, makeSkills } from "../../../skills/assembly/assembly.ts";
 import { motorAndGuardOf } from "../../../skills/assembly/filled.ts";
 import type { SkillParts } from "../../../skills/config.ts";
@@ -74,7 +73,7 @@ export function buildOptionMind(host: BodyHost, plan: OptionMindPlan): MindSurfa
       const made = new OptionMind({
         layers, skills, reader, options, chooser,
         pace: new Pace(every, host.phase, (senses) => host.orders(senses)),
-        record, aims: aimsState(aims), facing: walk.facing,
+        record, facing: walk.facing,
       });
       return commandingHandle(made, scope);
     });

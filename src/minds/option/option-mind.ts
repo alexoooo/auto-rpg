@@ -34,8 +34,6 @@ interface OptionMindParts {
   readonly pace: Pace;
   /** Its Options' record of their tries. */
   readonly record: OptionRecord;
-  /** What its aims remember, one object an aim that remembers. */
-  readonly aims: readonly object[];
   /** The way it faces where no chosen Option claims its legs. */
   readonly facing: (now: Situation) => number;
 }
@@ -66,8 +64,6 @@ interface DecisionState extends ActionCount {
   readonly chooser: object;
   /** Each Option's own, in the Options' order. */
   readonly options: readonly object[];
-  /** Its aims'. */
-  readonly aims: readonly object[];
   /**
    * What it last reported of itself: what it expects of each foe, its details, what it read to
    * price the fight, and what its focus was doing.
@@ -151,7 +147,7 @@ export class OptionMind extends CommandingMind<Intent> {
       skills: parts.skills.state, pace: parts.pace.state, asked: null,
       decision: {
         situation: parts.reader.state, record: parts.record.state, chooser: parts.chooser.state,
-        options: parts.options.map((option) => option.state), aims: parts.aims, issued: 0,
+        options: parts.options.map((option) => option.state), issued: 0,
         said: { prospects: [], details: [], reads: [], foe: "clear" },
       },
     };
