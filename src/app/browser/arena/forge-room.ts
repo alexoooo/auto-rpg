@@ -8,7 +8,7 @@ import type { Scene } from "@babylonjs/core/scene.js";
 import { ReflectionProbe } from "@babylonjs/core/Probes/reflectionProbe.js";
 import { HDRFiltering } from "@babylonjs/core/Materials/Textures/Filtering/hdrFiltering.js";
 // `Mesh.createInstance` is registered by this module rather than by Mesh itself.
-import "@babylonjs/core/Meshes/instancedMesh.js";
+import { InstancedMesh } from "@babylonjs/core/Meshes/instancedMesh.js";
 import "@babylonjs/core/Shaders/hdrFiltering.vertex.js";
 import "@babylonjs/core/Shaders/hdrFiltering.fragment.js";
 
@@ -16,6 +16,8 @@ import { cos, sin } from "../../../core/math/real.ts";
 import { ARENA_POSTS, ROOM, arenaWalls } from "../../../game/arena/solids.ts";
 import { BurningLights, type Fire } from "../render/burning-lights.ts";
 import type { ForgeKit } from "./forge-assets.ts";
+// Without this a rendered reflection gives shine but no soft light, and says nothing of it.
+import "@babylonjs/core/Materials/Textures/baseTexture.polynomial.js";
 
 /** One piece of the room as it stands, and the solid it stands for, where it stands for one. */
 export interface RoomPiece {
@@ -38,13 +40,13 @@ const EIGHTH = Object.freeze({ quarters: 4, behindFires: [0, 3], between: [1, 2]
 const ARCADE_FACE = 13.66;
 
 /**
- * The fire on every post, set by eye: its flame's volume and how deep in the bowl it stands, m, its light's colour and
- * strength, and how it burns.
+ * The fire on every post, set by eye: its flame's volume and how deep in the bowl it stands, m, how high over the
+ * bowl its light is, m, low enough to streak the floor from the bowl's foot, the light's colour and strength, and how it burns.
  */
 const FORGE_FIRE = Object.freeze({
-  size: { width: 1.05, height: 1.95, depth: 1.05 },
-  sunk: .13,
-  colour: [1, .42, .12], intensity: 39,
+  size: { width: .98, height: 1.9, depth: .98 },
+  sunk: .06, light: .3,
+  colour: [1, .34, .07], intensity: 39,
   burning: { flicker: 1.5, rate: 8, cutoff: .43 },
 } as const);
 
@@ -111,7 +113,7 @@ function floor(scene: Scene, forge: ForgeKit): void {
   // The bed under the slabs, seen in their joints, and its edge, seen from outside the ring.
   const diameter = 2 * (ROOM.wallHalfExtent + ROOM.wallThickness);
   const bed = MeshBuilder.CreateCylinder("room.bed", { diameter, height: 2.4, tessellation: 96 }, scene);
-  bed.position.y = -1.213;
+  bed.position.y = -1.222;
   bed.material = mortar;
 }
 
@@ -119,18 +121,30 @@ function floor(scene: Scene, forge: ForgeKit): void {
 async function reflect(scene: Scene, pieces: readonly RoomPiece[]): Promise<void> {
   const probe = new ReflectionProbe("room.reflection", REFLECTION.size, scene, true, true, true);
   probe.position = new Vector3(0, REFLECTION.height, 0);
-  const meshes = pieces.flatMap(piece => piece.meshes);
-  probe.cubeTexture.renderList = [...meshes];
+  // An instance is drawn on the first of the image's six faces and lost on the others, so plain copies stand for them.
+  const copies = pieces.flatMap(piece => piece.meshes).map(mesh => {
+    const source = mesh instanceof InstancedMesh ? mesh.sourceMesh : mesh as Mesh;
+    const copy = new Mesh(`${mesh.name}.reflected`, scene);
+    source.geometry!.applyToMesh(copy);
+    copy.material = source.material;
+    copy.sideOrientation = source.sideOrientation;
+    copy.rotation.copyFrom(mesh.rotation);
+    copy.computeWorldMatrix(true);
+    return copy;
+  });
+  probe.cubeTexture.renderList = copies;
   // A page can open in a view that draws neither image maps nor render targets, and still needs this for its other view.
   const { texturesEnabled } = scene;
   scene.texturesEnabled = true;
-  await Promise.all([...new Set(meshes.map(mesh => mesh instanceof Mesh ? mesh : null))]
-    .map(mesh => mesh?.material?.forceCompilationAsync(mesh, { useInstances: true })));
   probe.cubeTexture.refreshRate = 0;
-  probe.cubeTexture.render();
+  // Each face has shaders of its own, and what is not ready when a face is drawn is left out of it.
+  while (!probe.cubeTexture.isReadyForRendering()) await new Promise(resolve => setTimeout(resolve));
+  // Asking whether it is due counts this as its one draw: the scene would draw it again later, over the filtered image.
+  if (probe.cubeTexture._shouldRender()) probe.cubeTexture.render();
   scene.texturesEnabled = texturesEnabled;
   await new HDRFiltering(scene.getEngine(), { quality: REFLECTION.samples }).prefilter(probe.cubeTexture);
   scene.environmentTexture = probe.cubeTexture;
+  for (const copy of copies) copy.dispose();
 }
 
 /** Stands the room up in `scene`: its walls, its floor, and a brazier with its fire on every post. */
@@ -141,18 +155,22 @@ export async function dressForgeRoom(
   floor(scene, forge);
   const posts = Array.from({ length: ARENA_POSTS.count }, (_, index) =>
     ({ name: `post${index}`, angle: index / ARENA_POSTS.count * Math.PI * 2 }));
-  const braziers = turned(forge.walls.get("brazier")!, forge.materials.parapet,
-    posts.map((_, i) => `room.brazier.${i}`), posts.map(post => post.angle));
-  const { size, sunk, colour, intensity, burning } = FORGE_FIRE;
+  const onPosts = (piece: string) => turned(forge.walls.get(piece)!, forge.materials.parapet,
+    posts.map((_, i) => `room.${piece}.${i}`), posts.map(post => post.angle));
+  const braziers = onPosts("brazier");
+  const coals = onPosts("coals");
+  const { size, sunk, light, colour, intensity, burning } = FORGE_FIRE;
   const fires = new BurningLights(scene, "forge", posts.map(({ angle }): Fire => {
-    const height = ARENA_POSTS.height - sunk + size.height / 2;
-    const flame = new Vector3(sin(angle) * ARENA_POSTS.ring, height, cos(angle) * ARENA_POSTS.ring);
-    return { flame, light: flame, size, intensity, colour: new Color3(...colour) };
+    const { ring, height } = ARENA_POSTS;
+    const over = (above: number) => new Vector3(sin(angle) * ring, height + above, cos(angle) * ring);
+    return { flame: over(size.height / 2 - sunk), light: over(light), size, intensity, colour: new Color3(...colour) };
   }), burning);
   scene.onDisposeObservable.addOnce(() => fires.dispose());
-  // A flame ends where something solid stands in it: here only the brazier it burns in, and the depth map it reads needs no more.
-  scene.enableDepthRenderer().getDepthMap().renderList = braziers;
-  const stands = braziers.map((mesh, i): RoomPiece => ({ meshes: [mesh, fires.flames[i]!], collider: posts[i]!.name, side: null }));
+  // A flame ends where something solid stands in it. Here that is only the brazier it burns in and its coals, so the depth
+  // map it reads needs no more.
+  scene.enableDepthRenderer().getDepthMap().renderList = [...braziers, ...coals];
+  const stands = braziers.map((mesh, i): RoomPiece =>
+    ({ meshes: [mesh, coals[i]!, fires.flames[i]!], collider: posts[i]!.name, side: null }));
   await reflect(scene, [...walls, ...braziers.map((mesh): RoomPiece => ({ meshes: [mesh], collider: null, side: null }))]);
   return { pieces: [...walls, ...stands], fires };
 }

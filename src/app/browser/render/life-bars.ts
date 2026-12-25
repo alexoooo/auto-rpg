@@ -28,7 +28,7 @@ const SIZED_STAGE = Object.freeze({ width: 1280, height: 720 });
  */
 export const LIFE_BAR = Object.freeze({
   duel: Object.freeze({ width: 160, height: 16, least: .5 }),
-  crowd: Object.freeze({ width: 50, height: 6, least: 1 }),
+  crowd: Object.freeze({ width: 50, height: 6, least: .72 }),
 }) satisfies Record<string, BarSize>;
 
 /**
@@ -36,9 +36,9 @@ export const LIFE_BAR = Object.freeze({
  * from the bar's place on the floor before it takes the place along, m. `settle` is how long the
  * bar takes to rise again after a foot nearer the camera has pushed it down, s: longer than a
  * step, so the feet taking turns do not move it. `gap` is what it keeps under the lowest part,
- * and `apart` between two bars, px.
+ * `apart` between two bars and `edge` over the stage's foot, px.
  */
-const STEADY = Object.freeze({ sway: .12, settle: 3, gap: 8, apart: 3 });
+const STEADY = Object.freeze({ sway: .12, settle: 3, gap: 8, apart: 3, edge: 12 });
 
 /** A bar's width and height on `stage`, px. */
 function sizeOn(stage: { readonly width: number; readonly height: number }, size: BarSize): { width: number; height: number } {
@@ -48,7 +48,7 @@ function sizeOn(stage: { readonly width: number; readonly height: number }, size
 
 /** The room a bar takes under a body on `stage`, px. */
 export const barRoom = (stage: { readonly width: number; readonly height: number }, size: BarSize): number =>
-  STEADY.gap + sizeOn(stage, size).height + STEADY.apart;
+  STEADY.gap + sizeOn(stage, size).height + STEADY.edge;
 
 interface Bar {
   readonly fighter: Fighter;

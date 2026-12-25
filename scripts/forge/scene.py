@@ -9,6 +9,8 @@ from room import POST, octant
 FLAME = {'y': 2.32, 'radius': .3, 'colour': (1, .4, .11)}
 # The light that is no fire's: pale, so that the stone is grey where no flame reaches it.
 PALE = (1, .94, .88)
+# What stands at every fire.
+STANDING = ('brazier', 'coals')
 
 
 def cycles(samples):
@@ -66,15 +68,16 @@ def ring(made):
         for name, o in made.items():
             for mirrored in (False, True):
                 # What stands behind a fire is whole, and has no mirror image.
-                if name == 'brazier' or (mirrored and name[-1] in '03') or (k == 0 and not mirrored):
+                if name in STANDING or (mirrored and name[-1] in '03') or (k == 0 and not mirrored):
                     continue
                 copy = bpy.data.objects.new(f'{name}.copy', o.data)
                 copy.matrix_world = turn @ (Matrix.Scale(-1, 4, (1, 0, 0)) if mirrored else Matrix.Identity(4))
                 bpy.context.collection.objects.link(copy)
     for k in range(1, 8):
-        copy = bpy.data.objects.new(f'brazier.{k}', made['brazier'].data)
-        copy.matrix_world = Matrix.Rotation(-math.radians(45 * k), 4, 'Z')
-        bpy.context.collection.objects.link(copy)
+        for name in STANDING:
+            copy = bpy.data.objects.new(f'{name}.{k}', made[name].data)
+            copy.matrix_world = Matrix.Rotation(-math.radians(45 * k), 4, 'Z')
+            bpy.context.collection.objects.link(copy)
 
 
 def lit_room(fire=230, spill=150, rake=105, key=260, fill=.05):
@@ -90,15 +93,15 @@ def lit_room(fire=230, spill=150, rake=105, key=260, fill=.05):
         light(f'fire.{k}', 'POINT', (POST['ring'] * math.sin(a), POST['ring'] * math.cos(a), FLAME['y']), fire, FLAME['colour'],
               shadow_soft_size=FLAME['radius'])
         # High over the ring's edge, a light that falls along the walls and finds every ledge and broken corner.
-        light(f'rake.{k}', 'POINT', (12.75 * math.sin(a), 12.75 * math.cos(a), 5.7), rake, PALE, shadow_soft_size=.12)
+        light(f'rake.{k}', 'POINT', (12.75 * math.sin(a), 12.75 * math.cos(a), 5.7), rake, PALE, shadow_soft_size=.12, specular_factor=.2)
         b = a + math.pi / 8
-        light(f'rake.{k}.between', 'POINT', (12.75 * math.sin(b), 12.75 * math.cos(b), 5.7), rake * .8, PALE, shadow_soft_size=.12)
+        light(f'rake.{k}.between', 'POINT', (12.75 * math.sin(b), 12.75 * math.cos(b), 5.7), rake * .8, PALE, shadow_soft_size=.12, specular_factor=.2)
         # The flame leans and leaps past the bowl's rim, and lights its own stand and the wall below it from over the floor.
         light(f'spill.{k}', 'POINT', (10.8 * math.sin(a), 10.8 * math.cos(a), 2.1), spill, FLAME['colour'], shadow_soft_size=.18)
         # The coals and the flame's root, which the rim takes the light of.
-        light(f'root.{k}', 'POINT', (POST['ring'] * math.sin(a), POST['ring'] * math.cos(a), 1.82), 28, FLAME['colour'], shadow_soft_size=.12)
+        light(f'root.{k}', 'POINT', (POST['ring'] * math.sin(a), POST['ring'] * math.cos(a), 1.95), 45, FLAME['colour'], shadow_soft_size=.12)
         # What a grate's embers throw on the stone about it.
-        light(f'grate.{k}', 'POINT', (12.72 * math.sin(b), 12.72 * math.cos(b), .42), 5, (1, .12, .02), shadow_soft_size=.1)
+        light(f'grate.{k}', 'POINT', (12.8 * math.sin(b), 12.8 * math.cos(b), .4), 7, (1, .12, .02), shadow_soft_size=.1)
     bpy.ops.mesh.primitive_circle_add(vertices=96, radius=13.1, fill_type='NGON')
     floor = bpy.context.object
     floor.name = 'floor.stand-in'

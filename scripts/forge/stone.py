@@ -253,7 +253,7 @@ def lathe(piece, centre, profile, sides, turn, rng, *, step=.05, chip=.02, rough
     away = verts - np.array([centre[0], 0, centre[1]])
     away[:, 1] = 0
     away /= np.maximum(np.linalg.norm(away, axis=1, keepdims=True), 1e-9)
-    bite = rough * noise(verts, 11, seed) + chip * (.25 + .75 * wear) * ramp(noise(verts, 8, seed + 1), .5, .85) + wear * .006
+    bite = rough * noise(verts, 11, seed) + chip * (.5 + .5 * wear) * ramp(noise(verts, 8, seed + 1), .5, .85) + wear * .006
     for y in joints:
         near = 1 - ramp(np.abs(verts[:, 1] - y + .008 * (noise(verts, 5, seed + 2) - .5)), .004, .016)
         bite = bite + .02 * near

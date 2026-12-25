@@ -11,11 +11,11 @@ import numpy as np
 from stone import noise, ramp
 
 # The rings of metal, m from the centre, how wide each is, and into how many the floor is cut by rays outside it.
-RINGS = [(1.25, .08, 8), (3.4, .12, 16), (6.4, .13, 24), (9.5, .15, 24), (12.62, .13, 48)]
+RINGS = [(1.25, .08, 8), (3.4, .12, 16), (6.4, .13, 24), (9.5, .16, 24), (12.62, .16, 48)]
 EDGE = 13.12
 RAY = .085
 # The largest slab left whole, m2.
-SLAB = 2.1
+SLAB = 1.6
 
 
 class Sheet:
@@ -84,20 +84,26 @@ def split(ring, rng, gap):
         q = np.stack([np.asarray(tau), np.zeros(len(tau)), np.zeros(len(tau))], axis=1)
         return .24 * (noise(q, 1.7, seed) - .5) + .09 * (noise(q, 6, seed + 1) - .5) + .03 * (noise(q, 21, seed + 2) - .5)
     tau = (p - c) @ t
-    above = (p - c) @ n - jag(tau) > 0
+    off = (p - c) @ n - jag(tau)
+    above = off > 0
     turns = [i for i in range(len(p)) if above[i] != above[i - 1]]
     if len(turns) != 2:
         return None
     first, second = turns
+
+    def crossing(i):
+        """Where the break meets the slab's edge, between its corner `i` and the one before."""
+        return p[i - 1] + (p[i] - p[i - 1]) * off[i - 1] / (off[i - 1] - off[i])
     halves = []
     for start, end in [(first, second), (second, first + len(p))]:
         side = [ring[i % len(p)] for i in range(start, end)]
         up = 1 if above[start] else -1
-        t0, t1 = float(tau[(end - 1) % len(p)]), float(tau[start])
+        ends = [crossing(end % len(p)), crossing(start)]
+        t0, t1 = [float((q - c) @ t) for q in ends]
         count = max(3, int(abs(t1 - t0) / .085))
         line = np.linspace(t0, t1, count + 1)[1:-1]
         points = c + line[:, None] * t + (jag(line) + up * gap / 2)[:, None] * n
-        halves.append(side + [tuple(q) for q in points])
+        halves.append(side + [tuple(q) for q in [ends[0], *points, ends[1]]])
     if min(area(h) for h in halves) < .12:
         return None
     return halves
@@ -108,12 +114,12 @@ def shelter(p):
     out = np.hypot(p[:, 0], p[:, 1])
     feet = np.array([(12.3 * math.sin(k * math.pi / 4), 12.3 * math.cos(k * math.pi / 4)) for k in range(8)])
     near = np.min(np.linalg.norm(p[:, None] - feet[None], axis=2), axis=1)
-    return (1 - .75 * ramp(1.15 - near, 0, .65)) * (1 - .6 * ramp(out, 12.5, 13.05))
+    return (1 - .35 * ramp(1.0 - near, 0, .5)) * (1 - .6 * ramp(out, 12.5, 13.05))
 
 
 def slab(sheet, ring, rng, top):
     """One stone: a chipped rim that falls away to the joint, and a flat face a hair out of level."""
-    ring = densify(ring, .16)
+    ring = densify(ring, .09)
     p = np.array(ring)
     centre = p.mean(axis=0)
     ahead, behind = np.roll(p, -1, axis=0) - p, p - np.roll(p, 1, axis=0)
@@ -124,7 +130,7 @@ def slab(sheet, ring, rng, top):
         inward = -inward
     seed = rng.randrange(1, 9999)
     at = np.stack([p[:, 0], np.zeros(len(p)), p[:, 1]], axis=1)
-    chip = .004 + .013 * ramp(noise(at, 5, seed), .55, .9)
+    chip = .003 + .01 * ramp(noise(at, 5, seed), .55, .9) + .012 * ramp(noise(at, 13, seed + 1), .55, .85)
     rim = p + inward * chip[:, None]
     face = p + inward * (chip + .01)[:, None]
     for line in (rim, face):
@@ -145,15 +151,15 @@ def slab(sheet, ring, rng, top):
     shift = np.array([rng.uniform(0, 7), rng.uniform(0, 7)])
     out = np.hypot(p[:, 0], p[:, 1])
     # Moss and dirt gather in the joints, more of it toward the wall.
-    grown = ramp(noise(at, .8, 77) + .35 * ramp(out, 6, 13), .62, .95)[:, None]
+    grown = ramp(noise(at, .8, 77) + .35 * ramp(out, 6, 13), .48, .85)[:, None]
     moss = np.array([.62, .8, .26])
     dirt = np.array([.62, .55, .47])
     count = len(p)
     places, normals, colours, maps = [], [], [], []
     for points, y, lean, paint in [
-        (p, top - .016, .8, dirt * shade * .8 * (1 - grown) + moss * .8 * grown),
+        (p, top - .012, .8, dirt * shade * .8 * (1 - grown) + moss * .8 * grown),
         (rim, top - .003, .3, colour * .72 * (1 - .75 * grown) + moss * .7 * .75 * grown),
-        (face, top, 0, np.broadcast_to(colour, (count, 3)) * (1 - .22 * grown) + moss * .22 * grown),
+        (face, top, 0, np.broadcast_to(colour, (count, 3)) * (1 - .14 * grown) + moss * .14 * grown),
     ]:
         for q, inn, c in zip(points, inward, np.broadcast_to(paint, (count, 3)) * shelter(points)[:, None]):
             places.append((q[0], y, q[1]))
@@ -191,8 +197,8 @@ def paving(rng):
                     continue
                 halves = None
                 for _ in range(12):
-                    # Some breaks are joints that moss has grown in, most are cracks.
-                    halves = split(one, rng, .012 if rng.random() < .35 else .004)
+                    # Most breaks are joints that moss has grown in, some are cracks.
+                    halves = split(one, rng, .016 if rng.random() < .6 else .006)
                     if halves:
                         break
                 if halves:
@@ -216,9 +222,9 @@ def strip(sheet, left, right, crown, base, colour, rng, scale=1.0):
     across = right - left
     across /= np.maximum(np.linalg.norm(across, axis=1, keepdims=True), 1e-9)
     at = np.stack([middle[:, 0], np.zeros(count), middle[:, 1]], axis=1)
-    worn = .8 + .3 * noise(at, 2.3, 31)
+    worn = .6 + .5 * noise(at, 1.1, 31)
     places, normals, colours, maps = [], [], [], []
-    profile = [(1, base, .5, .2), (.86, base + crown, .3, 1), (.62, base + crown * .8, 0, .58)]
+    profile = [(1, base, .3, .2), (.86, base + crown, .5, 1.5), (.7, base + crown * .8, 0, .62)]
     for side, (share, y, lean, light) in [(-1, row) for row in profile] + [(1, row) for row in profile[::-1]]:
         edge = left if side < 0 else right
         for k in range(count):
@@ -236,12 +242,14 @@ def inlay(rng):
     """The metal: brass rings and a compass star, and dark bronze rays between the slabs."""
     brass, bronze = Sheet('brass'), Sheet('bronze')
     for radius, width, _ in RINGS:
-        n = int(24 + radius * 22)
-        turns = [k * math.tau / n for k in range(n + 1)]
+        # It was laid in bars, and shows a joint between two.
+        bars = round(math.tau * radius / 1.4)
+        for bar in range(bars):
+            turns = np.linspace(bar * math.tau / bars + .003 / radius, (bar + 1) * math.tau / bars - .003 / radius, 8)
 
-        def edge(sign):
-            return [((radius + sign * width / 2) * math.sin(a), (radius + sign * width / 2) * math.cos(a)) for a in turns]
-        strip(brass, edge(-1), edge(1), .005, -.0015, (1, .95, .85), rng)
+            def edge(sign):
+                return [((radius + sign * width / 2) * math.sin(a), (radius + sign * width / 2) * math.cos(a)) for a in turns]
+            strip(brass, edge(-1), edge(1), .005, -.0015, (1, .95, .85), rng)
     bounds = [(0, 0, 8)] + RINGS + [(EDGE, 0, 0)]
     for (r0, w0, count), (r1, w1, _) in zip(bounds, bounds[1:]):
         r0, r1 = r0 + w0 / 2, r1 - w1 / 2

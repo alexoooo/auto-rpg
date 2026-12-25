@@ -36,7 +36,7 @@ def pack(sizes, side, pad):
 
 
 def lay_out(objects, side, density):
-    """Gives `objects` one map of `side` texels between them, a patch to a stone; `density` (height, m) weighs what a patch gets."""
+    """Gives `objects` one map of `side` texels between them, a patch to a stone; `density` (its object's name, its height, m) weighs what a patch gets."""
     patches = []
     for o in objects:
         mesh = o.data
@@ -57,7 +57,7 @@ def lay_out(objects, side, density):
         of = np.repeat(ids, totals)
         for one in np.unique(ids):
             mine = np.flatnonzero(of == one)
-            patches.append((o, mine, loops[mine] * density(heights[mine].mean())))
+            patches.append((o, mine, loops[mine] * density(o.name, heights[mine].mean())))
     turned = []
     for o, mine, uv in patches:
         uv = uv - uv.min(axis=0)
@@ -76,7 +76,7 @@ def lay_out(objects, side, density):
         o.data.uv_layers.active = layer
 
 
-def bake(objects, side, name, out, density=lambda height: 1.0):
+def bake(objects, side, name, out, density=lambda name, height: 1.0):
     """Bakes the light on `objects` into `name`-light.png in `out`, a picture of `side` texels, its strength over what is its brightest and its shine as the camera sees it."""
     lay_out(objects, side, density)
     path = out / f'{name}-light.png'

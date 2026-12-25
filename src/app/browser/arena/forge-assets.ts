@@ -40,7 +40,7 @@ export interface ForgeKit {
 /** The light each baked map's full strength stands for: BRIGHTEST in `scripts/forge/bake.py`. */
 const BRIGHTEST = Object.freeze({ arcade: .5, parapet: 1 });
 /** Metres one repeat of the slabs' stone, of the metal's and of the furniture's spans. */
-const SPAN = Object.freeze({ slab: 2.6, metal: 1.4, block: 2 });
+const SPAN = Object.freeze({ slab: 2, metal: 1.4, block: 2 });
 
 /** glTF's third axis runs the other way from the game's. */
 const FROM_GLTF = Matrix.Scaling(1, 1, -1);
@@ -81,7 +81,7 @@ async function forgeMaterials(scene: Scene, art: ArtAssets): Promise<ForgeMateri
     const texture = new Texture(art.texture(asset), scene, false, false,
       Texture.TRILINEAR_SAMPLINGMODE, () => resolve(), (message) => reject(new Error(`Texture ${asset}: ${message}`)));
     texture.gammaSpace = gamma;
-    texture.anisotropicFilteringLevel = 4;
+    texture.anisotropicFilteringLevel = 8;
     texture.uScale = 1 / span;
     texture.vScale = 1 / span;
     return texture;
@@ -112,18 +112,17 @@ async function forgeMaterials(scene: Scene, art: ArtAssets): Promise<ForgeMateri
     }
     return m;
   };
-  const uneven = map("forge/slab-normal.png", false, SPAN.slab);
-  const metal = [map("forge/bronze-color.png", true, SPAN.metal), map("forge/bronze-orm.png", false, SPAN.metal)] as const;
+  const metal = [map("forge/bronze-color.png", true, SPAN.metal), map("forge/bronze-orm.png", false, SPAN.metal),
+    map("forge/bronze-normal.png", false, SPAN.metal)] as const;
   const mortar = material("mortar");
   mortar.unlit = true;
   mortar.albedoColor = new Color3(.011, .0105, .006);
   const materials = {
     arcade: baked("arcade"), parapet: baked("parapet"), mortar,
-    slab: lit("slab", [1, 1, 1], map("forge/slab-color.png", true, SPAN.slab), map("forge/slab-orm.png", false, SPAN.slab),
-      uneven),
-    // Feet have dented the metal as they have the stone.
-    brass: lit("brass", [.64, .51, .52], ...metal, uneven),
-    bronze: lit("bronze", [.15, .09, .062], ...metal, uneven),
+    slab: lit("slab", [.76, .86, .92], map("forge/slab-color.png", true, SPAN.slab), map("forge/slab-orm.png", false, SPAN.slab),
+      map("forge/slab-normal.png", false, SPAN.slab)),
+    brass: lit("brass", [.58, .52, .62], ...metal),
+    bronze: lit("bronze", [.15, .09, .062], ...metal),
     block: lit("block", [.26, .26, .26], map("textures/old_stone_wall_diff_1k.jpg", true, SPAN.block),
       map("textures/old_stone_wall_arm_1k.jpg", false, SPAN.block), map("textures/old_stone_wall_nor_gl_1k.jpg", false, SPAN.block)),
   };

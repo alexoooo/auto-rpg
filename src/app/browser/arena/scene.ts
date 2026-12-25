@@ -52,10 +52,11 @@ const ARENA_LIGHT = Object.freeze({
   /** Where the camera is made, before the page's orbit places it; its vertical field of view, rad; its near and far planes, m. */
   camera: { start: [0, 2, -4], fov: 0.95, near: 0.05, far: 220 },
   /** The strength of the reflected image. */
-  environment: { intensity: 6 },
+  environment: { intensity: 7 },
   /** What keeps the side of a body that the camera sees out of the dark: a dim light from the camera, with no shine. */
-  fill: { intensity: .9, diffuse: [1, 0.9, 0.8] },
-  sun: { direction: [-0.8, -1, 0.65], intensity: 9, diffuse: [1, 0.86, 0.68] },
+  fill: { intensity: 2, diffuse: [1, 0.9, 0.8] },
+  /** The key, and its shine as a share of its light: a wet floor would throw all of it back. */
+  sun: { direction: [-0.6, -1, -0.08], intensity: 7.5, diffuse: [1, 0.86, 0.68], specular: 0.28 },
   /**
    * The key's shadow map: its side, px, how far about the ring's middle it reaches, m, and the two biases that keep a lit face
    * from shadowing itself. It is not fitted to what casts: a skin's bounds stay where it was made while its body walks away.
@@ -85,6 +86,7 @@ export function buildArena(engine: Engine, signal: AbortSignal, mode: ArenaDrawi
   sun.shadowMaxZ = 3 * reach;
   sun.intensity = ARENA_LIGHT.sun.intensity;
   sun.diffuse = new Color3(...ARENA_LIGHT.sun.diffuse);
+  sun.specular = sun.diffuse.scale(ARENA_LIGHT.sun.specular);
 
   const fill = new DirectionalLight("fill", Vector3.Forward(), scene);
   fill.parent = camera;

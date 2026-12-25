@@ -13,7 +13,9 @@
   "characters": {
     "man": {
       "source": "assets/character-lab/man.blend",
-      "alphaCutoffs": { "Human.short02": 0.5 },
+      "alphaCutoffs": {
+        "Human.short02": 0.5
+      },
       "consumers": [
         "arena",
         "dungeon",
@@ -102,6 +104,12 @@
     "forge/bronze-orm.png": {
       "source": "assets/art/environment/forge/bronze-orm.png",
       "kind": "data",
+      "dimension": 512,
+      "licence": "assets/forge/README.md"
+    },
+    "forge/bronze-normal.png": {
+      "source": "assets/art/environment/forge/bronze-normal.png",
+      "kind": "normal",
       "dimension": 512,
       "licence": "assets/forge/README.md"
     },

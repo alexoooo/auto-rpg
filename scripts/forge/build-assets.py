@@ -56,8 +56,10 @@ def slab_maps():
     # Dark pits, as feet and dropped iron leave them, and a slow change of shade over the stone.
     speck = tiled(230, 11) * .6 + tiled(97, 12) * .4
     shade = tiled(5, 21) * .5 + tiled(13, 22) * .3 + tiled(37, 23) * .2
-    rgb = np.power(np.clip(rgb / .62, 0, 1.3), .8) * .32
-    rgb *= ((.62 + .76 * shade) * (1 - .6 * np.clip((.27 - speck) * 8, 0, 1)))[:, :, None]
+    # Short curled marks, pale where the chisel bruised the stone.
+    curl = np.clip(1 - np.abs(tiled(67, 31) - .5) * 13, 0, 1) * np.clip((tiled(41, 32) - .5) * 5, 0, 1)
+    rgb = np.power(np.clip(rgb / .62, 0, 1.3), .8) * .25
+    rgb *= ((.62 + .76 * shade) * (1 - .3 * np.clip((.27 - speck) * 8, 0, 1)) * (1 + .8 * curl))[:, :, None] * [1.07, .975, 1]
     save('slab-color', rgb, True)
     normal = pixels(scan('marble_cliff_05', 'nor_gl')) * 2 - 1
     normal = normal + normal.transpose(1, 0, 2)[:, :, [1, 0, 2]]
@@ -69,7 +71,7 @@ def slab_maps():
     rough = crossed(pixels(scan('marble_cliff_05', 'rough'))).mean(axis=2)
     rough = (rough - rough.mean()) / rough.std()
     dark = np.clip((.5 - grey[:, :, 0]) * 1.6, 0, .6)
-    orm = np.stack([1 - dark, np.clip(.3 + rough * .07 + dark * .3 + .3 * tiled(9, 27), .2, 1), np.zeros_like(rough)], axis=2)
+    orm = np.stack([1 - dark, np.clip(.2 + rough * .06 + dark * .3 + .3 * tiled(9, 27), .16, 1), np.zeros_like(rough)], axis=2)
     save('slab-orm', orm, False)
 
 
@@ -94,6 +96,10 @@ def metal_maps():
     rgb = bright + (brown - bright) * dull[:, :, None]
     save('bronze-color', rgb * (.86 + .28 * fine[:, :, None]), True)
     save('bronze-orm', np.stack([np.ones_like(dull), .4 + .35 * dull + .1 * fine, .9 - .5 * dull], axis=2), False)
+    # Dents and fine scratches.
+    dy, dx = np.gradient(tiled(31, 5) * 5 + tiled(83, 6) * 2 + grain * .5)
+    normal = np.stack([-dx, -dy, np.ones_like(dx)], axis=2) * [.9, .9, 1]
+    save('bronze-normal', normal / np.linalg.norm(normal, axis=2, keepdims=True) * .5 + .5, False)
 
 
 def rounded(objects):
@@ -127,8 +133,9 @@ def main():
     arcade = [o for name, o in pieces.items() if name.startswith('arcade')]
     parapet = [o for name, o in pieces.items() if not name.startswith('arcade')]
     # The wall over the arches is far from every eye and goes into the dark.
-    bake(arcade, 2048, 'arcade', OUT, lambda height: .6 if height > 5.2 else 1)
-    bake(parapet, 2048, 'parapet', OUT)
+    bake(arcade, 2048, 'arcade', OUT, lambda name, height: .6 if height > 5.2 else 1)
+    # The braziers stand nearest, and are what an eye goes to.
+    bake(parapet, 2048, 'parapet', OUT, lambda name, height: 1.4 if name == 'brazier' else 1)
     for o in pieces.values():
         for name in [layer.name for layer in o.data.uv_layers if layer.name != 'baked']:
             o.data.uv_layers.remove(o.data.uv_layers[name])
