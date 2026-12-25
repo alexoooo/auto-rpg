@@ -82,12 +82,12 @@ export class BoutCast {
       if (!built) throw new Error(`the page draws ${id} with other segments than its world built`);
       const body: DrawnBody = { puppet, offset: link.offsets[k]!, centre: new Vector3(), life: 1, out: false };
       this.bars.add({ puppet, centre: body.centre, colour: ARENA_SIDES[side].colour, life: () => body.out ? 0 : body.life });
-      this.shade.add(puppet);
       this.bodies.push(body);
       posePuppet(puppet, body.offset, still);
       bodyBetween(body.offset, still, body.centre);
       const hands = handsOf(puppet.configurations.state);
       const skin = dress.get(side)!(puppet, { clothing: { boots: true, armour: true }, closure: hands.closure });
+      this.shade.add(puppet, skin.meshes);
       const shapes = drawBody(puppet, this.scene, Color3.FromHexString(ARENA_SIDES[side].colour));
       const carried = drawCarried(puppet, this.scene);
       this.highlights.add(side, [...skin.meshes, ...shapes.meshes, ...carried.meshes]);

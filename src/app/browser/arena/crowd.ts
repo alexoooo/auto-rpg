@@ -81,9 +81,9 @@ export async function bootCrowd(context: ScreenContext): Promise<void> {
   });
   const bodies = link.roster.map(({ id, card }, k) => {
     const puppet = puppetBody(teamSpec(recipe[card.side]), scene);
-    shade.add(puppet);
     const hands = handsOf(puppet.configurations.state);
     const skin = dress(puppet, { clothing: { boots: true, armour: true }, closure: hands.closure });
+    shade.add(puppet, skin.meshes);
     const carried = drawCarried(puppet, scene);
     for (const mesh of [...skin.meshes, ...carried.meshes]) shadows.addShadowCaster(mesh);
     context.own(() => {

@@ -123,11 +123,13 @@ async function forgeMaterials(scene: Scene, art: ArtAssets): Promise<ForgeMateri
   const slab = [map("forge/slab-color.png", true, SPAN.slab), map("forge/slab-orm.png", false, SPAN.slab),
     map("forge/slab-normal.png", false, SPAN.slab)] as const;
   // Furniture is of the slabs' stone, dry, and rougher than the floor, which feet have worn.
-  const block = lit("block", [.86, .66, .5], slab[0], slab[1], map("forge/slab-normal.png", false, SPAN.slab));
+  const block = lit("block", [.72, .68, .62], slab[0], slab[1], map("forge/slab-normal.png", false, SPAN.slab));
   block.bumpTexture!.level = 1.3;
   block.metallicTexture = null;
   block.metallic = 0;
   block.roughness = .82;
+  // No fire is baked onto it, so its dark side takes more of the room's reflected light.
+  block.environmentIntensity = 2;
   // The moss thins out by its map's alpha, and does not shine.
   const moss = material("moss");
   moss.albedoTexture = map("forge/moss.png", true, 1);
@@ -142,7 +144,7 @@ async function forgeMaterials(scene: Scene, art: ArtAssets): Promise<ForgeMateri
   const materials = {
     arcade: baked("arcade"), parapet: baked("parapet"), mortar, block, moss,
     slab: lit("slab", [.6, .65, .7], ...slab),
-    brass: lit("brass", [.78, .74, .62], ...metal),
+    brass: lit("brass", [.72, .68, .57], ...metal),
     bronze: lit("bronze", [.15, .09, .062], ...metal),
   };
   await Promise.all(loads);

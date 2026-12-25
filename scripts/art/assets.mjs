@@ -94,7 +94,7 @@ async function compressTextures(document, folder, ktx, profile) {
 }
 
 /** WebP's quality for a `fine` map. */
-const FINE_QUALITY = 86;
+const FINE_QUALITY = 82;
 
 /**
  * A texture's `dimension` in the catalogue is the largest side it is delivered at, where that is not the profile's. A `fine`

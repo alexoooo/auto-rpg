@@ -59,9 +59,10 @@ const ARENA_LIGHT = Object.freeze({
   sun: { direction: [-0.42, -1, 0], intensity: 7.5, diffuse: [1, 0.86, 0.68], specular: 0.05 },
   /**
    * The key's shadow map: its side, px, how far about the ring's middle it reaches, m, and the two biases that keep a lit face
-   * from shadowing itself. It is not fitted to what casts: a skin's bounds stay where it was made while its body walks away.
+   * from shadowing itself. The second thins what casts, and a club's haft is only 18 mm thick to its middle. The map is not
+   * fitted to what casts: a skin's bounds stay where it was made while its body walks away.
    */
-  shadow: { size: 2048, reach: 14, bias: 0.0012, normalBias: 0.012 },
+  shadow: { size: 2048, reach: 14, bias: 0.0012, normalBias: 0.003 },
 } as const);
 
 /**

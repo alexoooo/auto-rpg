@@ -3,6 +3,7 @@ import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js"
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
 import type { Scene } from "@babylonjs/core/scene.js";
@@ -46,7 +47,7 @@ export class ContactShade {
   private readonly scene: Scene;
   private readonly mesh: Mesh;
   private readonly observer;
-  private parts: { readonly segment: DrawnSegment; readonly corners: readonly Vector3[] }[] = [];
+  private parts: { readonly segment: DrawnSegment; readonly corners: readonly Vector3[]; readonly skin: readonly AbstractMesh[] }[] = [];
   private places = new Float32Array();
   private colours = new Float32Array();
   private readonly corner = new Vector3();
@@ -62,8 +63,9 @@ export class ContactShade {
     this.observer = scene.onBeforeRenderObservable.add(() => this.draw());
   }
 
-  add(body: Pick<DrawnBody, "segments">): void {
-    this.fill([...this.parts, ...[...body.segments.values()].map(segment => ({ segment, corners: boundsCorners(segment) }))]);
+  /** Shades the floor under `body` while anything of its `skin` is shown. */
+  add(body: Pick<DrawnBody, "segments">, skin: readonly AbstractMesh[]): void {
+    this.fill([...this.parts, ...[...body.segments.values()].map(segment => ({ segment, corners: boundsCorners(segment), skin }))]);
   }
 
   clear(): void {
@@ -88,7 +90,7 @@ export class ContactShade {
     // The Tactical view draws no textures, without which a spot is a black square.
     this.mesh.isVisible = !isTactical(this.scene);
     if (!this.mesh.isVisible || !this.parts.length) return;
-    this.parts.forEach(({ segment, corners }, i) => {
+    this.parts.forEach(({ segment, corners, skin }, i) => {
       // Where the part's corners fall on the floor, and how they spread there, stand for its outline.
       const pose = segment.node.computeWorldMatrix();
       let [low, x, z, xx, xz, zz] = [Infinity, 0, 0, 0, 0, 0];
@@ -115,7 +117,8 @@ export class ContactShade {
       this.places[at + 13] = SHADE.over;
       this.places[at + 14] = z;
       const near = Math.min(1, Math.max(0, 1 - low / SHADE.reach));
-      this.colours.set([1, 1, 1, low < -SHADE.reach ? 0 : SHADE.strength * near], 4 * i);
+      const shaded = low > -SHADE.reach && skin.some(mesh => mesh.isVisible && mesh.isEnabled());
+      this.colours.set([1, 1, 1, shaded ? SHADE.strength * near : 0], 4 * i);
     });
     this.mesh.thinInstanceBufferUpdated("matrix");
     this.mesh.thinInstanceBufferUpdated("color");

@@ -76,11 +76,13 @@ void main(){
     flow.xz+=(fireNoise(flow*1.6+19.0)-.5)*1.3;
     float tongue=fireNoise(flow)*.5+fireNoise(flow*vec3(2.6,2.2,2.6)+7.3)*.3+fireNoise(flow*vec3(5.7,4.6,5.7)+3.1)*.2;
     tongue=(tongue-.5)*2.4;
-    float field=body-length(across)+tongue*(.34+.5*height);
+    float field=body-length(across)+tongue*(.34+.34*height);
     float density=smoothstep(0.0,.3,field)*smoothstep(-.45,.35,tongue)*smoothstep(0.0,.03,height)*(1.0-smoothstep(.8,1.0,height));
     float heat=clamp(field*.75+tongue*.6+.34-height*.75,0.0,1.0);
+    // What has cooled is smoke, too thin to see: no dark scrap of flame hangs loose over the rest.
+    density*=smoothstep(.02,.22,heat);
     vec3 emission=mix(vec3(1.25,.15,.008),vec3(2.4,.6,.035),smoothstep(0.0,.4,heat))*tint;
-    emission=mix(emission,vec3(4.4,2.5,.5),smoothstep(.38,1.0,heat));
+    emission=mix(emission,vec3(4.4,2.5,.5),smoothstep(.45,1.1,heat));
     float absorb=1.0-exp(-density*stepLength*13.0);
     radiance+=(1.0-opacity)*absorb*emission;
     opacity+=(1.0-opacity)*absorb;

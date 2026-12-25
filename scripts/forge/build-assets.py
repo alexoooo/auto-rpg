@@ -85,7 +85,9 @@ def hewn(cells, seed):
         column = column + bend * tiled(at, seed + 6 + at)
     high = high[row.astype(int) % SIDE, column.astype(int) % SIDE]
     dy, dx = np.gradient(smooth(high, 1))
-    lit = dx * .55 + dy * .83
+    # The light comes from one way here and from another there: from one alone the facets would run in stripes.
+    share = np.clip((tiled(7, seed + 9) - .5) * 5 + .5, 0, 1)
+    lit = (dx * .55 + dy * .83) * share + (dx * .8 - dy * .6) * (1 - share)
     lit = lit / lit.std()
     return np.where(lit > 0, lit ** 1.45, lit * .6)
 
@@ -160,7 +162,7 @@ def metal_maps():
     bright, brown = np.array([.95, .77, .45]), np.array([.46, .315, .165])
     save('bronze-color', halved((bright + (brown - bright) * dull) * (.9 + .2 * tiled(380, 7)[:, :, None])), True)
     dull = dull[:, :, 0]
-    save('bronze-orm', halved(np.stack([1 - .5 * pits, np.clip(.3 + .42 * dull + .12 * tiled(90, 8), 0, 1), .62 - .3 * dull], axis=2)), False)
+    save('bronze-orm', halved(np.stack([1 - .5 * pits, np.clip(.38 + .36 * dull + .12 * tiled(90, 8), 0, 1), .62 - .3 * dull], axis=2)), False)
     # The rock's own flakes, faint, stand for dents.
     dy, dx = np.gradient(tiled(27, 9) * 7 + tiled(71, 10) * 2.4 - line * .7 - pits * 1.2)
     normal[:, :, :2] = normal[:, :, :2] * .45 - np.stack([dx, dy], axis=2)
