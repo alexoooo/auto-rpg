@@ -184,7 +184,7 @@ import { basename, extname, join, relative, resolve } from "node:path";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import "../tests/harness/preload-data.mjs";
-import { boutRefusal, boutSearch, COMPUTE_METHOD, entrantOf, mindOf, namedMind, tuningRefusal } from "../src/app/hub/facts.ts";
+import { boutRefusal, boutSearch, COMPUTE_METHOD, entrantOf, mindOf, namedMind, tuningRefusal, variationsOf } from "../src/app/hub/facts.ts";
 import * as ratings from "../src/app/hub/ratings.ts";
 import { partValuesOf } from "../src/app/hub/parts.ts";
 import { STRIKE_OUTCOMES } from "../src/minds/option/predictions/strike-outcome.ts";
@@ -794,22 +794,26 @@ createServer(async (request, response) => {
       const sets = ["diagnosis", "development", "wide", "reserved", "additional", "fresh", "arena", "cover", "single"];
       if (request.method === "GET") return send(response, 200, {
         id: "rootbound", sets, running: logged.running("rootbound"),
-        steps: ["POST /tasks/rootbound { by, set, tree?, mind? }",
-          "Optionally choose a worktree on a commit of main and a Warrior Mind config.",
+        steps: ["POST /tasks/rootbound { by, set, tree?, mind?, skills? }",
+          "Optionally choose a worktree on a commit of main, a Warrior Mind config and, in the Crypt, all the skills he has.",
           "Read the returned log for each case's observations and result."],
       });
       if (request.method === "POST") {
-        const { by, set, mind, tree = "." } = await bodyOf(request);
+        const { by, set, mind, skills, tree = "." } = await bodyOf(request);
         if (!named(by)) return send(response, 400, WHO);
         if (!sets.includes(set) && !/^\d+(,\d+)*$/.test(set)) return send(response, 400, { error: "Neither a Rootbound set nor seeds, 1112,1147", sets });
+        if (skills && set === "arena") return send(response, 400, { error: "The Arena pairs are played with the Warrior's own skills" });
+        // The game passes over a skill it does not have, so a misspelt one would play another fighter unsaid.
+        if (skills && !variationsOf({ body: "man", loadout: ["empty", "empty"], skills }))
+          return send(response, 400, { error: "skills: one is not among those the Warrior is offered" });
         const checkout = logged.checkout(tree);
         const refusal = checkout ? checkout.refusal() : `no checkout ${tree}`;
         if (refusal) return send(response, 409, { error: refusal });
         const commit = checkout.commit();
         const job = logged.start("rootbound", { by, set, tree, commit }, BUDGET_HOURS, async log => {
           if (checkout.commit() !== commit || checkout.refusal()) return log.say("Stopped: the checkout changed while waiting.");
-          log.say(JSON.stringify({ commit, set, mind }));
-          await log.play(["hub/rootbound.mjs", set, pathToFileURL(join(checkout.path, "/")).href, JSON.stringify(mind ?? null)], ROOT);
+          log.say(JSON.stringify({ commit, set, mind, skills }));
+          await log.play(["hub/rootbound.mjs", set, pathToFileURL(join(checkout.path, "/")).href, JSON.stringify({ mind, skills })], ROOT);
         });
         return send(response, 202, job);
       }
