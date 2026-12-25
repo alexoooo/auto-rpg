@@ -598,7 +598,8 @@ test("a walk past a fallen foe is not slowed for it, and one up to it is", () =>
 /**
  * Close to a fallen foe a low kick's window went from the part it walks to over to the part its toe would meet, and its place,
  * held till then, to the body's other side, 1.2 m off, as the Warrior came to it. Later a second passing lost it, or a limb that
- * twitched a little nearer than a place is chosen with, about once a second in 48 Crypt runs. No drill follows a walk's place.
+ * twitched a little nearer than a place is chosen with, about once a second in 48 Crypt runs; then a limb thrown where he would
+ * stand while he was still .5 m off or more, 72% of the places let go. No drill follows a walk's place.
  */
 test("a place held beside a fallen foe stays as the kick's window goes to another part of him, time passes or a limb stirs", () => {
   const spec = modelSpec("man"), flat = new Quaternion(Math.SQRT1_2, 0, 0, Math.SQRT1_2);
@@ -625,13 +626,18 @@ test("a place held beside a fallen foe stays as the kick's window goes to anothe
   // A forearm brought toward where a foot would stand, 1 cm at a time: how near its middle is as the place is let go.
   const [x, z, face] = kept.place, [dx, dz] = navigation.feet[0], was = structuredClone(kept);
   const foot = [x + dx * Math.cos(face) + dz * Math.sin(face), z - dx * Math.sin(face) + dz * Math.cos(face)];
-  let near = 60;
-  for (; near >= 0; near--) {
-    foe.segments.get("forearm.left").centre.set(foot[0], .1, foot[1] + near / 100);
-    Object.assign(kept, structuredClone(was));
-    if (Math.hypot(...place([0, .2, 3], 100 - near, 5).map((v, k) => v - first[k])) > .01) break;
-  }
+  const letGo = (off) => {
+    let near = 60;
+    for (; near >= 0; near--) {
+      foe.segments.get("forearm.left").centre.set(foot[0], .1, foot[1] + near / 100);
+      Object.assign(kept, structuredClone(was));
+      if (Math.hypot(...place([0, .2, 3], 100 - near, 5, [x + off, z]).map((v, k) => v - first[k])) > .01) break;
+    }
+    return near;
+  };
+  const near = letGo(.4);
   assert.ok(near > 0 && near < 13, `let go with a limb ${near} cm from his foot`);
+  assert.equal(letGo(1.2), -1, "a limb thrown there while he is still on his way is let pass");
 });
 
 /**
