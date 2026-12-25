@@ -811,15 +811,8 @@ const given = new Map();
 const give = (path) => given.get(path) ?? given.set(path, ask(path)).get(path);
 /** Each fighter in words, by its id (`GET /fighters`), once a part that names them is drawn. */
 let names = {};
-/** The most compute a fighter may take to be of use, times the no-op mind's (the owner, 2026-12-24). */
-const USABLE = 5;
-/** Whether a fighter is within the distance of the frontier picked, and `USABLE`; with all of them picked, every one is. */
-const nearest = async () => {
-  const within = Number(document.querySelector("#near select").value);
-  if (within === Infinity) return () => true;
-  const [below, compute] = await Promise.all([give("/frontier/below"), give("/compute")]);
-  return (fighter) => (below[fighter] ?? Infinity) <= within && !(compute[fighter]?.times > USABLE);
-};
+/** Whether a fighter is within the distance of the frontier picked. */
+const nearest = async () => { const below = await give("/frontier/below"), within = Number(document.querySelector("#near select").value); return (fighter) => (below[fighter] ?? Infinity) <= within; };
 /** Each fighter its own hue, in the order the hub lists them, the golden angle apart so neighbours differ most; the same whichever are shown. */
 const colors = async () => { const at = new Map(Object.keys(await give("/ratings/latest")).map((fighter, k) => [fighter, k])); return (fighter) => `hsl(${((at.get(fighter) ?? 0) * 137.508) % 360} 65% 65%)`; };
 const said = (id, text) => { document.getElementById(id).textContent = text; };
