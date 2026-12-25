@@ -54,8 +54,6 @@ export const ORDERS_OPTION = deepFreeze({ ...kind("orders", "Follow orders",
 export interface WalkConfig extends Nearing {
   readonly kind: "walk-to";
   readonly gait?: GaitName;
-  /** Where the requested spot cannot be reached, ask for the same distance from another direction. */
-  readonly blocked?: "range";
 }
 
 /**
@@ -76,11 +74,9 @@ export const WALK_OPTION = deepFreeze<OptionPart<WalkConfig>>({
   fields: [
     optionalChoice<WalkConfig, "gait">("gait", "Gait", "The quickest for the way", gaitChoices, { checks: false }),
     ARRIVE_FIELD,
-    optionalChoice<WalkConfig, "blocked">("blocked", "Blocked approach", "Retry the spot",
-      () => [["range", "Approach from another angle"]]),
   ],
   slots: [], defaults: { kind: "walk-to" },
-  keys: { kind: true, gait: true, arrive: true, blocked: true }, fits: anyBody,
+  keys: { kind: true, gait: true, arrive: true }, fits: anyBody,
   faults: () => [],
   applicable: (config: WalkConfig, { parts, legs, spec }) =>
     legs === null || gaitsOf(parts, legs, spec).some(gait => config.gait === undefined || gait.name === config.gait),

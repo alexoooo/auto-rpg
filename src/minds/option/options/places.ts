@@ -1,7 +1,7 @@
 import type { Spot } from "../../../skills/framework/menu.ts";
 import type { GaitName } from "../../../skills/framework/skill.ts";
 import { hypot } from "../../../core/math/real.ts";
-import { approachSpot, atSpot } from "../../../skills/intent/action-window.ts";
+import { approachSpot, atSpot, type Nearing } from "../../../skills/intent/action-window.ts";
 import type { PartConfig } from "../../../parts/parts.ts";
 import type { PartLookup } from "../../../parts/lookup.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
@@ -22,8 +22,7 @@ import { leavingBy, NO_BLOW, PRESSED, STILL, upOrDown } from "./outcomes.ts";
 import type { Terms, TermSources } from "../contract/terms.ts";
 import { byHand, type Source } from "../../../skills/framework/profile/source.ts";
 import { remembered } from "../../../core/remembered.ts";
-import type { Walk, Walker } from "../contract/context.ts";
-import type { WalkConfig } from "./kinds.ts";
+import type { Walker } from "../contract/context.ts";
 import type { GroundPoint } from "../../../skills/framework/movement.ts";
 import { quickestGait } from "./quickest-gait.ts";
 
@@ -234,28 +233,6 @@ const THERE = blocked("at its site");
 const NO_PACE = blocked("no attainable walking pace");
 
 /**
- * A failed approach still gives the distance from the focus at which the action could start.
- * Ask the navigator for a clear place at that distance. Keep its route until it arrives, then
- * use the action's current spot for the final placement and facing.
- */
-function otherAngle(now: Situation, spot: Spot, face: number): Walk | null {
-  const focus = now.focus;
-  const navigation = now.sight.report.navigation;
-  if (!focus || !navigation) return null;
-  const request = navigation.request;
-  if (request?.kind === "range" && request.focus === focus.id && navigation.status === "moving") {
-    return { move: null, face, movement: request, pace: now.orders?.pace };
-  }
-  if (request?.kind !== "place" || navigation.status !== "unreachable" && navigation.status !== "stalled") return null;
-  const previous = request.points.at(-1);
-  if (!previous || request.by !== spot.by || hypot(previous.x - spot.x, previous.z - spot.z) > spot.near) return null;
-  const distance = hypot(spot.x - focus.centre.x, spot.z - focus.centre.z);
-  const near = Math.max(0, distance - spot.near);
-  const far = distance + spot.near;
-  return { move: null, face, movement: { kind: "range", focus: focus.id, near, far }, pace: now.orders?.pace };
-}
-
-/**
  * **Walk to a site**: one Option, meaning go to a place, its targets
  * (`Option.targets`, priced and chosen by the chooser) the sites its mind's options name (`Sites`,
  * `Option.sites`, which it reads as spots and knows nothing else of): on offer where the legs can
@@ -266,7 +243,7 @@ function otherAngle(now: Situation, spot: Spot, face: number): Walk | null {
  * by the quickest for the way as it sets out, so a way is one line however many gaits the body has.
  * Its model at a state where the body stands (`standing`) and is not still at its site is the walk there from where it stands
  * (`walkTerms`), standing as the gait stands it, its carriage as measured on the body nearest it in
- * its numbers (`measuredCarriage`); its walk goes there (`approachSpot`, as set by `WalkConfig`), kept
+ * its numbers (`measuredCarriage`); its walk goes there (`approachSpot`, `nearing` it as asked), kept
  * out of every fallen body's reach but the one the spot is beside (`Walker.kept`). Its memory is
  * which site it runs at.
  */
@@ -276,7 +253,7 @@ export function walkTo(
   walk: Walker,
   spec: BodySpec,
   falls: FallRate,
-  config: WalkConfig,
+  nearing: Nearing = {},
 ): Option {
   const state = { at: 0 };
   const away = awayAt(sites);
@@ -307,10 +284,9 @@ export function walkTo(
       const spot = away(now, state.at);
       const gait = by(now, spot);
       const heading = now.sight.report.legs.heading;
-      const alternative = config.blocked === "range" && spot ? otherAngle(now, spot, walk.facing(now)) : null;
-      const asked = alternative ?? (spot
-        ? approachSpot(now.sight.view, spot, now.orders?.pace ?? Infinity, heading, config, gait.turns)
-        : { move: null, face: walk.facing(now) });
+      const asked = spot
+        ? approachSpot(now.sight.view, spot, now.orders?.pace ?? Infinity, heading, nearing, gait.turns)
+        : { move: null, face: walk.facing(now) };
       return { asked: { ...walk.kept(now, asked, spot?.by ?? null), actions: [], gait: gait.name }, holds: LEGS };
     },
   };

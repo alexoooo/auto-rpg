@@ -672,14 +672,20 @@ from a delayed view, so adding or removing a skill cannot change what a fighter 
   steering toward the refused spot reached a usable kick on 13 and 177013 before reaching
   the spot. On 177013 steering around also reached a kick and avoided the fall on the direct
   line. Neither way reached a strike in six seconds on 858824858 (`4863a857a`). *Shown.*
-- **Asking for the same range around the foe after a failed approach helps some clears
-  but leaves stalls.** The walk Option's `blocked: "range"` (`9bc5fcc05`) uses the selected
-  navigator to find another angle. With the same tuned Warrior against three unarmed 2 HP
+- **Trying another angle after a failed approach helped some clears but left stalls.**
+  The walk Option's `blocked: "range"` (`9bc5fcc05`) asked the navigator for another
+  angle at the same range while pricing the original place. Against three unarmed 2 HP
   skeletons, the stock and alternate walk cleared 0 and 1 of 3 diagnosis runs, 0 and 2 of
   3 reserved, 2 and 4 of 6 additional. Gaps over ten seconds fell from 42 to 35, yet the
   only clear without one was stock on 491053. Its longest gap rose from 9.27 to 70.16 s.
   Both won all three single-foe controls, each with stalls in two. The eight matched Arena
-  results were unchanged. The walk still prices the original place. *Selectable, off by default.*
+  results were unchanged.
+- **With one walk and the kick's own forecast** (`e6e2f3081`, hub diagnosis, 180 s),
+  the alternate angle cleared 13 in 142.11 s where stock killed two. On 858824858 it
+  killed one where stock killed three and opened the door at 164.99 s but had yet to
+  exit. Both cleared 177013 in 77.25 s. All six runs had gaps over ten seconds.
+  The longest gaps in seed order 13, 858824858, 177013 were 23.34, 24.33, 13.53 s
+  for stock and 20.18, 24.33, 13.53 s for the alternate angle. *Alternate angle retired.*
 - **Removing a walk branch changes what the Mind thinks a position is worth.** Visibility
   alone scored 0.405, margin −0.003, on the older `option-lean` (`93c1b09cf`). That test
   changed both the routing choices and the search. In the hub on the tuned empty-handed Warrior
