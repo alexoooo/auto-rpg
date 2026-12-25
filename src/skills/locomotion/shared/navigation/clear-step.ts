@@ -144,8 +144,10 @@ type Walk = Pick<Intent, "move" | "face" | "movement" | "pace" | "travelFacing">
  * **A walk kept out of what the body must keep clear of**: where the body stands in the clearance
  * of a solid or of a fallen body other than `exempt` (the body it means to be near), as `clearance`
  * finds it (`Clearance.exit`), the walk out of it, facing as `asked` faces, at `pace` where one is given; else `asked`.
+ * A walk to a place or a range is `asked` as it is: the navigator's way there leads out of what it starts in.
  */
 export function keepOut<A extends Walk>(view: BodyView, clearance: Clearance, asked: A, exempt: string | null, pace?: number): A {
+  if (asked.movement && asked.movement.kind !== "direct") return asked;
   const out = clearance.exit(view, exempt);
   if (!out) return asked;
   const { movement: _, pace: __, travelFacing: ___, ...rest } = asked;

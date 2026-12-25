@@ -795,6 +795,33 @@ test("a body with room to stand beside a fallen one is not sent off it", () => {
 });
 
 /**
+ * A route passes a corner within the room a body keeps, by design, and a second rule sent it straight back out: with every foe dead
+ * the Warrior went to and fro beside a fallen skeleton for 10 s, and the Crypt's clock ran out 1.7 m from the exit. No drill has a
+ * body lying on the way to a place.
+ */
+test("a walk to a place goes past a fallen body on the way", () => {
+  const spec = modelSpec("man"), torso = spec.segments[0], place = { x: 0, z: 3 };
+  const at = new Vector3(0, .2, 0), centre = new Vector3(.1, 1, -1.5), velocity = new Vector3(), dt = 1 / 30;
+  const lying = { id: "lying", down: true, out: true, spec, centre: at, velocity: new Vector3(),
+    segments: new Map([[torso.name, { centre: at, position: at, rotation: Quaternion.Identity() }]]) };
+  const navigation = VISIBILITY_NAVIGATION.make(spec, VISIBILITY_NAVIGATION.defaults);
+  let time = 0, inside = 0;
+  for (; time < 20 && Math.hypot(place.x - centre.x, place.z - centre.z) > .4; time += dt) {
+    const view = { time, senses: { side: "party", others: [lying], solids: [] }, legs: { centre, velocity, support: { y: 0 } } };
+    if (navigation.exit(view, null)) inside += dt;
+    const { movement } = keepOut(view, navigation, { face: 0, movement: { kind: "place", points: [place], near: .4 } }, null);
+    const { move } = navigation.step({ sight: { view, report: { legs: { heading: 0 } } }, request: movement,
+      gait: NAVIGATING, ceiling: .7, dt, available: true });
+    // As a walk does, it comes to the velocity asked over a third of a second.
+    velocity.x += ((move?.[1] ?? 0) - velocity.x) * 3 * dt;
+    velocity.z += ((move?.[0] ?? 0) - velocity.z) * 3 * dt;
+    centre.addInPlace(velocity.scale(dt));
+  }
+  assert.ok(inside > 0, "the way must graze the body's room");
+  assert.ok(time < 12, `there in ${time.toFixed(1)} s, at ${centre.x.toFixed(2)}, ${centre.z.toFixed(2)}`);
+});
+
+/**
  * Down, a strike had a spot only at the foe the body last stood to, so once its target changed
  * getting up brought it nothing and the Warrior lay in the Crypt until the clock ran out with two
  * foes left. A drill has one foe, and an Arena duel too.

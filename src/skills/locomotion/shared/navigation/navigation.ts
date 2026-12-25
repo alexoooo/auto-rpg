@@ -265,29 +265,38 @@ export function routeWalker(spec: BodySpec): Navigator {
       const speed = travelSpeed(gait, GOING);
       return Number.isFinite(speed) ? speed : 0;
     };
+    const about = solids;
+    /** The walk straight the ground way (`x`, `z`), kept clear of what lies about, and the way it goes. */
+    const straight = (x: number, z: number) => ({
+      move: clearMove(centre, about, report.legs.heading, steered(x, z, going(x, z, Infinity, NO_CORNERS, 0)).move, radius, .5),
+      face: hypot(x, z) > 0 ? atan2(x, z) : null,
+    });
     if (request.kind === "direct") {
-      const direction = request.direction;
-      const speed = going(direction.x, direction.z, Infinity, NO_CORNERS, 0);
-      const move = clearMove(centre, solids, report.legs.heading, steered(direction.x, direction.z, speed).move, radius, .5);
-      update(move ? "moving" : "stopped", null, null);
-      return { move, face: hypot(direction.x, direction.z) > 0 ? atan2(direction.x, direction.z) : null };
+      const walk = straight(request.direction.x, request.direction.z);
+      update(walk.move ? "moving" : "stopped", null, null);
+      return walk;
     }
+    /** Where no way leads to `goal`, it steps out of the clearance it stands in, as a way may lead there from outside, or stands. */
+    const stranded = (goal: GroundPoint | null) => {
+      const out = clearanceExit(atHeight(here, centre.y), radius, about);
+      const walk = out ? straight(out[0], out[1]) : { move: null, face: null };
+      update(walk.move ? "moving" : "unreachable", null, goal);
+      return walk;
+    };
     const focus = request.kind === "range" ? view.senses.others.find(other => other.id === request.focus && !other.out) : null;
     const focusAt = focus ? { x: focus.centre.x, z: focus.centre.z } : null;
     const failure = state.failure;
     if (failure && sameSolids(failure.solids, sensed) && sameSolids(failure.fallen, fallen) && apart(failure.from, here) < NAV.moved
       && Math.abs(failure.radius - radius) < NAV.margin
       && (focusAt && failure.focus ? apart(focusAt, failure.focus) < NAV.moved : focusAt === failure.focus)) {
-      update("unreachable", null, state.goal);
-      return { move: null, face: null };
+      return stranded(state.goal);
     }
     state.failure = null;
     const unreachable = (goal: GroundPoint | null) => {
       state.failure = { from: here, solids: sensed, fallen, radius, focus: focusAt };
       state.route = [];
       state.goal = goal;
-      update("unreachable", null, goal);
-      return { move: null, face: null };
+      return stranded(goal);
     };
     // Whether the solids sensed are not those its route was found among.
     const reshaped = !state.solids || !sameSolids(state.solids, sensed);
