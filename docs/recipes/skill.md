@@ -25,8 +25,6 @@ developing just one skill can take a week (to get it to really work well)").
 - **From how a person does the motion**, in code, as stages and settings. Name the mechanism that
   makes it (foot placement from balance for a start or a stop, timed pushes or paths for a blow)
   and check it against [the approaches](../approaches.md).
-- **A recording is inspiration, never played back** (the owner, 2026-12-16: "the only thing we can gain
-  from a recording is inspiration for how to do something"): the motion is code that reads the body's state.
 - **The simplest controller that can make it**: a schedule of timed pushes or timed paths over a
   posture, a gait, a footing (the stomp, `41c828d4`; the front kick, `42b7a9aac`).
 - **No stage starts on a clock** (the owner, 2026-12-21: "throwing on a timer sounds broken"). A

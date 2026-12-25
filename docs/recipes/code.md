@@ -47,10 +47,6 @@ of a test.
   General means every body and every Option through the same code: no seam, hardening or
   declaration for a consumer that does not exist. Nothing is kept for backwards compatibility,
   and third-party projects are not patched upstream.
-- **Saved fights, fits and banks are caches**: rebuilt by playing again, and never a reason to keep a
-  worse shape of code.
-- **A page leads with a chart or a figure**: tables and explanations are folded, a caption is one line,
-  and no wall of text is on screen.
 - **What a function makes is one named thing**: a class, or a plain record with a declared
   interface. Not a literal of closures that forward to a class made a line above, and not a type
   spelt `ReturnType<typeof …>`.

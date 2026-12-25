@@ -9,16 +9,6 @@ better than the game stays pickable in the game and is reported first; nothing s
 measured or collected is removed without the owner's word. A setting or variation added only to
 test something is not covered: remove it once the test is read.
 
-**How work is chosen and reported**:
-
-- Work is traced to what the owner asked for. No requirement, limit or stopping rule of an agent's own is
-  added to it, and an agent's reading of the owner's words is never recorded as the owner's.
-- A fault is measured before it is mended. A plain bug, the hub's too, is fixed and reported, not asked about.
-- What the game offers works: it is seen doing its job before it is called done, and a report opens with
-  whether it does, not with what was tried.
-- A plan holds the decisions, not a list of what to decide later.
-- The owner is given clock times in this machine's local time, never UTC.
-
 [README](README.md) says what the game is, the documents below the rest. Work toward the owner's
 goal runs unattended, overnight included. A second session that reviews it reads the worker's task
 read-only and sends a note only with its evidence, never asking the work to wait for the owner or
@@ -91,5 +81,4 @@ node scripts/inventory.mjs            # what each body's Mind reads to price a f
 
 A document says what is true of the code now, once; a wrong one is corrected or deleted. The
 story of a change goes in its commit message; a finding goes in the document above that holds its
-kind. An agent keeps no memory of its own: what is worth keeping between sessions is written in these
-documents, where the owner can read it.
+kind, never in an agent's own memory.
