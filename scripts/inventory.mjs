@@ -1,7 +1,7 @@
 /**
  * **The inventory**: what each body's Mind reads to price a fight, and where each reading comes
- * from. It plays no bout. It stands each body in front of a foe as a bout begins, takes its
- * Mind's first decision (one step), and lists what that decision read:
+ * from. It plays no bout. It stands each body in front of a foe as a bout begins, steps until its
+ * Mind tells of its first decision, and lists what that decision read:
  *
  * - each reading its Options and its foe's pressure look up (`Engagement.reads`), with whose rows
  *   it found, how far off they are in the numbers, and which settings it was measured at differ;
@@ -157,7 +157,9 @@ function madeUp(mind) {
  * **One body in front of a foe, and what its Mind's first decision read.** The two are enlisted
  * as a bout enlists them (`enlist`): on the arena's open floor at its opening gap, under its
  * rulebook and its senses. `body` and `foe` are each a spec with the Mind it plays, and its
- * Mind's experiment where it has one (`MindWiring.experiment`).
+ * Mind's experiment where it has one (`MindWiring.experiment`). A Mind tells of a decision as its
+ * body carries it out, steps after it is made. One that has told of no reading within a second is an
+ * error: an inventory of nothing would compare the same as any other.
  */
 function standing(engine, body, foe) {
   const world = createWorld(engine), rules = rulebook("arena"), solids = arenaSolids("open");
@@ -170,9 +172,13 @@ function standing(engine, body, foe) {
         out: () => false, mind: one.mind, catalog: GAME, seed: seedOf(0, side), phase: phaseOf(SIDES.indexOf(side)), orders: () => null,
         ...(one.experiment ? { experiment: one.experiment } : {}) });
     }
-    world.step(1);
-    const engagement = reportNow(made.left.minded.report).engagement;
-    return { reads: engagement?.reads ?? [], offers: (engagement?.offers ?? []).filter((offer) => offer.terms).map((offer) => ({ name: offer.name, kind: offer.kind, from: offer.terms.from })) };
+    let engagement = null;
+    for (let steps = 0; steps < world.hz && !engagement?.reads?.length; steps++) {
+      world.step();
+      engagement = reportNow(made.left.minded.report).engagement;
+    }
+    if (!engagement?.reads?.length) throw new Error(`${body.label}'s Mind told of no reading in its first second in front of ${foe.label}`);
+    return { reads: engagement.reads, offers: (engagement.offers ?? []).filter((offer) => offer.terms).map((offer) => ({ name: offer.name, kind: offer.kind, from: offer.terms.from })) };
   } finally { world.dispose(); }
 }
 
