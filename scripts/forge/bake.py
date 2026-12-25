@@ -2,9 +2,9 @@
 import bpy
 import numpy as np
 
-# The light each map's full strength stands for, little more than its stone has, so that its compression keeps the stone's
-# detail; `forge-assets.ts` gives it back.
-BRIGHTEST = {'arcade': .5, 'parapet': 1.0}
+# The light each map's full strength stands for, little more than its stone's brightest edges, so that its compression keeps
+# the stone's detail; `forge-assets.ts` gives it back.
+BRIGHTEST = {'arcade': .5, 'parapet': 2.5}
 # About how many of a map's texels one pixel of a screen covers where the camera usually stands.
 PIXEL = {'arcade': 2, 'parapet': 4}
 

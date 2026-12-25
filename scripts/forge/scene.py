@@ -99,7 +99,7 @@ def lit_room(fire=90, spill=200, rake=165, key=190, fill=.06):
         # The flame leans and leaps past the bowl's rim, and lights its own stand from over the floor, its rim the most.
         light(f'spill.{k}', 'POINT', (11.1 * math.sin(a), 11.1 * math.cos(a), 2.0), spill, FLAME['colour'], shadow_soft_size=.18)
         # The coals and the flame's root, which the rim takes the light of.
-        light(f'root.{k}', 'POINT', (POST['ring'] * math.sin(a), POST['ring'] * math.cos(a), 2.0), 120, FLAME['colour'], shadow_soft_size=.12)
+        light(f'root.{k}', 'POINT', (POST['ring'] * math.sin(a), POST['ring'] * math.cos(a), 2.0), 160, FLAME['colour'], shadow_soft_size=.12)
         # What a grate's embers throw on the stone about it.
         light(f'grate.{k}', 'POINT', (12.8 * math.sin(b), 12.8 * math.cos(b), .4), 7, (1, .12, .02), shadow_soft_size=.1)
     bpy.ops.mesh.primitive_circle_add(vertices=96, radius=13.1, fill_type='NGON')

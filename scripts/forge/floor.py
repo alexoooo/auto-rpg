@@ -240,7 +240,7 @@ def paving(rng):
 
 
 def strip(sheet, left, right, crown, base, colour, rng, scale=1.0):
-    """Metal let into a groove: a bar between two lines, dark where it meets the stone, its rims and its crest rubbed bright."""
+    """Metal let into a groove: a bar between two lines, dark where it meets the stone, its rims rubbed bright."""
     left, right = np.array(left), np.array(right)
     middle = (left + right) / 2
     count = len(left)
@@ -249,10 +249,10 @@ def strip(sheet, left, right, crown, base, colour, rng, scale=1.0):
     at = np.stack([middle[:, 0], np.zeros(count), middle[:, 1]], axis=1)
     worn = .75 + .5 * noise(at, 1.1, 31)
     places, normals, colours, maps = [], [], [], []
-    # Across it: its place, height, lean and light. A crest runs along it, off its middle, where feet have worn it bright.
+    # Across it: its place, height, lean and light. Its rims are wide enough to be seen as lines from across the ring.
     high = base + crown
-    profile = [(-1, base, -.3, .08), (-.94, high, -.5, 1), (-.84, high, -.3, 1), (-.78, high, -.1, .36), (-.34, high, -.1, .32), (-.27, high + .001, -.3, 1),
-               (-.17, high + .001, .1, 1), (-.1, high, .2, .3), (.78, high, .1, .38), (.84, high, .3, 1), (.94, high, .5, 1), (1, base, .3, .08)]
+    profile = [(-1, base, -.3, .08), (-.94, high, -.5, 1), (-.74, high, -.2, .9), (-.62, high, -.1, .42),
+               (.62, high, .1, .42), (.74, high, .2, .9), (.94, high, .5, 1), (1, base, .3, .08)]
     for across_it, y, lean, light in profile:
         side, share = math.copysign(1, across_it), abs(across_it)
         edge = left if side < 0 else right

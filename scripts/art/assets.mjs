@@ -94,7 +94,7 @@ async function compressTextures(document, folder, ktx, profile) {
 }
 
 /** WebP's quality for a `fine` map. */
-const FINE_QUALITY = 82;
+const FINE_QUALITY = 80;
 
 /**
  * A texture's `dimension` in the catalogue is the largest side it is delivered at, where that is not the profile's. A `fine`
@@ -114,15 +114,22 @@ async function standaloneTexture(asset, folder, ktx, profile) {
 
 /** A normal turned right round counts, in a thinned mesh, as a surface moved this far, m: it changes how the surface shines. */
 const TURNED = .04;
+/** So does a colour that went from black to white, this far: a bright rim painted along flat metal is not surface to spare. */
+const REPAINTED = .012;
 
 /** Leaves out the corners a mesh can lose while its surface stays within `tolerance` m of where it was. */
 async function thin(document, tolerance) {
   await MeshoptSimplifier.ready;
   for (const mesh of document.getRoot().listMeshes()) for (const primitive of mesh.listPrimitives()) {
     const corners = primitive.getAttribute("POSITION").getArray();
-    const normals = primitive.getAttribute("NORMAL")?.getArray() ?? new Float32Array(corners.length);
+    const looks = [["NORMAL", TURNED], ["COLOR_0", REPAINTED]].flatMap(([name, weight]) => {
+      const accessor = primitive.getAttribute(name);
+      return accessor ? [{ accessor, weight }] : [];
+    });
+    const rows = Array.from({ length: corners.length / 3 }, (_, i) => looks.flatMap(({ accessor }) => accessor.getElement(i, []).slice(0, 3)));
     const [kept] = MeshoptSimplifier.simplifyWithAttributes(new Uint32Array(primitive.getIndices().getArray()), corners, 3,
-      normals, 3, [TURNED, TURNED, TURNED], null, 0, tolerance, ["ErrorAbsolute"]);
+      new Float32Array(rows.flat()), 3 * looks.length, looks.flatMap(({ weight }) => [weight, weight, weight]), null, 0, tolerance,
+      ["ErrorAbsolute"]);
     const [place, count] = MeshoptSimplifier.compactMesh(kept);
     primitive.getIndices().setArray(count > 65535 ? kept : new Uint16Array(kept));
     for (const accessor of new Set(primitive.listAttributes())) {

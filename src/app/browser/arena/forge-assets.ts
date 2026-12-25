@@ -39,7 +39,7 @@ export interface ForgeKit {
 }
 
 /** The light each baked map's full strength stands for: BRIGHTEST in `scripts/forge/bake.py`. */
-const BRIGHTEST = Object.freeze({ arcade: .5, parapet: 1 });
+const BRIGHTEST = Object.freeze({ arcade: .5, parapet: 2.5 });
 /** Metres one repeat of the slabs' stone and of the metal's spans. */
 const SPAN = Object.freeze({ slab: 2.6, metal: 1.4 });
 

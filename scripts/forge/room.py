@@ -41,7 +41,7 @@ def low_wall(piece, turn, rng):
         course(piece, panel, left, right, y0, y1, .14, .42, rng, long=(.6, 1.4), push=.04, edge=.012, chip=.06, rough=.038, deep=.09, cuts=6,
                shade=(.55, 1.7), step=.05)
     course(piece, panel, s0, s1, .86, WALL['height'], .0, .5, rng, long=(.9, 1.4), push=.02, edge=.022, chip=.1, rough=.03, cuts=7, fall=.12,
-           keep='flrtb', ledge=.44, joint=.007, step=.035, shade=(2.2, 3.4), mat='carved')
+           keep='flrtb', ledge=.44, joint=.007, step=.035, shade=(1.9, 3.1), mat='carved')
     # What is seen through the joints.
     backing(piece, panel, left - (.03 if left == s0 else .05), right + (.03 if right == s1 else .05), .15, .95, .215)
 
@@ -168,15 +168,16 @@ def bay(piece, turn, rng):
         course(piece, face, -reach, reach, y, y + high, 0, .4, rng, long=(.7, 1.2), push=.035, edge=.009, chip=.035, rough=.03, deep=.08, cuts=3, step=.075, shade=(.45, 1.1),
                hole=(0, spring, outer - .06), keep='flrtb')
         y += high
-    y = ARCADE['foot'] - .02
+    y = ARCADE['foot'] - .12
     while y < spring + inner:
         high = rng.uniform(.5, .64)
         course(piece, back, s0, s1, y, y + high, 0, .3, rng, long=(.75, 1.25), push=.05, edge=.008, chip=.03, rough=.035, deep=.08, cuts=3, step=.085,
                shade=(.35, .72))
         y += high
-    backing(piece, back, s0, s1, ARCADE['foot'], spring + inner + .3, .1)
+    backing(piece, back, s0, s1, ARCADE['foot'] - .12, spring + inner + .3, .1)
     # The ledge between the parapet and the arcade, which runs on under both.
-    course(piece, Panel(turn, 13.44), s0, s1, ARCADE['foot'] - .2, ARCADE['foot'] - .02, 0, 1.5, rng, long=(.7, 1.1), chip=.04, keep='ft', step=.12)
+    course(piece, Panel(turn, 13.44), s0, s1, ARCADE['foot'] - .2, ARCADE['foot'] - .02, 0, 1.5, rng, long=(.5, .9), chip=.05, rough=.02, keep='ft', step=.08,
+           shade=(2.4, 3.6))
 
 
 def banner(piece, turn, rng):
@@ -220,10 +221,10 @@ def brazier(piece, turn, rng):
     foot = [(.54, 0), (.54, .17), (.53, .18), (.455, .185), (.485, .22), (.485, .3), (.45, .335), (.4, .36)]
     shaft = [(.38, .37), (.35, .9)]
     collar = [(.36, .91), (.42, .915), (.435, .95), (.42, .985), (.37, .99)]
-    bowl = [(.375, 1.0), (.4, 1.06), (.43, 1.15), (.47, 1.22), (.48, 1.27), (.54, 1.275), (.548, 1.285), (.548, 1.48), (.54, 1.5), (.45, 1.5),
-            (.435, 1.41)]
+    bowl = [(.375, 1.0), (.385, 1.04), (.435, 1.16), (.48, 1.28), (.49, 1.35), (.54, 1.36), (.549, 1.37), (.549, 1.485), (.54, 1.5), (.47, 1.5),
+            (.45, 1.41)]
     lathe(piece, at, foot + shaft + collar + bowl, 8, math.pi / 2, rng, step=.018, chip=.06, rough=.009,
-          joints=(.385, .66, 1.0), round_edge=.05, shade=2.2, mat='carved')
+          joints=(.385, .66, 1.0), round_edge=.05, shade=3.2, mat='carved')
     n, rings = 32, 7
     bed = [(at[0], 0, at[1])] + [(at[0] + math.sin(k * math.tau / n) * .45 * r / rings, 0, at[1] + math.cos(k * math.tau / n) * .45 * r / rings)
                                  for r in range(1, rings + 1) for k in range(n)]
