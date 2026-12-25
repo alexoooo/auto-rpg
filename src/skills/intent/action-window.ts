@@ -5,7 +5,7 @@ import { wrap } from "../../core/math/turn.ts";
 import type { Window } from "../framework/action.ts";
 import type { Vec3 } from "../../core/quantity.ts";
 import { groundRoute, type GroundWay } from "../perception/downed/route.ts";
-import { placeMovement, stands, SWAY, type GroundPoint, type MovementRequest } from "../framework/movement.ts";
+import { ARRIVED, placeMovement, stands, SWAY, type GroundPoint, type MovementRequest } from "../framework/movement.ts";
 import type { BodySense } from "../../core/bodies/senses.ts";
 import type { Clearance } from "../framework/navigation.ts";
 import { struckBy, swungFrom } from "../perception/sweep.ts";
@@ -345,19 +345,19 @@ function besideLying(
   const { feet } = clearance;
   const spread = feet.reduce((most, [x, z]) => Math.max(most, hypot(x, z)), 0);
   const from: Vec3 = [centre.x + velocity.x * LYING.lead, y, centre.z + velocity.z * LYING.lead];
-  const stands = (x: number, z: number): boolean => {
+  const stands = (x: number, z: number, spare: number): boolean => {
     for (let h = 0; h <= 2; h++) {
       const foot: Vec3 = [x, y + h * LYING.column / 2, z];
-      if (!obstacles.every((body) => body.clear(foot, foot, LYING.footRadius))) return false;
+      if (!obstacles.every((body) => body.clear(foot, foot, LYING.footRadius + spare))) return false;
     }
     return true;
   };
-  // Each foot of a place facing `face` at (`x`, `z`), as it stands square there, clear.
-  const feetClear = (x: number, z: number, face: number): boolean => {
+  // Each foot of a place facing `face` at (`x`, `z`), as it stands square there, clear with `spare` m more.
+  const feetClear = (x: number, z: number, face: number, spare: number): boolean => {
     const c = cos(face);
     const s = sin(face);
-    for (const [dx, dz] of feet) if (!stands(x + dx * c + dz * s, z - dx * s + dz * c)) return false;
-    return feet.length > 0 || stands(x, z);
+    for (const [dx, dz] of feet) if (!stands(x + dx * c + dz * s, z - dx * s + dz * c, spare)) return false;
+    return feet.length > 0 || stands(x, z, spare);
   };
   // The way from where the body is carried to in to a place (`x`, `z`) facing `face`, round every body lying (`groundRoute`); null
   // with none, or, `forced`, squeezed between them or over one.
@@ -365,7 +365,13 @@ function besideLying(
     groundRoute(obstacles, from, [x, y, z], face, LYING.footRadius, LYING.column, spread, room, forced);
   const target = view.senses.others.find((other) => other.id === window.on) ?? lying;
   const { swing } = window;
-  const lands = (x: number, z: number, face: number): boolean => !swing || struckBy(target, swing, swungFrom(swing, x, z, face)) !== null;
+  // Whether the strike lands from a place on that body as it lies: how a twitch has its parts going now is over once he is there.
+  const lands = (x: number, z: number, face: number): boolean =>
+    !swing || struckBy(target, swing, swungFrom(swing, x, z, face), false) !== null;
+  // Whether a place does for a body anywhere within `spare` m of it.
+  const does = (x: number, z: number, face: number, spare: number): boolean => feetClear(x, z, face, spare)
+    && (spare > 0 ? [[0, 0], [spare, 0], [-spare, 0], [0, spare], [0, -spare]] : [[0, 0]])
+      .every(([dx, dz]) => lands(x + dx!, z + dz!, face));
   const drift: readonly Drift[] | null = kept
     ? [lying, target].map((one) => ({ at: [one.centre.x, one.centre.z], within: CROWD.settled }))
     : null;
@@ -373,7 +379,7 @@ function besideLying(
     if (stillHeld(kept.held, view.time, LYING.rethink, lying.id, drift, () => true)) return null;
   } else if (kept && drift) {
     const [x, z, face] = kept.place as [number, number, number];
-    if (stillHeld(kept.held, view.time, LYING.rethink, lying.id, drift, () => room(x, z) && feetClear(x, z, face) && lands(x, z, face))) {
+    if (stillHeld(kept.held, view.time, LYING.rethink, lying.id, drift, () => room(x, z) && does(x, z, face, 0))) {
       const way = wayTo(x, z, face, false) ?? wayTo(x, z, face, true);
       if (way) return { offset: { x: x - centre.x, z: z - centre.z, face }, route: way.points, by: lying.id };
     }
@@ -390,11 +396,14 @@ function besideLying(
   const across = (x: number, z: number): number => (x - lying.centre.x) * cos(axis) - (z - lying.centre.z) * sin(axis);
   const end = going?.kind === "place" && going.by === lying.id ? going.points[going.points.length - 1] : undefined;
   const wanted = side ?? (end ? across(end.x, end.z) : 0);
-  // The nearest ring back from the window's middle where a place clears and it lands from; on its side, and where it names none,
-  // then on either; one walked to clear of every body lying, and where there is none, by whatever way costs least.
+  // About each part, a place that does wherever a walk there ends (`ARRIVED`), so a twitch of the foe's does not lose it, before one
+  // that only does itself. The nearest ring back from the window's middle where a place clears and it lands from; on its side, and
+  // where it names none, then on either; one walked to clear of every body lying, and where there is none, by whatever way costs least.
   const sides = side === null ? [true, false] : [true];
-  const search = [false, true].flatMap((forced) => sides.flatMap((sided) => aims.map((aim) => ({ forced, sided, aim }))));
-  for (const { forced, sided, aim } of search) for (let ring = 0; !best && (!forced || shut) && ring * LYING.back <= farthest; ring++) {
+  const search = [false, true].flatMap((forced) => sides.flatMap((sided) => aims.flatMap((aim) =>
+    [ARRIVED, 0].map((spare) => ({ forced, sided, aim, spare })))));
+  for (const { forced, sided, aim, spare } of search) for (let ring = 0; ring * LYING.back <= farthest; ring++) {
+    if (best || forced && !shut) break;
     const back = ring * LYING.back;
     for (let k = 0; k < LYING.bearings; k++) {
       const middle = offsetAt(view, aim, axis + k * 2 * Math.PI / LYING.bearings);
@@ -403,7 +412,7 @@ function besideLying(
       const x = centre.x + at.x;
       const z = centre.z + at.z;
       if (sided && across(x, z) * wanted < 0) continue;
-      if (!room(x, z) || !feetClear(x, z, face) || !lands(x, z, face)) continue;
+      if (!room(x, z) || !does(x, z, face, spare)) continue;
       const way = wayTo(x, z, face, forced);
       shut ||= !way;
       if (!way) continue;

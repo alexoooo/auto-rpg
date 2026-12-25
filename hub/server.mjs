@@ -176,7 +176,7 @@ import { existsSync, readFileSync, rmSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { basename, extname, join, relative, resolve } from "node:path";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import "../tests/harness/preload-data.mjs";
 import { boutRefusal, boutSearch, COMPUTE_METHOD, entrantOf, mindOf, namedMind, tuningRefusal } from "../src/app/hub/facts.ts";
 import * as ratings from "../src/app/hub/ratings.ts";
@@ -773,24 +773,25 @@ createServer(async (request, response) => {
     if (request.method === "GET" && path === "/") return send(response, 200, readFileSync(PAGE), "text/html; charset=utf-8");
     if (request.method === "GET" && path === "/tasks") return send(response, 200, [shown(), ...skills.list()]);
     if (path === "/tasks/rootbound") {
-      const sets = ["diagnosis", "reserved", "additional", "arena", "cover", "single"];
+      const sets = ["diagnosis", "development", "reserved", "additional", "fresh", "arena", "cover", "single"];
       if (request.method === "GET") return send(response, 200, {
         id: "rootbound", sets, running: logged.running("rootbound"),
-        steps: ["POST /tasks/rootbound { by, set, mind? } with an optional Warrior Mind config.",
+        steps: ["POST /tasks/rootbound { by, set, tree?, mind? }",
+          "Optionally choose a worktree on a commit of main and a Warrior Mind config.",
           "Read the returned log for each case's observations and result."],
       });
       if (request.method === "POST") {
-        const { by, set, mind } = await bodyOf(request);
+        const { by, set, mind, tree = "." } = await bodyOf(request);
         if (!named(by)) return send(response, 400, WHO);
         if (!sets.includes(set)) return send(response, 400, { error: "Unknown Rootbound set", sets });
-        const checkout = logged.checkout(".");
-        const refusal = checkout.refusal();
+        const checkout = logged.checkout(tree);
+        const refusal = checkout ? checkout.refusal() : `no checkout ${tree}`;
         if (refusal) return send(response, 409, { error: refusal });
         const commit = checkout.commit();
-        const job = logged.start("rootbound", { by, set, commit }, BUDGET_HOURS, async log => {
+        const job = logged.start("rootbound", { by, set, tree, commit }, BUDGET_HOURS, async log => {
           if (checkout.commit() !== commit || checkout.refusal()) return log.say("Stopped: the checkout changed while waiting.");
           log.say(JSON.stringify({ commit, set, mind }));
-          await log.play(["hub/rootbound.mjs", set, JSON.stringify(mind ?? null)], ROOT);
+          await log.play(["hub/rootbound.mjs", set, pathToFileURL(join(checkout.path, "/")).href, JSON.stringify(mind ?? null)], ROOT);
         });
         return send(response, 202, job);
       }

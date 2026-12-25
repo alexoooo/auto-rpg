@@ -1,25 +1,28 @@
 /** POST /tasks/rootbound. The clock limits observation only. A run still playing is incomplete.
  * The Arena pairs and single-foe cover probe never count towards the stock Dungeon results. */
-import { isMainThread, parentPort } from "node:worker_threads";
-import "../tests/harness/preload-data.mjs";
-import { defaultMind } from "../src/app/catalog.ts";
-import { createDungeonRun } from "../src/app/node/game.ts";
-import { buildBout } from "../src/app/node/evaluation.ts";
-import { DEFAULT_ENGINE, loadEngine } from "../src/core/physics/engines.ts";
-import { EMPTY_LOADOUT } from "../src/core/bodies/items/carried.ts";
-import { referenceChamber } from "../src/game/dungeon/reference.ts";
-import { clearSegment } from "../src/game/dungeon/map.ts";
-import { clearanceExit, footprints } from "../src/skills/locomotion/shared/navigation/clear-step.ts";
-import { windowMiss } from "../src/skills/intent/action-window.ts";
-import { fallenSolids } from "../src/skills/locomotion/shared/navigation/crowd.ts";
-import { bodyClearance } from "../src/skills/locomotion/shared/navigation/sensed-bounds.ts";
-import { navigationPath } from "../src/skills/locomotion/shared/navigation/route-search.ts";
+import { isMainThread, parentPort, workerData } from "node:worker_threads";
 import { workerJobs } from "../research/worker-jobs.mjs";
 import { defaultLanes, simulationWorker } from "../scripts/lanes.mjs";
 
-const DIAGNOSIS = [858824858, 13, 177013];
-const RESERVED = [1874131591, 406861439, 3164527817];
-const ADDITIONAL = [123457, 105921, 991172, 491053, 311591, 721041];
+/** The game as the checkout asked for has it, loaded by the workers alone, so one reading reads any commit's play. */
+const game = async paths => Object.assign({}, ...await Promise.all(paths.map(path => import(new URL(path, workerData.tree)))));
+if (!isMainThread) await game(["tests/harness/preload-data.mjs"]);
+const {
+  createDungeonRun, buildBout, DEFAULT_ENGINE, loadEngine, EMPTY_LOADOUT, referenceChamber, clearSegment, clearanceExit, footprints, windowMiss,
+  fallenSolids, bodyClearance, navigationPath, defaultMind,
+} = isMainThread ? {} : await game([
+  "src/app/catalog.ts", "src/app/node/game.ts", "src/app/node/evaluation.ts", "src/core/physics/engines.ts", "src/core/bodies/items/carried.ts",
+  "src/game/dungeon/reference.ts", "src/game/dungeon/map.ts", "src/skills/locomotion/shared/navigation/clear-step.ts",
+  "src/skills/intent/action-window.ts", "src/skills/locomotion/shared/navigation/crowd.ts",
+  "src/skills/locomotion/shared/navigation/sensed-bounds.ts", "src/skills/locomotion/shared/navigation/route-search.ts",
+]);
+
+/** The three previously read panels, the development comparison and the fresh starts held for final validation. */
+const range = (from, count) => Array.from({ length: count }, (_, k) => from + k);
+const STARTS = {
+  diagnosis: [858824858, 13, 177013], reserved: [1874131591, 406861439, 3164527817],
+  additional: [123457, 105921, 991172, 491053, 311591, 721041], development: range(1001, 24), fresh: range(2001, 20),
+};
 const TARGET = { kind: "clearer" };
 const seconds = t => +t.toFixed(4);
 
@@ -66,8 +69,22 @@ function posed({ legs, senses, time }) {
         [part, [place(centre), place(position), [r.x, r.y, r.z, r.w].map(seconds)]])) })) };
 }
 
+/** How he stands at a moment, kept for how a fall came: his centre and its speed, each sole and the part of a body lying nearest it, m. */
+function footing({ body, minded }, time) {
+  const { legs, senses } = body.commanded.view, lying = senses.others.filter(o => o.down || o.out);
+  const place = ({ x, y, z }) => [x, y, z].map(seconds);
+  return { at: seconds(time), chosen: minded.report.engagement?.phase ?? null, legs: legs.phase, centre: place(legs.centre), velocity: place(legs.velocity),
+    facing: seconds(legs.facing), pace: [...legs.pace].map(seconds), actions: minded.report.actions?.map(({ action, limb, phase, stage }) => [action, limb, phase, stage]),
+    soles: Object.fromEntries(Object.entries(legs.ends).map(([end, { middle }]) => {
+      const near = lying.flatMap(o => [...o.segments].map(([part, { centre }]) => [seconds(Math.hypot(centre.x - middle.x, centre.z - middle.z)), part, seconds(centre.y), o.id, o.out]));
+      return [end, { at: place(middle), near: near.sort((a, b) => a[0] - b[0])[0] ?? null }];
+    })) };
+}
+
 /** How far a spot moves between two steps before it counts as another, m. */
 const MOVED = .15;
+/** How many of a run's places let go for another are kept, with how everything lay the step before and the step it was let go. */
+const JUMPS = 12;
 /** How near its spot a walk counts as there, m. */
 const THERE = .15;
 
@@ -77,9 +94,9 @@ const THERE = .15;
  * often and how far its spot moved, how long it was at it and what the kick still missed there, and what was chosen instead for what worth.
  */
 function kickWalks() {
-  const walks = [];
-  let on = null, spot = null, from = null;
-  return { walks, read(fighter, time, focus, fallen) {
+  const walks = [], jumps = [];
+  let on = null, spot = null, from = null, before = null;
+  return { walks, jumps, read(fighter, time, focus, fallen) {
     const { report, state } = fighter.minded, { phase, kind, offers } = report.engagement ?? {};
     const { view } = fighter.body.commanded, { request, failure } = state.mind.skills.navigation, { centre } = view.legs;
     const name = kind === "walk" && fallen && phase.includes("low-kick") ? phase : null;
@@ -108,6 +125,20 @@ function kickWalks() {
     // What a held spot is dropped for (`besideLying`): its age, how far the kick's target and the foe have gone since, else the feet.
     const now = { time, at: said?.window?.at, part: said?.window?.strike?.segment, foe: foe && [foe.centre.x, foe.centre.z] };
     const gone = (a, b) => a && b ? seconds(Math.hypot(a[0] - b[0], a.at(-1) - b.at(-1))) : null;
+    // The place it walks to, as its option holds it beside the fallen body (`HeldBeside`), let go for another or for none.
+    if (jumps.length < JUMPS) {
+      const places = state.mind.options.flatMap(({ sides }) => sides ?? []);
+      const near = ([x, z]) => at && Math.hypot(at.x - x, at.z - z) < .01;
+      const kept = before && places[before.k].beside;
+      if (kept && kept.held.made !== before.beside.held.made
+        && !(kept.place.length && Math.hypot(kept.place[0] - before.beside.place[0], kept.place[1] - before.beside.place[1]) <= MOVED)) {
+        jumps.push({ before, after: { at: seconds(time), beside: structuredClone(kept), window: said?.window,
+          velocity: [view.legs.velocity.x, view.legs.velocity.z], heading: view.legs.facing, ...posed(view) } });
+      }
+      const k = places.findIndex(({ beside, focus: on }) => on === focus && beside.place.length && near(beside.place));
+      before = k < 0 ? null : { at: seconds(time), name, focus, k, beside: structuredClone(places[k].beside), window: said?.window,
+        velocity: [view.legs.velocity.x, view.legs.velocity.z], heading: view.legs.facing, ...posed(view) };
+    }
     if (by > MOVED) {
       on.moves++;
       on.moved = seconds(on.moved + by);
@@ -176,6 +207,9 @@ async function dungeon({ seed, cover, single, mind }) {
     let last = 0, longest = 0, killed = null, opened = null, early = false;
     // How everything lies the first time he holds three seconds on end by a fallen target with every kick refused.
     let idle = 0, stuck = null;
+    // Each time he goes down: when, for how long, and what he had chosen last on his feet.
+    const falls = [];
+    let doing = null, fell = false, trace = [];
     const interval = end => {
       longest = Math.max(longest, end - last);
       if (end - last > 10) gaps.push([seconds(last), seconds(end)]);
@@ -183,6 +217,15 @@ async function dungeon({ seed, cover, single, mind }) {
     while (run.status === "playing" && run.clock < (cover ? 20 : 180)) {
       run.step();
       const time = run.clock;
+      if (hero.fighter.body.down) {
+        if (!fell) falls.push({ at: seconds(time), doing, down: 0, trace });
+        falls.at(-1).down = seconds(time - falls.at(-1).at);
+        trace = [];
+      } else {
+        doing = hero.fighter.minded.report.engagement?.phase ?? null;
+        if (!trace.length || time >= trace.at(-1).at + .1) trace = [...trace.slice(-19), footing(hero.fighter, time)];
+      }
+      fell = hero.fighter.body.down;
       kicks.read(hero.fighter, time, hero.target?.id, hero.target?.fighter?.body.down);
       if (enemies.some((e, i) => e.vitality < life[i])) {
         interval(time);
@@ -208,7 +251,7 @@ async function dungeon({ seed, cover, single, mind }) {
       status: run.status === "playing" ? "incomplete" : run.status, observed: seconds(run.clock),
       kills: enemies.filter(e => !e.alive).length, hero: hero.vitality, enemies: life,
       lastKill: killed === null ? null : seconds(killed), door: opened === null ? null : seconds(opened),
-      early, exit: run.status === "won" ? seconds(run.clock) : null, longest: seconds(longest), gaps, stuck, kickWalks: kicks.walks,
+      early, exit: run.status === "won" ? seconds(run.clock) : null, longest: seconds(longest), gaps, falls, stuck, kickWalks: kicks.walks, jumps: kicks.jumps,
     } };
   } finally { run.dispose(); }
 }
@@ -231,15 +274,15 @@ async function arena({ right, gap, command, mind }) {
 }
 
 if (isMainThread) {
-  const set = process.argv[2];
-  const mind = JSON.parse(process.argv[3] ?? "null");
+  const [, , set, tree, config] = process.argv;
+  const mind = JSON.parse(config ?? "null");
   const jobs = set === "arena" ? ["skeleton", "man"].flatMap(right => [3, 5].flatMap(gap =>
     [false, true].map(command => ({ right, gap, command }))))
-    : set === "cover" ? [{ seed: DIAGNOSIS[0], cover: true }]
-    : set === "single" ? DIAGNOSIS.map(seed => ({ seed, single: true }))
-    : (set === "additional" ? ADDITIONAL : set === "reserved" ? RESERVED : DIAGNOSIS).map(seed => ({ seed }));
+    : set === "cover" ? [{ seed: STARTS.diagnosis[0], cover: true }]
+    : set === "single" ? STARTS.diagnosis.map(seed => ({ seed, single: true }))
+    : STARTS[set].map(seed => ({ seed }));
   await workerJobs(jobs, {
-    lanes: defaultLanes(), create: signal => simulationWorker(new URL(import.meta.url), { signal }),
+    lanes: defaultLanes(), create: signal => simulationWorker(new URL(import.meta.url), { signal, workerData: { tree } }),
     message: (job, id) => ({ job: { ...job, mind }, id }),
     result: ({ error, result, observations }, job) => {
       if (error) throw new Error(error);

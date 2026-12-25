@@ -353,12 +353,16 @@ Level-clearer leads the free members and takes each back as its order ends or is
 An expedition can bypass a fight. In a battle the last enemy's defeat opens the gate.
 An upright survivor must cross it to win.
 
-The hub's `GET /tasks/rootbound` lists the sets for `POST /tasks/rootbound` with `by`, `set`
-and an optional Warrior `mind` config. `diagnosis`, `reserved` and `additional` replay three
-fixed panels of the solo encounter. All three have been read. For a new claim of reliability
-use fresh seeds too. `single` keeps one active skeleton. `cover` isolates an obstructed
-stationary opponent. `arena` pairs free combat and target assignment. Keep these controls
-separate from clears. See the [comparison procedure](recipes/skill.md#rootbound-comparisons).
+The hub's `GET /tasks/rootbound` lists the sets for `POST /tasks/rootbound`. Send `by` and `set`,
+optionally a Warrior `mind` config and a `tree` (a worktree on a commit of main) to play that
+checkout's game with the same diagnostics. Compare the 24 `development` starts against the
+previous commit. The smaller `diagnosis`, `reserved` and `additional` sets have all been read.
+Keep `reserved` out of tuning and save the 20 unseen `fresh` starts for final validation.
+The log records gaps over ten seconds from the start through the last kill, each fall, gate
+opening and exit. A fight still active after 180 seconds is incomplete. The controls are
+`single` (one active skeleton), `cover` (an obstructed stationary opponent) and `arena`
+(free combat paired with target assignment). Keep controls separate from clears.
+See the [comparison procedure](recipes/skill.md#rootbound-comparisons).
 
 ## One world step
 

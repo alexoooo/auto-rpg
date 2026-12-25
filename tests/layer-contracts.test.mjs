@@ -702,6 +702,9 @@ test("a fallen foe is struck from where the strike says it lands, at another par
   view.time = .5;
   assert.equal(at([], kept), null);
   assert.equal(kept.held.made, 0, "that there is none is held too");
+  // A twitch gives his parts a speed for a moment. Read as if they went on at it, the held place was lost over a hundred times in 23 runs.
+  for (const [, part] of lay) part.velocity = new Vector3(3, 0, 0);
+  assert.deepEqual(at(["thigh.left"]), spot, "a place is where the strike lands on him as he lies");
 });
 
 /**
