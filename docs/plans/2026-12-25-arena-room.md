@@ -13,8 +13,13 @@ Dungeon keeps its look and shares the fire's code. No fight changes: nothing a b
 Paste after `/goal`, in auto mode:
 
 ```text
-Carry out docs/plans/2026-12-25-arena-room.md to its end. It is met when the conversation shows, for one and the same final commit
-on main, all of these, printed by commands run after that commit's last change:
+Carry out docs/plans/2026-12-25-arena-room.md to its end without stopping to ask me. Met when the conversation shows, for one
+final commit: every GATE line of scripts/room-gates.mjs PASS, its limits unchanged; a fresh reviewer's 12 yeses; check, build and
+tests passing; and then the plan's closing step done. Stop after 80 turns and report what still fails.
+```
+
+What is shown, all printed by commands run after the final commit's last change:
+
 1. `git status --short` empty and `git rev-parse HEAD`; then `node scripts/room-gates.mjs build --site .tmp/arena-room/site`, whose
    printed commit is that one, "with changes not committed" nowhere; then `look`, `sight`, `cost` and `files` with the plan's
    arguments, on that page, each GATE line of them PASS: concept, look, fighters, errors, sight, cost arena, cost crowd,
@@ -24,11 +29,9 @@ on main, all of these, printed by commands run after that commit's last change:
 3. `npm run check`, `npm run assets:check` and `npm run build` exit 0, and `npm test` reports 0 failures.
 4. `git log -p --diff-filter=M -- scripts/room-gates.mjs` prints nothing, or only a shown and explained mend of a crash; no limit,
    camera, part or check in it was ever changed.
-Then the closing step is done: the plan, its picture and the gate script deleted, docs updated, `npm test` at 0 failures again,
-the work committed on main and not pushed, no server or browser of ours running, `git status --short` empty.
-Do not ask me anything and do not stop between steps. If one route fails, take another. Stop after 80 turns at the latest and
-report which gates fail, with their readings.
-```
+
+Then the closing step (step 5) is done and committed, `npm test` has 0 failures again, no server or browser of the work's runs, and
+`git status --short` is empty. If one route fails, another is taken.
 
 ## The gates
 
