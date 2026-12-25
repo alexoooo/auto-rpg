@@ -121,12 +121,14 @@ function launch({ body, minded }) {
 }
 
 /** A moment he is down: when, what gets him up and its stage, how he lies, how high, his root's place and turn, each of his parts
- * against another body's, and each that something fixed pushes on, with how far up it pushes. */
-function rising({ body, minded }, time) {
-  const { ground, root: { position: at, rotation: q } } = body.commanded.view;
-  const [doing] = minded.report.actions ?? [];
-  return [seconds(time), doing?.action ?? null, doing?.stage ?? null, ground?.position ?? null, ground ? seconds(ground.height) : null,
-    [at.x, at.y, at.z, q.x, q.y, q.z, q.w].map(seconds), against(body.built), propped(body.built)];
+ * against another body's, and each that something fixed pushes on, with how far up it pushes; and, in a stage other than `last`'s,
+ * how the others lay as it began. */
+function rising({ body, minded }, time, last) {
+  const { view } = body.commanded, { ground, root: { position: at, rotation: q } } = view;
+  const { action = null, stage = null } = minded.report.actions?.[0] ?? {};
+  return [seconds(time), action, stage, ground?.position ?? null, ground ? seconds(ground.height) : null,
+    [at.x, at.y, at.z, q.x, q.y, q.z, q.w].map(seconds), against(body.built), propped(body.built),
+    last?.[1] === action && last[2] === stage ? null : posed(view).others];
 }
 
 /** Each part of `built` against a part of another body, by both names. */
@@ -302,7 +304,7 @@ async function dungeon({ seed, cover, single, mind }) {
         if (!fell && !(spell && time - spell.at - spell.down < UP)) falls.push({ at: seconds(time), doing, down: 0, trace, rise: [] });
         const { at, rise } = falls.at(-1);
         falls.at(-1).down = seconds(time - at);
-        if (!rise.length || time >= rise.at(-1)[0] + .1) rise.push(rising(hero.fighter, time));
+        if (!rise.length || time >= rise.at(-1)[0] + .1) rise.push(rising(hero.fighter, time, rise.at(-1)));
         trace = [];
       } else {
         doing = hero.fighter.minded.report.engagement?.phase ?? null;
