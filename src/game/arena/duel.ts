@@ -1,8 +1,7 @@
 import type { Hook } from "../../core/bodies/step-host.ts";
 import { constructionScope } from "../../core/construction.ts";
-import type { CommanderConfig } from "../../minds/command/kind.ts";
-import type { MemberReport } from "../../minds/command/team.ts";
-import { teamOfOne, type TeamOfOne } from "./team.ts";
+import { scripted, type Scripted } from "./scripted.ts";
+import type { ScriptConfig, ScriptStatus } from "./order-script.ts";
 import { solidSenses, type SolidSense } from "../../core/bodies/object-senses.ts";
 import type { AssistCeiling } from "../../core/bodies/assist.ts";
 import { modelHolding, resolveCharacter, type BodyModel } from "../../core/bodies/models.ts";
@@ -129,9 +128,9 @@ export interface DuelRecipe {
    */
   readonly start?: Readonly<Partial<Record<Side, { readonly at?: readonly [number, number]; readonly heading?: number }>>>;
   /**
-   * The Commander that leads a side as a team of one (`teamOfOne`), giving its orders: a drill's. A side named none is left to its mind.
+   * The script that gives a side its orders (`OrderScript`): a drill's. A side named none is left to its mind.
    */
-  readonly commanders?: Readonly<Partial<Record<Side, CommanderConfig>>>;
+  readonly scripts?: Readonly<Partial<Record<Side, ScriptConfig>>>;
   /** A shove given a side's body once (`Shove`): a drill's. */
   readonly shove?: Shove;
 }
@@ -281,8 +280,8 @@ interface DuelState extends FightState {
   readonly watch: object;
   readonly left: SideState;
   readonly right: SideState;
-  /** Each side's Commander's memory and its last orders, where the recipe names one (`DuelRecipe.commanders`). */
-  readonly commanders?: Partial<Record<Side, TeamOfOne["state"]>>;
+  /** Each side's script's memory, where the recipe names one (`DuelRecipe.scripts`). */
+  readonly scripts?: Partial<Record<Side, object>>;
   /** The bout's second the recipe's shove came at, null before it, where the recipe names one (`DuelRecipe.shove`). */
   readonly shove?: { at: number | null };
 }
@@ -303,15 +302,15 @@ const mindPart = (side: Side): string => `${side}'s mind`;
 /**
  * **The shape each part of a bout's memory is built in** (`stateShape`), by the part's name: each
  * side's mind's (`mindMemory`), its body's without it and its pool's, the world's, the senses', the
- * blow watch's, the Commanders' and the bout's own slots. A save carries them (`DuelSave.shapes`)
+ * blow watch's, the scripts' and the bout's own slots. A save carries them (`DuelSave.shapes`)
  * and loads part by part (`Duel.load`).
  */
 function shapesOf(state: DuelState): Readonly<Record<string, string>> {
-  const { world, senses, watch, left, right, commanders } = state;
+  const { world, senses, watch, left, right, scripts } = state;
   const shapes: Record<string, string> = {
-    "the bout": stateShape(state, [world, senses, watch, left, right, ...(commanders ? [commanders] : [])]),
+    "the bout": stateShape(state, [world, senses, watch, left, right, ...(scripts ? [scripts] : [])]),
     "the world": stateShape(world), "the senses": stateShape(senses), "the blow watch": stateShape(watch),
-    ...(commanders ? { "the Commanders": stateShape(commanders) } : {}),
+    ...(scripts ? { "the scripts": stateShape(scripts) } : {}),
   };
   for (const side of SIDES) {
     const memory = mindMemory(state[side]);
@@ -355,8 +354,8 @@ export class Duel {
   private readonly saved: RecordingIdentity;
   /** The shape each part of its memory was built in (`shapesOf`). */
   private readonly shapes: Readonly<Record<string, string>>;
-  /** The teams of one the recipe's Commanders lead (`DuelRecipe.commanders`), by side. */
-  private readonly teams: Readonly<Partial<Record<Side, TeamOfOne>>>;
+  /** The sides the recipe's scripts order (`DuelRecipe.scripts`). */
+  private readonly scripts: Readonly<Partial<Record<Side, Scripted>>>;
   /** What gives the recipe's shove, where it names one. */
   private readonly shoving: Hook | null;
 
@@ -476,18 +475,18 @@ export class Duel {
     if (shoveFaulted.length) throw new Error(`invalid shove: ${shoveFaulted.join("; ")}`);
     this.watch = lifetime.own(watchBlows(world, SIDES.map((side) => duelists[side]), this.rules, hooks.onBlow));
     const sideState = ({ body, minded, pool }: Duelist): SideState => ({ body: body.state, mind: minded.state, pool: pool.state });
-    // Each asked in the sensing phase after the tape's orders, as a page's team is.
-    const led = SIDES.flatMap((side) => {
-      const config = recipe.commanders?.[side];
-      return config ? [[side, lifetime.own(teamOfOne(this, side, config, context.commanders))] as const] : [];
+    // Each asked in the sensing phase after the tape's orders, as a side a person leads is.
+    const ordered = SIDES.flatMap((side) => {
+      const config = recipe.scripts?.[side];
+      return config ? [[side, lifetime.own(scripted(this, side, config, context.scripts))] as const] : [];
     });
-    this.teams = Object.fromEntries(led);
+    this.scripts = Object.fromEntries(ordered);
     this.state = this.fight.stateWith({
       given, tape: [], queued: [],
       ...(recipe.recoverySeconds === null || (recipe.recoverySeconds ?? 0) > 0 ? { recovery: { left: 0, right: 0 } } : {}),
       world: world.state, senses: this.senses.state, watch: this.watch.state,
       left: sideState(duelists.left), right: sideState(duelists.right),
-      ...(led.length ? { commanders: Object.fromEntries(led.map(([side, team]) => [side, team.state])) } : {}),
+      ...(ordered.length ? { scripts: Object.fromEntries(ordered.map(([side, one]) => [side, one.state])) } : {}),
       ...(recipe.shove ? { shove: { at: null } } : {}),
     });
     this.shapes = shapesOf(this.state);
@@ -522,8 +521,8 @@ export class Duel {
   /** Steps the bout has taken. */
   get steps(): number { return this.fight.steps; }
 
-  /** What the Commander the recipe names for `side` says of it (`Commander.report`); null where none leads it. */
-  commanded(side: Side): MemberReport | null { return this.teams[side]?.commander.report(side) ?? null; }
+  /** Where the script the recipe names for `side` is with it; null where none orders it. */
+  scripted(side: Side): ScriptStatus | null { return this.scripts[side]?.status ?? null; }
 
   /** Order `side` from its next step on, or with null hand it back to itself. An order that repeats the last is not recorded. */
   order(side: Side, orders: Orders | null): void {
@@ -617,7 +616,7 @@ export class Duel {
   }
 
   dispose(): void {
-    for (const side of SIDES) this.teams[side]?.dispose();
+    for (const side of SIDES) this.scripts[side]?.dispose();
     this.shoving?.dispose();
     this.judging.dispose();
     this.feeding.dispose();

@@ -8,7 +8,8 @@ import { skillsOf } from "../../src/minds/option/assembly/skills.ts";
 import { optionsOf } from "../../src/minds/option/assembly/config.ts";
 import { GUARD_OPTION, WALK_OPTION } from "../../src/minds/option/options/kinds.ts";
 import { gaitsOf } from "../../src/minds/option/options/places.ts";
-import { quickestGait } from "../../src/minds/option/options/quickest-gait.ts";
+import { walker } from "../../src/minds/option/options/walk.ts";
+import { CLINCHED } from "../../src/minds/option/predictions/by-hand.ts";
 import { withLoadout } from "../../src/core/bodies/items/carried.ts";
 import { legsOf, motorAndGuardOf, motorOf } from "../../src/skills/assembly/filled.ts";
 import { guardConfigs } from "../../src/skills/assembly/guards.ts";
@@ -140,21 +141,31 @@ test("a character holding several variations of a walk builds each one's gait", 
  * Each gait added a walk to every place, so a search weighed gaits times places and a body with one
  * more way to go thought less about each. A Warrior in the game holds one gait and shows none of it.
  */
-test("a gait added gives no more walks, and a way goes by its quickest", async () => {
+test("a gait added gives no more walks, and a way is priced and gone by the gait its rule picks", async () => {
   const base = withLoadout(resolveCharacter({ model: "man" }).spec, { left: "empty", right: "empty" });
   const spec = { ...base, skills: [...base.skills, "walk/square", "run/run"] };
-  const sites = { all: [], names: ["here", "there"] };
-  const given = body => ({ parts, spec: body, legs: parts.fitting("locomotion", body), sites, walk: {}, falls: {} });
-  const walks = (body, config = {}) => WALK_OPTION.make({ kind: "walk-to", ...config }, given(body)).flatMap(option => option.targets);
-  assert.deepEqual(walks(base), sites.names);
-  assert.deepEqual(walks(spec), walks(base));
-  assert.deepEqual(walks(spec, { gait: "run" }), walks(base));
+  const spot = { x: 0, z: 8, face: 0 }, sites = { all: [{ name: "there", spot: () => spot }], names: ["there"] };
+  const given = body => ({ parts, spec: body, legs: parts.fitting("locomotion", body), sites, walk: walker(body, "speed", null), falls: CLINCHED });
+  const walks = (body, config = {}) => WALK_OPTION.make({ kind: "walk-to", ...config }, given(body));
+  assert.deepEqual(walks(base).map(option => option.targets), [sites.names]);
+  assert.deepEqual(walks(spec).map(option => option.targets), [sites.names]);
   const stand = await coreStand(spec), actor = stockBody(stand.built, stand.world, { servoSeconds: .1, motor: motorOf(parts, parts.fitting("motor", spec)) });
   try {
     const legs = legsOf(parts, actor.commanded, parts.fitting("locomotion", spec));
-    const gaits = gaitsOf(parts, parts.fitting("locomotion", spec), spec), quickest = quickestGait(gaits);
-    assert.notEqual(quickest(legs, .25).name, "run", "a step is walked");
-    assert.equal(quickest(legs, 8).name, "run", "a long way is run");
-    assert.equal(quickestGait(gaits.filter(gait => gait.name === "square"))(legs, 8).name, "square", "a walk set to one gait goes by it");
+    const names = gaitsOf(parts, parts.fitting("locomotion", spec), spec).map(gait => gait.name);
+    const pressure = { edge: () => 0, atCarriage() { return this; } };
+    const at = { where: { x: 0, z: 0, face: 0 }, velocity: { x: 0, z: 0 }, posture: "standing", stride: "stand", down: false, apart: 0, range: 0, grace: 0,
+      focus: null, orders: null, predictions: { pressure, danger: { life: 0 } }, sight: { legs, report: { legs: { heading: 0 } }, view: actor.commanded.view } };
+    const goes = (config, ask = {}) => {
+      const [walk] = walks(spec, config), terms = walk.model(at, 0, ask);
+      return terms.way === undefined ? "its one gait" : names[terms.way];
+    };
+    assert.equal(goes({}), "run", "a long way is quickest run");
+    // Worth more the longer it takes: the rule follows what the search says a price is worth, not the time.
+    const slowest = { worth: (_at, terms) => terms.duration };
+    assert.equal(goes({}, slowest), "run", "the quickest rule asks no worth");
+    assert.notEqual(goes({ picks: "worth" }, slowest), "run", "the worth rule goes by the search's worth");
+    assert.equal(goes({ picks: "worth" }, { worth: () => 0 }), "run", "of two worth the same, the sooner there");
+    assert.equal(goes({ picks: "worth" }), "run", "with nothing searched, the soonest");
   } finally { actor.dispose(); stand.dispose(); }
 });

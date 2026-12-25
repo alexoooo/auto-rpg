@@ -12,7 +12,7 @@ import type { Vec3 } from "../../core/quantity.ts";
 import { rigidPoints } from "../../core/bodies/build/rigid.ts";
 import { jointAngles } from "../../core/bodies/build/joint-state.ts";
 import { regionSegments } from "../../skills/framework/action-aim.ts";
-import type { DrillPhase, DrillStatus } from "../../minds/command/drill.ts";
+import type { DrillPhase, DrillStatus } from "../scripts/drill.ts";
 import { sensedPhase } from "../../skills/perception/threat.ts";
 import { centreReading } from "../../control/observation.ts";
 import { aimOf } from "../../skills/reach/hand.ts";
@@ -492,17 +492,17 @@ const LIES = 1 / 3;
 /** A strike a fight threw has no drill: lost, as a drill that says nothing is (`Thrown`). */
 const FREE: DrillStatus = Object.freeze({ phase: "lost", reason: "" });
 
-/** Where the striker's drill is (`DrillStatus`), as its Commander says of its member; lost where it says nothing yet. */
-const drillOf = (duel: BuiltBout["duel"]): DrillStatus => duel.commanded("left")?.drill ?? FREE;
+/** Where the striker's drill is (`DrillStatus`), as its script says; lost where it says nothing yet. */
+const drillOf = (duel: BuiltBout["duel"]): DrillStatus => duel.scripted("left") as DrillStatus | null ?? FREE;
 
 /**
- * **How a trial's strike is thrown**: by the bout's left side as its drill Commander asks
+ * **How a trial's strike is thrown**: by the bout's left side as its drill script asks
  * (`DRILLED`), or as a fight threw it (`fought`): the side that threw it and its action's id
- * (`ActionStatus.id`), begun the step before the reader is made; no Commander asks it.
+ * (`ActionStatus.id`), begun the step before the reader is made; no script asks it.
  */
 export type Thrown = { readonly by: "drill" } | { readonly by: "fight"; readonly striker: Side; readonly action: number };
 
-/** A strike the bout's left side throws as its drill Commander asks (`Thrown`). */
+/** A strike the bout's left side throws as its drill script asks (`Thrown`). */
 export const DRILLED: Thrown = Object.freeze({ by: "drill" });
 
 /**
@@ -816,7 +816,7 @@ interface Sensed {
   readonly height: StrikeReading["aimHeight"];
 }
 
-/** What a trial asks of its striker: the limb, the mark, and the skill its drill Commander asks, where it names one. */
+/** What a trial asks of its striker: the limb, the mark, and the skill its drill script asks, where it names one. */
 interface Asking {
   readonly effector: string;
   readonly mark: Mark;
@@ -1048,8 +1048,8 @@ class StrikeReader implements Reader<StrikeReading> {
     const base = baseName === undefined ? undefined : striker.built.segments.get(baseName);
     if (baseName === undefined || !base) throw new Error(`the striker's ${effector} has no base to read it against`);
     const arm = hand === null ? null : new Arm(striker.built, effector, base);
-    /** The skill its drill Commander asks. */
-    const drilled = thrown.by === "fight" ? undefined : (duel.recipe.commanders?.left as { readonly skill?: string } | undefined)?.skill;
+    /** The skill its drill script asks. */
+    const drilled = thrown.by === "fight" ? undefined : (duel.recipe.scripts?.left as { readonly skill?: string } | undefined)?.skill;
     this.world = world;
     this.duel = duel;
     this.catalog = catalog;
@@ -1338,7 +1338,7 @@ class StrikeReader implements Reader<StrikeReading> {
 /**
  * The reader of a trial in which a striker asks one action with a limb at the other side's mark
  * (`StrikeAsked`), ending as its `ending` says, a hand's judged by its body's bar (`barOf`). A
- * drill's striker is the bout's left side, led by the drill Commander (`Duel.commanded`,
+ * drill's striker is the bout's left side, led by the drill script (`Duel.scripted`,
  * `drillOf`), and its actions while its drill is fighting (`DrillPhase`) are the fight's, not
  * the drill's. A strike a fight threw is read the same way from the step the reader is made, its
  * `ending` seconds counted from there: a bout's strikes read as a drill's trials are.

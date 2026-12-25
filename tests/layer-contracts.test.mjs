@@ -32,6 +32,7 @@ import { facesTravel } from "../src/skills/framework/intent.ts";
 import { MOB } from "../src/minds/command/mob.ts";
 import { INDEPENDENT } from "../src/minds/command/independent.ts";
 import { stoppingWithin } from "../src/skills/locomotion/shared/travel.ts";
+import { createTeam } from "../src/minds/command/team.ts";
 import { CLEARER } from "../src/minds/command/clearer.ts";
 import { referenceChamber } from "../src/game/dungeon/reference.ts";
 import { dungeonSolids } from "../src/game/dungeon/solids.ts";
@@ -292,13 +293,13 @@ test("a solo Level-clearer fights between orders and hands back on arrival or ca
   const map = referenceChamber();
   const level = { objective: "battle", look() {}, sees: () => true, fits: () => true, passes: () => true, frontier: () => null,
     exit: (at, radius) => exitGoal(map, new Set(), at, radius) };
-  const team = CLEARER.create({ level }, CLEARER.defaults);
+  const team = createTeam(level, CLEARER.create(level, CLEARER.defaults));
   const hero = { id: "hero", at: map.start, fighting: true, fixed: false, vitality: 1, radius: .35, navigation: null };
   const others = map.spawns.map((at, i) => ({ id: String(i), at, fighting: true, down: false, life: 1 }));
   const view = { time: 0, look: true, members: [hero], others, lead: null };
-  const decide = () => team.decide(view).orders.get(hero.id);
+  const decide = () => team.step(view).orders.get(hero.id);
   const fighting = decide();
-  assert.ok(others.some(foe => foe.id === fighting.foe), "must engage a skeleton despite the odds");
+  assert.ok(others.some(foe => fighting.foes.includes(foe.id)), "must engage a skeleton despite the odds");
   view.look = false;
   team.hear({ kind: "hold" }, view);
   assert.deepEqual(decide().move.points, [map.start]);
@@ -308,21 +309,21 @@ test("a solo Level-clearer fights between orders and hands back on arrival or ca
   team.hear({ kind: "go", destination }, view);
   const moving = decide();
   assert.deepEqual(moving.move.points, [destination]);
-  assert.equal(moving.foe, undefined);
+  assert.equal(moving.foes, undefined);
   hero.at = destination;
   const resumed = decide();
-  assert.ok(others.some(foe => foe.id === resumed.foe));
-  const target = others.find(foe => foe.id !== resumed.foe);
+  assert.ok(others.some(foe => resumed.foes.includes(foe.id)));
+  const target = others.find(foe => !resumed.foes.includes(foe.id));
   team.hear({ kind: "attack", foe: target.id }, view);
-  assert.deepEqual(decide(), { foe: target.id, face: null });
+  assert.deepEqual(decide(), { foes: [target.id], face: null });
   const choice = { skill: "straight-punch", limb: "hand.right", region: { kind: "mark", mark: "high" } };
   team.hear({ kind: "attack", foe: target.id, ...choice }, view);
-  assert.deepEqual(decide(), { foe: target.id, face: null, ...choice });
+  assert.deepEqual(decide(), { foes: [target.id], face: null, ...choice });
   target.fighting = false;
   assert.deepEqual(decide(), resumed, "hand back on defeat even between looks");
   view.look = true;
   for (const foe of others) {
-    foe.fighting = foe.id === resumed.foe;
+    foe.fighting = resumed.foes.includes(foe.id);
   }
   const fallen = others.find(foe => foe.fighting);
   fallen.at = { x: hero.at.x + 1, z: hero.at.z };
@@ -330,7 +331,7 @@ test("a solo Level-clearer fights between orders and hands back on arrival or ca
   hero.kit = [{ regions: [high] }];
   hero.menu = [{ foe: fallen.id, region: high, readiness: { kind: "position" }, spot: { ...hero.at, face: 0, near: .1 } }];
   const engage = decide();
-  assert.deepEqual(engage, { foe: fallen.id, face: null });
+  assert.deepEqual(engage, { foes: [fallen.id], face: null });
   fallen.down = true;
   const finish = decide();
   assert.deepEqual(finish, engage);
@@ -351,22 +352,22 @@ test("a solo Level-clearer fights between orders and hands back on arrival or ca
  */
 test("a selected member's hold leaves the companion's assignment alone", () => {
   const level = { objective: "battle", look() {}, sees: () => true, exit: () => null };
-  const team = CLEARER.create({ level }, CLEARER.defaults);
+  const team = createTeam(level, CLEARER.create(level, CLEARER.defaults));
   const members = ["hero", "ally"].map((id, i) => ({
     id, at: { x: -i, z: 0 }, fighting: true, fixed: false, vitality: 1, radius: .35, navigation: null,
   }));
   const others = [1, 3].map(x => ({ id: String(x), at: { x, z: 0 }, fighting: true, down: false, life: 1 }));
   const view = { members, others, time: 0, look: true, lead: null };
-  const first = team.decide(view).orders;
-  assert.deepEqual(first, new Map([["hero", { foe: "1", face: null }], ["ally", { foe: "3", face: null }]]));
+  const first = team.step(view).orders;
+  assert.deepEqual(first, new Map([["hero", { foes: ["1"], face: null }], ["ally", { foes: ["3"], face: null }]]));
   view.look = false;
   team.hear({ kind: "select", members: ["hero"] }, view);
   team.hear({ kind: "hold" }, view);
-  const holding = team.decide(view).orders;
+  const holding = team.step(view).orders;
   assert.deepEqual(holding.get("hero").move.points, [members[0].at]);
   assert.deepEqual(holding.get("ally"), first.get("ally"));
   team.hear({ kind: "stop" }, view);
-  assert.deepEqual(team.decide(view).orders, first);
+  assert.deepEqual(team.step(view).orders, first);
 });
 
 /**
@@ -374,7 +375,7 @@ test("a selected member's hold leaves the companion's assignment alone", () => {
  * enemy Mob also prescribed a ring of attack positions. A duel cannot expose both
  * the obstruction and several attackers, or distinguish their orders from the Mind's.
  */
-test("autonomous engagement assigns only a foe even across cover and in a group", () => {
+test("autonomous engagement assigns only foes even across cover and in a group", () => {
   const map = referenceChamber(858824858);
   const level = { objective: "battle", look() {}, sees: () => true, exit: () => null };
   const foe = { id: "foe", at: { x: 10.93, z: 7.08 }, fighting: true, down: true };
@@ -383,11 +384,31 @@ test("autonomous engagement assigns only a foe even across cover and in a group"
   assert.equal(clearSegment(map, members[0].at, foe.at, 0, true), false, "the sarcophagus must block the direct approach");
   const view = { time: 0, look: true, members, others: [foe], lead: null };
   for (const entry of [CLEARER, MOB, INDEPENDENT]) {
-    const team = entry.create({ level }, entry.defaults);
+    const team = createTeam(level, entry.create(level, entry.defaults));
     for (const down of [false, true]) {
       foe.down = down;
-      assert.deepEqual(team.decide(view).orders, new Map(members.map(m => [m.id, { foe: foe.id, face: null }])));
+      assert.deepEqual(team.step(view).orders, new Map(members.map(m => [m.id, { foes: [foe.id], face: null }])));
     }
+  }
+});
+
+/**
+ * A member given one foe at a time cannot turn from a fallen one to another beside it. A duel has no second foe to share out.
+ */
+test("a Commander set to more foes shares them out until each is someone's", () => {
+  const level = { objective: "battle", look() {}, sees: () => true, exit: () => null };
+  const others = [1, 2, 3].map(x => ({ id: String(x), at: { x, z: 0 }, fighting: true, down: false }));
+  const given = (entry, foes, count) => {
+    const members = ["hero", "ally"].slice(0, count).map((id, i) => ({ id, at: { x: -i, z: 0 }, fighting: true, vitality: 1, navigation: null }));
+    const team = createTeam(level, entry.create(level, { ...entry.defaults, foes }));
+    return [...team.step({ time: 0, look: true, members, others, lead: null }).orders.values()].map(orders => orders.foes);
+  };
+  for (const entry of [CLEARER, MOB]) {
+    assert.deepEqual(given(entry, 1, 1), [["1"]]);
+    assert.deepEqual(given(entry, 2, 1), [["1", "2"]]);
+    assert.deepEqual(given(entry, 9, 1), [["1", "2", "3"]]);
+    assert.deepEqual(given(entry, 9, 2), [["1", "3"], ["2"]]);
+    assert.equal(entry.faults({ ...entry.defaults, foes: 0 }).length, 1);
   }
 });
 
@@ -398,13 +419,13 @@ test("autonomous engagement assigns only a foe even across cover and in a group"
 test("the Level-clearer tries the other fallen body's clearance if the first walk fails", () => {
   const map = referenceChamber();
   const level = { objective: "battle", look() {}, sees: () => true, exit: () => map.exit };
-  const team = CLEARER.create({ level }, CLEARER.defaults);
+  const team = createTeam(level, CLEARER.create(level, CLEARER.defaults));
   const hero = { id: "hero", at: { x: 12.4, z: 8.12 }, fighting: true, vitality: .88, radius: .35,
     navigation: { status: "stopped", request: null } };
   const others = [{ id: "left", at: { x: 11.26, z: 7.62 } }, { id: "right", at: { x: 13.28, z: 7.41 } }]
     .map(body => ({ ...body, fighting: false, down: true, life: 0 }));
   const view = { time: 0, look: true, members: [hero], others, lead: null };
-  const decide = () => team.decide(view).orders.get(hero.id);
+  const decide = () => team.step(view).orders.get(hero.id);
   const first = decide();
   assert.equal(first.move.by, "right");
   hero.navigation = { status: "unreachable", request: first.move };
@@ -597,9 +618,10 @@ test("a walk past a fallen foe is not slowed for it, and one up to it is", () =>
 
 /**
  * Close to a fallen foe a low kick's window went from the part it walks to over to the part its toe would meet, and its place,
- * held till then, to the body's other side, 1.2 m off, as the Warrior came to it. No drill follows a walk's place.
+ * held till then, to the body's other side, 1.2 m off, as the Warrior came to it. Later a second passing lost it, or a limb that
+ * twitched a little nearer than a place is chosen with, about once a second in 48 Crypt runs. No drill follows a walk's place.
  */
-test("a place held beside a fallen foe stays as the kick's window goes to another part of him", () => {
+test("a place held beside a fallen foe stays as the kick's window goes to another part of him, time passes or a limb stirs", () => {
   const spec = modelSpec("man"), flat = new Quaternion(Math.SQRT1_2, 0, 0, Math.SQRT1_2);
   const lay = [["upperTrunk", 0, 3], ["middleTrunk", 0, 2.7], ["forearm.left", -.45, 3], ["forearm.right", .45, 3]].map(([name, x, z]) => {
     const at = new Vector3(x, .1, z);
@@ -607,14 +629,30 @@ test("a place held beside a fallen foe stays as the kick's window goes to anothe
   });
   const foe = { id: "foe", down: true, out: false, spec, centre: new Vector3(0, .1, 2.85), velocity: new Vector3(), segments: new Map(lay) };
   const navigation = VISIBILITY_NAVIGATION.make(spec, VISIBILITY_NAVIGATION.defaults), kept = heldBeside();
-  const places = [[0, .2, 3], [0, .2, 2.7], [.1, .2, 3.3]].map((at, k) => {
-    const view = { time: k / 60, reading: { stamp: k }, senses: { side: "party", others: [foe], solids: [] },
-      legs: { centre: new Vector3(1.2 - k * .1, 1, 2.6), velocity: new Vector3(), facing: 0, support: { y: 0 }, ends: {} } };
+  const place = (at, k, time, from = [1.2 - k * .1, 2.6]) => {
+    const view = { time, reading: { stamp: k }, senses: { side: "party", others: [foe], solids: [] },
+      legs: { centre: new Vector3(from[0], 1, from[1]), velocity: new Vector3(), facing: 0, support: { y: 0 }, ends: {} } };
     const { x, z } = windowSpot(view, { at, along: [.26, .54], across: [-.1, .1], facing: .45, speed: 1, on: "foe" }, 0, null, navigation, kept);
     return [x, z].map(v => +v.toFixed(6));
-  });
-  assert.deepEqual(places[1], places[0]);
-  assert.deepEqual(places[2], places[0]);
+  };
+  const first = place([0, .2, 3], 0, 0);
+  assert.deepEqual(place([0, .2, 2.7], 1, 1 / 60), first);
+  assert.deepEqual(place([.1, .2, 3.3], 2, 2 / 60), first);
+  // His forearms drawn away open a place at either side, nearer him, seconds later.
+  const drawn = (z) => ["left", "right"].forEach((side) => { foe.segments.get(`forearm.${side}`).centre.z = z; });
+  drawn(1);
+  assert.deepEqual(place([0, .2, 3], 6, 5, [-1.2, 2.6]), first, "good, it is held however long he is on his way");
+  drawn(3);
+  // A forearm brought toward where a foot would stand, 1 cm at a time: how near its middle is as the place is let go.
+  const [x, z, face] = kept.place, [dx, dz] = navigation.feet[0], was = structuredClone(kept);
+  const foot = [x + dx * Math.cos(face) + dz * Math.sin(face), z - dx * Math.sin(face) + dz * Math.cos(face)];
+  let near = 60;
+  for (; near >= 0; near--) {
+    foe.segments.get("forearm.left").centre.set(foot[0], .1, foot[1] + near / 100);
+    Object.assign(kept, structuredClone(was));
+    if (Math.hypot(...place([0, .2, 3], 100 - near, 5).map((v, k) => v - first[k])) > .01) break;
+  }
+  assert.ok(near > 0 && near < 13, `let go with a limb ${near} cm from his foot`);
 });
 
 /**
@@ -775,6 +813,33 @@ test("a body with room to stand beside a fallen one is not sent off it", () => {
     assert.equal(kept.at(-1), navigation.room(view, null)(x, 0), `${x.toFixed(1)} m off`);
   }
   assert.ok(kept.includes(true) && kept.includes(false), "the walk out begins somewhere between the nearest and the farthest");
+});
+
+/**
+ * A route passes a corner within the room a body keeps, by design, and a second rule sent it straight back out: with every foe dead
+ * the Warrior went to and fro beside a fallen skeleton for 10 s, and the Crypt's clock ran out 1.7 m from the exit. No drill has a
+ * body lying on the way to a place.
+ */
+test("a walk to a place goes past a fallen body on the way", () => {
+  const spec = modelSpec("man"), torso = spec.segments[0], place = { x: 0, z: 3 };
+  const at = new Vector3(0, .2, 0), centre = new Vector3(.1, 1, -1.5), velocity = new Vector3(), dt = 1 / 30;
+  const lying = { id: "lying", down: true, out: true, spec, centre: at, velocity: new Vector3(),
+    segments: new Map([[torso.name, { centre: at, position: at, rotation: Quaternion.Identity() }]]) };
+  const navigation = VISIBILITY_NAVIGATION.make(spec, VISIBILITY_NAVIGATION.defaults);
+  let time = 0, inside = 0;
+  for (; time < 20 && Math.hypot(place.x - centre.x, place.z - centre.z) > .4; time += dt) {
+    const view = { time, senses: { side: "party", others: [lying], solids: [] }, legs: { centre, velocity, support: { y: 0 } } };
+    if (navigation.exit(view, null)) inside += dt;
+    const { movement } = keepOut(view, navigation, { face: 0, movement: { kind: "place", points: [place], near: .4 } }, null);
+    const { move } = navigation.step({ sight: { view, report: { legs: { heading: 0 } } }, request: movement,
+      gait: NAVIGATING, ceiling: .7, dt, available: true });
+    // As a walk does, it comes to the velocity asked over a third of a second.
+    velocity.x += ((move?.[1] ?? 0) - velocity.x) * 3 * dt;
+    velocity.z += ((move?.[0] ?? 0) - velocity.z) * 3 * dt;
+    centre.addInPlace(velocity.scale(dt));
+  }
+  assert.ok(inside > 0, "the way must graze the body's room");
+  assert.ok(time < 12, `there in ${time.toFixed(1)} s, at ${centre.x.toFixed(2)}, ${centre.z.toFixed(2)}`);
 });
 
 /**

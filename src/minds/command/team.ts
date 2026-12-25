@@ -1,188 +1,165 @@
-import type { GaitLimits } from "../../skills/framework/locomotion-part.ts";
-import type { GroundPoint } from "../../skills/framework/movement.ts";
-import type { NavigationReport } from "../../skills/framework/navigation.ts";
-import type { Orders } from "../orders.ts";
-import type { ActionStatus, Ended } from "../../skills/framework/action.ts";
-import type { KitEntry, MenuEntry } from "../../skills/framework/menu.ts";
-import type { Prospect } from "../report.ts";
+import { placeMovement } from "../../skills/framework/movement.ts";
+import { STAND_ORDERS, type Orders } from "../orders.ts";
+import type { Commander, MemberView, Objective } from "./commander.ts";
 import type { Command } from "./commands.ts";
-import type { DrillStatus } from "./drill.ts";
+import { throughDoors, type Opening } from "./doors.ts";
+import { ARRIVAL, distance, follow } from "./goals.ts";
+import { playerOrders } from "./player-orders.ts";
+import type { MemberSense, TeamLevel, TeamSenses } from "./senses.ts";
 
-/** What each member is to accomplish. The fighter chooses how to engage a foe. */
-export type Objective = (
-  | { readonly kind: "engage"; readonly foe: string }
-  | { readonly kind: "travel"; readonly destination: GroundPoint }
-  | { readonly kind: "hold"; readonly post: GroundPoint }
-  | { readonly kind: "follow"; readonly member: string }
-) & { readonly [K in Exclude<keyof Orders, "foe">]?: never };
-
-/** Shared lifecycle. Each step the host asks after sensing and before the Minds decide. */
-interface Controller<View, Decision> {
-  /** Its memory: plain data, saved and loaded whole. */
-  readonly state: object;
-  readonly decide: (view: View) => Decision;
-  /** Whether it leaves `member` nothing to do at `time`: a body its fight may hold while it waits. */
-  idle(member: string, time: number): boolean;
-  /** What it says of `member`: whom it fights and what it is doing. */
-  report(member: string): MemberReport;
-  /** What it tells its leader of the team's movement, or "" when nothing. */
-  readonly notice: string;
-}
-
-/** Autonomous policies receive team information and assign objectives. */
-export type Commander = Controller<TeamView, {
-  readonly objectives: ReadonlyMap<string, Objective>;
-  readonly looked: boolean;
-}> & { readonly sight: number };
-
-/** Player input, scripts and drills can address individual skills. Hosts record the orders delivered. */
-export interface ExplicitCommander extends Controller<ExplicitTeamView, TeamDecision> {
-  hear(command: Command, view: ExplicitTeamView): void;
-}
-
-/** A step's decision: each member's orders (a member not named keeps its last), and whether the team looked this step. */
-export interface TeamDecision {
-  readonly orders: ReadonlyMap<string, Orders>;
-  /** Whether it read who it sees this step: its own schedule's look, or one it took at once. */
-  readonly looked: boolean;
-}
-
-/** What a Commander says of one member. */
+/** What a team says of one member. */
 export interface MemberReport {
-  /** The body it fights, by id, or null. */
-  readonly target: string | null;
-  /** What it was told, or does untold, in a word or two for a person; "" where it has none. */
+  /** What it was told, or its Commander has it do, in a word or two for a person. */
   readonly task: string;
-  /** Where its drill is with it, where its Commander is a drill (`DrillStatus`); null under any other. */
-  readonly drill: DrillStatus | null;
-  /** Whether it walks a route its leader drew, past any foe. */
+  /** Whether it walks a route its person drew, past any foe. */
   readonly forced: boolean;
-  /** Whether its leader's commands go to it. */
+  /** Whether its person's commands go to it. */
   readonly selected: boolean;
 }
 
 /**
- * What a team senses at a step and whether its schedule calls for a fresh look.
+ * **A team**: the orders its members' Minds are given. A member obeys what a person told it, if
+ * anything, and otherwise its Commander's objective; one with neither stands. What a person told a
+ * member that is done with, or that cannot be carried out, gives way once the Commander has an
+ * objective for that member. So a person may take over any member at any time under any Commander,
+ * and a team may have a person, a Commander, both or neither.
  */
-export interface SharedView {
-  /** Its clock, s. */
-  readonly time: number;
-  /** Its members in the fight's order, each once its body is built; the first is the leader. */
-  readonly members: readonly MemberView[];
-  /** Every other body the members sense, pooled. */
-  readonly others: readonly SensedBody[];
-  /** Whether its host's schedule has it look this step. */
-  readonly look: boolean;
+export interface Team {
+  /** Its memory, its Commander's and its person's orders with it: plain data, saved and loaded whole. */
+  readonly state: object;
+  /** The person's command, heard at once. */
+  hear(command: Command, senses: TeamSenses): void;
+  /** This step's orders, by member id, and whether the team looked: on its host's schedule, or at once for a new order. */
+  step(senses: TeamSenses): { readonly orders: ReadonlyMap<string, Orders>; readonly looked: boolean };
+  report(member: string): MemberReport;
+  /** Whether nothing calls `member` away from its post: a body its host may fix there. */
+  waits(member: string): boolean;
+  /** What to tell the person of the walks they asked for, or "". */
+  readonly notice: string;
 }
 
-/** Positions only on a look, only for visible foes. A defeat ends the assignment even between looks. */
-export interface TeamView extends SharedView {
-  readonly living: ReadonlySet<string>;
+/** What is kept of a member's objective: what to say of it, and whether it is to stay where it is. */
+interface Led {
+  readonly task: string;
+  readonly waits: boolean;
 }
 
-/** Detailed reports and live controls for explicit orders. */
-export interface ExplicitTeamView extends SharedView {
-  readonly members: readonly ExplicitMemberView[];
-  /** What the person leading it points at and steers now; null for a team nobody leads. */
-  readonly lead: Lead | null;
+/** `member` as its Commander knows it. */
+const viewOf = ({ id, at, vitality, radius, navigation }: MemberSense, home: MemberView["home"]): MemberView =>
+  ({ id, at, vitality, radius, home, navigation: navigation && { status: navigation.status, goal: navigation.goal } });
+
+/** On the way out a body may be standing inside overlapping fallen bodies. Keep the
+ * clearance that worked or try another if the walk failed. Only for travel to a destination. */
+function leaving(member: MemberSense, { others }: TeamSenses): string | undefined {
+  const { status, request } = member.navigation ?? {};
+  const previous = request?.kind === "place" ? request.by : undefined;
+  const blocked = status === "unreachable" || status === "stalled";
+  if (!previous && !blocked && status !== "stopped") return;
+  let best = Infinity;
+  let id: string | undefined;
+  for (const other of others) {
+    if (other.fighting) continue;
+    if (other.id === previous) {
+      if (!blocked) return previous;
+      continue;
+    }
+    const gap = distance(member.at, other.at);
+    if (gap < best) {
+      best = gap;
+      id = other.id;
+    }
+  }
+  return id;
 }
 
-/** A member as its team knows it. */
-export interface MemberView {
-  readonly id: string;
-  /** Where it stands on the ground: its centre of mass, or where its root lies once limp. */
-  readonly at: GroundPoint;
-  /** Whether it is in the fight. */
-  readonly fighting: boolean;
-  /** Whether its body is fixed where it is, with nothing driving it. */
-  readonly fixed: boolean;
-  /** What is left of its pool: 1 whole, 0 spent. */
-  readonly vitality: number;
-  /** Its footprint's radius, m: what its routes keep clear by. */
-  readonly radius: number;
-  /** Where it was placed: the post it keeps when nothing calls it away. */
-  readonly home: GroundPoint;
-  /** Progress towards a team destination. */
-  readonly navigation: Pick<NavigationReport, "status" | "goal"> | null;
-}
+/** A team on `level` under `commander`, or, where it is null, under nobody but the person who may order it. */
+export function createTeam(level: TeamLevel, commander: Commander | null): Team {
+  const person = playerOrders(level);
+  const state = {
+    person: person.state,
+    commander: commander?.state ?? null,
+    /** The objective each member led has, by id. */
+    led: {} as Record<string, Led>,
+    /** The door each member is on its way to open, by id. */
+    doors: {} as Record<string, { opening: Opening | null }>,
+    /** The members busy with what a person told them, by id. */
+    busy: [] as string[],
+    notice: "",
+  };
 
-export interface ExplicitMemberView extends MemberView {
-  readonly navigation: NavigationReport | null;
-  /**
-   * The limits of each gait its legs go by (`SkillsLegs.gaits`), which the speed rule reads
-   * (`travelSpeed`); null where its Mind states none.
-   */
-  readonly gaits: readonly GaitLimits[] | null;
-  /** The way its legs face, radians from +z toward +x (`LegsReport.heading`); null where its Mind reports none. */
-  readonly heading: number | null;
-  /**
-   * The actions its body has (`KitEntry`), those under way and those ended, as its Mind reports
-   * them (`MindReport`); null where its Mind reports none.
-   */
-  readonly kit: readonly KitEntry[] | null;
-  readonly actions: readonly ActionStatus[] | null;
-  readonly ended: readonly Ended[] | null;
-  /** Its choices now (`MenuEntry`), as its Mind reports them, read when asked; null where its Mind reports none. */
-  readonly menu: readonly MenuEntry[] | null;
-  /** What it expects of each foe its Mind has priced (`Prospect`), as its Mind reports them; null where its Mind publishes none. */
-  readonly prospects: readonly Prospect[] | null;
-}
+  /** `objective` as orders: the only place one becomes the other. */
+  const ordersFor = (objective: Objective, member: MemberSense, senses: TeamSenses): Orders => {
+    const door = state.doors[member.id] ??= { opening: null };
+    switch (objective.kind) {
+      case "fight":
+        door.opening = null;
+        return { foes: objective.foes, face: null };
+      case "hold": return { move: throughDoors(door, member, placeMovement(objective.at, ARRIVAL.post), senses, level), face: null };
+      case "follow": {
+        const ahead = senses.members.find(one => one.id === objective.member && one.fighting && one.id !== member.id);
+        return ahead ? { move: throughDoors(door, member, follow(ahead.id), senses, level), face: null } : STAND_ORDERS;
+      }
+      case "go": {
+        const request = placeMovement(objective.to, ARRIVAL.point);
+        const exiting = level.objective === "battle" && !senses.others.some(other => other.fighting);
+        const by = exiting ? leaving(member, senses) : undefined;
+        const move = throughDoors(door, member, by && request.kind === "place" ? { ...request, by } : request, senses, level);
+        return { move, face: null, firm: true };
+      }
+      default: {
+        const unknown: never = objective;
+        throw new Error(`no objective ${JSON.stringify(unknown)}`);
+      }
+    }
+  };
 
-/** A body some member senses. */
-export interface SensedBody {
-  readonly id: string;
-  readonly at: GroundPoint;
-  readonly fighting: boolean;
-  /** Whether it lies on the ground (its body's `down`). */
-  readonly down: boolean;
-  /** What is left of its life: its pool's bar, 1 whole, 0 spent. */
-  readonly life: number;
-}
+  /** The objectives of the members `free`, asked of the Commander. */
+  const command = (senses: TeamSenses, free: readonly MemberSense[], look: boolean): ReadonlyMap<string, Objective> => {
+    if (!commander) return new Map();
+    const foes = senses.others.filter(foe => foe.fighting);
+    return commander.command({
+      time: senses.time, look,
+      leader: senses.members[0]?.id ?? null,
+      members: free.map(member => viewOf(member, person.post(member.id) ?? member.home)),
+      others: look ? foes.filter(foe => free.some(member => level.sees(member.at, foe.at, commander.sight))) : [],
+      living: new Set(foes.map(foe => foe.id)),
+    });
+  };
 
-/**
- * A person's live input to the team they lead. The keys steer one member: the one selected, or
- * the leader where several are.
- */
-interface Lead {
-  /** The step on the ground the keys ask of the member they steer, where the keys steer it; null where they do not. */
-  readonly keys: GroundPoint | null;
-  /** Whether that member walks, not runs, where it moves. */
-  readonly walk: boolean;
-}
-
-/**
- * **The ground as a team knows it**, answered by the level's adapter: sight, room to stand and
- * pass, routes, the edge of what the team has explored and the doors on the way.
- */
-export interface TeamLevel {
-  /** What wins the level, known before the team sets out. */
-  readonly objective: "escape" | "battle";
-  /** Whether `to` is seen from `from`, within `metres`. */
-  sees(from: GroundPoint, to: GroundPoint, metres: number): boolean;
-  /** The team looks from `places`: what it has explored grows by what they see. */
-  look(places: readonly GroundPoint[]): void;
-  /** Whether a body of `radius` fits at `at`, closed doors in the way. */
-  fits(at: GroundPoint, radius: number): boolean;
-  /** Whether a body of `radius` passes straight from `from` to `to`, closed doors in the way. */
-  passes(from: GroundPoint, to: GroundPoint, radius: number): boolean;
-  /** Corners and destination for a body of `radius`, doors opened on the way. Empty when there is no route. */
-  route(from: GroundPoint, to: GroundPoint, radius: number): readonly GroundPoint[];
-  /**
-   * The nearest place on the edge of what the team has explored that a body of `radius` reaches
-   * from `from`, or the exit once seen; null when none.
-   */
-  frontier(from: GroundPoint, radius: number): GroundPoint | null;
-  /**
-   * The first closed door a body of `radius` meets going from `from` to `to`, and where it stands to open it; null when none is in the way.
-   */
-  doorway(from: GroundPoint, to: GroundPoint, radius: number): { readonly door: number; readonly point: GroundPoint } | null;
-  /** Whether door `door` is open. */
-  open(door: number): boolean;
-  /** Where to walk toward an open exit from here, or null until the way out is known. */
-  exit(from: GroundPoint, radius: number): GroundPoint | null;
-}
-
-/** What a Commander's maker is given in place of the world: the level as its adapter answers it. */
-export interface TeamHost {
-  readonly level: TeamLevel;
+  return {
+    state,
+    hear: (command, senses) => person.hear(command, senses),
+    step(senses) {
+      const { told, looked } = person.step(senses);
+      const standing = senses.members.filter(member => member.fighting);
+      // With nobody standing the fight is lost, and what the team last saw stands.
+      if (looked && standing.length) level.look(standing.map(member => member.at));
+      const able = standing.filter(member => !member.fixed);
+      const busy = able.filter(member => told.get(member.id)?.over === false).map(member => member.id);
+      const free = able.filter(member => !busy.includes(member.id));
+      // A new order plans only for those given it. A member handed back needs a fresh plan of its Commander.
+      const objectives = command(senses, free, senses.look || free.some(member => state.busy.includes(member.id)));
+      state.busy = busy;
+      state.led = {};
+      state.notice = "";
+      const orders = new Map<string, Orders>();
+      for (const member of senses.members) {
+        const { id } = member;
+        const objective = objectives.get(id);
+        const own = told.get(id);
+        if (objective) {
+          if (own) person.drop(id);
+          state.led[id] = { task: objective.task, waits: objective.kind === "hold" };
+        } else if (own?.notice) state.notice = own.notice;
+        orders.set(id, objective ? ordersFor(objective, member, senses) : own?.orders ?? STAND_ORDERS);
+      }
+      return { orders, looked };
+    },
+    report(member) {
+      const task = state.led[member]?.task ?? "standing";
+      return { ...person.report(member) ?? { task, forced: false }, selected: person.selected(member) };
+    },
+    waits: member => state.led[member]?.waits ?? !state.busy.includes(member),
+    get notice() { return state.notice; },
+  };
 }

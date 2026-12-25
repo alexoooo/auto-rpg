@@ -32,9 +32,36 @@ export interface DungeonLevel {
   dispose(): void;
 }
 
+/** A straight stretch of wall: its first cell, which way it goes on, and how many cells it is. */
+interface WallRun {
+  readonly x: number;
+  readonly z: number;
+  readonly along: "x" | "z";
+  readonly cells: number;
+}
+
+/**
+ * The walls in whole straight runs, along x and along z, crossing where they meet; a cell in neither is a run of one. No run
+ * is cut: at a joint in a flat wall a hand pressed in is pushed aside by both pieces and out by neither, and is held there.
+ */
+function wallRuns(map: DungeonMap): WallRun[] {
+  const runs: WallRun[] = [];
+  const stands = (x: number, z: number) => x >= 0 && z >= 0 && x < map.size && z < map.size && boundary(map, x, z);
+  for (const [along, dx, dz] of [["x", 1, 0], ["z", 0, 1]] as const) {
+    for (let z = 0; z < map.size; z++) for (let x = 0; x < map.size; x++) {
+      if (!stands(x, z) || stands(x - dx, z - dz)) continue;
+      let cells = 1;
+      while (stands(x + cells * dx, z + cells * dz)) cells++;
+      const alone = along === "x" && !stands(x, z - 1) && !stands(x, z + 1);
+      if (cells > 1 || alone) runs.push({ x, z, along, cells });
+    }
+  }
+  return runs;
+}
+
 /**
  * **The level's solids**, nothing drawn: fixed boxes in `physics` (`solids`), the floor's slab, each obstacle, the
- * walls in runs of up to four cells, and each door until it opens (`opened` is told of each it opens). With no
+ * walls in whole straight runs (`wallRuns`), and each door until it opens (`opened` is told of each it opens). With no
  * `physics`, `solids` still says what it would have put there. A crypt run is built on these alone (`DungeonRun`).
  */
 export function dungeonSolids(map: DungeonMap, physics?: PhysicsWorld, opened: (door: Door) => void = () => {}): DungeonLevel {
@@ -52,14 +79,11 @@ export function dungeonSolids(map: DungeonMap, physics?: PhysicsWorld, opened: (
     box({ name: o.id, part: "obstacle", centre: [o.x, o.height / 2, o.z], size: [o.width, o.height, o.depth] });
   }
   // `wallSurface` draws the walls' outer skin; these are what a body meets.
-  for (let z = 0; z < map.size; z++) for (let x = 0; x < map.size;) {
-    if (!boundary(map, x, z)) {
-      x++;
-      continue;
-    }
-    const start = x;
-    while (x < map.size && x - start < 4 && boundary(map, x, z)) x++;
-    box({ name: `wall.${z}.${start}`, part: "wall", centre: [(start + x - 1) / 2, WALL_HEIGHT / 2, z], size: [x - start, WALL_HEIGHT, 1] });
+  for (const { x, z, along, cells } of wallRuns(map)) {
+    const middle = (cells - 1) / 2;
+    box({ name: `wall.${z}.${x}.${along}`, part: "wall",
+      centre: along === "x" ? [x + middle, WALL_HEIGHT / 2, z] : [x, WALL_HEIGHT / 2, z + middle],
+      size: along === "x" ? [cells, WALL_HEIGHT, 1] : [1, WALL_HEIGHT, cells] });
   }
   const doors = map.doors.map(d => d.open ? null : box({
     name: `door.${d.id}`,

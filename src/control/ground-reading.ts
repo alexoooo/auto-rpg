@@ -54,7 +54,10 @@ export const POSITIONS: readonly Position[] = Object.freeze([
 
 /** What a body on the ground knows this step; all fields are plain data written in place. */
 export interface GroundReading {
-  /** Segment loads in BodySpec.segments order, as shares of the whole body's weight. */
+  /**
+   * Segment loads in BodySpec.segments order, as shares of the whole body's weight: what fixed solids bear of each from below,
+   * and what another body under the trunk bears of it.
+   */
   readonly load: Float64Array;
   /** Sole tilt cosines, a foot's sole each (`footStatesOf`: left then right), none for a body without soles. */
   readonly sole: Float64Array;
@@ -243,6 +246,9 @@ export function groundReading(built: ReadBody, dt: number): GroundReader {
     return "between";
   };
   const fixed = (other: unknown) => other === null;
+  const own = new Set<unknown>(parts.map((part) => part.body));
+  /** What may bear part `i`: a trunk lies on another body as on the floor, and a limb over one is not borne by it. */
+  const under = parts.map((_, i) => trunk.includes(i) ? (other: unknown) => !own.has(other) : fixed);
   /** This step's fixed solids that bear the body from below, and its contacts that do not face up: each one's solid and share of weight. */
   const bearing = new Set<number>();
   const side = { solids: [] as number[], shares: [] as number[] };
@@ -266,14 +272,13 @@ export function groundReading(built: ReadBody, dt: number): GroundReader {
       const weight = mass * -built.physics.gravity[1];
       for (let i = 0; i < parts.length; i++) {
         if (!attached(parts[i]!)) continue;
-        for (const contact of built.physics.contactsOf(parts[i]!.body, fixed)) {
-          if (contact.fixed === null) continue;
+        for (const contact of built.physics.contactsOf(parts[i]!.body, under[i]!)) {
           for (const pair of contact.pairs) {
             if (!(pair.impulse > 0 && weight > 0)) continue;
             if (-pair.normal[1] >= GROUND_UP) {
               (shapeIsBody[i]![pair.mine] ? reading.load : carriedLoad)[i] += pair.impulse * -pair.normal[1] / (dt * weight);
-              bearing.add(contact.fixed);
-            } else {
+              if (contact.fixed !== null) bearing.add(contact.fixed);
+            } else if (contact.fixed !== null) {
               side.solids.push(contact.fixed);
               side.shares.push(pair.impulse / (dt * weight));
             }

@@ -237,7 +237,7 @@ export interface ReachMemory {
 
 /**
  * **A body's situation reader**: the situation at the foe it keeps to, and at each other foe it may
- * focus on. The foes it may focus on are the one its orders name, else every foe in the fight; it
+ * focus on. The foes it may focus on are those its orders name, else every foe in the fight; it
  * reads at the one it kept (`keep`) while that one is in the fight, else the nearest.
  */
 export interface SituationReader {

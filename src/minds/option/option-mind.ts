@@ -2,26 +2,28 @@ import type { BodyCommand, BodyView } from "../../control/body.ts";
 import type { Position } from "../../control/ground-reading.ts";
 import type { MotorUnmet } from "../../control/motor.ts";
 import type { BodySpec } from "../../core/bodies/spec/body.ts";
+import { deepFreeze } from "../../core/state.ts";
 import type { Ended } from "../../skills/framework/action.ts";
 import { intentOfSet, type Intent } from "../../skills/framework/intent.ts";
 import { fieldsOf, maskOf, type LegsField } from "../../skills/framework/skill.ts";
 import type { Skills } from "../../skills/framework/skills.ts";
 import type { Read } from "../../skills/framework/profile/source.ts";
 import { CommandingMind, type Commanding } from "../commanding-mind.ts";
-import { sightOf, type Sight } from "../decider.ts";
+import { sightOf, type ActionCount, type Sight } from "../decider.ts";
 import type { Engagement, EngagementDetail } from "../engagement.ts";
 import type { CommandLayers } from "../motor-layers.ts";
 import type { Prospect } from "../report.ts";
 import type { Chooser } from "./contract/chooser.ts";
 import type { OptionRecord } from "./contract/context.ts";
 import type { Option } from "./contract/option.ts";
+import { Asked } from "./situation/asked.ts";
 import type { Situation, SituationReader } from "./contract/situation.ts";
 import type { Pace } from "./assembly/pace.ts";
 
 /** **What an Option Mind is made of**: each part made once, by its build (`buildOptionMind`). */
 interface OptionMindParts {
   /** The command layers on its body. */
-  readonly layers: CommandLayers<Intent>;
+  readonly layers: CommandLayers<Decided>;
   /** Its skills, which carry out what its Options ask. */
   readonly skills: Skills;
   /** What reads its situation each decision. */
@@ -34,30 +36,63 @@ interface OptionMindParts {
   readonly pace: Pace;
   /** Its Options' record of their tries. */
   readonly record: OptionRecord;
-  /** What its aims remember, one object an aim that remembers. */
-  readonly aims: readonly object[];
   /** The way it faces where no chosen Option claims its legs. */
   readonly facing: (now: Situation) => number;
 }
 
-/** Everything an Option Mind remembers. A part's memory is that part's own object, held here by reference. */
+/**
+ * **What an Option Mind decides**: what it asks of its skills, when it is to decide afresh unasked,
+ * s (`Chooser.next`), and what it says of itself from when its body carries this out (`Told`).
+ */
+export interface Decided {
+  readonly intent: Intent;
+  readonly next: number;
+  readonly told: Told;
+}
+
+/** What an Option Mind says of the decision its body carries out: what it does and weighed, and what it expects of each foe it priced. */
+interface Told {
+  readonly engagement: Engagement;
+  readonly prospects: readonly Prospect[];
+}
+
+/** What it says before its body carries out its first. */
+const UNTOLD: Told = deepFreeze({
+  engagement: { phase: "hold", kind: "hold", offers: [], focus: null, foe: "clear", details: [], reads: [] }, prospects: [],
+});
+
+/**
+ * Everything an Option Mind remembers, in two halves: what goes with its body, stepped every step, and what goes with its
+ * `decision`, which a decision alone writes and nothing that carries one out reads. A decision reads the body's half and writes
+ * nothing of it. A part's memory is that part's own object, held here by reference.
+ */
 interface OptionMindState extends Commanding {
   /** Its skills' memory. */
   readonly skills: object;
+  /** Its pace's: when it last decided, and on what. */
+  readonly pace: object;
+  /** What it last decided, which stands until it decides again. */
+  asked: Decided | null;
+  /** When its chooser next decides unasked, s, as the last decision to take effect left it (`Decided.next`): null before the first. */
+  next: number | null;
+  /** What it says of itself: what the last decision to take effect told (`Decided.told`). */
+  told: Told;
+  /** What its decisions remember. */
+  readonly decision: DecisionState;
+}
+
+/** What an Option Mind's decisions remember, one to the next (`OptionMindState.decision`), and how many actions they asked. */
+interface DecisionState extends ActionCount {
   /** Its reader's: the foe it keeps to, and what it has learned of reach and of rising. */
   readonly situation: object;
   /** The tries its Options have made and how each ended. */
   readonly record: object;
   /** Its chooser's: what is running, and what the last decision weighed. */
   readonly chooser: object;
+  /** What it has asked that its body has not yet been told (`Asked`). */
+  readonly asked: object;
   /** Each Option's own, in the Options' order. */
   readonly options: readonly object[];
-  /** Its aims'. */
-  readonly aims: readonly object[];
-  /** Its pace's: when it last decided, and on what. */
-  readonly pace: object;
-  /** The intent it last decided, which stands until it decides again. */
-  asked: Intent | null;
   /**
    * What it last reported of itself: what it expects of each foe, its details, what it read to
    * price the fight, and what its focus was doing.
@@ -66,7 +101,7 @@ interface OptionMindState extends Commanding {
 }
 
 /**
- * The lists an Option Mind last built for its report (`OptionMindState.said`'s `details` and
+ * The lists an Option Mind last built for its report (`DecisionState.said`'s `details` and
  * `reads`), and what it built each from. A decision that reads the same builds neither again, so
  * the report a screen or another thread compares by identity stays the one object while it says
  * the same. Each list is frozen, so a load never writes into it and puts another list in its slot
@@ -97,7 +132,7 @@ interface Unmet {
  * An Option Mind. Each decision it reads its situation, chooses among its Options by what they
  * are predicted to bring, and asks its skills to carry out what the chosen Options ask.
  */
-export class OptionMind extends CommandingMind<Intent> {
+export class OptionMind extends CommandingMind<Decided> {
   // The parts it is made of. None is replaced after the Mind is built.
   /** Its skills, which carry out what it decides. A screen or a test reads their report. */
   readonly skills: Skills;
@@ -108,6 +143,7 @@ export class OptionMind extends CommandingMind<Intent> {
   private readonly facing: (now: Situation) => number;
   /** What its reader and its Options see of the body and its skills, live. */
   private readonly sight: Sight;
+  private readonly asked: Asked;
 
   /**
    * Its memory. Everything it remembers from one step to the next is in here, and is saved and
@@ -122,11 +158,11 @@ export class OptionMind extends CommandingMind<Intent> {
    */
   private readonly saidFrom: SaidFrom = { details: null, unmet: NONE_UNMET, reads: null, focus: null, posture: "standing", reaction: null };
 
-  /** What it reports doing, for screens and Commanders. The rules never read it. */
-  readonly engagement: Engagement;
+  /** What it reports doing, for screens and Commanders: the decision its body carries out. The rules never read it. */
+  get engagement(): Engagement { return this.state.told.engagement; }
 
-  /** What it expects of each foe it has priced, as its last fresh decision left it. */
-  get prospects(): readonly Prospect[] { return this.state.said.prospects; }
+  /** What it expects of each foe it has priced, as the decision its body carries out left it. */
+  get prospects(): readonly Prospect[] { return this.state.told.prospects; }
 
   constructor(parts: OptionMindParts) {
     super(parts.layers);
@@ -136,37 +172,34 @@ export class OptionMind extends CommandingMind<Intent> {
     this.chooser = parts.chooser;
     this.pace = parts.pace;
     this.facing = parts.facing;
-    this.sight = sightOf(parts.layers.body, parts.skills);
+    this.asked = new Asked(parts.skills, parts.layers.body);
     const state: OptionMindState = this.state = {
       layers: parts.layers.state, idle: false,
-      skills: parts.skills.state, situation: parts.reader.state, record: parts.record.state,
-      chooser: parts.chooser.state, options: parts.options.map((option) => option.state),
-      aims: parts.aims, pace: parts.pace.state,
-      asked: null, said: { prospects: [], details: [], reads: [], foe: "clear" },
-    };
-    const chooser = parts.chooser;
-    this.engagement = {
-      get phase() {
-        const first = chooser.running[0];
-        return first ? first.option.name(first.target) : "hold";
+      skills: parts.skills.state, pace: parts.pace.state, asked: null, next: null, told: UNTOLD,
+      decision: {
+        situation: parts.reader.state, record: parts.record.state, chooser: parts.chooser.state, asked: this.asked.state,
+        options: parts.options.map((option) => option.state), issued: 0,
+        said: { prospects: [], details: [], reads: [], foe: "clear" },
       },
-      get kind() { return chooser.running[0]?.option.kind ?? "hold"; },
-      get offers() { return chooser.offers; },
-      get foe() { return state.said.foe; },
-      get details() { return state.said.details; },
-      get reads() { return state.said.reads; },
     };
+    const { legs, navigation } = parts.skills;
+    this.sight = sightOf(parts.layers.body, { report: this.asked.report, legs, navigation, actions: this.asked.actions }, state.decision);
+  }
+
+  protected override regained(view: BodyView): void {
+    this.skills.resume(view);
   }
 
   /** Asked every step it has its body. It chooses anew only when its pace says a decision is due. */
-  protected decide(view: BodyView, dt: number): Intent | null {
-    if (view.resumed) this.skills.resume(view);
-    const since = this.pace.since(view, dt, lastEnded(this.skills.report.ledger), this.chooser.next);
+  protected decide(view: BodyView, dt: number): Decided | null {
+    const since = this.pace.since(view, dt, lastEnded(this.skills.report.ledger), this.state.next);
     if (since !== null) this.state.asked = this.choose(since);
     return this.state.asked;
   }
 
-  protected carry(view: BodyView, intent: Intent, dt: number): BodyCommand {
+  protected carry(view: BodyView, { intent, next, told }: Decided, dt: number): BodyCommand {
+    this.state.next = next;
+    this.state.told = told;
     return this.skills.command(view, intent, dt);
   }
 
@@ -180,8 +213,9 @@ export class OptionMind extends CommandingMind<Intent> {
   }
 
   /** One decision, `dt` s after the last: what it knows, what it does, and what that asks of the skills. */
-  private choose(dt: number): Intent {
-    const said = this.state.said;
+  private choose(dt: number): Decided {
+    const { said } = this.state.decision;
+    this.asked.begin(this.sight.view);
     const read = this.reader.read(this.sight);
     said.foe = read.phase;
     let priced: readonly Situation[] = NONE;
@@ -192,8 +226,18 @@ export class OptionMind extends CommandingMind<Intent> {
     // legs, else no walk, facing as the Mind faces.
     const intent = intentOfSet(chosen.set.map((run) => ({ claims: run.claims, ...run.option.step(chosen.at, dt) })),
       () => ({ move: null, face: this.facing(chosen.at) }));
+    this.asked.ask(intent.actions ?? []);
     this.report(chosen.at);
-    return intent;
+    return { intent, next: this.chooser.next, told: this.told(chosen.at) };
+  }
+
+  /** What it says of the decision just made at `now`. */
+  private told(now: Situation): Told {
+    const { foe, details, reads, prospects } = this.state.decision.said;
+    const first = this.chooser.running[0];
+    const phase = first ? first.option.name(first.target) : "hold";
+    return { engagement: { phase, kind: first?.option.kind ?? "hold", offers: this.chooser.offers,
+      focus: now.focus?.id ?? null, foe, details, reads }, prospects };
   }
 
   /**
@@ -202,7 +246,7 @@ export class OptionMind extends CommandingMind<Intent> {
    * what it is built from has changed, or the list in the report is not the one built last (`SaidFrom`).
    */
   private report(now: Situation): void {
-    const said = this.state.said;
+    const { said } = this.state.decision;
     const from = this.saidFrom;
     const unmet = unmetOf(this.sight.report.legs.unmet.fields, this.sight.view.unmet);
     if (said.details !== from.details || unmet.legs !== from.unmet.legs
@@ -225,7 +269,7 @@ export class OptionMind extends CommandingMind<Intent> {
 
   /** Its prospects with what it expects of the focus at `read`, and of each other foe it priced (`priced`). */
   private prospectsAt(read: Situation, priced: readonly Situation[]): readonly Prospect[] {
-    let prospects = prospect(this.state.said.prospects, this.options, read);
+    let prospects = prospect(this.state.decision.said.prospects, this.options, read);
     for (const other of priced) prospects = prospect(prospects, this.options, other);
     return prospects;
   }

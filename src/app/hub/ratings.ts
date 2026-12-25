@@ -441,12 +441,6 @@ export function rated(events: readonly HubEvent[]): FrontierFighter[] {
  */
 export const frontierOf = (events: readonly HubEvent[], group = sameBody): FrontierFighter[] => frontOf(rated(events), group);
 
-/** How far under the last fighter listed the next must rate (`listedOf`), Elo: nearer, the two are hardly told apart. */
-const LISTED_APART = 50;
-
-/** How far apart two neighbours of the list may rate before one between them is listed too (`listedOf`), Elo. */
-const LISTED_GAP = 300;
-
 /** Whether a fighter of `c` never attacks: its Mind does nothing, or holds no Option that strikes (`strikeless`). */
 export function passive(c: Configuration): boolean {
   const mind = mindOf(c);
@@ -464,54 +458,6 @@ export function groundsOf(events: readonly HubEvent[]): string[] {
     if (passive(c) && boutRefusal(c) === null) by.set(JSON.stringify(mindOf(c)), id);
   }
   return [...by.values()];
-}
-
-/** The fighters that won over half their bouts against every one of `groundsOf`, by id: who has not met one has not shown it. */
-export function fightersOf(events: readonly HubEvent[]): Set<string> {
-  const { fighters, games } = fittedPool(events);
-  const beat = (id: string, ground: string) => games.some(({ a, b, won, drawn, lost }) =>
-    (a === id && b === ground && 2 * won > won + drawn + lost) || (b === id && a === ground && 2 * lost > won + drawn + lost));
-  const grounds = groundsOf(events);
-  return new Set([...fighters.keys()].filter((id) => !grounds.includes(id) && grounds.every((ground) => beat(id, ground))));
-}
-
-/**
- * **The fighters the game lists**, out of `all` it could (`rated`), the weakest first: a few of each
- * body, physique and loadout, across the range they rate. The strongest, and down the frontier each
- * that rates over `LISTED_APART` under the last; and between two over `LISTED_GAP` apart, the one
- * that rates nearest their middle, on the frontier or not, the range going down to the strongest that
- * never attacks. The frontier is of those the game plays now
- * (`boutRefusal`), one retired since would else keep off the list a fighter it beat, that `fight`
- * (`fightersOf`): one that waits for its foe draws with a foe that waits. One that never attacks is a
- * target, not one of them, yet it keeps off the frontier what is weaker than it.
- */
-export function listedOf(all: readonly FrontierFighter[], fight: ReadonlySet<string>): FrontierFighter[] {
-  const played = all.filter((e) => boutRefusal(e.configuration) === null && (passive(e.configuration) || fight.has(e.fighter)));
-  const fighters = played.filter((e) => !passive(e.configuration));
-  const listed = new Map<string, FrontierFighter[]>();
-  for (const e of frontOf(played).filter((one) => fighters.includes(one)).reverse()) {
-    const down = listed.get(sameBody(e.configuration)) ?? [];
-    const last = down.at(-1);
-    if (!last || e.rating < last.rating - LISTED_APART) listed.set(sameBody(e.configuration), [...down, e]);
-  }
-  return [...listed].flatMap(([body, down]) => {
-    const own = played.filter((e) => sameBody(e.configuration) === body);
-    const idle = own.filter((e) => passive(e.configuration)).sort((a, b) => b.rating - a.rating);
-    return spread([...down, ...idle.slice(0, 1)], own.filter((e) => fighters.includes(e)));
-  }).filter((e) => fighters.includes(e)).sort((a, b) => a.rating - b.rating);
-}
-
-/** `listed`, the strongest first, with one of `fighters` between each two of it over `LISTED_GAP` apart that has one (`listedOf`). */
-function spread(listed: readonly FrontierFighter[], fighters: readonly FrontierFighter[]): FrontierFighter[] {
-  return listed.flatMap((above, k) => {
-    const below = listed[k + 1];
-    if (!below || above.rating - below.rating <= LISTED_GAP) return [above];
-    const off = (e: FrontierFighter) => Math.abs(e.rating - (above.rating + below.rating) / 2);
-    const between = fighters.filter((e) => e.rating < above.rating - LISTED_APART && e.rating > below.rating + LISTED_APART);
-    if (!between.length) return [above];
-    const middle = between.reduce((a, b) => off(b) < off(a) ? b : a);
-    return spread([above, middle, below], fighters).slice(0, -1);
-  });
 }
 
 /** Those of `all` no other of its `group` is both stronger and cheaper than, the cheapest first. */

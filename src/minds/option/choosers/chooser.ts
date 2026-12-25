@@ -91,6 +91,7 @@ export function searching(make: (now: Situation) => Lines): Appraise {
       },
       moves: worth - (terms.dealt - terms.taken),
       letGo,
+      ...terms.way === undefined ? {} : { way: terms.way },
     };
   };
 }

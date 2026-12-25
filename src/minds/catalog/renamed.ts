@@ -1,7 +1,7 @@
 /**
  * **A Mind config as the game names its settings today** (`renamedMind`). The Option Mind's
  * predictions and leaves were renamed to say what they are, the punch's small network became its
- * one, a walk's navigator the body's one, and its slowing for a fallen body as it comes near it its only one; a config written before
+ * one, a walk's navigator and gaits the body's, and its slowing for a fallen body as it comes near it its only one; a config written before
  * then (a link, a fighter in the hub's record) names them as they were, and is read under today's names.
  */
 
@@ -25,8 +25,8 @@ const LEAVES: Readonly<Record<string, string>> = Object.freeze({ fitted: "state-
 /** Whether `value`, a skill's config, asks its punch by name for the small network every punch steers by now. */
 const asksSmall = (value: Readonly<Record<string, unknown>>): boolean => value.kind === "straight-punch" && value.steers === "small";
 
-/** A walk's settings the game no longer has: its navigator, and how it slows for a fallen body. */
-const WALK_GONE: readonly string[] = Object.freeze(["navigation", "fallen"]);
+/** A walk's settings the game no longer has: its navigator, how it slows for a fallen body, and a gait of its own beside its body's. */
+const WALK_GONE: readonly string[] = Object.freeze(["navigation", "fallen", "gait"]);
 
 /** The settings `value` still says that the game no longer has: its punch's network (`asksSmall`), its walk's (`WALK_GONE`). */
 const goneFrom = (value: Readonly<Record<string, unknown>>): readonly string[] =>

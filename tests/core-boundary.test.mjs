@@ -210,8 +210,8 @@ function registryReads(file, program) {
   return reads;
 }
 
-/** The folder a Commander is written in, which meets its team through the view and the orders alone. */
-const COMMAND_FOLDERS = ["src/minds/command/"];
+/** Where Commanders and the drills' scripts are written, which meet the bodies they lead through a view and the orders alone. */
+const COMMAND_FOLDERS = ["src/minds/command/", "src/evaluation/scripts/"];
 
 /** What a Commander's source never imports: what a mind may not, and a body, a fight's enlistment, a mind's seat or the senses' hub. */
 const COMMAND_BARRED = [...MIND_BARRED, "src/control/body.ts", "src/minds/seat/", "src/game/combatant.ts", "src/core/world/senses.ts"];

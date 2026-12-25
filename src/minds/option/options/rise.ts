@@ -135,7 +135,7 @@ const liveOf = (now: Situation, memory: Asking) =>
  * effector of `sides`, `sideEffectors`), from the step it is first asked.
  */
 function asks(now: Situation, memory: Asking, action: string, sides: (start: string) => string): Step {
-  memory.id ??= now.sight.actions.instance();
+  memory.id ??= now.sight.instance();
   const asked = {
     move: null,
     face: now.sight.report.legs.heading,

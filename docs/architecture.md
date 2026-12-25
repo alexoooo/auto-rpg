@@ -2,14 +2,7 @@
 
 A fighter is a body of rigid segments and joints driven by muscles; a mind writes the muscles'
 command, a blow is whatever one body carries into another, and it wounds by the energy it brings.
-The pages draw what the physics did.
-
-- **Babylon.js draws; Rapier simulates.** Rapier is vendored
-  ([vendor/rapier](../vendor/rapier/README.md)).
-- **The core** (`src/core/`) holds physical foundations, exact arithmetic, bodies, the fixed
-  world step and data storage. Combat, control, skills and minds build on those foundations.
-  Drawing uses Babylon and poses a puppet from the simulated poses (`followBody`,
-  `src/app/browser/render/puppet.ts`).
+Rapier simulates; Babylon.js draws what the physics did.
 
 This page is the map: what each layer is, the contracts between layers, and where each lives.
 What a module does is in its own comments.
@@ -34,19 +27,13 @@ are ranked too, general below specific.
 | Entrants | `src/entrants/<name>/` | a public manifest and private fighter assembly, components, presets and data |
 | Application | `src/app/` | the concrete catalogs, registrations, composition and runtime adapters |
 
-Every module outside `node/` or `browser/` is runtime-neutral, including what it imports.
-`src/app/node/` reads build identity and hosts Node workers; `src/app/browser/` owns DOM, rendering,
-input and browser workers. Gameplay and evaluations receive the `GameContext` (`src/game/context.ts`:
-catalog, Commander registry, build identity, techniques, default mind and why a model is refused a
-mind) as an argument, and what they make of it is made once a context (`perContext`). Registrations of
-motors, balances, gaits, guards, executors, techniques and Commanders live in
-`src/app/registration/`.
+Every module outside `node/` or `browser/` is runtime-neutral, including what it imports. Gameplay and
+evaluations receive the `GameContext` (`src/game/context.ts`) as an argument. What a config can name is
+registered in `src/app/registration/`.
 
 Shared libraries never import entrants; application composition imports their public manifests.
-A skill's variation
-(`src/skills/<area>/<skill>/<variation>/`) imports its own folder, the areas' shared code
-(`<area>/shared/`) and code outside the areas, never another variation or skill; only its own
-skill's code imports it, and shared code imports no skill's.
+A skill's variation (`src/skills/<area>/<skill>/<variation>/`) imports its own folder, the areas' shared
+code and code outside the areas, never another variation or skill.
 
 The public APIs for entrant authors are:
 
@@ -86,10 +73,7 @@ names a body for everything measured on it.
   joints demand.
 - **Muscles** (`driveMuscles`, `src/core/bodies/muscle/driver.ts`) turn each freedom's activation
   and speed into a motor target and torque ceilings: activation times the peak torque that way
-  times the joint's strength times Hill's force-velocity factor. The driver is three pieces over
-  one memory: the joints' readings (`JointReadings`), the muscle law (`MuscleLaw`) and the body's
-  level (`BodyLevels`). What a control reads of it is `MuscleReading`; `MuscleDriver` adds the
-  command, the memory and the level.
+  times the joint's strength times Hill's force-velocity factor.
 - **A body runs at a level** (`BodyLevel`): `full` (mind stepped, motors driven), `limp` (motors
   released, no mind), `held` (released, every segment fixed). The level is the rules'
   ([Rules and wounds](#rules-and-wounds)).
@@ -113,47 +97,35 @@ whole-world save and in-place load, refused by a world built otherwise.
 - `engines.ts` lists the engines (`ENGINES`, the game's `DEFAULT_ENGINE`) and is the only module
   that imports one. A new engine runs the core's tests by `CORE_ENGINE=<name> npm test`; how
   Rapier was chosen: [the bake-off's report](../research/physics-bakeoff/REPORT.md).
-- `rapier.ts` implements it, its wasm loaded once a realm (`rapierModule`), its solver
-  conditioning named `SOLVER`. Beside it are what a step does not run: a save's layout, the
-  digest that names the world it was made in and a load's checks (`rapier-save.ts`), and
-  whether a collider can take another shape where it is (`rapier-shape.ts`).
+- `rapier.ts` implements it ([vendored](../vendor/rapier/README.md)), its solver conditioning named
+  `SOLVER`; `rapier-save.ts` holds a save's layout and what a load checks.
 
 ## Motor control
 
 Motor control (`src/control/`) turns a `BodyCommand` (a posture, effector goals, timed pushes,
 driven points, a balance goal) into muscle commands.
 
-- **The command layers** (`CommandLayers`, `src/minds/motor-layers.ts`) are what a mind builds
-  on its own body, read each step through a `BodyView` (`src/control/body.ts`); they are
-  independent of skills and of whatever decides. They are three pieces and the calls that join
-  them: the motor, the reader of the view (`BodyViewReader`, `src/control/body-view.ts`) and the
-  queue of decisions waiting the command's delay (`DecisionQueue`,
-  `src/minds/decision-queue.ts`). A command is checked before it is obeyed (`checkCommand`).
-  The order of the layers' calls in a step is written once, in `CommandingMind`.
-- **The motor** is a part of role `motor` (`MOTORS`); the game's is the whole-body solve
-  (`motorControl`, `motor.ts`; its problem `solveBody`, `solve.ts`): the bearing solve and the servo in one weighted least-squares
-  problem. A body on paws has the paw support (`pawMotor`, `src/control/quadruped/paw-motor.ts`).
-  A motor is given a step's whole command at once (`MotorControl.step`, `MotorCommand`, which a
-  `BodyCommand` extends) and says which goals it carries (`carries`); whoever gives the command
-  refuses a goal the motor does not carry. A skill that holds the body with a motor of its own (a
-  way up's regain) steps it the same way. Each motor says once a step who drives each freedom
-  (`FreedomDrives`, `drives.ts`): a push its muscles, a solve of its own, or the servo toward a
-  path's, an effector's path's or the posture's angle; the servo, its firm freedoms and the paws'
-  support solve read that.
+- **The command layers** (`CommandLayers`, `src/minds/motor-layers.ts`) are what a mind builds on its own
+  body, read each step through a `BodyView` (`src/control/body.ts`): the motor, the reader of the view and
+  the queue of decisions waiting the command's delay. They are independent of skills and of whatever
+  decides. The order of their calls in a step is written once, in `CommandingMind`.
+- **The motor** is a part of role `motor` (`MOTORS`); the game's is the whole-body solve (`motor.ts`,
+  `solve.ts`): the bearing solve and the servo in one weighted least-squares problem. A body on paws has
+  the paw support (`src/control/quadruped/paw-motor.ts`). A motor is given a step's whole command at once
+  (`MotorCommand`) and says which goals it carries (`carries`); whoever gives the command refuses a goal it
+  does not. Each says once a step who drives each freedom (`FreedomDrives`, `drives.ts`).
 - **Effector goals** (`EffectorGoal`, `effector-tracker.ts`): named points of an effector follow
   minimum-jerk paths to places in the root's frame, a point's (`PointGoal`) or a line's (`LineGoal`);
   a goal of the path under way (`path`, the same points and time) goes on along it.
-- **Balance** is a part of role `balance` (`BALANCES`); the game's is `balance`
-  (`BALANCE_PART`, `src/skills/locomotion/balance/`): the centre of mass kept inside the support
-  by forces the ground can give, steps placed from the capture point. Its engine
-  (`src/control/balance/`) is four pieces, each handed only the records it reads: sense (`sense.ts`,
-  the reading), step (`step.ts`, the step under way and the pace), swing (`swing.ts`, the foot's
-  path) and carry (`carry.ts`, the planned centre and the aims); `balance.ts` runs them in turn. It is
-  a skill a character holds in a variation (`balance`), stepping by its step settings (`StepTuning`) or a walk's. Each
-  way of travelling is a gait, named by the legs' part that walks it (`GaitPart.gaits`: square,
-  staggered, run and others), and a body walks by those whose variation its character has
-  (`stockGaits`, `src/skills/locomotion/move/gaits.ts`). Option Mind builds one walk
-  Option, which goes by the quickest enabled gait for the way it has left (`quickestGait`).
+- **Balance** is a part of role `balance` (`BALANCES`): the centre of mass kept inside the support by forces
+  the ground can give, steps placed from the capture point. Its engine (`src/control/balance/`) is four
+  pieces, each handed only the records it reads: sense, step, swing and carry. It is a skill a character
+  holds in a variation, stepping by its step settings (`StepTuning`) or a walk's.
+- **Each way of travelling is a gait**, named by the legs' part that walks it (`GaitPart.gaits`), and a body
+  walks by those its character has (`stockGaits`, `src/skills/locomotion/move/gaits.ts`). An Option Mind has
+  one walk Option, which prices each way by every enabled gait and goes by the one its rule picks
+  (`WalkConfig.picks`, `GAIT_RULES`): the quickest there, or the one worth most with what is on offer
+  where it arrives.
 - **The assist** (`Assist`, `src/core/bodies/assist.ts`) is a force at the root and a moment that no muscle gives:
   asked by the mind, shortened to the body's ceiling, metered. The ceiling is the character's
   steadiness (`Rulebook.steadiness`); with none it gives nothing.
@@ -169,40 +141,23 @@ beneath, executors running discrete actions over them. What a mind holds is one 
   region. Admission reads readiness and reserves resources; actions overlap where reservations
   allow. An executor runs `prepare`, `commit` and `release` and ends once (`Ended`). It never
   closes distance; the mind does.
-- **Skills live in an area** of `src/skills/` (`guard/`, `locomotion/`, `strikes/`, `recovery/`),
-  a folder a skill: the skill's part (`straight-punch/index.ts`) names its variations, and a
-  variation with code of its own keeps it in its own folder (`bite/bite/`). Code that skills
-  share is in the area's `shared/`. A skill's part fits only a body whose character has the skill
-  and runs the variation it chose.
-- **Tuned per body**: a skill that reads a record has its settings as its body's record
-  (`SkillRecord`), read as mind data by model from `assets/skills/` (`dataOf`). A body with no
-  record does not use the skill. A strike variation's settings are
-  `assets/skills/strikes/<skill>/<variation>.json`. A hand's strike says what is its own in one
-  call (`strikeSkill`, `strikes/shared/strike-skill.ts`), which makes its part; its config is a
-  `StrikeConfig`.
-- **Locomotion** (`Locomotion`): legs take one goal (`LegsGoal`) and say what they left undone
-  (`LegsUnmet`). `move` goes by the gait its goal names, else by its config's `otherwise`;
-  `walk` walks within its walk envelope; `run` hands over to a run cycle fitted
-  to motion capture, steered by a learned actor where its record has one. A body on paws holds
-  its trot and crawl in Move as two gaits over one `paw-legs`, which changes between them by
-  its own rule. A new way of walking is a record of a walk's settings, not new code; balance's
-  settings are numbers that tune its one step rule, and only `StepTuning.fallsToStart` selects a
-  code path. A skill shapes the legs only through the goal's physical fields (`walk`, `heading`,
-  `footing`, `centre`, `height`, `carriage`, `pose`, `swing`, `halt`), never by naming another
-  skill: `LegsGoal.gait` is the Mind's pick reaching Move. The back step is such a skill, an
-  executor over the walk. The legs publish their state (`LegsState`, `BodyView.legs`: the centre
-  of mass, the facing, the ground, each sole, the step under way, the pace) for any skill to
-  read; balance's own reading (`BodyView.balance`) is read only by balance, its walk and the
-  measuring tools, so a piece of balance changes without touching its readers.
+- **Skills live in an area** of `src/skills/` (`guard/`, `locomotion/`, `strikes/`, `recovery/`), a folder a
+  skill: its part names its variations, and what skills share is in the area's `shared/`.
+- **Tuned per body**: a skill that reads a record has its settings as its body's record (`SkillRecord`),
+  read as mind data by model from `assets/skills/`. A body with no record does not use the skill.
+- **Locomotion** (`Locomotion`): legs take one goal (`LegsGoal`) and say what they left undone (`LegsUnmet`).
+  `move` goes by the gait its goal names, else by its config's `otherwise`. A new way of walking is a
+  record of a walk's settings, not new code. A skill shapes the legs only through the goal's physical
+  fields, never by naming another skill. The legs publish their state (`LegsState`, `BodyView.legs`) for
+  any skill to read; balance's own reading (`BodyView.balance`) is read only by balance, its walk and the
+  measuring tools.
 - **Learned decisions** (`Learner`, `src/core/math/learning/learner.ts`): a learned controller
   calls `act` before its step's commands and `ask` after them. An answer acts from the control
   step after its request until the next answer, so native play and training step alike; every
   training environment steps through `research/learner-adapter.mjs`.
-- **Strikes** (`src/skills/strikes/`): the straight punch drives the arm at a contact pose on a
-  timed schedule (`TimedPush`), steered by its body's network where its record has one; the sword
-  thrust is the same drive with the blade's point; the club blow and the bonk are one swing
-  (`shared/swing.ts`). The low kick forecasts a foot swing (`low-kick/leg-swing.ts`).
-  The bite is a strike cycle of its own.
+- **Strikes** (`src/skills/strikes/`): a punch or a thrust drives the arm at a contact pose on a timed schedule
+  (`TimedPush`), steered by its body's network where its record has one; a club's blows are one swing
+  (`shared/swing.ts`); the low kick forecasts a foot swing (`low-kick/leg-swing.ts`).
 - **Stand up** (`src/skills/recovery/`): a body down rises by techniques (`TECHNIQUES`): the ways
   up, each with the postures it begins from and reaches (its `edges`), and the modes of the ground
   (brace, land, regain, flatten). A posture (`Position`) names what bears the body, read each step
@@ -247,18 +202,12 @@ A body is a different type to each holder:
 **Option Mind** (`src/minds/option/`) is the game's decision framework, for the humanoids and
 the bodies on paws alike. It is two classes and five ideas.
 
-**Two classes.** `CommandingMind` (`src/minds/commanding-mind.ts`) is a Mind that runs its body
-through the command layers: each step it reads the senses into the layers and queues what it
-decides, and when a decision comes due, after the command's delay (`World.delay`), it turns the decision into
-a body command and has the motor carry it out. A subclass says what it decides (`decide`), how a
-decision becomes a command (`carry`) and what it lets go of when its body is taken from it
-(`released`) or it is shut down (`shutDown`). `OptionMind` (`option-mind.ts`) is one subclass:
-each decision it reads its situation, chooses among its Options by what they are predicted to
-bring, and asks its skills to carry out what the chosen Options ask. `ScriptedMind`
-(`src/minds/scripted-mind.ts`, made by `createScriptedMind`) is the other: its deciding is a
-driver registered from outside (`drive`). Both get their handle from one function
-(`commandingHandle`), and `isCommanding` tells a handle whose Mind has a body under the command
-layers (`CommandingMind.body`).
+**Two classes.** `CommandingMind` (`src/minds/commanding-mind.ts`) is a Mind that runs its body through the
+command layers: it queues what it decides, and when a decision comes due, after the command's delay
+(`World.delay`), has the motor carry it out. `OptionMind` (`option-mind.ts`) is one subclass: each decision
+it reads its situation, chooses among its Options by what they are predicted to bring, and asks its
+skills to carry out what the chosen Options ask. `ScriptedMind` (`src/minds/scripted-mind.ts`) is the
+other, its deciding a driver registered from outside.
 
 **Five ideas**, the first four interfaces in `contract/`, which imports nothing from the rest of
 the folder, and the fifth the skills' own:
@@ -271,44 +220,31 @@ the folder, and the fifth the skills' own:
 | How I pick | `Chooser` (`chooser.ts`) | picks Options, reading the future only through the two rows above |
 | How I act | `Skills` (`src/skills/framework/skills.ts`) | turns what the chosen Options ask into a body command |
 
-**Six folders** beside `option-mind.ts` and `index.ts` (what the folder publishes):
+**Six folders** beside `option-mind.ts` and `index.ts`, each importing only from those above it here:
 
 | Folder | Holds |
 | --- | --- |
-| `contract/` | the interfaces above, the roles a Mind's parts have (`parts.ts`), and how often a chooser rethinks unless its config says (`RETHINK`) |
-| `situation/` | what reads the body's situation each decision (`reader.ts`, `percepts.ts`), the state an Option is imagined to leave (`imagined.ts`), and what the reader remembers of reach and of rising |
-| `predictions/` | the kinds of predictions (`part.ts`), the numbers set by hand (`by-hand.ts`), the exchange predictor read from the skills' predictors (`exchange/`), how a walk is priced as starting (`walk-start.ts`), the state value (`value/`), how far a limb reaches (`limb-reach.ts`), the kept data both read (`data/`) |
-| `options/` | each kind of Option (`kinds.ts`, `strike-kinds.ts`), and what Options share: readiness, outcomes, limbs |
-| `choosers/` | the four chooser parts (`parts.ts`), the one policy over a search's prices (`Selection`, `select-set.ts`, made by `chooser.ts`), the searches (`SearchSpace`, `space.ts`), the leaves, the objectives |
-| `assembly/` | what makes a Mind from a config: `controller.ts` (`optionController`), `config.ts`, `description.ts` (what a config builds), `plan.ts` (what a Mind is built from on one body, `OptionMindPlan`), `build.ts` (what makes the running Mind from a plan) |
-
-Each folder imports from those above it in the table, and `contract/` from none.
+| `contract/` | the interfaces above and the roles a Mind's parts have (`parts.ts`) |
+| `situation/` | what reads the body's situation each decision, and the state an Option is imagined to leave |
+| `predictions/` | what prices an Option, the foe and a state, and the numbers set by hand (`by-hand.ts`) |
+| `options/` | each kind of Option (`kinds.ts`, `strike-kinds.ts`) and what Options share |
+| `choosers/` | the chooser parts (`parts.ts`), the searches, the leaves, the objectives |
+| `assembly/` | what makes a Mind from a config (`controller.ts`, `plan.ts`, `build.ts`) |
 
 **Its memory is one tree.** A part that remembers has a `state`, one plain object it makes and
 owns; the Option Mind's constructor points its own `state` at its parts' (`OptionMindState`), and
-nothing else adds to the tree. [The code recipe](recipes/code.md#code) says the three kinds of
+nothing else adds to the tree. [The code recipe](recipes/code.md#state-and-saves) says the three kinds of
 memory and what checks them.
 
-- **Predictions** (a part of role `predictions`, `predictions/part.ts`) price an Option from its
-  skill's predictor (`Predictor`, `src/skills/framework/predictor/predictor.ts`), one a skill in
-  each table (the strikes', the back step's, the ways up's, `assets/skills/`), fitted from forks of
-  fights (`research/skills/predictors.mjs`): each Option on offer at a banked fight's state, held
-  to its exit. A predictor is found by its skill and variation and read for any body by its
-  numbers (its stature and mass, and what it holds as an item's mass and reach), nearest those it
-  was fitted on. Where nothing measured reads, the kind `measured` answers by a number set by hand
-  (`Guesses`, `BY_HAND`), all of them in `predictions/by-hand.ts`; the kind `prior` reads no
-  predictor. Every reading says where it comes
-  from (`Source`, `src/skills/framework/profile/source.ts`), and so does each answer of a price
-  (`Terms.from`, a line's `foe` and `end`; an offer's six in the Mind's report,
-  `OfferTerms.from`). A measured row can name what it was measured from (`Origin`: its body's and
-  its skill's digests, and each Mind that played its trials with what that Mind read, `Played`).
-  A field is absent where the row's tool did not write it: the measured pressure and the state value
-  name only Minds.
-- **The chooser** (`CHOOSERS`): the tree chooser prices each Option by a Monte Carlo tree search
-  over the models (`treeSearch`) and is the application's default; the valued chooser searches one
-  or two deep; the ranked chooser (`RANKED_CHOOSER`) prices nothing and takes firm orders first,
-  then the first Option on offer. Every drill and skill search runs `option-ranked`, on the ranked
-  chooser; the Arena offers it as Dummy with the rise and rest alone, and the hub's Reflex with the run besides.
+- **Predictions** (a part of role `predictions`, `predictions/part.ts`) price an Option from its skill's
+  predictor (`Predictor`, `src/skills/framework/predictor/predictor.ts`), fitted from forks of fights:
+  each Option on offer at a banked fight's state, held to its exit. A predictor is found by its skill and
+  variation and read for any body by its numbers. Where nothing measured reads, a number set by hand
+  answers (`BY_HAND`). Every reading says where it comes from (`Source`).
+- **The chooser** (`CHOOSERS`): the tree chooser, the application's default, prices each Option by a Monte
+  Carlo tree search over the models (`treeSearch`); the valued chooser searches one or two deep; the ranked
+  chooser prices nothing and takes firm orders first, then the first Option on offer. Every drill and
+  skill search runs `option-ranked`, on the ranked chooser.
 - **Its config is Options** (`OptionMindConfig`) in rank order: each strike its own kind
   (`strike-<skill>`), one Option a limb; each way up and mode of the ground an Option naming its
   technique (`options/rise.ts`); one walk, whatever its gaits, to the sites the other Options name.
@@ -330,39 +266,35 @@ presets, each kind scoped `<name>:`, listed in `ENTRANTS` (`src/app/entrants.ts`
 
 ## Command
 
-The two contracts in [team.ts](../src/minds/command/team.ts) share a clock, memory and reports.
-`COMMANDERS` registers both kinds for the Arena and Dungeon.
+A [Team](../src/minds/command/team.ts) gives its members' Minds their orders each step. A member
+obeys what its person told it, if anything, and otherwise its Commander's objective. One with
+neither stands. An order that is done with, or that the navigator cannot carry out, gives way
+once the Commander has an objective for that member.
 
-- A **Commander** reads the team's positions, health, availability, progress and visible foes
-  (`TeamView`) and the level (`TeamLevel`). The Level-clearer, Mob and Independent assign each
-  active member one objective. It can engage a foe by ID, travel to a destination, hold a post
-  or follow a teammate. Travel serves exploration, regrouping, withdrawal, a last sighting or
-  the exit. A destination must never track a foe to position a fighter for a blow.
-- An **ExplicitCommander** reads the detailed reports and live input (`ExplicitTeamView`) and
-  issues [orders](../src/minds/orders.ts). The player's controls, Drill, Stand, Sway and Beats
-  use this contract. A plain attack names only the foe. The player can specify a skill, limb
-  or aim. A hold lasts until cancelled or replaced.
+- A [Commander](../src/minds/command/commander.ts) reads its members' positions, health and
+  progress, the foes they see (`TeamView`) and the level (`TeamLevel`), and names each member's
+  `Objective`: fight some foes, go to a place, hold one or follow a teammate. It is one interface with
+  equal kinds, registered in `COMMANDERS`: Level-clearer, Mob, Independent and Led by you, whose
+  companions keep with the leader. A destination must never track a foe to position a fighter
+  for a blow.
+- [PlayerOrders](../src/minds/command/player-orders.ts) keeps what a person told each member:
+  sent somewhere, set on a foe, held, turned or steered by the keys. It is no Commander and leads
+  nobody. The person can name a skill, limb or aim. A hold lasts until cancelled or replaced.
 
-[Delivery](../src/minds/command/delivery.ts) projects the narrow view for autonomous policies.
-An engagement becomes exactly `{ foe: id, face: null }`. Omitting `move` leaves footwork to the
-Mind. A null move would ask it to stop. The Mind chooses its skills, range, facing and timing,
-and its navigator finds a route. The Arena tape records the orders actually delivered.
+Only the team turns an objective into [orders](../src/minds/orders.ts). One to fight becomes
+exactly `{ foes: [ids], face: null }`: fight these and no other. Omitting `move` leaves footwork to the Mind, and a null move
+would ask it to stop. The Mind chooses which of them to fight, its skills, range, facing and timing, and its navigator
+finds a route. Each side of a Crypt run is a team. So is an Arena side a person leads
+([ledSide](../src/game/arena/led-side.ts)), which has no Commander and whose orders go on the
+bout's tape.
 
-The [party](../src/minds/command/party.ts) gives player input priority per member. The
-Level-clearer leads the free members and takes each back as its order ends or is cancelled.
+A drill's opponent and its subject are led by no Commander. Each is given its orders by a
+**script** ([OrderScript](../src/game/arena/order-script.ts)): Drill, Stand, Sway and Beats, in
+`src/evaluation/scripts/`, registered in `SCRIPTS` and named by a bout's recipe
+(`DuelRecipe.scripts`).
+
 An expedition can bypass a fight. In a battle the last enemy's defeat opens the gate.
 An upright survivor must cross it to win.
-
-The hub's `GET /tasks/rootbound` lists the sets for `POST /tasks/rootbound`. Send `by` and `set`,
-optionally a Warrior `mind` config and a `tree` (a worktree on a commit of main) to play that
-checkout's game with the same diagnostics. Compare the 24 `development` starts against the
-previous commit. The smaller `diagnosis`, `reserved` and `additional` sets have all been read.
-Keep `reserved` out of tuning and save the 20 unseen `fresh` starts for final validation.
-The log records gaps over ten seconds from the start through the last kill, each fall, gate
-opening and exit. A fight still active after 180 seconds is incomplete. The controls are
-`single` (one active skeleton), `cover` (an obstructed stationary opponent) and `arena`
-(free combat paired with target assignment). Keep controls separate from clears.
-See the [comparison procedure](recipes/skill.md#rootbound-comparisons).
 
 ## One world step
 
@@ -386,21 +318,11 @@ by real time (`World.advance`).
   Each mind reads a mirror of its body (`mirrorBody`).
 - **Minds apart.** Given a place for minds (`World.minds`), minds run on other threads and a bout
   is the same step for step, but not saved or forked.
-- **The world in a worker.** The Arena's, the crowd fight's and the Crypt's worlds step in a Web
-  Worker each (`src/app/worker/`), built headless as Node builds them. The worker writes each
-  step's frame into the page's ring of frames (`frame-ring.ts`), memory both share where the page
-  is cross-origin isolated; elsewhere it posts the frame and the page writes it in. The page
-  poses a puppet of each body between the two frames it shows.
-  On a cross-origin isolated page, Arena fighter selection starts one nested worker per side
-  and preloads the selected mind's data there. Fight and Replay use the same two workers.
-  The world puts each batch of asks for a fighter's worker in a shared box and counts it on a
-  shared counter, which the fighter's worker sleeps on; a batch with shared numbers or a body's
-  spec comes by message instead, marked in the box so the order holds.
-  Each fighter writes its motor command into a fixed shared buffer and signals readiness before
-  preparing its report. The world worker can sleep until that signal. The HUD receives changed
-  fields, including the phase. An open inspector fetches the detailed engagement when it changes.
-  Each bout owns fresh minds, message ports and shared buffers. Leaving the Arena releases all
-  three workers. Where shared memory is unavailable, the world worker runs both minds.
+- **The world in a worker.** The Arena's, the crowd fight's and the Crypt's worlds step in a Web Worker each
+  (`src/app/worker/`), built headless as Node builds them. The worker writes each step's frame into the
+  page's ring of frames (`frame-ring.ts`), and the page poses a puppet of each body between the two frames it
+  shows. Where the page is cross-origin isolated, an Arena fighter's mind runs in a worker of its own,
+  kept between bouts and released on leaving; elsewhere the world's worker runs both minds.
 
 ## Bouts, tapes and replay
 
@@ -496,7 +418,7 @@ change to it is a change to every one of them; a screen fills it and adds only w
 |---|---|---|
 | Arena | `src/game/arena/` | two bodies under a `Duel`, to a verdict; a person may lead a side |
 | Crowd fight | `src/app/browser/arena/crowd.ts` | two teams (`crowdFight`, `TeamBout`) |
-| Crypt | `src/game/dungeon/` | an expedition or a single battle (`DungeonRun`), each side under a Commander |
+| Crypt | `src/game/dungeon/` | an expedition or a single battle (`DungeonRun`), each side a team under a Commander |
 | Lab | `src/game/lab/` | one body in a scenario (`scenarios.ts`) |
 | Ratings | `src/app/browser/ratings/` | each evaluation's results; a drill's trials open in the Arena as a reel |
 

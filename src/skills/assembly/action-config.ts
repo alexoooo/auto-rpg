@@ -21,7 +21,7 @@ function aimOf(parts: PartLookup, spec: BodySpec, action: ActionConfig, asking: 
 
 /**
  * **Each aiming action's aim**, by the action's name (`aimOf`), in a fight played by `rules`: what its executor and its mind ask
- * where it strikes, asked by the mind's own work until a reading says otherwise (`keepingNothing`).
+ * where it strikes, asked by its executor's own work until a question says otherwise (`keepingNothing`).
  */
 export function configuredAims(parts: PartLookup, spec: BodySpec, actions: readonly ActionConfig[], rules: Rulebook): Aims {
   const asking: AimAsking = { keeps: true };

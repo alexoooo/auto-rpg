@@ -77,7 +77,7 @@ export class RunView {
   status: RunStatus = "playing";
   /** The run's clock, s. */
   clock = 0;
-  /** What the party's Commander tells the person of the party's movement, or "". */
+  /** What the person is told of the walks they asked of the party, or "". */
   notice = "";
   /** Which party members the person's commands go to, by id. */
   selected: ReadonlySet<string> = new Set();
@@ -167,7 +167,7 @@ export class RunView {
   /** The party member the camera follows: the hero while it stands, then the first companion that does. */
   get leader(): ViewActor { return this.actors.find((actor) => actor.id === this.leaderId) ?? this.hero; }
 
-  /** The body `actor` fights, as its team's Commander says; null when none. */
+  /** The body `actor` fights (`DungeonActor.target`); null when none. */
   targetOf(actor: ViewActor): ViewActor | null {
     const id = actor.news.target;
     return id === null ? null : this.actors.find((other) => other.id === id) ?? null;
@@ -249,7 +249,7 @@ export class RunView {
     this.link.input({ kind: "select", ids });
   }
 
-  /** The person's command, sent to the party's Commander after the current lead. */
+  /** The person's command, sent to the run after the current lead. */
   command(command: Command): void {
     this.send();
     this.link.input({ kind: "command", command });

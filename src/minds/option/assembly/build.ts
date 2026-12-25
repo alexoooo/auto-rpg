@@ -1,6 +1,5 @@
 import { scoped } from "../../../core/construction.ts";
 import { configuredAims } from "../../../skills/assembly/action-config.ts";
-import { aimsState } from "../../../skills/framework/aim-part.ts";
 import { motorLayerOptions, makeSkills } from "../../../skills/assembly/assembly.ts";
 import { motorAndGuardOf } from "../../../skills/assembly/filled.ts";
 import type { SkillParts } from "../../../skills/config.ts";
@@ -15,13 +14,12 @@ import { RETHINK } from "../contract/chooser.ts";
 import { CONSIDERS } from "../situation/reader.ts";
 import type { OptionMindPlan } from "./plan.ts";
 import { makeOptions } from "../options/kinds.ts";
-import { OptionMind } from "../option-mind.ts";
+import { OptionMind, type Decided } from "../option-mind.ts";
 import { everyOf, Pace } from "./pace.ts";
 import { optionRecord } from "../situation/record.ts";
 import { situationReader } from "../situation/reader.ts";
 import { walker } from "../options/walk.ts";
 import { CLINCHED } from "../predictions/by-hand.ts";
-import type { Intent } from "../../../skills/framework/intent.ts";
 
 /**
  * **An Option Mind built by `plan` on `host`'s body** (`OptionMind`), with everything it is made
@@ -45,7 +43,7 @@ export function buildOptionMind(host: BodyHost, plan: OptionMindPlan): MindSurfa
     // A part that throws while the Mind is built disposes the layers already made.
     return scoped((scope) => {
       // The command layers on its motor, which read the body as it stands before anything is made over their view.
-      const layers = scope.own(new CommandLayers<Intent>(own, layerOptions, clock));
+      const layers = scope.own(new CommandLayers<Decided>(own, layerOptions, clock, Math.round((config.delay ?? 0) * hz)));
       layers.firstLook();
       const body = layers.body;
 
@@ -74,7 +72,7 @@ export function buildOptionMind(host: BodyHost, plan: OptionMindPlan): MindSurfa
       const made = new OptionMind({
         layers, skills, reader, options, chooser,
         pace: new Pace(every, host.phase, (senses) => host.orders(senses)),
-        record, aims: aimsState(aims), facing: walk.facing,
+        record, facing: walk.facing,
       });
       return commandingHandle(made, scope);
     });

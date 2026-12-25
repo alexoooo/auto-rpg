@@ -1,7 +1,7 @@
 import { motorRequirementRefusal } from "../../../control/motor-part.ts";
 import { remembered } from "../../../core/remembered.ts";
 import { deepFreeze } from "../../../core/state.ts";
-import { COUNT, MORE_THAN_NONE, number, optionalChoice, period } from "../../../parts/fields.ts";
+import { COUNT, MORE_THAN_NONE, NOT_NEGATIVE, number, optionalChoice, period } from "../../../parts/fields.ts";
 import { DATA_VERSIONS } from "../../catalog/versioned.ts";
 import { RETHINK } from "../contract/chooser.ts";
 import { CONSIDERS } from "../situation/reader.ts";
@@ -49,8 +49,8 @@ export function optionController(assembly: OptionAssembly) {
     });
   return controller<OptionMindConfig>({
     role: "mind", label: "Option Mind", slots, defaults,
-    // Its two clocks, each a time: how soon it notices a change it watches (the least, every
-    // control step), and how often it searches with none; then how many foes besides its focus it
+    // Its clocks, each a time: how soon it notices a change it watches (the least, every
+    // control step), how often it searches with none, and how late a decision takes effect; then how many foes besides its focus it
     // weighs switching to, the nearest; and the data version it reads.
     fields: [
       period<OptionMindConfig, "rate">("rate", "Notices changes every", { least: .001, most: 1, step: .001, holds: MORE_THAN_NONE }),
@@ -61,6 +61,14 @@ export function optionController(assembly: OptionAssembly) {
         unit: "s",
         preset: RETHINK,
         holds: MORE_THAN_NONE,
+      }),
+      number<OptionMindConfig, "delay">("delay", "Acts on a decision after", {
+        least: 0,
+        most: .5,
+        step: .01,
+        unit: "s",
+        preset: 0,
+        holds: NOT_NEGATIVE,
       }),
       number<OptionMindConfig, "considers">("considers", "Weighs switching to the nearest", {
         least: 0,
@@ -74,7 +82,8 @@ export function optionController(assembly: OptionAssembly) {
         Object.entries(DATA_VERSIONS).map(([version, keys]) => [version, `${version}: ${keys.join(", ")} refitted`])),
     ],
     keys: {
-      kind: true, chooser: true, options: true, predictions: true, rate: true, rethink: true, considers: true, data: true, tuning: true,
+      kind: true, chooser: true, options: true, predictions: true, rate: true, rethink: true, delay: true, considers: true,
+      data: true, tuning: true,
     },
     dataVersion: (config) => config.data ?? null,
     tuning: ["parts"],

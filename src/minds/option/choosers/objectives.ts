@@ -1,3 +1,4 @@
+import { namesFoe } from "../../orders.ts";
 import { exp, hypot, tanh } from "../../../core/math/real.ts";
 import { anyBody, type KeysOf } from "../../../parts/parts.ts";
 import { number } from "../../../parts/fields.ts";
@@ -76,7 +77,7 @@ const SETTING_FIELDS = [
  * wait whenever a trade loses on average, and a bout once led would stand to the bell.
  */
 function fewTermsWorth(path: Path, now: Situation, obedience: Obedience, aggression: number): number {
-  const named = now.orders?.foe !== undefined && now.orders.foe === now.focus?.id;
+  const named = now.focus !== null && namesFoe(now.orders, now.focus.id);
   const obeying = now.orders?.firm ? FIRST : obedience;
   const dealt = aggression * path.dealt * (named ? 1 + obeying.foe : 1);
   const late = now.lateness;

@@ -11,9 +11,9 @@ import { GAME, MINDS, partLookup } from "../src/app/catalog.ts";
 import { DATA_VERSIONS } from "../src/minds/catalog/versioned.ts";
 import { optionsOf } from "../src/minds/option/assembly/config.ts";
 import { renamedMind } from "../src/minds/catalog/renamed.ts";
-import { frontierFor } from "../src/app/frontier.ts";
+import { frontierFor, styleOf } from "../src/app/frontier.ts";
 import { boutRefusal, boutSearch, COMPUTE_METHOD, mindOf, namedMind, tuningRefusal } from "../src/app/hub/facts.ts";
-import { computeDither, computeIntervalsOf, computeOf, DATA_SINCE, describe, developing, ERA, fightersOf, frontierOf, groundsOf, guessedRating, listedOf, PANEL_SIZE, panelOf, pool, ratingIntervalsOf, ratingsOf, unread } from "../src/app/hub/ratings.ts";
+import { computeDither, computeIntervalsOf, computeOf, DATA_SINCE, describe, developing, ERA, frontierOf, groundsOf, guessedRating, PANEL_SIZE, panelOf, pool, ratingIntervalsOf, ratingsOf, unread } from "../src/app/hub/ratings.ts";
 import { partsOf, partValuesOf } from "../src/app/hub/parts.ts";
 import { recipeOf } from "../src/app/node/setup.ts";
 import { arenaAttributes } from "../src/game/arena/matchup.ts";
@@ -202,39 +202,9 @@ test("the Arena lists only the frontier fighters the game can play", () => {
   assert.deepEqual(frontierFor("man", { left: "empty", right: "empty" }, listed).map((one) => one.fighter), [fighterId(WARRIOR)]);
 });
 
-// The game listed 19 fighters, five of them within 50 Elo of the strongest and one that does nothing; a fighter a clean-up retired would hide the playable one it beat (observed 2026-12-24).
-test("the game lists the strongest it can play and, down from it, each over 50 under the last", () => {
-  const at = (rate) => ({ ...WARRIOR, mind: { ...mindOf(WARRIOR), rate } }), noop = { ...WARRIOR, mind: "noop" }, gone = { ...WARRIOR, mind: "deleted-since" };
-  const front = [[noop, 500], [at(5), 400], [at(10), 900], [gone, 1000], [at(20), 1340], [at(30), 1349], [at(40), 1390], [gone, 1430], [at(50), 1400]]
-    .map(([configuration, rating], k) => ({ fighter: `${rating}`, label: "", rating, compute: 1.2 ** k, configuration }));
-  const all = new Set(front.map((one) => one.fighter));
-  assert.deepEqual(listedOf(front, all).map((one) => one.rating), [900, 1349, 1400]);
-  assert.deepEqual(listedOf(front, new Set(["1400", "1349"])).map((one) => one.rating), [1349, 1400], "one that does not beat a foe that never attacks is not listed");
-  const other = { ...front.at(-1), rating: 1399, configuration: { ...at(50), loadout: ["sword", "empty"] } };
-  assert.deepEqual(listedOf([front.at(-1), other], all.add(other.fighter)).map((one) => one.rating), [1399, 1400], "each body and loadout apart");
-});
-
-// The list went from 1230 to 685 with nothing between once a fighter rated 1031 was a hair dearer than a stronger one (observed 2026-12-24).
-test("the game lists fighters across the range they rate: a gap in the frontier is filled by the one nearest its middle", () => {
-  const one = (rating, compute, rate) => ({ fighter: `${rating}`, label: "", rating, compute, configuration: { ...WARRIOR, mind: { ...mindOf(WARRIOR), rate } } });
-  const strong = one(1276, 2.8, 5), weak = one(685, 2.2, 10), middling = one(1031, 2.9, 20), near = one(720, 3, 30);
-  const listed = (...all) => listedOf(all, new Set(all.map((e) => e.fighter))).map((e) => e.rating);
-  assert.deepEqual(listed(strong, weak, near, middling), [685, 1031, 1276]);
-  assert.deepEqual(listed(strong, weak), [685, 1276]);
-  assert.deepEqual(listed(strong, middling), [1276], "off the frontier and in no gap");
-  const idle = { ...one(380, 1, 5), configuration: { ...WARRIOR, mind: "still" } };
-  assert.deepEqual(listed(strong, middling, idle), [1031, 1276], "the range goes down to the one that never attacks, itself not listed");
-});
-
-// The game listed two fighters that never walked up to a foe that waits: each drew every bout with it, and neither the rating nor the list said so (observed 2026-12-24).
-test("a fighter fights where it won most bouts against every opponent that never attacks", () => {
-  const still = { ...WARRIOR, mind: "still" }, limp = { ...WARRIOR, mind: "noop" };
-  const after = (k) => new Date(Date.parse(SINCE) + k * 1000).toISOString(), c = (rate) => ({ ...WARRIOR, mind: { ...mindOf(WARRIOR), rate } });
-  const tried = (k, fighter, configuration, games) => ({ type: "tried", at: after(k), fighter, configuration, games });
-  const facts = [tried(1, "still", still, {}), tried(2, "limp", limp, { still: [0, 0, 22] }), tried(3, "good", c(5), { still: [20, 0, 2], limp: [22, 0, 0] }),
-    tried(4, "waits", c(10), { still: [0, 22, 0], limp: [22, 0, 0] }), tried(5, "unmet", c(20), { limp: [22, 0, 0] })];
-  assert.deepEqual(groundsOf(facts).sort(), ["limp", "still"]);
-  assert.deepEqual([...fightersOf(facts)], ["good"]);
+// The hub rewrote the Arena's list after every rating, and one of an experiment took two of the owner's fighters off it (observed 2026-12-25). A listed fighter the game no longer plays would go as quietly.
+test("the Arena lists the empty-handed Warrior's four fighters the owner chose, the weakest first", () => {
+  assert.deepEqual(frontierFor("man", { left: "empty", right: "empty" }).map((one) => styleOf(mindOf(one.configuration))), ["Impulsive", "Reflex", "Tactician", "Planner"]);
 });
 
 // C: the frontier search, played on a made workflow: a search that proposed a configuration twice, from no frontier fighter, or before a joined fighter's second panel, or drew otherwise after a restart, would spend a night's bouts on nothing.

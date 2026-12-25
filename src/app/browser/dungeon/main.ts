@@ -60,8 +60,8 @@ import { cryptLook, dressReference, REFERENCE_LOOK, type ReferenceDressing, type
 import { need as find } from "../dom.ts";
 import type { ScreenContext } from "../ui/screen.ts";
 import type { Command } from "../../../minds/command/commands.ts";
-import type { CommanderConfig } from "../../../minds/command/kind.ts";
-import { commanderOf } from "../../../minds/command/commander.ts";
+import type { CommanderConfig } from "../../../minds/command/commander.ts";
+import { kindOf } from "../../../parts/kinds.ts";
 import { COMMANDERS } from "../../registration/commanders.ts";
 
 /** What came of a run that has ended, or nothing while it plays. */
@@ -237,7 +237,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       selectedScenario: "generated",
       selectedQuality: "high",
       reference: false,
-      commanders: { party: { kind: "party" }, enemies: { kind: "mob" } },
+      commanders: { party: { kind: "follow-leader" }, enemies: { kind: "mob" } },
       seed: 0,
       cryptPlan: undefined,
       scene: null,
@@ -611,8 +611,8 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       page.reference = usesReferenceLook(page.selectedScenario);
       page.selectedQuality = quality.value === "reduced" ? "reduced" : "high";
       page.commanders = {
-        party: commanderOf(COMMANDERS, partyCommander.value)!.defaults,
-        enemies: commanderOf(COMMANDERS, enemyCommander.value)!.defaults,
+        party: kindOf(COMMANDERS, partyCommander.value)!.defaults,
+        enemies: kindOf(COMMANDERS, enemyCommander.value)!.defaults,
       };
       // The address keeps the scenario and the party's minds, so that a reload opens the same.
       const url = new URL(location.href);

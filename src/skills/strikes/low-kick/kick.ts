@@ -18,6 +18,7 @@ import type { LegsGoal } from "../../framework/skill.ts";
 import { pendulumRate } from "../../../control/balance/step.ts";
 import { SIDES, type Side, otherSide } from "../../../core/bodies/bilateral.ts";
 import { legSwing } from "./leg-swing.ts";
+import { weightRoom } from "../../locomotion/shared/navigation/clear-step.ts";
 
 /**
  * **A kick's stages' settings** (`LOW_KICK_PATH`). Control data, not anatomy; seconds, metres,
@@ -140,7 +141,7 @@ export function kickRefusal(spec: BodySpec): string | null {
 /**
  * **The step a kick takes first where its weight stands far to the side of its standing foot**:
  * further than half the body's own balance, the standing foot steps in toward the weight. Its time,
- * s, its lift, m, and the most it is waited for, s, before the kick goes on without it. A body can
+ * s, its lift, m, and the most it is waited for to lift, s, before the kick goes on without it. A body can
  * bring its weight that far across onto one foot only by a lurch, which the balance catches with a
  * step of its own.
  */
@@ -188,6 +189,7 @@ export function lowKickExecutor(
     return hypot(hip[0] - sole[0], hip[1] - sole[1], hip[2] - sole[2]);
   };
   const reaches = { left: reachOf("left"), right: reachOf("right") };
+  const bears = weightRoom(body.built.spec);
   const swings = {
     left: legSwing({ spec: body.built.spec, side: "left", path, reach: reaches.left }),
     right: legSwing({ spec: body.built.spec, side: "right", path, reach: reaches.right }),
@@ -276,14 +278,12 @@ export function lowKickExecutor(
       [channel, [view.angles[channel] ?? 0, live.paths[channel]?.rate ?? 0] as const]));
     stage(next);
   };
-  const world = new Vector3();
   const turn = new Quaternion();
-  /** Where `side`'s sole stands, and the foot's turn, in the world. */
+  /** Where `side`'s sole's middle stands, its toes' share in, as the balance reads it, and the foot's turn, in the world. */
   const footing = (view: BodyView, side: Side): Footing => {
-    const effector = view.effectors[`foot.${side}`]!;
-    effector.points.sole!.applyRotationQuaternionToRef(view.root.rotation, world).addInPlace(view.root.position);
-    view.root.rotation.multiplyToRef(effector.rotation, turn).normalize();
-    return { sole: [world.x, world.y, world.z] as Vec3, rotation: [turn.x, turn.y, turn.z, turn.w] as const };
+    const { middle } = view.legs.ends[nameOf(side)]!;
+    view.root.rotation.multiplyToRef(view.effectors[nameOf(side)]!.rotation, turn).normalize();
+    return { sole: [middle.x, middle.y, middle.z] as Vec3, rotation: [turn.x, turn.y, turn.z, turn.w] as const };
   };
   type Motion = {
     request: ActionRequest;
@@ -363,7 +363,6 @@ export function lowKickExecutor(
       if (!actions.includes(action)) return { kind: "blocked", reason: "unknown action" };
       if (effector !== "foot.left" && effector !== "foot.right") return { kind: "blocked", reason: "unsupported effector" };
       if (view.down) return { kind: "blocked", reason: "body is down" };
-      if (state.live) return { kind: "waiting", reason: "a kick is under way" };
       const at = resolve(view, target, action, effector);
       if (!at) return { kind: "blocked", reason: "target has no aim" };
       const side = sideOf(effector);
@@ -372,8 +371,10 @@ export function lowKickExecutor(
       const swing = swings[side].readiness({ view, target, around, approach: at, bearing });
       // Its standing foot in a step (`landed`), it does not begin, but its place to kick from stands: with none, each step of a
       // walk to a body lying had the other foot kick, and the place it walked to changed with it.
-      if (tuning.landed !== 1 || view.legs.own?.foot !== standing || (swing.kind !== "ready" && swing.kind !== "position")) return swing;
-      const reason = "its standing foot is in a step";
+      if (swing.kind !== "ready" && swing.kind !== "position") return swing;
+      const reason = tuning.landed === 1 && view.legs.own?.foot === standing ? "its standing foot is in a step"
+        : !bears(view, bearing.x, bearing.z) ? "a wall holds its weight off its standing foot" : null;
+      if (reason === null) return swing;
       return swing.window ? { kind: "position", window: swing.window, reason } : { kind: "waiting", reason };
     },
     resume() { state.live = null; },
@@ -450,11 +451,12 @@ export function lowKickExecutor(
       const bearingReady = support.state.loads[other] > 0 && !support.state.otherSupport && caught;
       switch (live.stage) {
         case "gather": {
-          // The step in is over once its foot has swung and the balance stands again, or after `GATHER.most` s; the transfer
-          // then reads the standing sole where it landed.
+          // The step in is over once its foot has swung and the balance stands again, or after `GATHER.most` s, a foot then in
+          // the air first coming down; the transfer then reads the standing sole where it landed.
           const step = live.gather!;
-          if (view.legs.phase === "swing" && (view.legs.own?.foot ?? nameOf(other)) === nameOf(other)) step.lifted = true;
-          if (step.lifted && view.legs.phase === "stand" || live.time >= GATHER.most) {
+          const swinging = view.legs.phase === "swing" && (view.legs.own?.foot ?? nameOf(other)) === nameOf(other);
+          if (swinging) step.lifted = true;
+          if (step.lifted && view.legs.phase === "stand" || live.time >= GATHER.most && !swinging) {
             live.bearing = footing(view, other);
             stage("transfer");
           }

@@ -19,12 +19,11 @@ import { measuredCarriage } from "../../../skills/locomotion/shared/measured.ts"
 import { CLINCH_FALLS } from "../predictions/by-hand.ts";
 import type { FallRate } from "../contract/predictors.ts";
 import { leavingBy, NO_BLOW, PRESSED, STILL, upOrDown } from "./outcomes.ts";
-import type { Terms, TermSources } from "../contract/terms.ts";
+import type { Ask, Terms, TermSources } from "../contract/terms.ts";
 import { byHand, type Source } from "../../../skills/framework/profile/source.ts";
 import { remembered } from "../../../core/remembered.ts";
 import type { Walker } from "../contract/context.ts";
-import type { GroundPoint } from "../../../skills/framework/movement.ts";
-import { quickestGait } from "./quickest-gait.ts";
+import { GAIT_RULE, GAIT_RULES, type GaitRuleName } from "./gait-rules.ts";
 
 /**
  * A gait as Option Mind's legs go by it: its name, its label, its legs' config, whether they turn
@@ -213,17 +212,6 @@ const awayAt = (sites: Sites["all"]) => (at: Situation, k: number): Spot | null 
   return spot && !(still(at) && atSpot(spot, where.x, where.z, where.face)) ? spot : null;
 };
 
-/** How long the way to `spot` is from `from`, m: by its route where it has one; none with no spot. */
-function wayLength(from: GroundPoint, spot: Spot | null): number {
-  let length = 0;
-  let at = from;
-  for (const point of spot ? spot.route ?? [spot] : []) {
-    length += hypot(point.x - at.x, point.z - at.z);
-    at = point;
-  }
-  return length;
-}
-
 /** A gait as walk arrival times are kept by (`WalkArrivalTimeFit.gaits`): its label, in lower case; made once a label. */
 const keyOf = remembered((label: string) => label.toLowerCase());
 
@@ -238,14 +226,15 @@ const NO_PACE = blocked("no attainable walking pace");
  * `Option.sites`, which it reads as spots and knows nothing else of): on offer where the legs can
  * carry the body (`legsReadiness`) and the body is not still at its site (`still`, `atSpot`), over
  * once it is: a walk leaves the body still at its spot, so one come there moving has not arrived.
- * It always yields and asks for no blow. The chooser picks where, and the walk how: it goes by the
- * quickest of `gaits` for the length of way left (`quickestGait`), at the orders' pace, and is priced
- * by the quickest for the way as it sets out, so a way is one line however many gaits the body has.
+ * It always yields and asks for no blow. The chooser picks where, and the walk how: at each state it is priced
+ * from, the way is priced by each of `gaits` and the best by its rule (`GAIT_RULES`) is its price there, so a place is
+ * one line however many gaits the body has. It goes by the gait it was priced by (`Terms.way`), at the orders' pace;
+ * run unpriced, by the best of them each step.
  * Its model at a state where the body stands (`standing`) and is not still at its site is the walk there from where it stands
  * (`walkTerms`), standing as the gait stands it, its carriage as measured on the body nearest it in
  * its numbers (`measuredCarriage`); its walk goes there (`approachSpot`, `nearing` it as asked), kept
  * out of every fallen body's reach but the one the spot is beside (`Walker.kept`). Its memory is
- * which site it runs at.
+ * which site it runs at, and by which gait (-1 where it was not priced).
  */
 export function walkTo(
   gaits: readonly [GaitOf, ...GaitOf[]],
@@ -253,36 +242,52 @@ export function walkTo(
   walk: Walker,
   spec: BodySpec,
   falls: FallRate,
-  nearing: Nearing = {},
+  { picks = GAIT_RULE, ...nearing }: Nearing & { readonly picks?: GaitRuleName } = {},
 ): Option {
-  const state = { at: 0 };
+  const state = { at: 0, way: -1 };
   const away = awayAt(sites);
-  const quickest = quickestGait(gaits.map((gait) => ({
-    ...gait, stands: gait.carriage === null ? null : measuredCarriage(gait.carriage, spec),
-  })) as [GaitOf & { stands: CarriageNumbers | null }]);
-  const by = (at: Situation, spot: Spot | null) => quickest(at.sight.legs, wayLength(at.where, spot));
+  const stands = gaits.map((gait) => gait.carriage === null ? null : measuredCarriage(gait.carriage, spec));
+  const rule = GAIT_RULES[picks];
+  const by = (at: Situation, spot: Spot, way: number) => walkTerms(at, spot, gaits[way]!, walk, falls, stands[way]);
+  const priced = (at: Situation, spot: Spot, ask: Ask): Terms | null => {
+    if (gaits.length === 1) return by(at, spot, 0);
+    let best: Terms | null = null;
+    let top = -Infinity;
+    for (let way = 0; way < gaits.length; way++) {
+      const terms = by(at, spot, way);
+      if (!terms) continue;
+      const value = rule.value(at, terms, ask);
+      if (best && !(value > top || value === top && terms.duration < best.duration)) continue;
+      best = { ...terms, way };
+      top = value;
+    }
+    return best;
+  };
+  const going = (now: Situation, spot: Spot | null): GaitOf =>
+    gaits[state.way >= 0 ? state.way : spot && gaits.length > 1 ? priced(now, spot, {})?.way ?? 0 : 0]!;
   return {
     ...PLAIN_OPTION, kind: "walk", state, targets: names,
     name: (target) => `walk to ${names[target] ?? "nowhere"}`,
     entry: (now, target) => {
       const legs = legsReadiness(now.sight.view);
       const spot = away(now, target);
-      const readiness = legs.kind !== "ready" ? legs : !(walk.pace(now, by(now, spot).name) > 0) ? NO_PACE
+      const readiness = legs.kind !== "ready" ? legs : !gaits.some((gait) => walk.pace(now, gait.name) > 0) ? NO_PACE
         : spot ? READY : sites[target]?.spot(now) ? THERE : NOWHERE;
       return { readiness, claims: LEGS };
     },
     status: (now): Status => away(now, state.at) ? "yields" : "over",
-    begin(_now, target) { state.at = target; },
+    begin(_now, target, way) {
+      state.at = target;
+      state.way = way;
+    },
     end() {},
-    model: (at, target) => {
+    model: (at, target, ask) => {
       const spot = standing(at) ? away(at, target) : null;
-      if (!spot) return null;
-      const gait = by(at, spot);
-      return walkTerms(at, spot, gait, walk, falls, gait.stands);
+      return spot && priced(at, spot, ask);
     },
     step: (now) => {
       const spot = away(now, state.at);
-      const gait = by(now, spot);
+      const gait = going(now, spot);
       const heading = now.sight.report.legs.heading;
       const asked = spot
         ? approachSpot(now.sight.view, spot, now.orders?.pace ?? Infinity, heading, nearing, gait.turns)

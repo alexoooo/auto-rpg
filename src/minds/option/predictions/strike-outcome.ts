@@ -1,6 +1,7 @@
 import { otherSide, pairedSegment, SIDES, type PairedLimb } from "../../../core/bodies/bilateral.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import { jointAt, validJoint, type JointTrees } from "../../../core/data/joint-trees.ts";
+import { handSet } from "../../../core/hand-set.ts";
 import { hypot } from "../../../core/math/real.ts";
 import { remembered } from "../../../core/remembered.ts";
 import { deepFreeze } from "../../../core/state.ts";
@@ -107,6 +108,12 @@ interface Carried {
   readonly share: number;
 }
 
+const FITTED_HP = handSet({
+  name: "FITTED_HP", sort: "own",
+  says: "The hit points the life a strike's fit answers is a share of, HP: the Warrior's, whose bouts against his like it is made from.",
+  value: 6,
+});
+
 /**
  * **What a strike brought** (`research/minds/strike-fit.mjs`, from the fight record): boosted trees
  * over `STRIKE_FEATURES` reading how long the strike held its limb, and the life the striker dealt
@@ -152,7 +159,9 @@ export const validStrikeOutcome = (value: unknown): value is StrikeOutcomeFit =>
 /**
  * **What the body's strikes bring, as measured** (`StrikeOutcomes`), for the body `body` (found by
  * its numbers, `nearestBody`), from `fits` by skill: a strike starts from the stance the body has
- * now, or at a state a search imagines from the one such strikes started from (`starts`).
+ * now, or at a state a search imagines from the one such strikes started from (`starts`). A blow
+ * takes hit points, so the life a fit says it takes is as much more of a body with fewer than the
+ * bodies it was made on (`FITTED_HP`), the foe or its own.
  */
 export function strikeOutcomes(fits: Readonly<Record<string, StrikeOutcomeFit>>, body: BodySpec): StrikeOutcomes {
   const stance = remembered((at: Situation) => stanceOf(body, at.sight.view, at.focus!.centre));
@@ -183,7 +192,11 @@ function outcomeOf(fit: StrikeOutcomeFit, body: BodySpec, limb: string, stance: 
       const start = at.struck === undefined ? strikeStance(stance(at), limb) : fit.starts[beforeOf(at.struck, limb)];
       const x = [...strikeState(reading, limb), ...start];
       const [seconds, dealt, taken] = jointAt(fit.trees, x);
-      return { seconds: Math.max(0, seconds!), dealt: Math.max(0, dealt!), taken: Math.max(0, taken!) };
+      return {
+        seconds: Math.max(0, seconds!),
+        dealt: Math.max(0, dealt!) * FITTED_HP / at.focus!.spec.wounds.hp.value,
+        taken: Math.max(0, taken!) * FITTED_HP / body.wounds.hp.value,
+      };
     },
     leaves: (at) => ({ velocity: over(readingAt(at, graceAt(at), [])!, fit.left), struck: limb }),
   };

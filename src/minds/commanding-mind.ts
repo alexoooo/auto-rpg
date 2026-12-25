@@ -78,6 +78,7 @@ export abstract class CommandingMind<D> implements Mind {
       layers.resume();
       state.idle = false;
     }
+    if (layers.view.resumed) this.regained(layers.view);
     layers.decided(this.decide(layers.view, layers.body.dt));
   }
 
@@ -96,6 +97,9 @@ export abstract class CommandingMind<D> implements Mind {
     this.layers.release();
     this.state.idle = true;
   }
+
+  /** Its body is back with it, before it decides again: what carries its decisions out starts from how the body is now. */
+  protected regained(_view: BodyView): void {}
 
   /** What it wants as of this step. Null keeps the command its body already has. */
   protected abstract decide(view: BodyView, dt: number): D | null;

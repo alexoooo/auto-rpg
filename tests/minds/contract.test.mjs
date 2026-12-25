@@ -246,12 +246,12 @@ test("recorded orders accept configured gait names across JSON transport", () =>
  */
 test("a bout's save made on another build loads its bodies, and starts fresh a mind whose memory is built otherwise", async () => {
   const recipe = { ...recipeOf("?matchup=man,man&control=option-standard,option-standard&left.loadout=empty,empty&right.loadout=empty,empty", { left: {}, right: {} }, "open"),
-    commanders: { left: { kind: "drill", after: 0 } } };
+    scripts: { left: { kind: "drill", after: 0 } } };
   const original = await buildBout(recipe), fork = await buildBout(recipe), woken = await buildBout(recipe);
   const report = (bout, side) => structuredClone(reportNow(bout.duel.duelists[side].minded.report));
   try {
     const built = report(woken, "left");
-    original.world.step();
+    original.world.step(2); // its first decision is made in the first step, and carried out and told of in the second
     const said = report(original, "left");
     assert.ok(said.engagement?.offers?.length && said.engagement.details?.length, "the saved report must include engagement details");
     const saved = original.duel.save(), elsewhere = { ...saved, identity: { ...saved.identity, build: `git:${"0".repeat(40)}` } };
@@ -292,7 +292,7 @@ test("a bout's save loads under other skills, the mind that runs them starting f
   const replaced = await buildBout({ ...recipe, skills: { left: retreating } });
   const report = (bout, side) => structuredClone(reportNow(bout.duel.duelists[side].minded.report));
   try {
-    original.world.step();
+    original.world.step(2); // its first decision is made in the first step, and carried out and told of in the second
     assert.notDeepEqual(report(original, "right"), report(other, "right"));
     const saved = original.duel.save();
     assert.deepEqual(other.duel.load(saved), ["left"]);

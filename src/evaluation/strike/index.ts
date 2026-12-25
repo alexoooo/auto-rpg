@@ -8,8 +8,8 @@ import { isRefused } from "../../core/refusal.ts";
  * fights, `fights`; and starts drawn at random at a foe fighting back, `sparring-bite` and
  * `sparring-laid`), its trials laid out by body, mark, hand, offset and range. The subject is a
  * mind and one of its skills (`option-standard/straight-punch`), and what its striker holds where it
- * names a loadout (`option-standard/bonk@buckler,club`, its left hand first); a drill Commander
- * (`DrillCommanderConfig`) orders the skill, so the skill, its executor's settings and the body's
+ * names a loadout (`option-standard/bonk@buckler,club`, its left hand first); a drill script
+ * (`DrillConfig`) orders the skill, so the skill, its executor's settings and the body's
  * other parts are the mind's.
  */
 import type { AttributeOverrides } from "../../core/bodies/character-attributes.ts";

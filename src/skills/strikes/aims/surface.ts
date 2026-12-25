@@ -101,7 +101,7 @@ export const SURFACE_AIM = deepFreeze<AimPart<SurfaceConfig>>({
     const surface = openingSelector(spec, config.prefers);
     // Each opening held (`HELD_OPENING`), for the foe, hand, region and blocked segments it was found for.
     const state = { held: [] as HeldOpening[] };
-    // Each aim the mind's own work asked at `of`'s reading's `stamp`, for its foe as observed at
+    // Each aim an action's own work asked at `of`'s reading's `stamp`, for its foe as observed at
     // its time, hand, region and blocked segments: every caller's while they stand.
     const found: {
       foe: BodySense;
@@ -128,7 +128,7 @@ export const SURFACE_AIM = deepFreeze<AimPart<SurfaceConfig>>({
         stamp = view.reading.stamp;
         found.length = 0;
       }
-      // A reading of the mind (`AimAsking`) answers as the mind's own ask would and keeps nothing:
+      // A question (`AimAsking`) is answered as the action's own ask would be and keeps nothing:
       // no hold made, let go or dropped, no answer kept for a later ask.
       const keeps = asking.keeps;
       if (view.resumed && keeps) state.held.length = 0;

@@ -1,6 +1,6 @@
 /**
  * **The back step's evaluation's cases**: the subject's mind, standing and throwing nothing, in the
- * carriage the back step stands in, led by the sway Commander (`SWAY`): its carriage taken as its
+ * carriage the back step stands in, led by the sway script (`SWAY`): its carriage taken as its
  * foe nears, the back step ordered on its foe's range (on a held rung's `-standing` twin, never,
  * the half of the bar it is compared with). Its foe throws straight punches: walked in
  * and ordered to punch (`drilled`), or fighting as the Warrior's own Mind for 20 s (`mind`). The
@@ -9,7 +9,7 @@
  */
 import { presetFitsModel } from "../../minds/catalog/controller.ts";
 import type { MindConfig } from "../../minds/catalog/config.ts";
-import type { CommanderConfig } from "../../minds/command/kind.ts";
+import type { ScriptConfig } from "../../game/arena/order-script.ts";
 import type { BodyModel } from "../../core/bodies/models.ts";
 import { deepFreeze } from "../../core/state.ts";
 import { mindOf, seatBody, sideCharacters, type Cases, type Json, type Subject } from "../evaluation.ts";
@@ -28,7 +28,7 @@ type Attacker = "drill" | "mind";
 
 /**
  * One trial's conditions: the subject's body, its attacker, the gap it starts at, m, and the range its sway is ordered
- * at, m; null where its Commander orders by its own settings, or none orders it.
+ * at, m; null where its script orders by its own settings, or none orders it.
  */
 export type BackStepCondition = {
   readonly model: BodyModel;
@@ -40,11 +40,11 @@ export type BackStepCondition = {
 /** The carriage the subject is set in as its foe nears and sways in (`CARRIAGES`). */
 const CARRIAGE = "staggered";
 
-/** The sway Commander's settings: the carriage within 3 m, the back step at 1.05 m held 2.8 s, 0.3 s between, walking in from 0.95 m. */
+/** The sway script's settings: the carriage within 3 m, the back step at 1.05 m held 2.8 s, 0.3 s between, walking in from 0.95 m. */
 const SWAYING = deepFreeze({ kind: "sway", range: 1.05, near: 0, seconds: 2.8, rest: .3, set: 3, follow: .95, fight: false });
 
 /**
- * The sway Commander never swaying: the carriage within 3 m, the back step ordered at no range a
+ * The sway script never swaying: the carriage within 3 m, the back step ordered at no range a
  * foe comes within, so the subject stands in its carriage.
  */
 const STANDING = deepFreeze({ ...SWAYING, range: 0 });
@@ -75,18 +75,18 @@ const onItsFeet = (gait: Gait): Gait =>
 
 /**
  * **A side of a trial as a rung plays it**: its mind, made of the subject's (`mind`), and its
- * Commander, given the range a condition orders its sway at (null where it orders none), null
+ * script, given the range a condition orders its sway at (null where it orders none), null
  * where it has none.
  */
 interface Side {
   mind(subject: MindConfig): MindConfig;
-  commander(sway: number | null): CommanderConfig | null;
+  script(sway: number | null): ScriptConfig | null;
 }
 
 /**
  * **A rung**: who attacks, by the condition's name for it, and the side that plays it; the subject's
  * side; the gaps it starts at, m, and the ranges its sway is ordered at, m (null alone where its
- * Commander orders by its own settings or none orders it); how long a trial plays, s; and what its
+ * script orders by its own settings or none orders it); how long a trial plays, s; and what its
  * reader reads (`BackStepReads`). A change here is a new protocol.
  */
 interface Rung {
@@ -102,7 +102,7 @@ interface Rung {
 const range = (from: number, to: number, step: number): number[] =>
   Array.from({ length: Math.round((to - from) / step) + 1 }, (_, k) => Number((from + k * step).toFixed(4)));
 
-/** None ordered, or none: a side's Commander where it has none. */
+/** None ordered, or none: a side's script where it has none. */
 const NONE = (): null => null;
 
 export const createBackStepCases = perContext((context: GameContext) => {
@@ -120,13 +120,13 @@ export const createBackStepCases = perContext((context: GameContext) => {
     return withLegs({ ...mind, options }, { ...GOING, gaits: [...stockGaits(context.catalog.partLookup), SET_GAIT].map(onItsFeet) });
   }
 
-  /** The subject's sides: led by the sway Commander at its own range, or standing in its carriage. */
-  const DEFENDER: Side = { mind: defenderOf, commander: () => SWAYING };
-  const STANDER: Side = { mind: defenderOf, commander: () => STANDING };
+  /** The subject's sides: led by the sway script at its own range, or standing in its carriage. */
+  const DEFENDER: Side = { mind: defenderOf, script: () => SWAYING };
+  const STANDER: Side = { mind: defenderOf, script: () => STANDING };
 
   /** The attackers: the drill's, walked in and ordered; and the Warrior's own Mind. */
-  const DRILL: Side = { mind: () => MINDS["option-ranked"]!.config, commander: () => DRILLING };
-  const WARRIOR: Side = { mind: () => context.defaultMind("man", EMPTY_LOADOUT), commander: NONE };
+  const DRILL: Side = { mind: () => MINDS["option-ranked"]!.config, script: () => DRILLING };
+  const WARRIOR: Side = { mind: () => context.defaultMind("man", EMPTY_LOADOUT), script: NONE };
 
   const DRILLED: Rung = {
     attacker: "drill",
@@ -148,7 +148,7 @@ export const createBackStepCases = perContext((context: GameContext) => {
   };
 
   /**
-   * **The drill's sways recorded**: `drilled`, each sway its Commander orders a trial (`Sway`), the
+   * **The drill's sways recorded**: `drilled`, each sway its script orders a trial (`Sway`), the
    * attacker walked straight in along the line the two start on, so how the subject faces after a
    * sway is its own turn's and not a foe's stepping across.
    */
@@ -181,8 +181,8 @@ export const createBackStepCases = perContext((context: GameContext) => {
       faults: (value, _condition, subject) => faultsOf(value, "man", subject),
       world: ([value], { gap, sway }, engine, [seat]) => {
         const subject = mindOf(value);
-        const own = rung.subject.commander(sway);
-        const foe = rung.foe.commander(sway);
+        const own = rung.subject.script(sway);
+        const foe = rung.foe.script(sway);
         return {
           kind: "bout", engine, tape: [],
           recipe: {
@@ -197,7 +197,7 @@ export const createBackStepCases = perContext((context: GameContext) => {
             // Along +x, as the open stage's spawns are.
             start: { left: { at: [-gap / 2, 0], heading: Math.PI / 2 }, right: { at: [gap / 2, 0], heading: -Math.PI / 2 } },
             minds: { left: rung.subject.mind(subject), right: rung.foe.mind(subject) },
-            commanders: { ...own ? { left: own } : {}, ...foe ? { right: foe } : {} },
+            scripts: { ...own ? { left: own } : {}, ...foe ? { right: foe } : {} },
           },
         };
       },

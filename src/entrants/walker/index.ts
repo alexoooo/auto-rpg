@@ -2,11 +2,8 @@ import type { Entrant } from "../../minds/index.ts";
 import type { MindPreset } from "../../minds/index.ts";
 import type { ConfigFor } from "../../parts/index.ts";
 import type { OptionMindConfig } from "../../minds/option/index.ts";
-import { RISE_AND_REST, type WalkConfig } from "../../minds/option/index.ts";
+import { RISE_AND_REST } from "../../minds/option/index.ts";
 import { deepFreeze } from "../../core/state.ts";
-
-/** The gaits this fighter may walk by, in preference order. */
-const WALKS: readonly WalkConfig[] = deepFreeze(["square", "run", "trot", "crawl"].map((gait) => ({ kind: "walk-to" as const, gait })));
 
 /** Where it walks to, m on the ground from where it starts: ahead and to its left, so it turns on the way. */
 const PLACE = deepFreeze({ x: 2, z: 6 });
@@ -16,11 +13,11 @@ const WITHIN = .3;
 
 /**
  * Its options: holding at the place, which names it as its site (`hold-at-place`), the walk to the
- * sites by each gait (`WALKS`), and the rise and rest (`RISE_AND_REST`), with no blow and nothing that answers a foe.
+ * sites, and the rise and rest (`RISE_AND_REST`), with no blow and nothing that answers a foe.
  */
 const OPTIONS: readonly ConfigFor<"option">[] = deepFreeze([
   { kind: "hold-at-place", ...PLACE, within: WITHIN },
-  ...WALKS,
+  { kind: "walk-to" },
   ...RISE_AND_REST,
 ]);
 

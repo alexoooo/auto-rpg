@@ -81,6 +81,12 @@ export const isTrunk = (name: string): boolean => name.endsWith("Trunk");
 /** The indices of `spec`'s trunk segments (`isTrunk`), in its order. */
 export const trunkOf = (spec: BodySpec): number[] => spec.segments.flatMap((segment, i) => isTrunk(segment.name) ? [i] : []);
 
+/** Whether a body of `spec` lies on its trunk, by the reading: on the floor or across another body (`GroundReading.load`). */
+export function onTrunk(spec: BodySpec): (g: GroundReading) => boolean {
+  const trunk = trunkOf(spec);
+  return (g) => trunk.some(i => g.load[i]! >= .03);
+}
+
 /** The picture of a technique that brings a body to its feet (`Part.icon`): an arrow up from the ground. */
 export const RISE_ICON = "M12 2.5l6 7h-4v8h-4v-8H6ZM4 19.5h16v2H4Z";
 

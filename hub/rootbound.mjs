@@ -9,19 +9,22 @@ const game = async paths => Object.assign({}, ...await Promise.all(paths.map(pat
 if (!isMainThread) await game(["tests/harness/preload-data.mjs"]);
 const {
   createDungeonRun, buildBout, DEFAULT_ENGINE, loadEngine, EMPTY_LOADOUT, referenceChamber, clearSegment, clearanceExit, footprints, windowMiss,
-  fallenSolids, bodyClearance, navigationPath, defaultMind,
+  fallenSolids, bodyClearance, navigationPath, defaultMind, UP,
 } = isMainThread ? {} : await game([
   "src/app/catalog.ts", "src/app/node/game.ts", "src/app/node/evaluation.ts", "src/core/physics/engines.ts", "src/core/bodies/items/carried.ts",
   "src/game/dungeon/reference.ts", "src/game/dungeon/map.ts", "src/skills/locomotion/shared/navigation/clear-step.ts",
   "src/skills/intent/action-window.ts", "src/skills/locomotion/shared/navigation/crowd.ts",
   "src/skills/locomotion/shared/navigation/sensed-bounds.ts", "src/skills/locomotion/shared/navigation/route-search.ts",
+  "hub/lapses.mjs",
 ]);
 
-/** The three previously read panels, the development comparison and the fresh starts held for final validation. */
+/** The three previously read panels, the development comparison, a wider one that tells a smaller change, and the fresh starts
+ * held for final validation. */
 const range = (from, count) => Array.from({ length: count }, (_, k) => from + k);
 const STARTS = {
   diagnosis: [858824858, 13, 177013], reserved: [1874131591, 406861439, 3164527817],
-  additional: [123457, 105921, 991172, 491053, 311591, 721041], development: range(1001, 24), fresh: range(2001, 20),
+  additional: [123457, 105921, 991172, 491053, 311591, 721041], development: range(1001, 24), wide: range(1101, 48),
+  fresh: range(2001, 20),
 };
 const TARGET = { kind: "clearer" };
 const seconds = t => +t.toFixed(4);
@@ -60,13 +63,13 @@ function crowded({ senses, legs }, focus, reach) {
       .map(([x, z]) => solids.filter(one => clearanceExit([x, height, z], reach, [one])).map(one => one.name)) };
 }
 
-/** How `view`'s body stands and every body it senses lies, so what it finds from there may be worked out again. */
+/** How `view`'s body stands and every body it senses lies, its parts and their speeds, so what it finds from there may be worked out again. */
 function posed({ legs, senses, time }) {
   const place = ({ x, y, z }) => [x, y, z].map(seconds);
   return { time: seconds(time), centre: place(legs.centre), facing: seconds(legs.facing), ground: seconds(legs.support.y),
-    others: senses.others.map(o => ({ id: o.id, down: o.down, out: o.out, centre: place(o.centre),
-      segments: Object.fromEntries([...o.segments].map(([part, { centre, position, rotation: r }]) =>
-        [part, [place(centre), place(position), [r.x, r.y, r.z, r.w].map(seconds)]])) })) };
+    others: senses.others.map(o => ({ id: o.id, down: o.down, out: o.out, seen: seconds(o.time ?? time), centre: place(o.centre),
+      segments: Object.fromEntries([...o.segments].map(([part, { centre, position, rotation: r, velocity }]) =>
+        [part, [place(centre), place(position), [r.x, r.y, r.z, r.w].map(seconds), place(velocity)]])) })) };
 }
 
 /** How he stands at a moment, kept for how a fall came: his centre and its speed, each sole and the part of a body lying nearest it, m. */
@@ -84,9 +87,13 @@ function footing({ body, minded }, time) {
 /**
  * A step of a low kick, kept for how it ends: when, its stage, the centre's height, speed up and level, the support's height,
  * what the legs do and whose step it is, each sole's height and load, how high its toes point (1 straight up) and the body it
- * touches, and how far the swinging sole is from where its step asks it, level.
+ * touches, and how far the swinging sole is from where its step asks it, level; then where the centre, each sole and the place
+ * asked are over the ground, that place's height, how far out he is (`BalanceReading.unheld`), each of his parts against
+ * another body's; and his facing, where each sole is asked to bear and the force asked there, the force the soles cannot give, and
+ * each leg's hip, knee and ankle, bent forward, with the place and turn of his root, for the swing as it goes against its forecast;
+ * and the life `foes` have left between them, and each part of his that something fixed pushes on, with how far up it pushes.
  */
-function stroke({ body, minded }, time) {
+function stroke({ body, minded }, time, foes) {
   const { balance, effectors, root } = body.commanded.view, kick = minded.report.actions?.find(({ action }) => action === "low-kick");
   // The way a foot's toes point, up: its +z axis turned as the root and it have turned.
   const toes = ({ rotation: q }) => {
@@ -96,7 +103,45 @@ function stroke({ body, minded }, time) {
   const off = Math.min(...Object.values(balance.ends).map(({ middle }) => Math.hypot(middle.x - balance.swingPath.x, middle.z - balance.swingPath.z)));
   return kick && [seconds(time), kick.stage, ...[balance.centre.y, balance.velocity.y, Math.hypot(balance.velocity.x, balance.velocity.z), balance.support.y].map(seconds),
     balance.phase, balance.whose, ...Object.values(balance.ends).flatMap(({ middle, load }) => [seconds(middle.y), seconds(load)]),
-    ...Object.keys(balance.ends).flatMap(end => [seconds(toes(effectors[end])), effectors[end].feedback?.contact?.target.body ?? null]), seconds(off)];
+    ...Object.keys(balance.ends).flatMap(end => [seconds(toes(effectors[end])), effectors[end].feedback?.contact?.target.body ?? null]), seconds(off),
+    [balance.centre, ...Object.values(balance.ends).map(({ middle }) => middle), balance.swingPath].map(({ x, z }) => [seconds(x), seconds(z)]),
+    seconds(balance.swingPath.y), balance.unheld === null ? null : seconds(balance.unheld), against(body.built),
+    seconds(body.commanded.view.legs.facing), Object.values(balance.ends).map(({ asked: { at, force } }) => [at.x, at.z, force.x, force.y, force.z].map(seconds)),
+    [balance.shortfall.force.x, balance.shortfall.force.z].map(seconds),
+    ["left", "right"].map(side => ["hip", "knee", "ankle"].map(joint => seconds(body.commanded.view.angles[`${joint}.${side} flexion`] ?? 0))),
+    [root.position.x, root.position.y, root.position.z, root.rotation.x, root.rotation.y, root.rotation.z, root.rotation.w].map(seconds),
+    foes.reduce((sum, foe) => sum + foe.vitality, 0), propped(body.built)];
+}
+
+/** How a kick was begun: what he chose and every strike and walk on offer, each its worth and what its model said; how he stood and all lay. */
+function launch({ body, minded }) {
+  const { view } = body.commanded, { phase, offers } = minded.report.engagement ?? {};
+  return { phase, offers: offers?.map(({ name, worth, terms }) => ({ name, worth, terms })), ...posed(view),
+    soles: Object.fromEntries(Object.entries(view.legs.ends).map(([end, { middle: { x, y, z } }]) => [end, [x, y, z].map(seconds)])) };
+}
+
+/** A moment he is down: when, what gets him up and its stage, how he lies, how high, his root's place and turn, each of his parts
+ * against another body's, and each that something fixed pushes on, with how far up it pushes; and, in a stage other than `last`'s,
+ * how the others lay as it began. */
+function rising({ body, minded }, time, last) {
+  const { view } = body.commanded, { ground, root: { position: at, rotation: q } } = view;
+  const { action = null, stage = null } = minded.report.actions?.[0] ?? {};
+  return [seconds(time), action, stage, ground?.position ?? null, ground ? seconds(ground.height) : null,
+    [at.x, at.y, at.z, q.x, q.y, q.z, q.w].map(seconds), against(body.built), propped(body.built),
+    last?.[1] === action && last[2] === stage ? null : posed(view).others];
+}
+
+/** Each part of `built` against a part of another body, by both names. */
+function against({ segments, physics }) {
+  const parts = [...segments.values()], own = new Set(parts.map(({ body }) => body));
+  return parts.flatMap(({ body, spec }) => physics.contactsOf(body, other => other !== null && !own.has(other))
+    .map(({ other }) => [spec.name, other.pose.name]));
+}
+
+/** Each part of `built` that a fixed thing, the ground or a wall, pushed on this step, and how far up the push points (1 straight up). */
+function propped({ segments, physics }) {
+  return [...segments.values()].flatMap(({ body, spec }) => physics.contactsOf(body)
+    .filter(({ fixed, impulse }) => fixed !== null && impulse > 0).map(({ normal }) => [spec.name, seconds(-normal[1])]));
 }
 
 /** How far a spot moves between two steps before it counts as another, m. */
@@ -108,7 +153,8 @@ const THERE = .15;
 
 /**
  * Each walk to a low kick's spot beside a fallen foe, followed every step to its end: how far it had to go, first and last, straight
- * and by its way (`way`), and four times a second how long the way, how fast he goes and how fast his legs are asked (`paces`), how
+ * and by its way (`way`), and four times a second how long the way, how fast he goes and how fast his legs are asked, each of the
+ * two along the way's first leg, and how far that leg is off his facing (`paces`), how
  * often and how far its spot moved, how long it was at it and what the kick still missed there, and what was chosen instead for what worth.
  */
 function kickWalks() {
@@ -129,13 +175,22 @@ function kickWalks() {
     // How long the way he is sent is, through its corners, m.
     const way = at && seconds(request.points.reduce(([sum, past], p) => [sum + Math.hypot(p.x - past.x, p.z - past.z), p], [0, centre])[0]);
     if (!on) {
-      on = { name, focus, from: seconds(time), far: left, left, way: [way, way], paces: [], moves: 0, moved: 0, refused: 0, there: 0,
-        missing: {}, reads: [], dropped: [] };
-      spot = at;
-      from = null;
+      // `priced`: how long it was expected to take as it was chosen, s.
+      on = { name, focus, from: seconds(time), priced: offers?.find(o => o.name === name)?.terms?.duration ?? null,
+        far: null, left: null, way: [null, null], paces: [], moves: 0, moved: 0, refused: 0, there: 0, missing: {}, reads: [], dropped: [] };
+      spot = from = null;
+      // The step a walk is chosen, the navigator still has the request before it.
+      return;
     }
-    on.way[1] = way;
-    if (at && time >= on.from + on.paces.length / 4) on.paces.push([way, Math.hypot(view.legs.velocity.x, view.legs.velocity.z), Math.hypot(...view.legs.pace)].map(seconds));
+    on.far ??= left;
+    on.way = [on.way[0] ?? way, way];
+    if (at && time >= on.from + on.paces.length / 4) {
+      const { velocity: { x: vx, z: vz }, pace: [px, pz], facing } = view.legs, { x, z } = request.points[0];
+      const leg = Math.hypot(x - centre.x, z - centre.z) || 1, dx = (x - centre.x) / leg, dz = (z - centre.z) / leg;
+      const turned = Math.atan2(dx, dz) - facing;
+      on.paces.push([way, Math.hypot(vx, vz), Math.hypot(px, pz), vx * dx + vz * dz, px * dx + pz * dz,
+        Math.atan2(Math.sin(turned), Math.cos(turned))].map(seconds));
+    }
     const by = at && spot ? Math.hypot(at.x - spot.x, at.z - spot.z) : 0;
     const kick = name.match(/foot\.\w+/)[0];
     const said = report.menu?.find(e => e.skill === "low-kick" && e.limb === kick && e.foe === focus)?.readiness;
@@ -145,7 +200,7 @@ function kickWalks() {
     const gone = (a, b) => a && b ? seconds(Math.hypot(a[0] - b[0], a.at(-1) - b.at(-1))) : null;
     // The place it walks to, as its option holds it beside the fallen body (`HeldBeside`), let go for another or for none.
     if (jumps.length < JUMPS) {
-      const places = state.mind.options.flatMap(({ sides }) => sides ?? []);
+      const places = state.mind.decision.options.flatMap(({ sides }) => sides ?? []);
       const near = ([x, z]) => at && Math.hypot(at.x - x, at.z - z) < .01;
       const kept = before && places[before.k].beside;
       if (kept && kept.held.made !== before.beside.held.made
@@ -190,7 +245,19 @@ function kickWalks() {
   } };
 }
 
-/** One observation per simulated second. Damage intervals below are read on every step. */
+/** A second of the walk out: when, where he is and how fast he goes, his facing, how far he has left and where he goes next, each of
+ * his parts against another body's and each that something fixed pushes on; the way he asked the navigator to go, and what his legs do
+ * about it: the pace asked of them, what they are at, where each sole is, how high and how loaded, and how far out his weight is. */
+function leaving({ body, minded }, time) {
+  const { legs: { centre, velocity, facing, pace, phase }, balance } = body.commanded.view;
+  const { status, remaining, route } = minded.report.navigation ?? {}, { request } = minded.state.mind.skills.navigation;
+  return [time, centre.x, centre.z, velocity.x, velocity.z, facing].map(seconds)
+    .concat([status, remaining && seconds(remaining), route?.slice(0, 2).map(({ x, z }) => [seconds(x), seconds(z)]), against(body.built), propped(body.built)],
+      [structuredClone(request), [...pace].map(seconds), phase, Object.values(balance.ends).map(({ middle: { x, y, z }, load }) => [x, y, z, load].map(seconds)),
+        balance.unheld === null ? null : seconds(balance.unheld)]);
+}
+
+/** One observation per simulated second; its `foes`, whether each living one is down and how far off, m. Damage intervals below are read on every step. */
 function observation(fighter, time, target) {
   const report = fighter.minded.report;
   const current = report.engagement;
@@ -203,11 +270,11 @@ function observation(fighter, time, target) {
       ? refused(fighter.minded.state.mind.skills.navigation, fighter.body.commanded.view) : undefined,
     crowded: !fighter.body.down && current?.kind === "hold" ? crowded(fighter.body.commanded.view, target ?? current?.focus,
       Math.max(bodyClearance(fighter.body.built.spec), fighter.minded.state.mind.skills.navigation.reach?.radius ?? 0)) : undefined,
-    lying: fighter.body.down ? lying(fighter.body.commanded.view, current?.offers, fighter.minded.state.mind.options) : undefined,
+    lying: fighter.body.down ? lying(fighter.body.commanded.view, current?.offers, fighter.minded.state.mind.decision.options) : undefined,
   };
 }
 
-async function dungeon({ seed, cover, single, mind }) {
+async function dungeon({ seed, cover, single, mind, skills, party }) {
   const layout = referenceChamber(seed);
   if (single) layout.spawns = [layout.spawns[2]];
   // Isolate the sight line across the sarcophagus with a stationary opponent.
@@ -217,18 +284,23 @@ async function dungeon({ seed, cover, single, mind }) {
   }
   const run = createDungeonRun({ engine: await loadEngine(DEFAULT_ENGINE), layout, seed,
     ...mind && { mind: actor => actor.id === "hero" ? mind : null },
-    ...cover && { enemies: { kind: "stand" }, party: TARGET } });
+    ...skills && { skills: actor => actor.id === "hero" ? skills : null },
+    ...cover && { enemies: null, party: TARGET }, ...party && { party } });
   if (run.refused) throw new Error(run.refused);
   try {
     const { hero, enemies } = run, door = layout.doors[layout.battle.exitDoor];
     const life = enemies.map(e => e.vitality), gaps = [], observations = [], kicks = kickWalks();
     let last = 0, longest = 0, killed = null, opened = null, early = false;
+    // Each second of his walk out, on his feet once every foe is dead; and how everything lies the first time five of them take him nowhere.
+    const out = [];
+    let halted = null;
     // How everything lies the first time he holds three seconds on end by a fallen target with every kick refused.
     let idle = 0, stuck = null;
-    // Each time he goes down: when, for how long, and what he had chosen last on his feet.
+    // Each time he goes down: when, for how long, what he had chosen last on his feet, and ten times a second how he gets up. Down again
+    // within `UP`, he had not risen.
     const falls = [];
     let doing = null, fell = false, trace = [];
-    const strokes = [];
+    const strokes = [], launches = [];
     let kicking = false;
     const interval = end => {
       longest = Math.max(longest, end - last);
@@ -237,12 +309,19 @@ async function dungeon({ seed, cover, single, mind }) {
     while (run.status === "playing" && run.clock < (cover ? 20 : 180)) {
       run.step();
       const time = run.clock;
-      const stepped = hero.fighter.body.down ? null : stroke(hero.fighter, time);
-      if (stepped) (kicking ? strokes.at(-1) : strokes[strokes.push([]) - 1]).push(stepped);
+      const stepped = hero.fighter.body.down ? null : stroke(hero.fighter, time, enemies);
+      if (stepped && !kicking) {
+        strokes.push([]);
+        launches.push(launch(hero.fighter));
+      }
+      if (stepped) strokes.at(-1).push(stepped);
       kicking = !!stepped;
       if (hero.fighter.body.down) {
-        if (!fell) falls.push({ at: seconds(time), doing, down: 0, trace });
-        falls.at(-1).down = seconds(time - falls.at(-1).at);
+        const spell = falls.at(-1);
+        if (!fell && !(spell && time - spell.at - spell.down < UP)) falls.push({ at: seconds(time), doing, down: 0, trace, rise: [] });
+        const { at, rise } = falls.at(-1);
+        falls.at(-1).down = seconds(time - at);
+        if (!rise.length || time >= rise.at(-1)[0] + .1) rise.push(rising(hero.fighter, time, rise.at(-1)));
         trace = [];
       } else {
         doing = hero.fighter.minded.report.engagement?.phase ?? null;
@@ -263,9 +342,20 @@ async function dungeon({ seed, cover, single, mind }) {
       if (time >= observations.length) {
         const target = hero.target ?? (cover ? enemies[0] : null);
         observations.push({ ...observation(hero.fighter, time, target?.id), target: target?.id, fallen: target?.fighter?.body.down,
-          blocked: target && !clearSegment(layout, hero.feet(), target.feet(), 0, true), life: [...life] });
+          blocked: target && !clearSegment(layout, hero.feet(), target.feet(), 0, true), life: [...life], own: hero.vitality,
+          // What his Mind expects of each foe a second, in the enemies' order: the life it deals and the life it takes; null for one not weighed.
+          prospects: enemies.map(e => {
+            const said = hero.fighter.minded.report.prospects?.find(one => one.foe === e.id);
+            return said ? [seconds(said.dealt), seconds(said.taken)] : null;
+          }),
+          foes: enemies.map(e => e.alive ? [e.fighter.body.down, seconds(Math.hypot(e.feet().x - hero.feet().x, e.feet().z - hero.feet().z))] : null) });
         const { chosen, down, fallen, strikes } = observations.at(-1);
         idle = chosen === "hold" && !down && fallen && strikes?.every(([, , said]) => said === "blocked") ? idle + 1 : 0;
+        if (killed !== null && !down) {
+          out.push(leaving(hero.fighter, time));
+          const [, x, z] = out.at(-1), past = out.at(-6);
+          if (past && Math.hypot(x - past[1], z - past[2]) < .3) halted ??= posed(hero.fighter.body.commanded.view);
+        }
         if (idle === 3) stuck ??= { on: target.id, ...posed(hero.fighter.body.commanded.view) };
       }
     }
@@ -274,17 +364,20 @@ async function dungeon({ seed, cover, single, mind }) {
       status: run.status === "playing" ? "incomplete" : run.status, observed: seconds(run.clock),
       kills: enemies.filter(e => !e.alive).length, hero: hero.vitality, enemies: life,
       lastKill: killed === null ? null : seconds(killed), door: opened === null ? null : seconds(opened),
-      early, exit: run.status === "won" ? seconds(run.clock) : null, longest: seconds(longest), gaps, falls, strokes, stuck, kickWalks: kicks.walks, jumps: kicks.jumps,
+      early, exit: run.status === "won" ? seconds(run.clock) : null, longest: seconds(longest), gaps, falls, strokes, launches, stuck, out, halted, kickWalks: kicks.walks, jumps: kicks.jumps,
     } };
   } finally { run.dispose(); }
 }
+
+/** The orders that name his foe and nothing else, step after step. */
+const AT_HIM = { kind: "beats", beats: [{ seconds: 1, move: { kind: "strike" } }] };
 
 /** The same open Arena fight with the Warrior left free or given just the opponent's id. */
 async function arena({ right, gap, command, mind }) {
   const { duel, world, dispose } = await buildBout({ left: "man", right, gap,
     loadouts: { left: EMPTY_LOADOUT, right: EMPTY_LOADOUT },
     ...mind && { minds: { left: mind, right: defaultMind(right, EMPTY_LOADOUT) } },
-    ...command && { commanders: { left: TARGET } } });
+    ...command && { scripts: { left: AT_HIM } } });
   try {
     const observations = [];
     while (!duel.verdict) {
@@ -297,16 +390,17 @@ async function arena({ right, gap, command, mind }) {
 }
 
 if (isMainThread) {
-  const [, , set, tree, config] = process.argv;
-  const mind = JSON.parse(config ?? "null");
+  const [, , set, tree, fighter] = process.argv;
+  const { mind = null, skills = null, party = null } = JSON.parse(fighter ?? "{}");
   const jobs = set === "arena" ? ["skeleton", "man"].flatMap(right => [3, 5].flatMap(gap =>
     [false, true].map(command => ({ right, gap, command }))))
     : set === "cover" ? [{ seed: STARTS.diagnosis[0], cover: true }]
     : set === "single" ? STARTS.diagnosis.map(seed => ({ seed, single: true }))
-    : STARTS[set].map(seed => ({ seed }));
+    // A set is one of the named ones, or the seeds of some starts to look into, `1112,1147`.
+    : (STARTS[set] ?? set.split(",").map(Number)).map(seed => ({ seed }));
   await workerJobs(jobs, {
     lanes: defaultLanes(), create: signal => simulationWorker(new URL(import.meta.url), { signal, workerData: { tree } }),
-    message: (job, id) => ({ job: { ...job, mind }, id }),
+    message: (job, id) => ({ job: { ...job, mind, skills, party }, id }),
     result: ({ error, result, observations }, job) => {
       if (error) throw new Error(error);
       for (const row of observations) console.log(JSON.stringify({ ...job, ...row }));

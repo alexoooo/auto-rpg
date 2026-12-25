@@ -1,8 +1,8 @@
 /**
  * **The Stand drill's cases**: the subject's body shoved once (`Shove`, `src/game/arena/shove.ts`), a
  * level impulse of a size, from a way and at a height of its trunk, on each rung from another
- * state: standing in guard facing a still foe (`guard`, rung 0, led by the stand Commander as the
- * Cover drill is), walking at the foe from far off (`walking`, rung 1, the drill Commander walking
+ * state: standing in guard facing a still foe (`guard`, rung 0, led by the stand script as the
+ * Cover drill is), walking at the foe from far off (`walking`, rung 1, the drill script walking
  * it in at a pace), and throwing its strike at a still foe (`striking`, rung 2, the Strike drill's
  * still rung with the shove given as the striking limb flies). The subject is a mind and one of its
  * strike actions, as the Strike drill's is (`StrikeSubject`); the strike is thrown only on rung 2.
@@ -48,8 +48,8 @@ export type StandCondition = {
  * A rung: what the subject does when shoved (`state`), its bodies, the shoves' ways (degrees, the
  * subject's own), heights and sizes (N s), the striking hands where it strikes; how far ahead the
  * foe stands, m; when the shove comes, s (on rung 2, no sooner than the striking limb moves at
- * `limb` m/s); how long the drill Commander stands the subject before it walks or strikes, s, and
- * the most speed it walks at, m/s, where the Commander is the drill's; how long the reader
+ * `limb` m/s); how long the drill script stands the subject before it walks or strikes, s, and
+ * the most speed it walks at, m/s, where the script is the drill's; how long the reader
  * watches after the shove, and the longest a trial plays, s; and how near its centre of mass's
  * velocity, over the last `window` s, must come back to what it was to be settled, m/s (`aim`: to
  * standing still, or to what it was doing as it was shoved). A change here is a new protocol.
@@ -131,7 +131,7 @@ const STRIKING: StandRung = deepFreeze({
   window: .5,
 });
 
-/** The Commander that leads a standing subject: stand facing the foe, and strike nothing. */
+/** The script that leads a standing subject: stand facing the foe, and strike nothing. */
 const STANDING = deepFreeze({ kind: "stand" });
 
 /** The foe on every rung: a Warrior with empty hands that stands with its arms lowered and throws nothing. */
@@ -176,9 +176,9 @@ export const createStandCases = perContext((context: GameContext) => {
       world: ([value], condition, engine, [seat]) => {
         const subject = value as StrikeSubject & Json;
         const { model, hand } = condition;
-        // The striker's own Commander: the stand, or the drill's, walking it in or striking.
+        // The striker's own script: the stand, or the drill's, walking it in or striking.
         const led = rung.state === "guard"
-          ? { mind: subject.mind, commander: STANDING }
+          ? { mind: subject.mind, script: STANDING }
           : striker(subject, `hand.${hand ?? "right"}`, rung.mark ?? "middle", {
             after: rung.after ?? 0,
             ...(rung.pace === undefined ? {} : { pace: rung.pace }),

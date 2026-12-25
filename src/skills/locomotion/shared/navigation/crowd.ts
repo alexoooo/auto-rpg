@@ -97,27 +97,33 @@ function reachAnew(other: Senses["others"][number]): number {
 /**
  * Where a walker keeps each fallen body lying (`fallenSolids`), by id: its
  * footprint's least and most x and z, m, and where its centre of mass was when the footprint was
- * taken afresh. Its state (`src/core/state.ts`).
+ * taken afresh. Its state (`src/core/state.ts`), a new one each step (`lyingNow`).
  */
-export type FallenMemory = Map<string, { x0: number; x1: number; y0: number; y1: number; z0: number; z1: number; x: number; z: number }>;
+export type FallenMemory = ReadonlyMap<string, Lying>;
+interface Lying {
+  readonly x0: number;
+  readonly x1: number;
+  readonly y0: number;
+  readonly y1: number;
+  readonly z0: number;
+  readonly z1: number;
+  readonly x: number;
+  readonly z: number;
+}
 
 /**
- * Each fallen body of either side but `exempt`, down or out of the fight, as a fixed
- * solid a route keeps clear of: the box about its parts' centres, `CROWD.reach` wider, rounded out
- * to `CROWD.grid`, spanning its sensed colliders' height. None where none lies.
+ * The footprint of each fallen body of either side, down or out of the fight, as `senses` show it now, `was` being what was kept of
+ * them: the box about its parts' centres, `CROWD.reach` wider, rounded out to `CROWD.grid`, spanning its sensed colliders' height.
+ * It writes nothing of `was`: whoever steps keeps the answer for the next step, and whoever only asks lets it go.
  *
- * A footprint is kept in `memory` from step to step and grows to take in where the parts lie now,
- * so a body twitching where it lies comes to one footprint that holds; it is taken afresh once the
- * body's centre is more than `CROWD.settled` from where it was when last taken, and forgotten once
- * the body is up.
+ * A footprint grows from the one kept to take in where the parts lie now, so a body twitching where it lies comes to one footprint
+ * that holds; it is taken afresh once the body's centre is more than `CROWD.settled` from where it was when last taken, and
+ * forgotten once the body is up.
  */
-export function fallenSolids(senses: Pick<Senses, "side" | "others">, exempt: string | null, memory: FallenMemory): readonly SolidSense[] {
-  let solids: SolidSense[] | null = null;
+export function lyingNow(senses: Pick<Senses, "others">, was: FallenMemory): FallenMemory {
+  let now: Map<string, Lying> | null = null;
   for (const other of senses.others) {
-    if (!(other.down || other.out)) {
-      memory.delete(other.id);
-      continue;
-    }
+    if (!(other.down || other.out)) continue;
     let minX = Infinity;
     let maxX = -Infinity;
     let minZ = Infinity;
@@ -134,34 +140,45 @@ export function fallenSolids(senses: Pick<Senses, "side" | "others">, exempt: st
       y0 = Math.min(y0, shape.centre[1] - shape.size[1] / 2);
       y1 = Math.max(y1, shape.centre[1] + shape.size[1] / 2);
     }
-    if (!Number.isFinite(minX) || !Number.isFinite(y0)) {
-      memory.delete(other.id);
-      continue;
-    }
+    if (!Number.isFinite(minX) || !Number.isFinite(y0)) continue;
     const g = CROWD.grid;
     const x0 = Math.floor((minX - CROWD.reach) / g) * g;
     const x1 = Math.ceil((maxX + CROWD.reach) / g) * g;
     const z0 = Math.floor((minZ - CROWD.reach) / g) * g;
     const z1 = Math.ceil((maxZ + CROWD.reach) / g) * g;
-    let kept = memory.get(other.id);
-    if (kept && hypot(other.centre.x - kept.x, other.centre.z - kept.z) <= CROWD.settled) {
-      kept.x0 = Math.min(kept.x0, x0);
-      kept.x1 = Math.max(kept.x1, x1);
-      kept.z0 = Math.min(kept.z0, z0);
-      kept.z1 = Math.max(kept.z1, z1);
-      kept.y0 = Math.min(kept.y0, y0);
-      kept.y1 = Math.max(kept.y1, y1);
-    } else memory.set(other.id, kept = { x0, x1, y0, y1, z0, z1, x: other.centre.x, z: other.centre.z });
-    if (other.id === exempt) continue;
+    const kept = was.get(other.id);
+    (now ??= new Map()).set(other.id, kept && hypot(other.centre.x - kept.x, other.centre.z - kept.z) <= CROWD.settled ? {
+      x0: Math.min(kept.x0, x0),
+      x1: Math.max(kept.x1, x1),
+      y0: Math.min(kept.y0, y0),
+      y1: Math.max(kept.y1, y1),
+      z0: Math.min(kept.z0, z0),
+      z1: Math.max(kept.z1, z1),
+      x: kept.x,
+      z: kept.z,
+    } : { x0, x1, y0, y1, z0, z1, x: other.centre.x, z: other.centre.z });
+  }
+  return now ?? (was.size ? new Map() : was);
+}
+
+/** Each body of `lying` but `exempt` as a fixed solid a route keeps clear of. None where none lies. */
+export function lyingSolids(lying: FallenMemory, exempt: string | null): readonly SolidSense[] {
+  let solids: SolidSense[] | null = null;
+  for (const [id, { x0, x1, y0, y1, z0, z1 }] of lying) {
+    if (id === exempt) continue;
     (solids ??= []).push({
-      name: `fallen:${other.id}`,
+      name: `fallen:${id}`,
       kind: "box",
-      centre: [(kept.x0 + kept.x1) / 2, (kept.y0 + kept.y1) / 2, (kept.z0 + kept.z1) / 2],
-      size: [kept.x1 - kept.x0, kept.y1 - kept.y0, kept.z1 - kept.z0],
+      centre: [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2],
+      size: [x1 - x0, y1 - y0, z1 - z0],
     });
   }
   return solids ?? NONE;
 }
+
+/** The fallen bodies `senses` show but `exempt` (`lyingNow`), as solids (`lyingSolids`). */
+export const fallenSolids = (senses: Pick<Senses, "others">, exempt: string | null, was: FallenMemory): readonly SolidSense[] =>
+  lyingSolids(lyingNow(senses, was), exempt);
 const NONE: readonly SolidSense[] = Object.freeze([]);
 
 /**

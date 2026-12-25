@@ -7,7 +7,7 @@
 import type { BalanceGoal, SwingGoal, TransferSwing, WalkSwing } from "./goal.ts";
 import type { Vector3 } from "../../core/math/vector.ts";
 import {
-  gravityOf, recovering, type BalanceBody, type BalanceState, type BalanceWork, type StepUnderway, type Taken, type Whose,
+  gravityOf, recovering, type BalanceBody, type BalanceState, type BalanceWork, type Shifting, type StepUnderway, type Taken, type Whose,
 } from "./state.ts";
 import { BALANCE_KNEE_BEND, RUN_BRAKE, type StepTuning, type RecoveryTuning } from "./tuning.ts";
 import {
@@ -1336,6 +1336,25 @@ function towardWalk(
 }
 
 /**
+ * When a weight shift is held (`heldOff`): its plan and the body both slower than `speed`, m/s, the plan at least `ahead` of
+ * the body, m. Numeric settings: held by a wall the plan rests .067 to .070 m ahead; a shift just begun has both at rest together.
+ */
+const HELD_OFF = { speed: 0.02, ahead: 0.04 };
+
+/**
+ * Whether something beside the body holds the weight shift `underway` short of the bearing sole, which the lift waits for
+ * (`shiftWeight`): the plan has gone ahead and come to rest, and the body rests behind it. A wall beside a foot stood nearer to
+ * it than the hips can come holds it so, and the shift would not end. A shift that ends on its time is not held.
+ */
+function heldOff({ state: { plan, reading } }: StepPiece, { swing, off }: Shifting): boolean {
+  const { at, velocity } = plan;
+  const { centre } = reading;
+  return !swing.transfer && !swing.handover && off > 0
+    && hypot(velocity.x, velocity.z) < HELD_OFF.speed && hypot(reading.velocity.x, reading.velocity.z) < HELD_OFF.speed
+    && hypot(at.x - centre.x, at.z - centre.z) > HELD_OFF.ahead;
+}
+
+/**
  * **What `ownStep` is asked**: the `heading` the balance faces, its hips' height `hip` over the
  * soles by the goal's, whether the walk is `halted` (`BalanceGoal.halt`) and the `walk` asked
  * (`BalanceGoal.walk`).
@@ -1359,7 +1378,8 @@ interface OwnStepAsk {
  * re-aimed each step. Each step runs to its landing unless the goal asks for one of its own. A
  * walk's step not yet lifted is not taken where the walk asked has turned from the one it was
  * planned at, none of it along that one: it is planned again, so a step from a stand is not fallen
- * into for a walk asked one instant. `halted` (`BalanceGoal.halt`), a walk's step not yet lifted is
+ * into for a walk asked one instant. Nor is one whose weight shift something beside the body stops (`heldOff`):
+ * the walk's next is the other foot's. `halted` (`BalanceGoal.halt`), a walk's step not yet lifted is
  * not taken, and no step settles the walk's end: it steps only to catch the body. Returns the step
  * to take, or null: none, or one a goal asked under way, which a goal that asks none drops.
  */
@@ -1373,7 +1393,7 @@ export function ownStep(s: StepPiece, { heading, hip, halted, walk }: OwnStepAsk
   reading.unheld = recovery ? outside(s, carriedVelocity(s), holding(s)) - recovery.margin - assistReach(s) : null;
   const turned = !!walk && !!step.striding && walk[0] * step.striding[0] + walk[1] * step.striding[1] <= 0;
   const was = step.underway;
-  if ((halted || turned) && was.phase === "shift" && was.whose !== "asked" && !recovering(was)) {
+  if (was.phase === "shift" && was.whose !== "asked" && !recovering(was) && (halted || turned || heldOff(s, was))) {
     step.underway = { phase: "stand", whose: was.whose, swing: was.swing };
   }
   // The height the plan holds the hips at: its own less the centre of mass's rise over them, or the goal's before it has one.

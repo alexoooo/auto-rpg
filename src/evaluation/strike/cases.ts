@@ -8,7 +8,7 @@
  * a target ask how well the body throws the strike; what the strike brings against a foe fighting
  * back is another question, answered by forks of fights (`research/skills/predictors.mjs`). The
  * striker is the subject's mind as given, holding what its subject names (`StrikeSubject.held`),
- * its side led by the drill Commander (`DrillCommanderConfig`): it stands, walks the striker into
+ * its side led by the drill script (`DrillConfig`): it stands, walks the striker into
  * its action's window, and orders the one action at one mark with one limb, a hand, a foot or
  * another effector (a rat's head), once; the mind carries the order out. A subject is asked a
  * condition only where its mind offers its skill with that limb at that mark on that body
@@ -16,7 +16,7 @@
  * are its own of them. The target is a Warrior with empty hands, or, where the rung names bodies
  * (the rungs a table cell reads: each of the game's foes, `FOES`), one of them for each starting
  * place, taken in turn, so a new target body adds no trials; under the rung's opponent
- * (`DRILL_OPPONENTS`: a mind, led on a rhythm by a beats Commander where it keeps one;
+ * (`DRILL_OPPONENTS`: a mind, led on a rhythm by a beats script where it keeps one;
  * `drill-stand` stands with its arms lowered and throws nothing), set the condition's gap ahead and
  * offset across, the two on the stage's own axis as a bout's spawns are (`LEVELS`), so the Arena's
  * camera sees them side on. Nothing ends a trial but its reader: the action's end and a short
@@ -28,10 +28,10 @@
  * until it begins its `moment`th action aimed at a body; the drill orders its own in that one's place
  * from that step, walking into its window and asking the first step it is ready (a foe fighting
  * is never settled in a window), and the foe fights on. Up to that step the bout is
- * the subject's own bout against that foe: the Commander orders nothing.
+ * the subject's own bout against that foe: no script orders it.
  */
 import type { MindConfig } from "../../minds/catalog/config.ts";
-import type { Approach, DrillCommanderConfig } from "../../minds/command/drill.ts";
+import type { Approach, DrillConfig } from "../scripts/drill.ts";
 import { randomStream } from "../../core/math/random.ts";
 import { describeMind } from "../../minds/catalog/catalog.ts";
 import { presetFitsModel } from "../../minds/catalog/controller.ts";
@@ -83,7 +83,7 @@ export const loadoutsOf = (subject: StrikeSubject) =>
   subject.held === undefined ? {} : { loadouts: { left: subject.held, right: EMPTY_LOADOUT } };
 
 /**
- * The striker's side of a bout recipe: the subject's mind as given, led by the drill Commander
+ * The striker's side of a bout recipe: the subject's mind as given, led by the drill script
  * ordering `skill` with `effector` (`hand.right`, `foot.left`) at `mark`, standing `after` s first
  * and walking it to its action's window no faster than `pace` (ordering it, with `walking`, the
  * first step it is ready), or, at a `moment`, ordering nothing until the mind begins that many
@@ -101,8 +101,8 @@ export function striker(
     readonly letGo?: number;
     readonly moment?: number;
   } = {},
-): { readonly mind: MindConfig; readonly commander: DrillCommanderConfig } {
-  const commander: DrillCommanderConfig = {
+): { readonly mind: MindConfig; readonly script: DrillConfig } {
+  const script: DrillConfig = {
     kind: "drill",
     skill,
     limb: effector,
@@ -114,7 +114,7 @@ export function striker(
     ...(letGo === undefined ? {} : { letGo }),
     ...(moment === undefined ? {} : { moment }),
   };
-  return deepFreeze({ mind, commander });
+  return deepFreeze({ mind, script });
 }
 
 /**

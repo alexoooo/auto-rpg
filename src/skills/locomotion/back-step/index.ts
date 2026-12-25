@@ -179,8 +179,7 @@ function backStep(making: ExecutorMaking, _config: BackStepConfig): Executor {
     state,
     needs: (_action, effector) => holds(effector),
     readiness(view, _action, _effector, _target, _around): Readiness {
-      if (view.down) return { kind: "blocked", reason: "body is down" };
-      return state.live ? { kind: "waiting", reason: "a back step is under way" } : { kind: "ready" };
+      return view.down ? { kind: "blocked", reason: "body is down" } : { kind: "ready" };
     },
     start(_view, request) {
       if (state.live) throw new Error("two back steps at once");

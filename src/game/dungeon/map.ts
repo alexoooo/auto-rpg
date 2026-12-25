@@ -2,7 +2,7 @@ import { hypot } from "../../core/math/real.ts";
 import type { AttributeOverrides } from "../../core/bodies/character-attributes.ts";
 import type { BodyModel } from "../../core/bodies/models.ts";
 import type { Loadout } from "../../core/bodies/items/carried.ts";
-import type { CommanderConfig } from "../../minds/command/kind.ts";
+import type { CommanderConfig } from "../../minds/command/commander.ts";
 
 export interface Point {
   x: number;

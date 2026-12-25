@@ -143,7 +143,7 @@ export function backStepping(
       };
     },
     step(now) {
-      state.id ??= now.sight.actions.instance();
+      state.id ??= now.sight.instance();
       const actions = [{ id: state.id, action: SKILL, effector, target: HERE }];
       const asked = walk.kept(now, { move: null, face: walk.facing(now), actions }, null);
       return { asked, holds: asking(now, asked) };

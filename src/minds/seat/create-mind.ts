@@ -140,6 +140,7 @@ function saidReport(said: () => SaidReport, live: MindReport): MindReport {
   return {
     get phase() { return live.phase; },
     get engagement() { return live.engagement; },
+    get focus() { return said().focus; },
     get prospects() { return said().prospects; },
     get heading() { return said().heading; },
     get gaits() { return said().gaits; },
@@ -213,6 +214,7 @@ function embodyApart(
     const report: MindReport = {
       get phase() { return said()?.phase ?? null; },
       get engagement() { return seat!.engagement(); },
+      get focus() { return said()?.focus ?? null; },
       get prospects() { return said()?.prospects ?? null; },
       get heading() { return said()?.heading ?? null; },
       get gaits() { return said()?.gaits ?? null; },

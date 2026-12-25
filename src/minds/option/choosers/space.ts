@@ -122,7 +122,7 @@ export class SearchSpace implements Rerun {
   private readonly obedience: Obedience;
   /** The state an Option leaves the body in, made from a state (`placing`). */
   private readonly place: typeof situationAfter;
-  /** What a model that ends of itself is asked (`Ask`): priced to the horizon. */
+  /** What a model that ends of itself is asked (`Ask`): priced to the horizon, and what a price of it is worth here (`arriving`). */
   private readonly toHorizon: Ask;
   /** The names of the sites the Options name (`Option.sites`). */
   private readonly sites = new Set<string>();
@@ -162,7 +162,7 @@ export class SearchSpace implements Rerun {
     this.obedience = obedience;
     this.horizon = horizon;
     this.place = placing(exchange, carry);
-    this.toHorizon = Object.freeze({ until: horizon });
+    this.toHorizon = Object.freeze({ until: horizon, worth: (at: Situation, terms: Terms) => this.arriving(at, terms) });
     for (const option of options) if (option.sites) for (const site of option.sites) this.sites.add(site.name);
     const slots = new Map<Option["model"], number>();
     let width = 0;
@@ -280,7 +280,20 @@ export class SearchSpace implements Rerun {
    * else the leaf (`leaf`: whole where `left` is 1, arrived where 0).
    */
   line(pair: Pair, at: Situation, left: number, from: Tally): number {
-    const step = this.stepInto(this.frames[this.depth] ??= blankStep(), pair, at, from);
+    return this.after(this.stepInto(this.frames[this.depth] ??= blankStep(), pair, at, from), at, left);
+  }
+
+  /**
+   * What running to `terms` from `at` is worth by itself, with the best on offer where it leaves the body
+   * (`Reach`, `arrived`): what an Option with several ways of going somewhere weighs them by (`Ask.worth`). Such
+   * a leaf walks on to no site, so weighing a walk's ways asks for no other walk.
+   */
+  private arriving(at: Situation, terms: Terms): number {
+    return this.after(this.bring(this.frames[this.depth] ??= blankStep(), terms, UNBEGUN), at, 0);
+  }
+
+  /** What a line is worth from `step`, taken from `at`, on (`line`): by where each of its ways of ending leaves the body. */
+  private after(step: Step, at: Situation, left: number): number {
     const terms = step.terms;
     if (step.cut) return this.cutWorth(at, step);
     this.depth++;
@@ -363,13 +376,23 @@ export class SearchSpace implements Rerun {
    * one held to the horizon (`termsOf`), written into `out`.
    */
   private stepInto(out: Work, pair: Pair, at: Situation, from: Tally): Step {
-    const { dealt, taken, orders, seconds } = from;
-    const horizon = this.horizon;
-    const terms = this.termsOf(pair, at, seconds);
-    const share = terms.duration > 0 ? Math.max(0, Math.min(1, (horizon - seconds) / terms.duration)) : 1;
+    const terms = this.termsOf(pair, at, from.seconds);
     let chances = 0;
     for (let i = 0; i < terms.outcomes.length; i++) chances += terms.outcomes[i]!.chance;
     if (Math.abs(chances - 1) > CHANCES_SUM) throw new Error(`${pair.option.name(pair.target)}'s outcomes' chances sum to ${chances}`);
+    this.bring(out, terms, from);
+    if (pair.option.open) out.cut = true;
+    return out;
+  }
+
+  /**
+   * What a path that brought `from` has brought once `terms` have run as well, by the share of their time within the
+   * horizon, written into `out`.
+   */
+  private bring(out: Work, terms: Terms, from: Tally): Step {
+    const { dealt, taken, orders, seconds } = from;
+    const horizon = this.horizon;
+    const share = terms.duration > 0 ? Math.max(0, Math.min(1, (horizon - seconds) / terms.duration)) : 1;
     const after = seconds + share * terms.duration;
     const counts = this.weight("taken", seconds, share * terms.duration);
     const dealing = this.weight("dealt", seconds, share * terms.duration);
@@ -378,7 +401,7 @@ export class SearchSpace implements Rerun {
     out.taken = taken + counts * share * terms.taken;
     out.orders = orders + share * terms.orders;
     out.seconds = after;
-    out.cut = after >= horizon || pair.option.open;
+    out.cut = after >= horizon;
     return out;
   }
 

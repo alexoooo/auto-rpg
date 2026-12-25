@@ -30,16 +30,18 @@ export const approachPace = (ceiling: number, distance: number, drift = 0): numb
 /**
  * A walk into a window on a body lying (`Window.on`): how far each foot's middle keeps from that
  * body's colliders, m, past its sole's reach from its middle (a Warrior's sole is 0.26 m long), so
- * no foot stands on a limb, up to how high over the ground, m (a shin to the knee,
+ * no foot stands on a limb, how far at a place it walks to already, its sole's reach alone
+ * (`heldRadius`), up to how high over the ground, m (a shin to the knee,
  * read at its foot, middle and top), how many bearings about the window's target it tries for a
  * place where both feet are clear of them, and, where none is in the window's middle, how far back
  * from it a place is tried at a time and at most, m (a lying body is about 1.8 m long); what a turn
- * of the body's facing to a place's costs beside the walk there, m a radian, and how far ahead of
+ * of the body's facing to a place's costs beside the walk there, m a radian, how far ahead of
  * the body's motion the walk is reckoned from, s, so a place the body has turned or set off toward
- * stays its choice.
+ * stays its choice, and how long after finding none it looks for a place again, s.
  */
 const LYING = Object.freeze({
   footRadius: .18,
+  heldRadius: .13,
   column: .5,
   bearings: 16,
   back: .1,
@@ -287,8 +289,9 @@ type Beside = { readonly offset: Offset; readonly route: readonly Vec3[]; readon
  * **A place beside a body lying, held** (`Held`): the place chosen, its ground x, z and facing, or
  * empty where there was none, plain data in its walker's state; the way there is found again each time. It is chosen again when
  * another body lies under the window, that body's centre or its target's moves `CROWD.settled` m, the
- * place's feet stop clearing that body, the strike stops landing from it or no way leads there, or `LYING.rethink` s pass; not when the
- * window goes to another part of a body lying still, as a kick's does once its toe would meet one.
+ * soles would be on a body lying (`LYING.heldRadius`), the strike stops landing from it or no way leads there, and where there was
+ * none, `LYING.rethink` s on; not when the window goes to another part of a body lying still, as a kick's does once its toe would
+ * meet one, nor for a cheaper place.
  */
 interface HeldBeside {
   readonly held: Held;
@@ -345,19 +348,23 @@ function besideLying(
   const { feet } = clearance;
   const spread = feet.reduce((most, [x, z]) => Math.max(most, hypot(x, z)), 0);
   const from: Vec3 = [centre.x + velocity.x * LYING.lead, y, centre.z + velocity.z * LYING.lead];
-  const stands = (x: number, z: number): boolean => {
+  const stands = (x: number, z: number, radius: number): boolean => {
     for (let h = 0; h <= 2; h++) {
       const foot: Vec3 = [x, y + h * LYING.column / 2, z];
-      if (!obstacles.every((body) => body.clear(foot, foot, LYING.footRadius))) return false;
+      if (!obstacles.every((body) => body.clear(foot, foot, radius))) return false;
     }
     return true;
   };
-  // Each foot of a place facing `face` at (`x`, `z`), as it stands square there, clear.
-  const feetClear = (x: number, z: number, face: number): boolean => {
+  // Each foot of a place facing `face` at (`x`, `z`), as it stands square there, `radius` clear, and with room for the body over it.
+  const feetClear = (x: number, z: number, face: number, radius: number = LYING.footRadius): boolean => {
     const c = cos(face);
     const s = sin(face);
-    for (const [dx, dz] of feet) if (!stands(x + dx * c + dz * s, z - dx * s + dz * c)) return false;
-    return feet.length > 0 || stands(x, z);
+    for (const [dx, dz] of feet) {
+      const fx = x + dx * c + dz * s;
+      const fz = z - dx * s + dz * c;
+      if (!room(fx, fz) || !stands(fx, fz, radius)) return false;
+    }
+    return feet.length > 0 || stands(x, z, radius);
   };
   // The way from where the body is carried to in to a place (`x`, `z`) facing `face`, round every body lying (`groundRoute`); null
   // with none, or, `forced`, squeezed between them or over one.
@@ -375,7 +382,8 @@ function besideLying(
     if (stillHeld(kept.held, view.time, LYING.rethink, lying.id, drift, () => true)) return null;
   } else if (kept && drift) {
     const [x, z, face] = kept.place as [number, number, number];
-    if (stillHeld(kept.held, view.time, LYING.rethink, lying.id, drift, () => room(x, z) && feetClear(x, z, face) && lands(x, z, face))) {
+    const good = () => room(x, z) && feetClear(x, z, face, LYING.heldRadius) && lands(x, z, face);
+    if (stillHeld(kept.held, view.time, Infinity, lying.id, drift, good)) {
       const way = wayTo(x, z, face, false) ?? wayTo(x, z, face, true);
       if (way) return { offset: { x: x - centre.x, z: z - centre.z, face }, route: way.points, by: lying.id };
     }

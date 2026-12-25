@@ -7,8 +7,7 @@
  * Its record is the facts only (`src/app/hub/facts.ts`): each fighter tried and each reading of a
  * fighter's compute, and the skill workflow's facts, kept in a SQLite file Git does not see
  * (`hub/record.mjs`), one hub's alone. It commits none of it: what it commits is what a fact names
- * to be kept in Git (a look's files), and the frontier the game lists (`hub/frontier.mjs`) when
- * it moves. Ratings, their history and the frontier are worked out from it, once for the facts as
+ * to be kept in Git (a look's files). What the Arena lists (`hub/frontier.json`) no rating changes. Ratings, their history and the frontier are worked out from it, once for the facts as
  * they stand. What is in flight (who holds the task, the fighter being played) is this
  * hub's alone and never written: started, the hub is idle, playing, writing and committing nothing
  * until asked; stopped, what was in flight is gone, to be proposed again, or for a skill task asked
@@ -30,7 +29,7 @@
  *   the same game against the same opponents it is not played again.
  *
  * **The era** (`ERA`, `src/app/hub/ratings.ts`): ratings (`GET /ratings`), compute (`GET /compute`),
- * the frontier (`GET /frontier`, `GET /frontier/below`, `hub/frontier.json`) and the panel a fighter
+ * the frontier (`GET /frontier`, `GET /frontier/below`) and the panel a fighter
  * is drawn are fitted over the plays and readings since the game's cleanup landed; a fighter of before
  * stays in the record, named, its bouts played again by id (`GET /fighters`, `/bouts`, `/lapses`).
  *
@@ -184,7 +183,7 @@ import { basename, extname, join, relative, resolve } from "node:path";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import "../tests/harness/preload-data.mjs";
-import { boutRefusal, boutSearch, COMPUTE_METHOD, entrantOf, mindOf, namedMind, tuningRefusal } from "../src/app/hub/facts.ts";
+import { boutRefusal, boutSearch, COMPUTE_METHOD, entrantOf, mindOf, namedMind, tuningRefusal, variationsOf } from "../src/app/hub/facts.ts";
 import * as ratings from "../src/app/hub/ratings.ts";
 import { partValuesOf } from "../src/app/hub/parts.ts";
 import { STRIKE_OUTCOMES } from "../src/minds/option/predictions/strike-outcome.ts";
@@ -197,7 +196,6 @@ import { staleFits } from "./stale.mjs";
 import { refusedHereAlone, unread, VERSIONS, versionOf } from "./versions.mjs";
 import { fighterId } from "./fighter.mjs";
 import { FIGHT_BOUTS } from "./fights.mjs";
-import { FRONTIER, keptFrontier, movesFrontier } from "./frontier.mjs";
 import { repository } from "./code.mjs";
 import { besideParted, decidedRead, drillRead, drillsBeside, KINDS, NUDGE, replays } from "./drills.mjs";
 import { besidePlays, DITHERS, lapsesRead } from "./lapses.mjs";
@@ -209,6 +207,8 @@ import { LoggedRuns } from "./logged-runs.mjs";
 import { argumentOf } from "../research/minds/entrants.mjs";
 import { HUB, skillWorkflow } from "./skill.mjs";
 import { BUDGET_HOURS, INSTALL } from "./recipe.mjs";
+import { COMMANDERS } from "../src/app/registration/commanders.ts";
+import { commanderFaults } from "../src/minds/command/commander.ts";
 import { HUMANOID_MODELS } from "../src/core/bodies/models.ts";
 import { BALANCE_VARIATIONS } from "../src/skills/locomotion/balance/index.ts";
 import { askReplay } from "./replays.mjs";
@@ -239,13 +239,8 @@ const copyRecord = () => store.copy().then((to) => console.log(`the record copie
 copyRecord();
 setInterval(copyRecord, COPY_EVERY).unref();
 
-/** Append a fact to the record; one that moves the frontier the game lists (`hub/frontier.mjs`) writes it again where it differs, and commits it. */
-function record(fact) {
-  store.record(fact);
-  if (!movesFrontier(fact)) return;
-  const kept = keptFrontier(ROOT, facts());
-  if (kept !== null) commit(`the frontier the game lists, ${kept} fighters`, [FRONTIER]);
-}
+/** Append a fact to the record. */
+const record = (fact) => store.record(fact);
 
 /** Say what the hub did, `message`, and commit `paths` (a look's verdict and counts) with it, those files alone, where it names any. */
 function commit(message, paths = []) {
@@ -791,25 +786,32 @@ createServer(async (request, response) => {
     if (request.method === "GET" && path === "/") return send(response, 200, readFileSync(PAGE), "text/html; charset=utf-8");
     if (request.method === "GET" && path === "/tasks") return send(response, 200, [task, ...skills.list().map(listed)]);
     if (path === "/tasks/rootbound") {
-      const sets = ["diagnosis", "development", "reserved", "additional", "fresh", "arena", "cover", "single"];
+      const sets = ["diagnosis", "development", "wide", "reserved", "additional", "fresh", "arena", "cover", "single"];
       if (request.method === "GET") return send(response, 200, {
         id: "rootbound", sets, running: logged.running("rootbound"),
-        steps: ["POST /tasks/rootbound { by, set, tree?, mind? }",
-          "Optionally choose a worktree on a commit of main and a Warrior Mind config.",
+        steps: ["POST /tasks/rootbound { by, set, tree?, mind?, skills?, party? }",
+          "Optionally choose a worktree on a commit of main, a Warrior Mind config and, in the Crypt, all the skills he has and his party's Commander config.",
           "Read the returned log for each case's observations and result."],
       });
       if (request.method === "POST") {
-        const { by, set, mind, tree = "." } = await bodyOf(request);
+        const { by, set, mind, skills, party, tree = "." } = await bodyOf(request);
         if (!named(by)) return send(response, 400, WHO);
-        if (!sets.includes(set)) return send(response, 400, { error: "Unknown Rootbound set", sets });
+        if (!sets.includes(set) && !/^\d+(,\d+)*$/.test(set)) return send(response, 400, { error: "Neither a Rootbound set nor seeds, 1112,1147", sets });
+        if (skills && set === "arena") return send(response, 400, { error: "The Arena pairs are played with the Warrior's own skills" });
+        if (party && set === "arena") return send(response, 400, { error: "The Arena pairs have no Commander" });
+        const faults = party ? commanderFaults(COMMANDERS, party) : [];
+        if (faults.length) return send(response, 400, { error: `party: ${faults.join("; ")}` });
+        // The game passes over a skill it does not have, so a misspelt one would play another fighter unsaid.
+        if (skills && !variationsOf({ body: "man", loadout: ["empty", "empty"], skills }))
+          return send(response, 400, { error: "skills: one is not among those the Warrior is offered" });
         const checkout = logged.checkout(tree);
         const refusal = checkout ? checkout.refusal() : `no checkout ${tree}`;
         if (refusal) return send(response, 409, { error: refusal });
         const commit = checkout.commit();
         const job = logged.start("rootbound", { by, set, tree, commit }, BUDGET_HOURS, async log => {
           if (checkout.commit() !== commit || checkout.refusal()) return log.say("Stopped: the checkout changed while waiting.");
-          log.say(JSON.stringify({ commit, set, mind }));
-          await log.play(["hub/rootbound.mjs", set, pathToFileURL(join(checkout.path, "/")).href, JSON.stringify(mind ?? null)], ROOT);
+          log.say(JSON.stringify({ commit, set, mind, skills, party }));
+          await log.play(["hub/rootbound.mjs", set, pathToFileURL(join(checkout.path, "/")).href, JSON.stringify({ mind, skills, party })], ROOT);
         });
         return send(response, 202, job);
       }

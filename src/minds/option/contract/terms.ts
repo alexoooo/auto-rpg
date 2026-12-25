@@ -78,13 +78,23 @@ export interface Terms {
   readonly outcomes: readonly Outcome[];
   readonly from: TermSources;
   readonly letGo?: { readonly seconds: number; readonly taken: number };
+  /**
+   * Which of its Option's ways of doing it this prices (a walk's gait, by its place among them): what the Option
+   * is told as it begins (`Option.begin`). Absent where it has one way.
+   */
+  readonly way?: number;
 }
 
 /**
  * **What an Option is asked to price** besides the state and the target: the chooser's horizon in
- * seconds. An Option that runs as long as it is held (`Option.open`) is priced over that time (as
+ * seconds, and what one price of it is worth. An Option that runs as long as it is held (`Option.open`) is priced over that time (as
  * an instant unless given); a finite walk uses it to bound sampling.
  */
 export interface Ask {
   readonly until?: number;
+  /**
+   * What a price of the Option from `at` is worth to the chooser that asks, with what is on offer where it leaves the
+   * body: how an Option with several ways of doing one thing may pick among them. None where nothing is searched.
+   */
+  readonly worth?: (at: Situation, terms: Terms) => number;
 }

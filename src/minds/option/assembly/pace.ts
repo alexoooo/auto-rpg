@@ -15,8 +15,11 @@ export const everyOf = (rate: number | undefined, hz: number): number =>
  * has ended, or its chooser's time to decide afresh unasked has come.
  */
 export class Pace {
-  /** The step it last decided on, the orders it decided on then, the last action ended then, and whether it has decided at all. */
-  readonly state = { decided: 0, orders: null as Orders | null, ended: 0, begun: false };
+  /**
+   * The step it last decided on, the orders it decided on then, the last action ended then, the last time to decide afresh that
+   * came (`woke`), s, and whether it has decided at all.
+   */
+  readonly state = { decided: 0, orders: null as Orders | null, ended: 0, woke: null as number | null, begun: false };
   private readonly every: number;
   private readonly offset: number;
   private readonly orders: (senses: Senses) => Orders | null;
@@ -37,22 +40,25 @@ export class Pace {
   /**
    * The seconds since its last decision where one is due this step, else null. The first is `dt`.
    * `ended` is the last action its skills ended (`Ended.sequence`, 0 for none); `next`, when its
-   * chooser next decides afresh unasked, s (`Chooser.next`). A mind that decides every step asks
+   * chooser next decides afresh unasked, s, as the last decision to take effect left it (`Decided.next`): asked for once, as
+   * the decision it asked for says the next only once it takes effect. A mind that decides every step asks
    * for no orders here.
    */
-  since(view: BodyView, dt: number, ended: number, next: number): number | null {
+  since(view: BodyView, dt: number, ended: number, next: number | null): number | null {
     if (this.every === 1) return dt;
     const state = this.state;
     const step = Math.round(view.time / dt);
     const every = this.every;
     const orders = this.orders(view.senses);
+    const waking = next !== null && view.time >= next && next !== state.woke;
     if (state.begun && !view.resumed && ((step - this.offset) % every + every) % every !== 0
-      && view.time < next && ended === state.ended && sameOrders(orders, state.orders)) return null;
+      && !waking && ended === state.ended && sameOrders(orders, state.orders)) return null;
     const since = state.begun ? (step - state.decided) * dt : dt;
     state.decided = step;
     // The orders are copied: their provider may hand the same object again with other words in it.
     state.orders = orders === null ? null : structuredClone(orders);
     state.ended = ended;
+    if (waking) state.woke = next;
     state.begun = true;
     return since;
   }

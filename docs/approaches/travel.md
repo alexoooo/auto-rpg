@@ -1,0 +1,128 @@
+# Travel
+
+**Where it stands.** The Warrior walks staggered on `balance/thrown` and holds no run by default; the Rogue and the
+Skeleton walk square on `balance/push` and run on the clip cycle `cycle-run` under one learned actor. That run
+reaches 4 m/s from rest and holds 4.73, but cannot start by itself, go under 2.75 m/s or stop quickly; `sprint`, the
+authored flying run, does all three and is pickable. In bouts the walk is not a person's: it crouches with the trunk
+back, shuffles with the feet together and drags its swing foot.
+
+## The run
+
+- **Given the run beside his walk the Warrior ends his fights sooner and wins no more**: 90.7% of 300 bouts for 92.0,
+  5.0 ±2.1 s shorter, falls .43 a bout for .26, most of them in a run to a kick. *Shown.*
+- **A run lost to a body change is restored by retraining its actor, not by searching the cycle's settings**
+  (`7db04797`), and only once the authored run works alone. *Repeated.*
+- **Without its actor the clip run does not reach its pace** (`9b780db09`), and every change that sped the authored
+  ones up threw them down (`c51bf5999`). *Repeated.*
+- **Timing a gait faster than its controller places feet falls** (`f1014a27`, `65e674be`). *Repeated.*
+- **A run with nothing holding its height sinks stance by stance until one cannot lift**. *Shown.*
+- **A flying stance's ground gives about half the force its solve counts on**, as the shared solve lets its bearing foot
+  accelerate. Held, the solve and the body agree and the dash falls 160 of 160 (`114a3765dc7d`): a held row knows no
+  one-sided contact. *Shown.*
+- **Not yet tried**: the solved muscle ceiling as a world `actuation` law; `run.bin` (34 KB, the last network over
+  8 KB) [copied small](../recipes/training.md#copying-a-network-small).
+
+## Starting and stopping the run
+
+The clip run cannot start from a stand, go under 2.75 m/s or stop quickly, whatever scales it (`0c959c5a`), and
+balance's walk tops out at 1.47 to 1.69 m/s, its own plan's ceiling (`bc3303fd26b5`). What starts and stops is
+balance's own flying run (`flying`, `sprint`), with no recording under it: a spring-mass stance, a flight, a swing
+held to the spring's neutral point.
+
+**Where it stands.** `sprint` (`ac807c3e6`): 3 m/s from a stand in 2.74 to 2.78 s, stopped in 1.37 to 1.39 s, and 1 to 5
+down of 160 plays of the dash where under 3 is asked. Half its falls are in the run, half in the stop.
+
+**Works**
+
+- **Flying steps from the second step on**, not a walk until the body outruns it: 3 m/s about a second sooner. *Shown.*
+- **The swing held only from its bearer's take-off** (`Swinging.flown`): held sooner it is braked against the ground and
+  pitches the body forward. Top speed 2.06 to 3.29 m/s. *Shown.*
+- **What the legs cannot give told to the plan** (`WholeBodyAsk.shortfall`): the walk falls less too, 9 of 128 for 19.
+  *Shown.*
+- **Pitch steered through the line the push passes the centre by** (`RUN_LINE`), never through the root's spin or the
+  pressure point. *Shown.*
+- **Steps landed further out by the sideways drift** (`RUN_SWAY`), the trunk turned toward travel (`RUN_TURN_TIME`). *Shown.*
+- **A stop is a run's stance, damped more and aimed no further ahead** (`RUN_BRAKE`): 6 falls of 160 for 29. It hands its
+  last 1.5 m/s to a walk whose pace does not follow the body's. *Shown.*
+
+**Does not work, and why**
+
+- **Speed past 2.5 m/s is not there to ask for**: the stance knee is asked past its strength in 90% of landings, and of
+  700 N forward asked 76 are got at 2.8 m/s. *Shown.*
+- **What brings speed sooner brings falls**, whether by landing, thrust or retraction. *Repeated.*
+- **The last falls have no one cause to fix**: each begins with a different rare stride, and no rule on any of them
+  helped (`0e4e52307`). *Shown.*
+- **A soft landing hovers, and every form of it fell**; a sole brought low before the take-off has hurt every time
+  (`8c95b38e0`, `3d05833ae`, `7099f03e7`, `b9d5428f9`). *Repeated.*
+- **Braking harder in the first second falls more**, and the walk cannot take a body handed over at 2 m/s or more. *Shown.*
+- **One draw of the dash proves nothing**: its spring's time moved by 1e-8 s, 4 falls of 32 became 14, 8, 13 and 9. Play
+  five draws, their starts a micron apart (`lookDraws`), and pair them. *Shown.*
+
+**Not yet tried**
+
+- **A learned actor over the flying run**, from rest, with the swing's landing in its action.
+- **A longer flight, or a lower apex late in it**, for a softer landing.
+
+## The walk
+
+- **Balance's walk catches shoves by capture-point steps** (`af46f126`, `62c7a814`) and turns on the spot, a quarter
+  round in 1.7 s, read from the legs' heading and not the trunk's, which a punch's twist upsets (`TURN_STEP`).
+- **Standing feet follow two rules**, the idle footing and a carriage's; one rule for both took the back step from 1 fall
+  in 24 to 3 to 9 (`855e15b25`). *Shown.*
+- **A crouch comes out by length of step, not by asking height**: steps lengthened to the leg's reach and vaulted held
+  1.39 m/s on a stance knee of 26° for 46 to 57 (deleted; at `b33960dee`). *Shown.*
+- **Balance holds a constant-height pendulum: no vault, no push-off.** Its ankle does 4 to 7% of the positive work for a
+  person's 54% (`c364198c`), and height the hip gives back over a straight leg is not in its plan and runs the walk
+  away. *Repeated.*
+- **It takes about a second from a stand to travel**, waiting for the capture point over the bearing sole, so it cannot
+  step out of a blow it did not foresee (`fd8ec9d56`). *Shown.*
+- **A quick swing turns the pelvis at each touchdown**: −51 to +37° on .2 s swings, ±9 on .3 s, a person's ±5 to 10
+  (`ee685f78`). *Shown.*
+- **The catch holds a shove only while no skill holds the legs**: 146 of 198 fell during a kick, 151 of 926 standing still
+  (`4db78ac2f`). *Shown.*
+
+## Where the feet go
+
+`balance/thrown` is `balance/push` and one rule more; each body has its own calibration. **A body needs its turns
+measured**: without that table the Rogues stood two minutes without a strike.
+
+**Works** (bouts, 1,200 or more a side, unless said otherwise)
+
+- **A swing no quicker than .225 s** (`least`): a third fewer stubs; a longer floor brings falls. *Repeated.*
+- **A pace that follows the walk asked at .75 m/s²** (`follow`): falls .240 a bout for .336, at .4 s more to start;
+  **speeding up forward at the stride's own rate** (`ahead`) gives .15 s of it back. *Repeated.*
+- **A step its leg cannot reach in time lands sooner** (`sooner`): falls .183 for .266. *Repeated.*
+- **A step at reach's edge on a quicker beat, and the forecast corrected by its last landings** (`quicker`, `landings`): on
+  the drill 0 of 128 down for 11; level in bouts. *Shown.*
+- **The swinging leg launched in the double support** (`launch`, `46d3a1595`): the ground's force becomes brake then push,
+  a person's. Only a step that leaves through its trailing toes is launched. *Repeated.*
+- **A walk thrown past what its feet hold given to a catch** (`balance/thrown`, `30ace281f`): falls .32 for .45 over 300
+  bouts, though the newer Minds do not show the saving. *Shown.*
+
+**Does not work, and why**
+
+- **What the drill rewards, bouts often do not.** Better on the drill and lost or level in bouts: a step on the side the
+  body has gone, a catch eased to its place, a stop braked or a start taken at the stride's rate, a swing paced to the
+  walk. *Repeated.*
+- **Holding a walk without its catch fells him**: past 1.2 m/s asked he goes 1.04 whatever is asked, caught every fourth
+  step. A step landed at reach in its place falls two times in three. *Shown on the drill.*
+- **Weighing the swing foot more in the solve takes what holds him up**, and bending the knee sooner does not lift the
+  dragged foot. *Shown.*
+- **A step lifted only once its weight is handed over loses bouts**: −8.7 ±7.0 in a hundred (`9ab5ba3ce`). *Shown.*
+- **The run's straighter legs in the walk** double untouched falls in bouts while the drill shows none. *Shown.*
+- **His falls with nothing touching are settled .75 to 2 s before he is down**: a landing that leaves the capture point
+  outside its own sole falls within 1.5 s 28% of the time for 2.0 with it inside. The chain starts mostly in a punch's
+  approach. *Shown.*
+- **Neither a caught body not walked back against its throw** (`ee25d4446`) **nor a heading held near his facing**
+  (`924805ad9`, `3ab101cb3`) lessens the falls, though both go with being thrown further. *Shown.*
+- **A body out past its standing foot is held by the near foot**: stepped with the far one, 24 to 33% fall within 1 s, for
+  6.6 ±4.4. A walk takes its feet strictly in turn. *Counted*, not tried.
+
+**Not yet tried**
+
+- **The recovery step's catch at .2 to .3 m out**, where `balance/thrown` still loses him 14% of the time: the near foot
+  first, or the catch asked while only one foot holds.
+- **A landing that keeps the capture point inside its own sole**, for a catch as landing sooner is for a walk's step.
+- **The Warrior's walk and run envelopes under sword and buckler**, whose rows were read with the club alone.
+- **Balance's eight step rules made one.**
+- **Why the walks back and to the side stub** ten times as often as the walk up to a run.

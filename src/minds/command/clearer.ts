@@ -1,8 +1,8 @@
-import { partyEntry } from "./party.ts";
+import { commanderEntry, type Commander, type MemberView, type Objective, type TeamView } from "./commander.ts";
 import type { GroundPoint } from "../../skills/framework/movement.ts";
-import { ARRIVAL, arrived, distance, lyingSince, roomy, worthFighting } from "./goals.ts";
-import { spread } from "./spread.ts";
-import type { Commander, MemberView, Objective, SensedBody, TeamHost, TeamView } from "./team.ts";
+import { ARRIVAL, arrived, distance, lyingSince, nearest, roomy, worthFighting } from "./goals.ts";
+import { share, sharingFaults, type Sharing } from "./share.ts";
+import type { SensedBody, TeamLevel } from "./senses.ts";
 
 /** How far a member of a level-clearing party sees a foe along a clear line, m. */
 const SIGHT_METRES = 12;
@@ -30,11 +30,11 @@ const POLICY = Object.freeze({ engage: 8, forget: 10, odds: 1, stall: 20, retrea
 type Mode = "explore" | "fight" | "retreat" | "push" | "exit";
 
 /**
- * What a level-clearer remembers of a member: the foe it fights,
+ * What a level-clearer remembers of a member: its share of the foes, by id,
  * and since when its legs have been out of its navigator's hands.
  */
 interface Memory {
-  target: string | null;
+  foes: readonly string[];
   down: number | null;
 }
 
@@ -42,15 +42,13 @@ interface Memory {
  * **A level-clearer**: a party that clears a Crypt level by itself. Its leader (the first member
  * standing on its feet) explores the edge of what the party has seen, and makes for the exit once
  * seen (`TeamLevel.frontier`), waiting for the others to close up; they follow it. A foe it sees
- * near joins the fight. It takes on a fight it can win (`POLICY.odds`), its members spread over the
- * foes (`spread`), a hurt member pulling back, until the fight stalls; it draws back the way it
+ * near joins the fight. It takes on a fight it can win (`POLICY.odds`), the foes shared out
+ * among its members (`share`), a hurt member pulling back, until the fight stalls; it draws back the way it
  * came from one it cannot, a few times. Otherwise it pushes on past its foes.
  * In a battle it treats every living foe as a possible target and heads through
- * the exit when it opens. The party takes members under direct orders out of this team until
- * they are free.
+ * the exit when it opens.
  */
-function clearLevel(host: TeamHost): Commander {
-  const { level } = host;
+function clearLevel(level: TeamLevel, most: number): Commander {
   const battle = level.objective === "battle";
   const state = {
     members: {} as Record<string, Memory>,
@@ -77,7 +75,7 @@ function clearLevel(host: TeamHost): Commander {
     down: {} as Record<string, number>,
   };
   const memory = (id: string): Memory => state.members[id] ??= {
-    target: null, down: null,
+    foes: [], down: null,
   };
 
   /**
@@ -112,7 +110,7 @@ function clearLevel(host: TeamHost): Commander {
     return standing.find(member => !isDown(member, view.time)) ?? current ?? standing[0];
   };
 
-  /** What the team reads at a look: the foes it sees, the fight, what it does about it, and whom each member fights. */
+  /** What the team reads at a look: the foes it sees, the fight, what it does about it, and each member's share of the foes. */
   const look = (view: TeamView, standing: readonly MemberView[], leader: MemberView) => {
     for (const [id, known] of Object.entries(state.known)) {
       if (!view.living.has(id)) {
@@ -157,13 +155,13 @@ function clearLevel(host: TeamHost): Commander {
       state.goal = null;
       state.waiting = false;
     }
-    // Only members assigned to fight engage foes.
+    // Only members assigned to fight are given foes.
     const fit = state.mode === "fight" ? standing.filter(member => battle || member.vitality >= POLICY.hurt) : [];
     const visible = view.others.filter(foe => worthFighting(foe, state.down, view.time));
-    const given = spread(fit.map(member => ({ id: member.id, at: member.at, current: memory(member.id).target,
-      seen: visible.filter(foe => level.sees(member.at, foe.at, SIGHT_METRES)) })));
+    const given = share(fit.map(member => ({ id: member.id, at: member.at, current: memory(member.id).foes,
+      seen: visible.filter(foe => level.sees(member.at, foe.at, SIGHT_METRES)) })), most);
     for (const member of standing) {
-      memory(member.id).target = given.get(member.id)?.id ?? null;
+      memory(member.id).foes = given.get(member.id)?.map(foe => foe.id) ?? [];
     }
   };
 
@@ -192,47 +190,12 @@ function clearLevel(host: TeamHost): Commander {
     return state.goal;
   };
 
-  /** Assign one team goal. Only the fighter decides how to reach a visible foe. */
-  const objective = (view: TeamView, member: MemberView, leader: MemberView, standing: readonly MemberView[]): Objective => {
-    const target = memory(member.id).target;
-    const travel = (destination: GroundPoint | null): Objective => destination
-      ? { kind: "travel", destination } : { kind: "hold", post: member.at };
-    const followLeader = (): Objective => member === leader
-      ? travel(null) : { kind: "follow", member: leader.id };
-    switch (state.mode) {
-      case "explore": case "push": return member === leader ? travel(explore(view, leader, standing)) : followLeader();
-      case "exit": return travel(level.exit(member.at, member.radius));
-      case "retreat": return travel(state.rally);
-      case "fight": {
-        if (member.vitality < POLICY.hurt && state.rally) return travel(state.rally);
-        if (target && view.living.has(target)) return { kind: "engage", foe: target };
-        // One that sees no foe goes to where the nearest was last seen.
-        let goal: GroundPoint | null = null;
-        let gap = Infinity;
-        for (const foe of threat(view, standing)) {
-          const at = foe.at;
-          const d = distance(member.at, at);
-          if (d < gap) {
-            gap = d;
-            goal = at;
-          }
-        }
-        return goal ? travel(goal) : followLeader();
-      }
-      default: {
-        const unknown: never = state.mode;
-        throw new Error(`no mode ${JSON.stringify(unknown)}`);
-      }
-    }
-  };
-
-  /** What `member` is doing, in a word or two. */
-  const task = (member: string): string => {
-    const leads = state.leader === member;
+  /** What `member` is doing, as the person is told it. */
+  const task = (member: MemberView, leads: boolean): string => {
     switch (state.mode) {
       case "explore": return leads ? state.waiting ? "regrouping" : "exploring" : "following";
       case "exit": return "exiting";
-      case "fight": return state.members[member]?.target ? "fighting" : "closing in";
+      case "fight": return memory(member.id).foes.length ? "fighting" : "closing in";
       case "retreat": return "drawing back";
       case "push": return leads ? "pushing on" : "following";
       default: {
@@ -242,9 +205,36 @@ function clearLevel(host: TeamHost): Commander {
     }
   };
 
+  /** Assign one team goal. Only the fighter decides which foe of its share to fight, and how to reach it. */
+  const objective = (view: TeamView, member: MemberView, leader: MemberView, standing: readonly MemberView[]): Objective => {
+    const leads = member === leader;
+    const foes = memory(member.id).foes.filter(foe => view.living.has(foe));
+    // The leader's way on is read first: whether it waits for the others is part of what it is doing.
+    const on = leads && (state.mode === "explore" || state.mode === "push") ? explore(view, leader, standing) : null;
+    const told = { task: `AI · ${task(member, leads)}` };
+    const go = (to: GroundPoint | null): Objective => to ? { ...told, kind: "go", to } : { ...told, kind: "hold", at: member.at };
+    const followLeader = (): Objective => leads ? go(null) : { ...told, kind: "follow", member: leader.id };
+    switch (state.mode) {
+      case "explore": case "push": return leads ? go(on) : followLeader();
+      case "exit": return go(level.exit(member.at, member.radius));
+      case "retreat": return go(state.rally);
+      case "fight": {
+        if (member.vitality < POLICY.hurt && state.rally) return go(state.rally);
+        if (foes.length) return { ...told, kind: "fight", foes };
+        // One that sees no foe goes to where the nearest was last seen.
+        const last = nearest(member.at, threat(view, standing));
+        return last ? go(last.at) : followLeader();
+      }
+      default: {
+        const unknown: never = state.mode;
+        throw new Error(`no mode ${JSON.stringify(unknown)}`);
+      }
+    }
+  };
+
   return {
     state, sight: SIGHT_METRES,
-    decide(view: TeamView) {
+    command(view) {
       lyingSince(state.down, view, level);
       const standing = view.members;
       const objectives = new Map<string, Objective>();
@@ -262,18 +252,13 @@ function clearLevel(host: TeamHost): Commander {
         if (view.look) look(view, standing, leader);
         for (const member of standing) objectives.set(member.id, objective(view, member, leader, standing));
       }
-      return { objectives, looked: view.look };
-    },
-    idle: () => false,
-    notice: "",
-    report(member: string) {
-      return { target: state.members[member]?.target ?? null, task: task(member), selected: false, forced: false, drill: null };
+      return objectives;
     },
   };
 }
 
-/** A level-clearer leads every party member free of a person's orders. */
-export const CLEARER = partyEntry<{ readonly kind: "clearer" }>({
-  label: "Level-clearer (AI + your orders)", sides: ["party"], defaults: { kind: "clearer" }, keys: { kind: true }, faults: () => [],
-  create: clearLevel,
+/** A level-clearer (`clearLevel`), whose members a person may order at any time, as under any Commander (`Team`). */
+export const CLEARER = commanderEntry<{ readonly kind: "clearer" } & Sharing>({
+  label: "Level-clearer (AI + your orders)", sides: ["party"], defaults: { kind: "clearer" }, keys: { kind: true, foes: true },
+  faults: sharingFaults, create: (level, { foes = 1 }) => clearLevel(level, foes),
 });

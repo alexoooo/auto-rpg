@@ -44,3 +44,29 @@ test("a search counts each fitted strike where a walk ends, the body at rest the
     }
   }
 });
+
+/**
+ * The life a fitted strike takes was read as measured, a share of the Warrior's 6 hit points, of whatever foe stood there: on the
+ * Crypt's skeletons of 2 the Warrior expected .042 of a life a kick where 1,158 kicks took .092, and walked on for a better place. No
+ * drill shows it: a drill orders its strike, and the bouts the Minds are rated by are between Warriors.
+ */
+test("a fitted strike takes as much more of a foe's life as it has fewer hit points", () => {
+  const spec = modelSpec("man"), reading = new Perceiver(new ProfileExchange({ pressure: null, guesses: BY_HAND }));
+  const fits = Object.fromEntries(Object.entries(STRIKE_OUTCOMES).map(([skill, key]) =>
+    [skill, unpackedTrees(JSON.parse(readFileSync(new URL(`../../../assets/minds/${key}.json`, import.meta.url), "utf8")))]));
+  const against = (hp) => {
+    const foe = { ...spec, wounds: { ...spec.wounds, hp: { ...spec.wounds.hp, value: hp } } };
+    const now = reading.at({ spec, hz: 120, delay: 0, rules: rulebook("arena"), reach: reachMemory(), risen: { state: { rising: null, tumbled: 0, regained: 0 } },
+      focus: { id: "foe", spec: foe, centre: new Vector3(0, 1, 1), velocity: new Vector3(), segments: new Map(), life: 1, down: false, time: 0 },
+      sight: { view: { down: false, ground: null, reading: { stamp: hp }, head: new Vector3(0, 1.7, 0), legs: { centre: new Vector3(), velocity: new Vector3() },
+        senses: { life: 1 }, time: 0.15 }, report: { legs: {}, ledger: [], actions: [] } } });
+    return situationAfter(now, { velocity: { x: 0, z: 0 } }, 1);
+  };
+  for (const skill of Object.keys(fits)) {
+    const outcome = strikeOutcomes(fits, spec)(skill, skill.startsWith("low-kick") ? "foot.right" : "hand.right");
+    const whole = outcome.brings(against(6)), third = outcome.brings(against(2));
+    assert.ok(whole.dealt > 0, `${skill} takes nothing`);
+    assert.ok(Math.abs(third.dealt / whole.dealt - 3) < 1e-9, `${skill} takes ${third.dealt} of a foe of 2 HP, ${whole.dealt} of one of 6`);
+    assert.equal(third.taken, whole.taken);
+  }
+});

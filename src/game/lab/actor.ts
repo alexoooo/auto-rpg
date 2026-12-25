@@ -83,7 +83,9 @@ function intentOrders({ move, face, gait, walk, lower }: Intent, heading: number
 interface ScriptOrdersState {
   memory: object | null;
   time: number | null;
-  orders: Orders | null
+  orders: Orders | null;
+  /** How many actions the script has asked (`ActionCount`). */
+  issued: number;
 }
 
 /**
@@ -99,7 +101,7 @@ function scriptOrders(
   world: World,
   skills: LabMind["skills"],
 ): () => Orders {
-  const sight = sightOf(body.commanded, skills);
+  const sight = sightOf(body.commanded, skills, state);
   return () => {
     if (state.orders === null || state.time !== body.commanded.view.time) {
       const dt = state.time === null ? world.dt : body.commanded.view.time - state.time;
@@ -154,7 +156,7 @@ export function labActor(
         return made;
       }
       if (!treeObeys(mind)) return { refused: `${partOf(mind).label} carries out no orders, so the Lab cannot give it a script` };
-      state.script = { memory: script.state ?? null, time: null, orders: null };
+      state.script = { memory: script.state ?? null, time: null, orders: null, issued: 0 };
       input = { ...driving, orders: scriptOrders(state.script, script, driving.watch, body, world, skills) };
       return made;
     },

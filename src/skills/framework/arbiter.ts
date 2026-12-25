@@ -14,7 +14,7 @@ import { LEG_RESOURCE, type ActionAround, type ActionClaim } from "./action.ts";
 import { actionInstances, type ActionBinding, type ActionContact, type ExecutorBinding } from "./action-instances.ts";
 import { actionResources } from "./action-resources.ts";
 import type { GuardSkill } from "./guard.ts";
-import type { Running } from "./skills.ts";
+import type { Running, SkillsActions } from "./skills.ts";
 import type { VariedConfig } from "./variations.ts";
 import type { NavigationSight, Navigator } from "./navigation.ts";
 import type { LegsAsked, LegsGoal, GaitName } from "./skill.ts";
@@ -499,6 +499,8 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
     }
   };
   const kit = kitOf(executors, actions);
+  /** What a mind's question of its actions is answered: as the next step would admit one, its aims keeping nothing they find. */
+  const readiness: SkillsActions["readiness"] = (...asked) => keepingNothing(services.aims, () => instances.readiness(...asked));
   return {
     state, report, resume,
     legs: {
@@ -514,7 +516,7 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
         services.aims,
         () => menuOf(kit, body.view, around, instances.readiness, services.spot, navigation?.report.request ?? null),
       ),
-      instance: instances.instance, readiness: instances.readiness, needs: instances.needs, around,
+      readiness, needs: instances.needs, around,
     },
     release(view: BodyView, reason: "takeover" | "idle" | "replaced" = "takeover") {
       instances.interrupt(view, reason);

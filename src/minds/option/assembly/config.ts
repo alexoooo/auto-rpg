@@ -23,6 +23,11 @@ export interface OptionMindConfig {
   readonly rate?: number;
   /** How often its chooser decides afresh with no change to wake it, s (`Deciding.rethink`): `RETHINK` unless given, whatever its rate. */
   readonly rethink?: number;
+  /**
+   * How long after it is made a decision takes effect, s, in whole control steps: at once unless given. The situation it is made
+   * at is the one it saw, so a Mind that searches long has this long to answer and plays the same fight however long it took.
+   */
+  readonly delay?: number;
   /** How many foes besides its focus it weighs switching to at each decision, the nearest (`CONSIDERS`): `CONSIDERS` unless given. */
   readonly considers?: number;
   /**

@@ -1,6 +1,6 @@
 import { Vector3 } from "../../../core/math/vector.ts";
 import { footStatesOf, groundContact, readSupport, withinSupport } from "../../../control/support.ts";
-import type { ReadBody } from "../../../core/bodies/read-body.ts";
+import type { ReadBody, ReadContact } from "../../../core/bodies/read-body.ts";
 
 /**
  * A strike's support gates, independent of anatomy: a contact bears as ground where its normal's
@@ -11,8 +11,8 @@ const STRIKE_SUPPORT = Object.freeze({ normal: .9, footGap: .015, slow: .35, hol
 
 /**
  * What the support readiness last read: each foot's load and whether its sole is flat, whether the
- * centre stands over the support, its speed, whether another part bears on the ground, and how long
- * the base has been quiet, s.
+ * centre stands over the support, its speed, whether another part bears on the ground the feet bear
+ * on (an arm that leans on a tomb beside him holds nothing up), and how long the base has been quiet, s.
  */
 interface SupportReading {
   loads: { left: number; right: number };
@@ -42,20 +42,26 @@ export function supportReadiness(built: ReadBody): SupportReadiness {
     quiet: 0,
   };
   const soles = new Set(feet.map(f => f.segment.body));
+  // The fixed colliders the feet bear on: the ground.
+  const ground = new Set<number>();
   return { state, read(centre: Vector3, velocity: Vector3, dt: number) {
     readSupport(feet, feet, middle);
+    ground.clear();
     for (const foot of feet) {
       state.loads[foot.side] = 0;
-      for (const c of built.physics.contactsOf(foot.segment.body))
-        if (groundContact(c, STRIKE_SUPPORT.normal)) state.loads[foot.side] += -c.normal[1] * c.impulse;
+      for (const c of built.physics.contactsOf(foot.segment.body)) if (groundContact(c, STRIKE_SUPPORT.normal)) {
+        state.loads[foot.side] += -c.normal[1] * c.impulse;
+        ground.add(c.fixed!);
+      }
       state.flat[foot.side] = Math.max(...foot.corners.map(c => c.y)) - Math.min(...foot.corners.map(c => c.y)) <= STRIKE_SUPPORT.footGap;
     }
     const near = withinSupport(feet, centre.x, centre.z);
     state.centred = near[0] === centre.x && near[1] === centre.z;
     state.speed = velocity.length();
     state.otherSupport = false;
+    const bears = (c: ReadContact): boolean => groundContact(c, STRIKE_SUPPORT.normal) && ground.has(c.fixed!);
     for (const part of built.segments.values()) if (!soles.has(part.body)
-      && built.physics.contactsOf(part.body).some(c => groundContact(c, STRIKE_SUPPORT.normal))) state.otherSupport = true;
+      && built.physics.contactsOf(part.body).some(bears)) state.otherSupport = true;
     state.quiet = plantedSupport(state) ? state.quiet + dt : 0;
   } };
 }

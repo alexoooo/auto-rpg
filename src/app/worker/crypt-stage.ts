@@ -2,7 +2,7 @@ import { cryptPlayers, type CryptRoster } from "../crypt-roster.ts";
 import type { PlayerLead } from "../../game/player-input.ts";
 import { isRefused, type Refused } from "../../core/refusal.ts";
 import type { Command } from "../../minds/command/commands.ts";
-import type { CommanderConfig } from "../../minds/command/kind.ts";
+import type { CommanderConfig } from "../../minds/command/commander.ts";
 import { loadEngine } from "../../core/physics/engines.ts";
 import type { GroundPoint } from "../../skills/framework/movement.ts";
 import { physicalReading, type PhysicalReading } from "../../control/observation.ts";
@@ -37,7 +37,7 @@ export interface CryptStart {
 
 /** What a Crypt page tells its run as it plays, each applied before the next step. */
 export type CryptInput =
-  /** The person's command, heard by the party's Commander (`DungeonRun.command`). */
+  /** The person's command, heard by the party (`DungeonRun.command`). */
   | { readonly kind: "command"; readonly command: Command }
   /** Which party members the person's next commands go to, every one for null (`DungeonRun.select`). */
   | { readonly kind: "select"; readonly ids: readonly string[] | null }
@@ -78,7 +78,7 @@ export interface ActorNews {
   readonly vitality: number;
   /** Where it stands on the ground (`DungeonActor.feet`). */
   readonly feet: GroundPoint;
-  /** What its team's Commander says of it (`MemberReport`). */
+  /** What its team says of it (`MemberReport`). */
   readonly target: string | null;
   readonly task: string;
   readonly forced: boolean;
@@ -272,7 +272,7 @@ export async function cryptStage(
             fixed: actor.fixed,
             vitality: actor.vitality,
             feet: actor.feet(),
-            target: report.target,
+            target: actor.target?.id ?? null,
             task: report.task,
             forced: report.forced,
             route: actor.navigation?.route.map((point) => ({ x: point.x, z: point.z })) ?? null,

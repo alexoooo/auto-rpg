@@ -48,6 +48,8 @@ export interface Offer {
   readonly terms: OfferTerms | null;
   readonly moves: number | null;
   readonly letGo: number;
+  /** Which of its option's ways of doing it was weighed (a walk's gait, by its place); absent where it has one. */
+  readonly way?: number;
 }
 
 /**

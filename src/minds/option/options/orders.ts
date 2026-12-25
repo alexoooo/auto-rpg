@@ -33,8 +33,8 @@ const actOrdered = (now: Situation) => {
   return skill === undefined ? null : now.sight.actions.kit.find((entry) => entry.kind === skill && entry.regions.length === 0) ?? null;
 };
 
-/** Whether `now`'s orders are to stand and fight a foe: they name one and walk nowhere, so the strikes, which stand, carry them out. */
-const fights = (now: Situation): boolean => now.orders?.foe !== undefined && (now.orders.move ?? null) === null;
+/** Whether `now`'s orders are to stand and fight: they name whom and walk nowhere, so the strikes, which stand, carry them out. */
+const fights = (now: Situation): boolean => now.orders?.foes !== undefined && (now.orders.move ?? null) === null;
 
 /**
  * Where each answer of its price comes from (`Terms.from`). It is priced over a set time ahead
@@ -85,7 +85,7 @@ export function followOrders(gaits: readonly GaitName[], walk: Pick<Walker, "obe
       return { readiness: legs.kind !== "ready" ? legs : ordered(now) ? READY : UNORDERED, claims: LEGS };
     },
     // Firm orders to move or stand keep the legs: nothing of its own takes them over.
-    status: (now) => now.orders?.firm && now.orders.move !== undefined && now.orders.foe === undefined ? "committed" : "yields",
+    status: (now) => now.orders?.firm && now.orders.move !== undefined && now.orders.foes === undefined ? "committed" : "yields",
     begin() { state.id = null; },
     end() { state.id = null; },
     model: (at) => standing(at) && ordered(at) ? {
@@ -102,7 +102,7 @@ export function followOrders(gaits: readonly GaitName[], walk: Pick<Walker, "obe
       const move = now.orders?.move;
       const round = move?.kind === "place" ? move.by ?? null : null;
       const act = actOrdered(now);
-      state.id = act ? state.id ?? now.sight.actions.instance() : null;
+      state.id = act ? state.id ?? now.sight.instance() : null;
       const actions = act && state.id !== null ? [{ id: state.id, action: act.action, effector: act.limbs[0]!, target: HERE }] : [];
       const kept = walk.kept(now, { ...ordered, actions }, round);
       const gait = by(now).gait;

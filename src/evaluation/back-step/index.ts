@@ -2,7 +2,7 @@
  * **The back step's evaluation**: does a body that sways back from a foe's straight punches take
  * fewer of them, stay up, and stand in reach again after? Each rung is a protocol (`drilled`, the
  * walked-in attacker; `mind`, the Warrior's own Mind), its trials laid out by the gap it starts at.
- * The subject is a mind, led by the sway Commander, standing and throwing nothing, so the back
+ * The subject is a mind, led by the sway script, standing and throwing nothing, so the back
  * step is read on the mind's body and gaits.
  */
 import { recordingKey } from "../../core/world/recording.ts";

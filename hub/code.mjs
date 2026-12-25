@@ -16,7 +16,7 @@ export const WRITES = "assets/";
 /** What whoever asked for a tree the hub does not play does instead (`treeRefusal`). */
 const ON_MAIN = "a tree plays a commit of main's, unchanged: commit the change on main as a setting with its default unmoved and probe it with set";
 
-/** Whether `path` is no code a look reads: the frontier the hub keeps for the game, or a look kept. */
+/** Whether `path` is no code a look reads: the list of fighters the Arena offers, or a look kept. */
 export const notCode = (path) => path === "hub/frontier.json" || path.startsWith("research/looks/");
 
 /** The exit of a child Windows could not start (`STATUS_DLL_INIT_FAILED`): it ran nothing of its own. */
@@ -86,7 +86,7 @@ export function repository(root, reads) {
   };
   /** Every file changed or new in the working tree. */
   const changed = () => status("--untracked-files=all");
-  /** Every tracked file changed and not committed, the hub's frontier and the looks kept aside (`notCode`). */
+  /** Every tracked file changed and not committed, the Arena's list and the looks kept aside (`notCode`). */
   const dirty = () => status("--untracked-files=no").filter((path) => !notCode(path));
   /** The blobs of the working tree, by path: HEAD's with each changed or new file's as it stands. */
   const worktreeBlobs = () => {

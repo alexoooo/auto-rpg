@@ -53,7 +53,7 @@ export interface ExecutorBinding {
 }
 
 const counts = () => ({ target: 0, block: 0, incidental: 0, world: 0 });
-const summary = (): ActionStatus["contacts"] => ({
+export const noContacts = (): ActionStatus["contacts"] => ({
   counts: { prepare: counts(), commit: counts(), release: counts() },
   loadedInCommit: false,
   blockedSegments: [],
@@ -157,7 +157,6 @@ export function actionInstances(executors: readonly ExecutorBinding[], actions: 
   }
   // `statuses` is what `live` publishes, a new array whenever a status in it is replaced; `ledger` is replaced at each ending.
   const state = {
-    issued: 0,
     seen: 0,
     sequence: 0,
     observedStep: -1,
@@ -205,7 +204,12 @@ export function actionInstances(executors: readonly ExecutorBinding[], actions: 
     record(item, ending, time);
     state.live.splice(state.live.indexOf(item), 1);
   };
-  const readiness = (view: BodyView, action: string, effector: string, target: TargetRef, around: ActionAround): Readiness => {
+  /**
+   * Whether `action` can begin with the actions of `beside` under way, those live unless given: an
+   * executor carries out one at a time, and no two hold one resource.
+   */
+  const readiness = (view: BodyView, action: string, effector: string, target: TargetRef, around: ActionAround,
+    beside: readonly ActionStatus[] = published()): Readiness => {
     const binding = bindings.get(action);
     if (!binding || !binding.effectors.includes(effector)) return { kind: "blocked", reason: "unknown action or effector" };
     if (!attached(effector)) return { kind: "blocked", reason: "effector cut off" };
@@ -213,7 +217,10 @@ export function actionInstances(executors: readonly ExecutorBinding[], actions: 
     const needs = needsOf(executor, action, effector);
     const own = executor.readiness(view, action, effector, target, around);
     if (refused(own)) return own;
-    if (state.live.some(item => resources.overlap(needs, item.status.holds))) return { kind: "waiting", reason: "resources held" };
+    if (beside.some(item => bindings.get(item.action)?.executor === binding.executor)) {
+      return { kind: "waiting", reason: `${binding.executor} is under way` };
+    }
+    if (beside.some(item => resources.overlap(needs, item.holds))) return { kind: "waiting", reason: "resources held" };
     return own;
   };
   const update = (change: LifecycleUpdate, owner: number, time: number): void => {
@@ -244,10 +251,6 @@ export function actionInstances(executors: readonly ExecutorBinding[], actions: 
     get live(): readonly ActionStatus[] { return published(); },
     /** The last endings, oldest first: a new array at each ending. */
     get ledger(): readonly Ended[] { return state.ledger; },
-    instance(): number {
-      if (!Number.isSafeInteger(state.issued + 1)) throw new Error("action ids exhausted");
-      return ++state.issued;
-    },
     readiness,
     /** What `action` holds with `effector` (`Executor.needs`): none for an action or effector it does not bind. */
     needs(action: string, effector: string): readonly Resource[] {
@@ -263,7 +266,7 @@ export function actionInstances(executors: readonly ExecutorBinding[], actions: 
       const ids = new Set<number>();
       let latest = state.seen;
       for (const request of requests) {
-        if (!Number.isSafeInteger(request.id) || request.id <= 0 || request.id > state.issued) throw new Error("unissued action id");
+        if (!Number.isSafeInteger(request.id) || request.id <= 0) throw new Error("invalid action id");
         if (ids.has(request.id)) throw new Error("duplicate action id");
         ids.add(request.id);
         if (request.id > state.seen) {
@@ -303,7 +306,7 @@ export function actionInstances(executors: readonly ExecutorBinding[], actions: 
           holds: ready.kind === "ready" ? [...executors[owner]!.executor.needs(request.action, request.effector)] : [],
           aim: null,
           observations: [],
-          contacts: summary(),
+          contacts: noContacts(),
         };
         const item: Live = {
           status,

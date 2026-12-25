@@ -54,15 +54,11 @@ in the script, kept in `.cache/art/downloads/street_rat/`), and writes `rat.glb`
 | What | From the art |
 | --- | --- |
 | trunk | a capsule rump to shoulders at the back's height, its radius the body's half height |
-| head | a capsule behind the eyes toward the snout, as wide as the skull, its snout end drawn back until the lower incisors stand 1 mm of the art (about 1 cm) outside it (`INCISORS_CLEAR`), the soft nose left out, so the teeth reach what the snout presses on; the neck where it leaves the shoulders |
+| head | a capsule behind the eyes toward the snout, as wide as the skull, drawn back until the lower incisors stand clear of it (`INCISORS_CLEAR`); the neck where it leaves the shoulders |
 | jaw | the hinge under the ear to the lower incisors; the authored quadruped's teeth and mouth, scaled and tipped onto them |
-| head and jaw raised | .5 rad about the neck (`HEAD_RAISE`): the art holds its mouth about .05 m off the floor, where the jaw, opened to the bite's gape, drops the incisors into it; raised, the mouth stands at about .17 m and the open incisors .09 m clear |
+| head and jaw raised | .5 rad about the neck (`HEAD_RAISE`) |
 | legs | the shoulder or hip, elbow or knee and wrist or ankle where the legs bend, stretched to stand the body .08 m higher; bending about x |
 | paws | under the ankles, the authored quadruped's footprint (0.075 by 0.1 m), wider than the art's paws (about 0.04 by 0.08 m) |
 | tail | two capsules, root to the taper's end and on to the tip |
 
-What the art does not give is the authored quadruped's (`assets/quadruped/authored-body.json`,
-`rat-anatomy` in `src/core/sources.ts`): masses, torques, joint ranges, the teeth and the paw
-footprint. The rat's own are the hips' second and third axes (±1.6 rad), the bends (±1.2 rad), the
-legs' muscles, the neck's torque (scaled by the head and jaw's lever) and the head's and tail's
-weights: [the rat](../reference/reptile.md#the-rat).
+What the art does not give, and why the fit departs from it: [the rat](../reference/reptile.md#the-rat).

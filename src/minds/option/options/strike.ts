@@ -3,7 +3,7 @@ import type { Readiness, Resource, TargetRef, Window } from "../../../skills/fra
 import {
   heldBeside, placeInWindow, SIDES, windowHeight, windowHolds, windowSpot, type Side,
 } from "../../../skills/intent/action-window.ts";
-import { orderAllows, orderedTargets } from "../../orders.ts";
+import { namesFoe, orderAllows, orderedTargets } from "../../orders.ts";
 import type { ActionConfig, ExecutorEntry } from "../../../skills/config.ts";
 import { measuredOn, strikeSkill } from "../../../skills/framework/profile/lookup.ts";
 import { type Expected, type ProfileReading } from "../../../skills/framework/profile/reading.ts";
@@ -349,7 +349,7 @@ export function strike({ action, skill, walk, throws, measure, guesses, name, fo
   const bound = (now: Situation): boolean => {
     const orders = now.orders;
     const focus = now.focus;
-    if (!orders?.firm || !focus || orders.foe !== focus.id) return false;
+    if (!orders?.firm || !focus || !namesFoe(orders, focus.id)) return false;
     const running = live(now);
     if (!running) return offer(now).ready !== null;
     return orderAllows(orders, focus.id, skill, running.effector)
@@ -593,7 +593,7 @@ export function strike({ action, skill, walk, throws, measure, guesses, name, fo
     state.launch = chosen.readiness.kind === "ready" && chosen.readiness.window?.strike
       ? expected(now, readingAt(now), state.place) ?? guesses.strike(now, guessed, 0) : undefined;
     state.brings = fitted?.brings(now) ?? null;
-    state.id = now.sight.actions.instance();
+    state.id = now.sight.instance();
     return { ...still, actions: [{ id: state.id, action: action.name, effector: chosen.limb, target: structuredClone(state.target) }] };
   }
 }

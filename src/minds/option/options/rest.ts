@@ -182,7 +182,7 @@ export function brace(by: { readonly action: string; readonly effector: string }
     model: (at, _target, ask) => at.down ? holding(at, ask, falls) : null,
     step(now) {
       if (!by) return { asked: { move: null, face: now.sight.report.legs.heading, actions: [] }, holds: NOTHING };
-      state.id ??= now.sight.actions.instance();
+      state.id ??= now.sight.instance();
       const asked = {
         move: null,
         face: now.sight.report.legs.heading,

@@ -53,6 +53,28 @@ test("a chooser that runs only what is worth more than resting begins no punch w
 });
 
 /**
+ * A walk is priced by the gait its rule picks and goes by the one it is told. Told only as it began, it ran the last
+ * step of a long way it was by then priced to walk; a bout shows a gait change late, not which price it ran on.
+ */
+test("a running choice is told when its price is of another way, and keeps its target's time", () => {
+  const told = [];
+  let way = 1;
+  const walk = { ...option("walk", LEGS), targets: ["there"], begin: (_now, target, by) => told.push([target, by]) };
+  const selection = new Selection({
+    choices: [walk], deciding: { rethink: .1, keep: 0 }, cue: { event: () => "" }, chance: { margin: 0, seed: 1 }, memory: {}, holding: null,
+    appraise: ({ kind }) => ({ name: kind, kind, worth: 1, terms: null, moves: null, letGo: 0, ...way === null ? {} : { way } }),
+  });
+  selection.decide({ time: 0 });
+  selection.decide({ time: 1 });
+  way = 0;
+  selection.decide({ time: 2 });
+  way = null;
+  selection.decide({ time: 3 });
+  assert.deepEqual(told, [[0, 1], [0, 0]]);
+  assert.deepEqual(selection.state.since, [0]);
+});
+
+/**
  * A fighter dropped 86% of its low kicks a tenth of a second into their wind-up, most for a walk priced
  * within its jitter of the kick, and those brought a fifth of a percent of life where a kick carried
  * through brought three. A drill orders its strike and never weighs it again, so none shows it.
@@ -101,7 +123,7 @@ test("a firm order for a skill is taken by the variation of it a body holds", ()
   const measure = { act: null, fitted: null, spec: null, measured: null, falls: null };
   const punch = strike({ action, skill: "straight-punch", walk: null, throws: 1, guesses: BY_HAND, name: "punch", foe: null, carried: false, measure });
   const actions = { needs: () => ["hand.right"], readiness: () => READY };
-  const ordered = (skill, time) => punch.bound({ time, orders: { move: null, face: null, foe: "foe", skill, limb: "hand.right", firm: true },
+  const ordered = (skill, time) => punch.bound({ time, orders: { move: null, face: null, foes: ["foe"], skill, limb: "hand.right", firm: true },
     focus: { id: "foe", spec: MAN }, sight: { actions, view: { reading: { stamp: time } }, report: { actions: [] } } });
   assert.equal(ordered("straight-punch", 0), true);
   assert.equal(ordered("low-kick", 1), false);
