@@ -3,7 +3,7 @@ import { deepFreeze } from "../../../../core/state.ts";
 import type { OwnBody } from "../../../../core/bodies/own-body.ts";
 import type { GroundReading, Position } from "../../../../control/ground-reading.ts";
 import { armClearance } from "./clearance.ts";
-import { phaseClock, poseDrive, REACHED_SECONDS, trunkOf, type TechniqueEnd, type TechniqueRun } from "../../shared/technique.ts";
+import { phaseClock, poseDrive, REACHED_SECONDS, onTrunk, type TechniqueEnd, type TechniqueRun } from "../../shared/technique.ts";
 
 /** Wide arms arrest rolling while the legs and trunk relax toward a loaded lie. */
 const FLAT = deepFreeze({ "shoulder.left abduction": 1.3, "shoulder.right abduction": 1.3,
@@ -18,10 +18,10 @@ export function flatten(own: OwnBody, _view: BodyView): TechniqueRun {
   const drive = poseDrive(own.muscles);
   const clear = armClearance(own.built);
   const clock = phaseClock();
-  const trunk = trunkOf(own.spec);
+  const lain = onTrunk(own.spec);
   const state = { ended: null as TechniqueEnd | null, clock: clock.state };
   const reached = (g: GroundReading, to: Position) => (to === "front" || to === "back") && g.lie === to
-    && trunk.some(i => g.load[i]! >= .03) && g.velocity.lengthSquared() < .25 && g.spin < 1 && clear();
+    && lain(g) && g.velocity.lengthSquared() < .25 && g.spin < 1 && clear();
   return {
     state, phase: "flatten", yields: true,
     admits: g => g.height < .8 && g.spin < 8,

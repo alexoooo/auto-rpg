@@ -9,7 +9,7 @@ import type { SkillRecords } from "../../../framework/records.ts";
 import type { MotorAndGuard } from "../../../framework/motor-and-guard.ts";
 import { bothSides, mirrorPosture } from "../../shared/bilateral.ts";
 import { balanceRegain } from "../../shared/climb.ts";
-import { poseDrive, type TechniqueEnd, type TechniqueRun } from "../../shared/technique.ts";
+import { onTrunk, poseDrive, type TechniqueEnd, type TechniqueRun } from "../../shared/technique.ts";
 import { LIMIT, stepUpRecipe, stepUpTuning } from "../../shared/staged/records.ts";
 import { stagedRise } from "../../shared/staged/staged.ts";
 import { derivedRecipe, RISE, ROCK_UP } from "../../shared/staged/stages.ts";
@@ -91,6 +91,7 @@ type Phase = "gather" | "curl" | "peel" | "load" | "whip" | "post" | "climb";
 export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): TechniqueRun<Side> {
   const spring: Record<string, number> = { ...RELEASE };
   const support = uprightness(own.built);
+  const lain = onTrunk(own.spec);
   const drive = poseDrive(own.muscles);
   const entry = supportedEntry(own, view);
   const seated = entry?.settings.springAfter === "sit back";
@@ -130,8 +131,8 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
     get phase() { return state.phase; },
     get stage() { return state.phase === "gather" ? `${entry!.run.state.phase} ${entry!.run.state.stage}` : state.phase; },
     get yields() { return state.ended !== null; },
-    // A dip at the waist alone need not be a fall. Wait for the body to come down off its feet.
-    admits: g => view.down && !g.onFeet && g.spin < 2 && g.velocity.lengthSquared() < .5 * .5 && support.fallen(),
+    // A dip at the waist alone need not be a fall. Wait for the body to come down off its feet, to the floor or across a body.
+    admits: g => view.down && !g.onFeet && g.spin < 2 && g.velocity.lengthSquared() < .5 * .5 && (support.fallen() || lain(g)),
     reached: (g, to) => to === "standing" && standReady({ down: view.down, ground: g }),
     begin() {
       motor.reset();
