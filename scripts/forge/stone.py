@@ -234,9 +234,13 @@ def wedge(piece, panel, centre, inner, outer, a0, a1, d0, d1, rng, *, step=.07, 
 
 def lathe(piece, centre, profile, sides, turn, rng, *, step=.05, chip=.02, rough=.01, mat='stone', shade=.85, round_edge=.12, joints=()):
     """A turned stone of `sides` flat sides about the upright at `centre` (x, z): `profile` is (radius to a corner, y) from the foot up."""
-    rows = []
-    for (r0, y0), (r1, y1) in zip(profile, profile[1:]):
+    rows, ledges = [], []
+    for i, ((r0, y0), (r1, y1)) in enumerate(zip(profile, profile[1:])):
         n = max(1, int(round(math.hypot(r1 - r0, y1 - y0) / step)))
+        # Where the profile turns outward it has an edge that hands and iron have rubbed.
+        before = profile[i - 1] if i else (r0, y0 - 1)
+        if (r0 - before[0]) * (y1 - y0) - (y0 - before[1]) * (r1 - r0) > 1e-5:
+            ledges.append(len(rows))
         rows += [(r0 + (r1 - r0) * k / n, y0 + (y1 - y0) * k / n) for k in range(n)]
     rows.append(profile[-1])
     around = sides * 6
@@ -250,6 +254,8 @@ def lathe(piece, centre, profile, sides, turn, rng, *, step=.05, chip=.02, rough
             verts.append((centre[0] + math.sin(a) * flat, y, centre[1] + math.cos(a) * flat))
             wear.append(ramp(abs(local) / (math.pi / sides), 1 - round_edge * 2, 1))
     verts, wear = np.array(verts), np.array(wear, dtype=float)
+    for row in ledges:
+        wear[row * around:(row + 1) * around] = 1
     away = verts - np.array([centre[0], 0, centre[1]])
     away[:, 1] = 0
     away /= np.maximum(np.linalg.norm(away, axis=1, keepdims=True), 1e-9)

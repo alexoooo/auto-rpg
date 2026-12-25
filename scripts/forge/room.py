@@ -15,7 +15,7 @@ WALL = {'inner': 13.0, 'outer': 13.5, 'height': 1.25}
 POST = {'ring': 12.3, 'radius': .55, 'height': 1.7}
 # The arcade: its pillars' faces, the wall over its arches and the back of its niches, m from the centre; its heights, m.
 ARCADE = {'pillar': 13.66, 'face': 13.98, 'back': 14.62, 'foot': 1.12, 'spring': 3.32, 'top': 7.4, 'arch': 1.22, 'ring': .36}
-GRATE = {'half': .4, 'low': .26, 'high': .8, 'frame': .13}
+GRATE = {'half': .4, 'low': .26, 'high': .74, 'frame': .13}
 
 
 def half_width(radius):
@@ -36,15 +36,15 @@ def low_wall(piece, turn, rng):
     opening = GRATE['half'] + GRATE['frame']
     left = s0 + opening if turn == 30 else s0
     right = s1 - opening if turn == 15 else s1
-    course(piece, panel, s0, s1, 0, .19, .0, .3, rng, long=(.7, 1.1), push=.012, edge=.018, chip=.05, rough=.02, deep=.08, keep='flrt')
-    for y0, y1 in [(.19, .565), (.565, .93)]:
-        course(piece, panel, left, right, y0, y1, .14, .42, rng, long=(.48, .85), push=.03, edge=.014, chip=.045, rough=.022, deep=.08, cuts=2,
-               shade=(.32, .9))
-    course(piece, panel, s0, s1, .93, WALL['height'], .0, .5, rng, long=(.7, 1.1), push=.01, edge=.032, chip=.09, rough=.03, cuts=5,
-           keep='flrtb', ledge=.2, joint=.012, step=.04, shade=(1.5, 2.4), mat='carved')
+    course(piece, panel, s0, s1, 0, .19, .0, .3, rng, long=(.8, 1.3), push=.012, edge=.024, chip=.07, rough=.025, cuts=3, deep=.08, keep='flrt', ledge=.2, shade=(.8, 1.3))
+    for y0, y1 in [(.19, .525), (.525, .86)]:
+        course(piece, panel, left, right, y0, y1, .14, .42, rng, long=(.62, 1.1), push=.03, edge=.009, chip=.045, rough=.034, deep=.08, cuts=4,
+               shade=(.4, .95))
+    course(piece, panel, s0, s1, .86, WALL['height'], .0, .5, rng, long=(.55, .95), push=.012, edge=.04, chip=.11, rough=.034, cuts=6,
+           keep='flrtb', ledge=.3, joint=.012, step=.035, shade=(1.9, 3.0), mat='carved')
     # What is seen through the joints.
     beyond = .03
-    backing(piece, panel, left - (beyond if left == s0 else 0), right + (beyond if right == s1 else 0), .15, 1.0, .2)
+    backing(piece, panel, left - (beyond if left == s0 else 0), right + (beyond if right == s1 else 0), .15, .95, .215)
 
 
 def backing(piece, panel, s0, s1, y0, y1, d):
@@ -54,7 +54,7 @@ def backing(piece, panel, s0, s1, y0, y1, d):
 def buttress(piece, turn, rng):
     """A low pier where two sections of the parapet meet, under the arcade's pillar."""
     panel = Panel(turn, WALL['inner'] / math.cos(math.radians(STEP / 2)) + .04)
-    for half, y0, y1, out, how in [(.29, 0, .2, 0, {}), (.235, .2, .56, .04, {}), (.235, .56, .92, .04, {}), (.29, .92, WALL['height'], 0, {'shade': (1.5, 2.2), 'mat': 'carved'})]:
+    for half, y0, y1, out, how in [(.29, 0, .2, 0, {}), (.235, .2, .53, .04, {}), (.235, .53, .85, .04, {}), (.29, .85, WALL['height'], 0, {'shade': (1.5, 2.2), 'mat': 'carved'})]:
         block(piece, panel, (-half, y0 + .004, out), (half, y1 - .004, .4), rng, step=.05, edge=.018, chip=.07, rough=.024, cuts=4, deep=.25, keep='flrt', **how)
 
 
@@ -71,7 +71,7 @@ def grate(pieces, frame, turn, rng):
     wide = half + GRATE['frame']
     how = {'step': .045, 'edge': .014, 'chip': .05, 'rough': .02, 'cuts': 3, 'deep': .14, 'keep': 'flrtb', 'shade': (.75, 1.1)}
     block(frame, panel, (-wide, .195, .07), (wide, low, .36), rng, **how)
-    block(frame, panel, (-wide, high, .07), (wide, .925, .36), rng, **how)
+    block(frame, panel, (-wide, high, .07), (wide, .855, .36), rng, **how)
     for piece, side in zip(pieces, (-1, 1)):
         s0, s1 = sorted((side * half, side * (wide - .006)))
         block(piece, panel, (s0, low + .006, .08), (s1, high - .006, .36), rng, **how)
@@ -92,7 +92,7 @@ def grate(pieces, frame, turn, rng):
             at = side * (half * (.27 + .5 * k))
             block(piece, panel, (at - .026, low - .02, .16), (at + .026, high + .02, .21), rng, step=.05, edge=.006, chip=.004,
                   rough=.004, cuts=0, mat='iron', shade=(.8, .8), keep='flrk')
-        for y in (low + .14, low + .28, low + .42):
+        for y in (low + .12, low + .24, low + .36):
             block(piece, panel, (s0, y - .02, .175), (s1, y + .02, .215), rng, step=.05, edge=.005, chip=.004, rough=.003, cuts=0,
                   mat='iron', shade=(.8, .8), keep='ftbk')
     # The bar on the joint itself is the left half's.
@@ -160,13 +160,13 @@ def bay(piece, turn, rng):
     y = spring
     while y < ARCADE['top']:
         high = rng.uniform(.46, .58)
-        course(piece, face, s0, s1, y, y + high, 0, .4, rng, long=(.7, 1.2), push=.06, chip=.065, rough=.04, deep=.08, cuts=5, step=.075, shade=(.45, 1.1),
+        course(piece, face, s0, s1, y, y + high, 0, .4, rng, long=(.7, 1.2), push=.06, edge=.009, chip=.05, rough=.04, deep=.08, cuts=5, step=.075, shade=(.45, 1.1),
                hole=(0, spring, outer - .06), keep='flrtb')
         y += high
     y = ARCADE['foot'] - .02
     while y < spring + inner:
         high = rng.uniform(.5, .64)
-        course(piece, back, s0, s1, y, y + high, 0, .3, rng, long=(.75, 1.25), push=.05, chip=.035, rough=.035, deep=.08, cuts=3, step=.085)
+        course(piece, back, s0, s1, y, y + high, 0, .3, rng, long=(.75, 1.25), push=.05, edge=.008, chip=.03, rough=.035, deep=.08, cuts=3, step=.085)
         y += high
     backing(piece, back, s0, s1, ARCADE['foot'], spring + inner + .3, .1)
     # The ledge between the parapet and the arcade.
@@ -206,13 +206,13 @@ def brazier(piece, turn, rng):
     """A fire's pedestal within its post: a stepped foot, an eight-sided shaft and a wide bowl, coals heaped in it."""
     a = math.radians(turn)
     at = (POST['ring'] * math.sin(a), POST['ring'] * math.cos(a))
-    foot = [(.548, 0), (.548, .16), (.53, .185), (.5, .19), (.5, .27), (.48, .3), (.45, .315), (.435, .345)]
-    shaft = [(.4, .355), (.365, .98)]
-    collar = [(.375, .99), (.44, 1.0), (.455, 1.03), (.44, 1.08), (.38, 1.095)]
-    bowl = [(.385, 1.12), (.42, 1.2), (.455, 1.31), (.47, 1.4), (.472, 1.41), (.54, 1.42), (.548, 1.435), (.548, 1.6), (.525, 1.655), (.48, 1.69), (.45, 1.69),
+    foot = [(.548, 0), (.548, .17), (.535, .18), (.47, .19), (.485, .23), (.485, .28), (.46, .32), (.4, .35)]
+    shaft = [(.345, .36), (.325, 1.12)]
+    collar = [(.33, 1.13), (.4, 1.14), (.41, 1.17), (.4, 1.21), (.34, 1.22)]
+    bowl = [(.345, 1.235), (.37, 1.3), (.42, 1.4), (.475, 1.5), (.49, 1.55), (.49, 1.56), (.54, 1.565), (.548, 1.575), (.548, 1.675), (.54, 1.69), (.45, 1.69),
             (.435, 1.6)]
-    lathe(piece, at, foot + shaft + collar + bowl, 8, math.pi / 2, rng, step=.024, chip=.055, rough=.016,
-          joints=(.35, .66, 1.1), round_edge=.05, shade=1.3, mat='carved')
+    lathe(piece, at, foot + shaft + collar + bowl, 8, math.pi / 2, rng, step=.022, chip=.06, rough=.014,
+          joints=(.35, .74, 1.225), round_edge=.05, shade=1.7, mat='carved')
     n, rings = 32, 7
     bed = [(at[0], 0, at[1])] + [(at[0] + math.sin(k * math.tau / n) * .45 * r / rings, 0, at[1] + math.cos(k * math.tau / n) * .45 * r / rings)
                                  for r in range(1, rings + 1) for k in range(n)]

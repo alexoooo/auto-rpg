@@ -13,8 +13,11 @@ export const SIDE_BETA = 1.43;
  * Side's frame, set by eye. It holds `beside` metres past each end of the line it stands beside,
  * and at least `half` metres over and under its middle. Its middle is `lift` of its half height
  * over the point followed, so that bodies stand in its lower part, clear of a HUD along its top.
+ * A frame taller than it is wide, a phone's held upright, is all `tall` by the time it is `narrow`
+ * times as wide as it is high: it stands `turn` round from beside the line, rad, which draws the
+ * line's ends together and the bodies larger, and `rise` higher.
  */
-const SIDE_FRAME = Object.freeze({ beside: .75, half: 1.65, lift: .25 });
+const SIDE_FRAME = Object.freeze({ beside: .65, half: 1.65, lift: .14, tall: { narrow: .5, turn: .6, rise: .12 } });
 /** Camera follow and turn rates chosen for body inspection, set by eye. */
 export const VIEW_CAMERA = Object.freeze({ turnSeconds: .3, lookHeight: 1, follow: .05 });
 
@@ -62,11 +65,11 @@ export interface CameraSpan {
 
 /**
  * The common camera modes turn toward the isometric diagonal, behind the body's facing, or beside
- * a line: `span` where there is one, and the body's facing otherwise.
+ * a line: `span` where there is one, and the body's facing otherwise. `tall` is how tall Side's frame is (`tallness`).
  */
 export function followCameraAngles(mode: CameraMode,
   state: { azimuth: number; pitch: number; facing: { x: number; z: number } }, subject: CameraFacing | null, dt: number,
-  span: CameraSpan | null = null): void {
+  span: CameraSpan | null = null, tall = 0): void {
   const approach = 1 - Math.exp(-dt / VIEW_CAMERA.turnSeconds);
   switch (mode) {
     case "free": break;
@@ -83,8 +86,9 @@ export function followCameraAngles(mode: CameraMode,
       // The line runs from the left of the frame to its right: a quarter turn back from looking along it.
       if (span) state.facing = horizontalForward(span.x, span.z, state.facing.x, state.facing.z);
       else if (subject) state.facing = facingOf(subject.rotation, subject.rest, state.facing);
-      state.azimuth = easeAngle(state.azimuth, Math.atan2(state.facing.x, state.facing.z) - Math.PI / 2, dt, VIEW_CAMERA.turnSeconds);
-      state.pitch += (Math.PI / 2 - SIDE_BETA - state.pitch) * approach;
+      state.azimuth = easeAngle(state.azimuth, Math.atan2(state.facing.x, state.facing.z) - Math.PI / 2 + tall * SIDE_FRAME.tall.turn,
+        dt, VIEW_CAMERA.turnSeconds);
+      state.pitch += (Math.PI / 2 - SIDE_BETA + tall * SIDE_FRAME.tall.rise - state.pitch) * approach;
       break;
     default: {
       const never: never = mode;
@@ -93,13 +97,17 @@ export function followCameraAngles(mode: CameraMode,
   }
 }
 
+/** How tall a frame `aspect` times as wide as it is high is to Side: 0 where it is no taller than wide, 1 a phone's held upright. */
+export const tallness = (aspect: number): number => Math.min(1, Math.max(0, (1 - aspect) / (1 - SIDE_FRAME.tall.narrow)));
+
 /**
  * Where Side stands to hold `span` and a standing body in a frame of vertical field of view `fov`:
  * how far back, by whichever of the frame's width and its height asks for more, and how far over
  * the point followed it looks.
  */
 export function sideFrame(span: CameraSpan | null, fov: number, aspect: number): { distance: number; lift: number } {
-  const across = (span ? Math.hypot(span.x, span.z) / 2 : 0) + SIDE_FRAME.beside;
+  const turn = tallness(aspect) * SIDE_FRAME.tall.turn;
+  const across = (span ? Math.hypot(span.x, span.z) / 2 * Math.cos(turn) : 0) + SIDE_FRAME.beside;
   const half = Math.max(across / aspect, SIDE_FRAME.half);
   return { distance: half / Math.tan(fov / 2), lift: half * SIDE_FRAME.lift };
 }

@@ -13,10 +13,8 @@ Dungeon keeps its look and shares the fire's code. No fight changes: nothing a b
 Paste after `/goal`, in auto mode:
 
 ```text
-Carry out docs/plans/2026-12-25-arena-room.md to its end without stopping to ask me. Met when the conversation shows, for one
-final commit: every GATE line of scripts/room-gates.mjs PASS (or excused by the plan's one exception), its limits unchanged; two fresh
-reviewers who each give 12 yeses and at least 4 of 5 to all six close-ups; check, build and tests passing; and then the plan's
-closing step done. Stop after 150 turns and report what still falls short.
+Keep working on the Arena room in docs/plans/2026-12-25-arena-room.md, round after round, without stopping, until all of its gates
+pass on one final commit, two fresh reviewers both pass it, and the plan's closing step is done.
 ```
 
 What is shown, all printed by commands run after the final commit's last change:

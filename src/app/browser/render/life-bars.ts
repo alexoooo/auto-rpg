@@ -28,7 +28,7 @@ const SIZED_STAGE = Object.freeze({ width: 1280, height: 720 });
  */
 export const LIFE_BAR = Object.freeze({
   duel: Object.freeze({ width: 160, height: 16, least: .5 }),
-  crowd: Object.freeze({ width: 50, height: 6, least: .72 }),
+  crowd: Object.freeze({ width: 50, height: 6, least: .95 }),
 }) satisfies Record<string, BarSize>;
 
 /**
@@ -38,7 +38,7 @@ export const LIFE_BAR = Object.freeze({
  * step, so the feet taking turns do not move it. `gap` is what it keeps under the lowest part,
  * `apart` between two bars and `edge` over the stage's foot, px.
  */
-const STEADY = Object.freeze({ sway: .12, settle: 3, gap: 8, apart: 3, edge: 12 });
+const STEADY = Object.freeze({ sway: .12, settle: 3, gap: 8, apart: 3, edge: 26 });
 
 /** A bar's width and height on `stage`, px. */
 function sizeOn(stage: { readonly width: number; readonly height: number }, size: BarSize): { width: number; height: number } {

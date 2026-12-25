@@ -32,6 +32,8 @@ import { isSeed } from "../../../core/math/random.ts";
 
 /** How long the bodies go on moving once the verdict is given, s. */
 const AFTERMATH_SECONDS = 3;
+/** How high over the floor the camera looks, m, set by eye: low, so that the nearest bodies and their bars clear the frame's foot. */
+const LOOK_HEIGHT = .6;
 
 /**
  * **The crowd fight's screen** (`?play=crowd`, `&seed=` its bout's seed): the crowd fight
@@ -105,7 +107,7 @@ export async function bootCrowd(context: ScreenContext): Promise<void> {
   const subjects: ArenaSubjects = { left: middle("left"), right: middle("right") };
   // A crowd is watched with the Free camera: Side holds two fighters in its frame, not two crowds.
   let view = readArenaView("?camera=free", null);
-  const rig = arenaCameraRig(camera, view);
+  const rig = arenaCameraRig(camera, view, LOOK_HEIGHT);
   const viewFields: Control[] = [];
   viewFields.push(...cameraChoices(() => view, (patch) => {
     view = { ...view, ...patch };

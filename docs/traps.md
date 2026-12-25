@@ -51,6 +51,27 @@ its kind or running those tools.
   material that is nothing but its textures then draws a black quad. What must read in both views
   carries a colour of its own (a route's chalk) or draws with a `ShaderMaterial`, which samples
   its texture whatever the flag (a contact marker).
+- **A light's range means three things.** A `StandardMaterial` takes a light as fading evenly out to
+  its range, so one strong enough for stone burns it out white; a `PBRMaterial` takes it as falling
+  by the square and never ending; and a clustered container stops drawing it at its range, which
+  then shows as an edge unless the material has `useGLTFLightFalloff` (`fadeAtRange`,
+  `burning-lights.ts`).
+- **`bakeTransformIntoVertices` leaves the old bounds**: call `refreshBoundingInfo()` after it, or
+  the mesh is culled by where it was. A mirroring transform needs the triangles turned round too.
+- **`renderListPredicate` rebuilds its list each frame** and marks every light changed with it. Give
+  a `renderList` where what is drawn does not change.
+- **A directional light's shadow map fits what casts by its bounds**, and a skin's bounds stay where
+  it was made while its body walks away: give the light a `shadowFrustumSize` and its depths. A
+  shadow's bias is a share of that depth range, so it is set again when the range is.
+- **A room that reflects itself** (`reflect`, `forge-room.ts`) can come out empty with no error.
+  `Materials/Textures/baseTexture.polynomial.js` must be imported, or it gives shine and no soft
+  light. An instance is drawn on the first of a cube's six faces and lost on the others, so plain
+  copies are drawn. `geometry.applyToMesh` does not carry `sideOrientation`, and the copy's
+  matrix is not computed until asked. Each face has shaders of its own: wait for
+  `isReadyForRendering()`. A target with `refreshRate = 0` that was drawn by hand is drawn again by
+  the scene, over the filtered image, unless `_shouldRender()` was asked first.
+- **Thin bright lines alias before tone mapping**: a slab's rim that leans toward a light turns into
+  a broken white line far off. Keep the lean small and the rim dark.
 
 ## Pointers
 

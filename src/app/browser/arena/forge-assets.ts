@@ -39,8 +39,8 @@ export interface ForgeKit {
 
 /** The light each baked map's full strength stands for: BRIGHTEST in `scripts/forge/bake.py`. */
 const BRIGHTEST = Object.freeze({ arcade: .5, parapet: 1 });
-/** Metres one repeat of the slabs' stone, of the metal's and of the furniture's spans. */
-const SPAN = Object.freeze({ slab: 2, metal: 1.4, block: 2 });
+/** Metres one repeat of the slabs' stone and of the metal's spans. */
+const SPAN = Object.freeze({ slab: 2.6, metal: 1.4 });
 
 /** glTF's third axis runs the other way from the game's. */
 const FROM_GLTF = Matrix.Scaling(1, 1, -1);
@@ -116,15 +116,20 @@ async function forgeMaterials(scene: Scene, art: ArtAssets): Promise<ForgeMateri
     map("forge/bronze-normal.png", false, SPAN.metal)] as const;
   const mortar = material("mortar");
   mortar.unlit = true;
-  mortar.albedoColor = new Color3(.011, .0105, .006);
+  mortar.albedoColor = new Color3(.009, .0105, .0035);
+  const slab = [map("forge/slab-color.png", true, SPAN.slab), map("forge/slab-orm.png", false, SPAN.slab),
+    map("forge/slab-normal.png", false, SPAN.slab)] as const;
+  // Furniture is of the slabs' stone, dry, and no foot has polished it.
+  const block = lit("block", [.86, .66, .5], slab[0], slab[1], map("forge/slab-normal.png", false, SPAN.slab));
+  block.bumpTexture!.level = .8;
+  block.metallicTexture = null;
+  block.metallic = 0;
+  block.roughness = .82;
   const materials = {
-    arcade: baked("arcade"), parapet: baked("parapet"), mortar,
-    slab: lit("slab", [.76, .86, .92], map("forge/slab-color.png", true, SPAN.slab), map("forge/slab-orm.png", false, SPAN.slab),
-      map("forge/slab-normal.png", false, SPAN.slab)),
-    brass: lit("brass", [.58, .52, .62], ...metal),
+    arcade: baked("arcade"), parapet: baked("parapet"), mortar, block,
+    slab: lit("slab", [.68, .74, .8], ...slab),
+    brass: lit("brass", [.86, .77, .84], ...metal),
     bronze: lit("bronze", [.15, .09, .062], ...metal),
-    block: lit("block", [.26, .26, .26], map("textures/old_stone_wall_diff_1k.jpg", true, SPAN.block),
-      map("textures/old_stone_wall_arm_1k.jpg", false, SPAN.block), map("textures/old_stone_wall_nor_gl_1k.jpg", false, SPAN.block)),
   };
   await Promise.all(loads);
   return materials;

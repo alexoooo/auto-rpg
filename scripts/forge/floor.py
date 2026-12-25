@@ -15,7 +15,7 @@ RINGS = [(1.25, .08, 8), (3.4, .12, 16), (6.4, .13, 24), (9.5, .16, 24), (12.62,
 EDGE = 13.12
 RAY = .085
 # The largest slab left whole, m2.
-SLAB = 1.6
+SLAB = 1.05
 
 
 class Sheet:
@@ -76,13 +76,13 @@ def split(ring, rng, gap):
     c = p.mean(axis=0) + np.array([rng.uniform(-.18, .18), rng.uniform(-.18, .18)])
     # Across its longer way, more or less.
     spread = np.linalg.svd(p - p.mean(axis=0))[2][1]
-    turn = math.atan2(spread[1], spread[0]) + rng.uniform(-.35, .35)
+    turn = math.atan2(spread[1], spread[0]) + rng.uniform(-.2, .2)
     t, n = np.array([math.cos(turn), math.sin(turn)]), np.array([-math.sin(turn), math.cos(turn)])
     seed = rng.randrange(1, 9999)
 
     def jag(tau):
         q = np.stack([np.asarray(tau), np.zeros(len(tau)), np.zeros(len(tau))], axis=1)
-        return .24 * (noise(q, 1.7, seed) - .5) + .09 * (noise(q, 6, seed + 1) - .5) + .03 * (noise(q, 21, seed + 2) - .5)
+        return .13 * (noise(q, 1.7, seed) - .5) + .06 * (noise(q, 6, seed + 1) - .5) + .03 * (noise(q, 21, seed + 2) - .5)
     tau = (p - c) @ t
     off = (p - c) @ n - jag(tau)
     above = off > 0
@@ -130,10 +130,13 @@ def slab(sheet, ring, rng, top):
         inward = -inward
     seed = rng.randrange(1, 9999)
     at = np.stack([p[:, 0], np.zeros(len(p)), p[:, 1]], axis=1)
-    chip = .003 + .01 * ramp(noise(at, 5, seed), .55, .9) + .012 * ramp(noise(at, 13, seed + 1), .55, .85)
+    chip = .003 + .014 * ramp(noise(at, 5, seed), .5, .9) + .02 * ramp(noise(at, 13, seed + 1), .55, .85)
     rim = p + inward * chip[:, None]
     face = p + inward * (chip + .01)[:, None]
-    for line in (rim, face):
+    # How far in from the joints moss and dirt reach, less in a small slab.
+    reach = min(.11, .5 * area(ring) / np.linalg.norm(ahead, axis=1).sum())
+    middle = p + inward * (chip + .01 + reach * (.5 + noise(at, 6, seed + 2)))[:, None]
+    for line in (rim, face, middle):
         # Toward a sharp corner the two sides' insets cross: what has turned back is drawn together.
         for _ in range(12):
             back = np.flatnonzero(np.sum((np.roll(line, -1, axis=0) - line) * ahead, axis=1) < 0)
@@ -151,15 +154,18 @@ def slab(sheet, ring, rng, top):
     shift = np.array([rng.uniform(0, 7), rng.uniform(0, 7)])
     out = np.hypot(p[:, 0], p[:, 1])
     # Moss and dirt gather in the joints, more of it toward the wall.
-    grown = ramp(noise(at, .8, 77) + .35 * ramp(out, 6, 13), .48, .85)[:, None]
-    moss = np.array([.62, .8, .26])
-    dirt = np.array([.62, .55, .47])
+    grown = ramp(noise(at, .8, 77) + .35 * ramp(out, 6, 13), .4, .75)[:, None]
+    spread = (grown * ramp(noise(at, 2.3, 78), .5, .75)[:, None])
+    moss = np.array([.5, .62, .16])
+    dirt = np.array([.42, .37, .31])
     count = len(p)
     places, normals, colours, maps = [], [], [], []
     for points, y, lean, paint in [
-        (p, top - .012, .8, dirt * shade * .8 * (1 - grown) + moss * .8 * grown),
-        (rim, top - .003, .3, colour * .72 * (1 - .75 * grown) + moss * .7 * .75 * grown),
-        (face, top, 0, np.broadcast_to(colour, (count, 3)) * (1 - .14 * grown) + moss * .14 * grown),
+        # A rim that leaned far over would throw the light back in a broken white line.
+        (p, top - .012, .22, dirt * shade * .6 * (1 - grown) + moss * .75 * grown),
+        (rim, top - .003, .12, colour * .6 * (1 - .8 * grown) + moss * .7 * .8 * grown),
+        (face, top, 0, colour * .85 * (1 - .8 * spread) + moss * .8 * spread),
+        (middle, top, 0, np.broadcast_to(colour, (count, 3))),
     ]:
         for q, inn, c in zip(points, inward, np.broadcast_to(paint, (count, 3)) * shelter(points)[:, None]):
             places.append((q[0], y, q[1]))
@@ -167,8 +173,8 @@ def slab(sheet, ring, rng, top):
             colours.append(c)
             maps.append(tuple(turn @ q + shift))
     faces = [(i + r * count, (i + 1) % count + r * count, (i + 1) % count + (r + 1) * count, i + (r + 1) * count)
-             for r in range(2) for i in range(count)]
-    faces.append(tuple(range(2 * count, 3 * count)))
+             for r in range(3) for i in range(count)]
+    faces.append(tuple(range(3 * count, 4 * count)))
     sheet.add(places, normals, colours, maps, faces)
 
 
@@ -198,7 +204,7 @@ def paving(rng):
                 halves = None
                 for _ in range(12):
                     # Most breaks are joints that moss has grown in, some are cracks.
-                    halves = split(one, rng, .016 if rng.random() < .6 else .006)
+                    halves = split(one, rng, .024 if rng.random() < .75 else .011)
                     if halves:
                         break
                 if halves:
@@ -207,7 +213,7 @@ def paving(rng):
                     cut.append(one)
             for one in cut:
                 # Now and then a crack with no gap to speak of runs on through a slab.
-                more = split(one, rng, .002) if rng.random() < .35 and area(one) > .5 else None
+                more = split(one, rng, .005) if rng.random() < .22 and area(one) > .5 else None
                 level = rng.uniform(-.004, .0015)
                 for part in more or [one]:
                     slab(sheet, part, rng, level)
@@ -222,9 +228,9 @@ def strip(sheet, left, right, crown, base, colour, rng, scale=1.0):
     across = right - left
     across /= np.maximum(np.linalg.norm(across, axis=1, keepdims=True), 1e-9)
     at = np.stack([middle[:, 0], np.zeros(count), middle[:, 1]], axis=1)
-    worn = .6 + .5 * noise(at, 1.1, 31)
+    worn = .75 + .5 * noise(at, 1.1, 31)
     places, normals, colours, maps = [], [], [], []
-    profile = [(1, base, .3, .2), (.86, base + crown, .5, 1.5), (.7, base + crown * .8, 0, .62)]
+    profile = [(1, base, .3, .1), (.92, base + crown, .5, 1), (.8, base + crown, .15, 1), (.7, base + crown * .6, 0, .42)]
     for side, (share, y, lean, light) in [(-1, row) for row in profile] + [(1, row) for row in profile[::-1]]:
         edge = left if side < 0 else right
         for k in range(count):
@@ -235,7 +241,7 @@ def strip(sheet, left, right, crown, base, colour, rng, scale=1.0):
             colours.append(np.array(colour) * worn[k] * rough * light)
             maps.append((q[0] * scale, q[1] * scale))
     sheet.add(places, normals, colours, maps, [(r * count + k, r * count + k + 1, (r + 1) * count + k + 1, (r + 1) * count + k)
-                                              for r in range(5) for k in range(count - 1)])
+                                              for r in range(2 * len(profile) - 1) for k in range(count - 1)])
 
 
 def inlay(rng):
@@ -249,7 +255,7 @@ def inlay(rng):
 
             def edge(sign):
                 return [((radius + sign * width / 2) * math.sin(a), (radius + sign * width / 2) * math.cos(a)) for a in turns]
-            strip(brass, edge(-1), edge(1), .005, -.0015, (1, .95, .85), rng)
+            strip(brass, edge(-1), edge(1), .006, -.0015, (1, .95, .85), rng)
     bounds = [(0, 0, 8)] + RINGS + [(EDGE, 0, 0)]
     for (r0, w0, count), (r1, w1, _) in zip(bounds, bounds[1:]):
         r0, r1 = r0 + w0 / 2, r1 - w1 / 2
@@ -266,18 +272,22 @@ def inlay(rng):
         out, side = np.array([math.sin(a), math.cos(a)]), np.array([math.cos(a), -math.sin(a)])
         foot = .62
         for sign in (-1, 1):
-            n = 14
+            n = 28
             ridge = [out * (notch + (long - notch) * k / n) for k in range(n + 1)]
             rim = [out * (foot + (long - foot) * k / n) + side * sign * wide * (1 - k / n) for k in range(n + 1)]
             places, normals, colours, maps = [], [], [], []
-            for line, y, dim in [(ridge, .0085, 1), (rim, .002, .5)]:
-                for q in line:
-                    worn = .85 + .25 * noise([(q[0], 0, q[1])], 3.1, 41)[0]
+            # From the seam along its middle over a dull facet to a rubbed edge, and down that into the setting.
+            for share, y, lean, dim in [(0, .0065, .1, .3), (.06, .0085, .1, .6), (.8, .0065, .1, .44), (.88, .006, .3, 1), (1, .001, .6, .24)]:
+                for a_ridge, a_rim in zip(ridge, rim):
+                    q = a_ridge + (a_rim - a_ridge) * share
+                    worn = .6 + .6 * noise([(q[0], 0, q[1])], 3.1, 41)[0]
+                    rough = .75 + .5 * noise([(q[0], sign, q[1])], 17, 42)[0]
                     places.append((q[0], y, q[1]))
-                    normals.append((side[0] * sign * .07, 1, side[1] * sign * .07))
-                    colours.append(np.array((1, .95, .85)) * worn * dim)
+                    normals.append((side[0] * sign * lean, 1, side[1] * sign * lean))
+                    colours.append(np.array((1, .95, .85)) * worn * rough * dim)
                     maps.append((q[0], q[1]))
-            brass.add(places, normals, colours, maps, [(k, k + 1, n + 2 + k, n + 1 + k) for k in range(n)])
+            brass.add(places, normals, colours, maps, [(r * (n + 1) + k, r * (n + 1) + k + 1, (r + 1) * (n + 1) + k + 1, (r + 1) * (n + 1) + k)
+                                                       for r in range(4) for k in range(n)])
             # Its dark setting, a finger wider.
             set_rim = [out * (foot - .03 + (long + .07 - foot) * k / n) + side * sign * (wide + .022) * (1 - k / n) for k in range(n + 1)]
             bronze.add([(q[0], .0008, q[1]) for q in ridge] + [(q[0], .0008, q[1]) for q in set_rim], [(0, 1, 0)] * (2 * n + 2),

@@ -26,6 +26,7 @@ void main(){flamePosition=position;gl_Position=worldViewProjection*vec4(position
 /** Integrate emission through a 3D density field. Noise advects upward in the torch's space, never in screen space. */
 Effect.ShadersStore.volumeFireFragmentShader = `precision highp float;
 #define STEPS 24.0
+#define SPARKS 7.0
 varying vec3 flamePosition;
 uniform vec3 rayDirection, eyePosition, tint; uniform float time, phase, fade, orthographic;
 uniform sampler2D sceneDepth; uniform vec2 screenSize;
@@ -84,6 +85,18 @@ void main(){
     radiance+=(1.0-opacity)*absorb*emission;
     opacity+=(1.0-opacity)*absorb;
     if(opacity>.985)break;
+  }
+  // Sparks fly up out of it, each a moving point: how near the ray passes one is how much of it shows.
+  for(float i=0.0;i<SPARKS;i++){
+    float age=fract(clock*(.23+.05*i)+i*.37);
+    float turn=i*2.4+floor(clock*(.23+.05*i)+i*.37)*1.7;
+    float away=(.18+.55*age)*fract(i*.61+.35);
+    vec3 spark=vec3(cos(turn)*away+.12*sin(clock*2.3+i*2.0)*age,age*1.7-.7,sin(turn)*away)*bounds-flamePosition;
+    float along=dot(spark,ray);
+    if(along<0.0||along>solidDistance)continue;
+    float shown=(1.0-smoothstep(.0015,.0045,length(spark-ray*along)))*(1.0-age*age);
+    radiance+=vec3(5.0,1.7,.25)*tint*shown;
+    opacity=max(opacity,shown);
   }
   if(opacity<.002)discard;
   // Alpha blending expects straight colour; fade also dims HDR emission at the cutaway.

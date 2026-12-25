@@ -18,9 +18,10 @@ that does not. The arches are beyond them, out of reach.
 ## The stone
 
 Two scans from [Poly Haven](https://polyhaven.com/license), CC0:
-[Rock Face 03](https://polyhaven.com/a/rock_face_03) for the walls and [Marble Cliff 05](https://polyhaven.com/a/marble_cliff_05)
-for the slabs. `scripts/forge/materials.py` fetches them at 2k into `.cache/art/scans/`, each held to its hash there. The shapes,
-the brass, the cloth and its emblem are original generated work.
+[Rock Face 03](https://polyhaven.com/a/rock_face_03) for the walls and [Rock Face](https://polyhaven.com/a/rock_face) for
+the slabs, the metal's dents and the furniture of a level, whose material shares the slabs' maps.
+`scripts/forge/materials.py` fetches them at 2k into `.cache/art/scans/`, each held to its hash there. The shapes, the
+brass, the cloth and its emblem are original generated work.
 
 ## Rebuilding
 

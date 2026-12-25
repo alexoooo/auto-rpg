@@ -14,8 +14,11 @@ export type ArenaSubjects = Readonly<Record<Side, CameraSubject>>;
  */
 const OVERVIEW = Object.freeze({ pitch: .78, distance: 32, width: 44 });
 
-/** The Arena supplies its selected fighter, or the fighters' midpoint and the line from the left one to the right, to the common camera. */
-export function arenaCameraRig(camera: FreeCamera, initial: ArenaView) {
+/**
+ * The Arena supplies its selected fighter, or the fighters' midpoint and the line from the left one to the right, to the common
+ * camera, which looks `lookHeight` metres over the floor there.
+ */
+export function arenaCameraRig(camera: FreeCamera, initial: ArenaView, lookHeight: number = VIEW_CAMERA.lookHeight) {
   const rig = orbitCamera(camera, initial);
   const target = new Vector3();
   let view = initial;
@@ -39,7 +42,7 @@ export function arenaCameraRig(camera: FreeCamera, initial: ArenaView) {
       const selected = view.focus === "both" ? null : subjects[view.focus];
       const a = subjects.left.position;
       const b = subjects.right.position;
-      target.set(selected?.position.x ?? (a.x + b.x) / 2, VIEW_CAMERA.lookHeight, selected?.position.z ?? (a.z + b.z) / 2);
+      target.set(selected?.position.x ?? (a.x + b.x) / 2, lookHeight, selected?.position.z ?? (a.z + b.z) / 2);
       rig.frame(target, selected, dt, aspect, selected ? null : { x: b.x - a.x, z: b.z - a.z });
     },
   };

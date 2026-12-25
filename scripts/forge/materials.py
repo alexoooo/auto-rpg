@@ -14,9 +14,8 @@ SCANS = {
     'rock_face_03_diff_2k.jpg': '644ee79df7ffbf5f6afc330b64dd3f33794bab8820915fe61ffe0c88ecfd7ece',
     'rock_face_03_rough_2k.jpg': '9ca3e9e196685f702328f24d66f039b72f5330fc35cf2a2c265cfa50a7916301',
     'rock_face_03_disp_2k.jpg': '5d24ec5a7f4f7333bcf9c158f63d0059d9a3ba234eeff7570a5f6cf2f4522cd5',
-    'marble_cliff_05_diff_2k.jpg': '3b3cc8260290b381a0625047d8c6220f2a4ce7b1d1c7613c41cf2180288e7518',
-    'marble_cliff_05_rough_2k.jpg': '5bf4b58cea15f42610c8cd1f64b5235e8749541da2a6266c4cc9412e6e948cf1',
-    'marble_cliff_05_nor_gl_2k.jpg': '98ba11141e4d6e7e12430ac1c88f388935736b68e35b7db63db9d377e9b035a3',
+    'rock_face_diff_2k.jpg': 'b989c832327538a9e546cca359417acb9a657d041f300407e8398daaf743f5bc',
+    'rock_face_nor_gl_2k.jpg': '352b87db2502d54487b0ed8abdfb621fae2abf7d360a281b419f567346178cf0',
 }
 
 
@@ -79,7 +78,7 @@ class Nodes:
 def sooted(n, place, colour):
     """`colour` lost in the dark as the wall rises, so that nothing is left to see where it ends, and how much is left of it."""
     height = n.node('ShaderNodeSeparateXYZ', None, Vector=place).outputs[2]
-    left = n.node('ShaderNodeMapRange', {'interpolation_type': 'SMOOTHSTEP'}, Value=height, _1=3.7, _2=5.9, _3=1.0, _4=0.0).outputs[0]
+    left = n.node('ShaderNodeMapRange', {'interpolation_type': 'SMOOTHSTEP'}, Value=height, _1=3.5, _2=5.6, _3=1.0, _4=0.0).outputs[0]
     return n.mix('MULTIPLY', 1.0, colour, n.node('ShaderNodeCombineColor', None, Red=left, Green=left, Blue=left).outputs[0]), left
 
 
@@ -270,11 +269,11 @@ def room_materials(banner):
     return {
         'stone': stone('stone', 'rock_face_03', 1.5, (.195, .2, .205), .15, bump=.09, wear=.5, rough=(.08, .55), moss=.8),
         # What the fires stand in and on: harder and darker, handled until its edges shine.
-        'carved': stone('carved', 'rock_face_03', .9, (.17, .168, .165), .2, bump=.13, wear=.8, rough=(.05, .36), moss=1.0, chisel=8.0, hollows=.03),
+        'carved': stone('carved', 'rock_face_03', .9, (.17, .168, .165), .2, bump=.11, wear=1.0, rough=(.08, .42), moss=1.0, chisel=8.0, hollows=.016),
         'mortar': mortar('mortar', (.09, .08, .07)),
         'soot': plain('soot', (.02, .014, .011), rough=.95),
         'iron': plain('iron', (.035, .03, .027), .6, .5),
-        'glow': glow('glow', .2, .94),
+        'glow': glow('glow', .2, .88),
         'ember': embers('ember', 5.0, 7.0),
         'coal': embers('coal', 7.0, 13.0),
         'cloth': cloth('cloth', banner),
