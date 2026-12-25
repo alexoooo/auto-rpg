@@ -90,9 +90,10 @@ function footing({ body, minded }, time) {
  * touches, and how far the swinging sole is from where its step asks it, level; then where the centre, each sole and the place
  * asked are over the ground, that place's height, how far out he is (`BalanceReading.unheld`), each of his parts against
  * another body's; and his facing, where each sole is asked to bear and the force asked there, the force the soles cannot give, and
- * each leg's hip, knee and ankle, bent forward, with the place and turn of his root, for the swing as it goes against its forecast.
+ * each leg's hip, knee and ankle, bent forward, with the place and turn of his root, for the swing as it goes against its forecast;
+ * and the life `foes` have left between them.
  */
-function stroke({ body, minded }, time) {
+function stroke({ body, minded }, time, foes) {
   const { balance, effectors, root } = body.commanded.view, kick = minded.report.actions?.find(({ action }) => action === "low-kick");
   // The way a foot's toes point, up: its +z axis turned as the root and it have turned.
   const toes = ({ rotation: q }) => {
@@ -108,7 +109,15 @@ function stroke({ body, minded }, time) {
     seconds(body.commanded.view.legs.facing), Object.values(balance.ends).map(({ asked: { at, force } }) => [at.x, at.z, force.x, force.y, force.z].map(seconds)),
     [balance.shortfall.force.x, balance.shortfall.force.z].map(seconds),
     ["left", "right"].map(side => ["hip", "knee", "ankle"].map(joint => seconds(body.commanded.view.angles[`${joint}.${side} flexion`] ?? 0))),
-    [root.position.x, root.position.y, root.position.z, root.rotation.x, root.rotation.y, root.rotation.z, root.rotation.w].map(seconds)];
+    [root.position.x, root.position.y, root.position.z, root.rotation.x, root.rotation.y, root.rotation.z, root.rotation.w].map(seconds),
+    foes.reduce((sum, foe) => sum + foe.vitality, 0)];
+}
+
+/** How a kick was begun: what he chose and every strike and walk on offer, each its worth and what its model said; how he stood and all lay. */
+function launch({ body, minded }) {
+  const { view } = body.commanded, { phase, offers } = minded.report.engagement ?? {};
+  return { phase, offers: offers?.map(({ name, worth, terms }) => ({ name, worth, terms })), ...posed(view),
+    soles: Object.fromEntries(Object.entries(view.legs.ends).map(([end, { middle: { x, y, z } }]) => [end, [x, y, z].map(seconds)])) };
 }
 
 /** Each part of `built` against a part of another body, by both names. */
@@ -247,7 +256,7 @@ async function dungeon({ seed, cover, single, mind }) {
     // Each time he goes down: when, for how long, and what he had chosen last on his feet. Down again within `UP`, he had not risen.
     const falls = [];
     let doing = null, fell = false, trace = [];
-    const strokes = [];
+    const strokes = [], launches = [];
     let kicking = false;
     const interval = end => {
       longest = Math.max(longest, end - last);
@@ -256,8 +265,12 @@ async function dungeon({ seed, cover, single, mind }) {
     while (run.status === "playing" && run.clock < (cover ? 20 : 180)) {
       run.step();
       const time = run.clock;
-      const stepped = hero.fighter.body.down ? null : stroke(hero.fighter, time);
-      if (stepped) (kicking ? strokes.at(-1) : strokes[strokes.push([]) - 1]).push(stepped);
+      const stepped = hero.fighter.body.down ? null : stroke(hero.fighter, time, enemies);
+      if (stepped && !kicking) {
+        strokes.push([]);
+        launches.push(launch(hero.fighter));
+      }
+      if (stepped) strokes.at(-1).push(stepped);
       kicking = !!stepped;
       if (hero.fighter.body.down) {
         const spell = falls.at(-1);
@@ -294,7 +307,7 @@ async function dungeon({ seed, cover, single, mind }) {
       status: run.status === "playing" ? "incomplete" : run.status, observed: seconds(run.clock),
       kills: enemies.filter(e => !e.alive).length, hero: hero.vitality, enemies: life,
       lastKill: killed === null ? null : seconds(killed), door: opened === null ? null : seconds(opened),
-      early, exit: run.status === "won" ? seconds(run.clock) : null, longest: seconds(longest), gaps, falls, strokes, stuck, kickWalks: kicks.walks, jumps: kicks.jumps,
+      early, exit: run.status === "won" ? seconds(run.clock) : null, longest: seconds(longest), gaps, falls, strokes, launches, stuck, kickWalks: kicks.walks, jumps: kicks.jumps,
     } };
   } finally { run.dispose(); }
 }
