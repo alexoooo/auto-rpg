@@ -1,7 +1,7 @@
 import { sameRegion, type Spot } from "../../../skills/framework/menu.ts";
 import type { Readiness, Resource, TargetRef, Window } from "../../../skills/framework/action.ts";
 import {
-  heldBeside, placeInWindow, windowHeight, windowHolds, windowSpot,
+  heldBeside, placeInWindow, SIDES, windowHeight, windowHolds, windowSpot, type Side,
 } from "../../../skills/intent/action-window.ts";
 import { orderAllows, orderedTargets } from "../../orders.ts";
 import type { ActionConfig, ExecutorEntry } from "../../../skills/config.ts";
@@ -122,10 +122,10 @@ interface Striking {
  * **Strike**: `action` at the focus with the first of its limbs that is ready, named `name`, on
  * offer where one is (its executor's readiness, which refuses a body down and a target out of its band). It
  * never walks: where no limb is ready and the first with a window says where it could begin (its
- * readiness's `position`), its site is the spot in that window, where the body its target is on
- * lies on the side of it a walk under way goes to (`windowSpot`, its place held while it holds),
+ * readiness's `position`), its sites are the spots in that window, one each side of the body its
+ * target is on where that body lies (`windowSpot`, `SIDES`, each side's place held while it holds),
  * which a walk goes to (`Option.sites`). A blow that leaves the legs to a walk (its needs name no
- * legs, `onTheWay`) is thrown on the way there: its site stays while a limb is ready, in that limb's
+ * legs, `onTheWay`) is thrown on the way there: its sites stay while a limb is ready, in that limb's
  * window, and while its blow is under way, the spot last read moved as the focus has moved since,
  * so the walk it is thrown on goes on to it. It asks for the blow once
  * the limb is ready, and goes on asking until the blow is over: then it has run its course. A blow
@@ -159,22 +159,22 @@ interface Striking {
  * has just been struck.
  *
  * At a state where the body stands (`standing`), where it stands now its entry says whether it is
- * on offer; elsewhere, at its site (`atSite`), or where the spot it stands at is within its
+ * on offer; elsewhere, at one of its sites (`atSite`), or where the spot it stands at is within its
  * window now, ready or not (`windowAny`, `windowHolds`), its model there as it would be here.
  */
 export function strike({ action, skill, walk, throws, measure, guesses, name, foe, carried }: Striking): StrikeOption {
   const state = { target: null as TargetRef | null, id: null as number | null, since: 0, over: false, began: null as number | null,
-    // Its place beside a body lying (`HeldBeside`), and its spot as last read: at what
+    // Each side's place beside a body lying (`HeldBeside`), and its spot as last read: at what
     // time, for what focus, and where in its window (`placeInWindow`); and the spot last read with
     // the body up (`Stood`).
-    site: {
+    sides: SIDES.map(() => ({
       beside: heldBeside(),
       time: NaN,
       focus: null as string | null,
       spot: null as Spot | null,
       place: null as [number, number] | null,
       stood: null as Stood | null,
-    },
+    })),
     // Where in its window its blow under way was asked (`placeInWindow`), null with none.
     place: null as [number, number] | null,
     // Price a forecast stroke at launch. Its transfer changes the velocity
@@ -421,18 +421,18 @@ export function strike({ action, skill, walk, throws, measure, guesses, name, fo
   const onTheWay = (at: Situation): boolean =>
     state.leaves ??= action.effectors.length > 0 && !claimsLegs(at.sight.actions.needs(action.name, action.effectors[0]!));
   /**
-   * Its site (`Site`): where no limb is ready, the spot in the window of the
+   * Its site on `side` (`Site`): where no limb is ready, the spot on that side in the window of the
    * first limb that has one (`windowSpot`), read once a step for each focus; none with a limb ready
    * or its blow under way, unless its blow leaves the legs to a walk (`onTheWay`): then the spot in
    * the window of the limb ready, and, its blow under way, the spot last read, moved as its focus
    * has moved since.
    */
-  const site: Site = {
-    name: `${name}'s window`,
+  const siteOn = (side: Side, k: number): Site => ({
+    name: k === 0 ? `${name}'s window` : `${name}'s window, the other side`,
     spot(at) {
       const running = live(at) !== undefined;
       if (unfit(at) || running && !onTheWay(at)) return null;
-      const kept = state.site;
+      const kept = state.sides[k]!;
       const foe = at.focus;
       const focus = foe?.id ?? null;
       if (kept.time !== at.time || kept.focus !== focus) {
@@ -457,8 +457,7 @@ export function strike({ action, skill, walk, throws, measure, guesses, name, fo
           const window = ready === null ? placed?.readiness.kind === "position" ? placed.readiness.window : null
             : onTheWay(at) && ready.readiness.kind === "ready" ? ready.readiness.window ?? null : null;
           const { view, report, navigation } = at.sight;
-          kept.spot = window
-            ? windowSpot(view, window, report.legs.heading, navigation.clearance, kept.beside, report.navigation?.request) : null;
+          kept.spot = window ? windowSpot(view, window, report.legs.heading, side, navigation.clearance, kept.beside) : null;
           kept.place = window && kept.spot ? placeInWindow(window, kept.spot.x, kept.spot.z, kept.spot.face) : null;
           if (kept.spot && foe) {
             // Its place and how it is come to there: moved as the focus has moved, it has no velocity or way there of its own.
@@ -474,7 +473,8 @@ export function strike({ action, skill, walk, throws, measure, guesses, name, fo
       }
       return kept.spot;
     },
-  };
+  });
+  const sites = SIDES.map(siteOn);
   /**
    * Where in the window of its limb ready the body stands now (`placeInWindow`), as its limbs are;
    * null where none is ready, or its readiness names no window.
@@ -495,15 +495,14 @@ export function strike({ action, skill, walk, throws, measure, guesses, name, fo
     return readied ?? (placed?.readiness.kind === "position" ? placed.readiness.window : null);
   };
   /**
-   * Its site as last read for the focus (`site`) where the body stands at it, else undefined:
-   * it is where it begins, though the window it was read in moves with each stride.
+   * The site the body stands at, of its sites as last read for the focus (`siteOn`), else undefined:
+   * a site is where it begins, though the window it was read in moves with each stride.
    */
   const atSite = (at: Situation) => {
     const focus = at.focus?.id ?? null;
     const where = at.where;
-    const kept = state.site;
-    return kept.time === at.time && kept.focus === focus && kept.spot !== null
-      && kept.spot.x === where.x && kept.spot.z === where.z && kept.spot.face === where.face ? kept : undefined;
+    return state.sides.find((kept) => kept.time === at.time && kept.focus === focus && kept.spot !== null
+      && kept.spot.x === where.x && kept.spot.z === where.z && kept.spot.face === where.face);
   };
   return {
     ...PLAIN_OPTION, name: () => name, kind: "strike", state,
@@ -515,7 +514,7 @@ export function strike({ action, skill, walk, throws, measure, guesses, name, fo
       if (phase === "release") return "exit";
       return phase === "commit" || carried && phase === "prepare" ? "committed" : "yields";
     },
-    sites: [site],
+    sites,
     begin(now) {
       state.target = targetOf(now);
       state.id = null;

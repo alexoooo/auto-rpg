@@ -470,6 +470,11 @@ the margins, and lets no other work wait for it.
   a place is chosen with (`ab86808d3`), the walk facing its way till the last metre (`3eff1b956`). 144 crypts a version, won 128, then 119,
   then 107 (−.15 ±.09 in all); of his time up walking to a kick took 33, 35, 38%, his damage a second .030, .028, .026. The place let go
   is found again the nearest from where he is; held, he walks on to an old one. Every loss is the clock's. All three out. *Shown.*
+- **One place a strike beside a fallen foe, on the side he is on his way to** (`fc6f7b56c`), for one on each side: 78 of 96 crypts won for 87,
+  his damage a second up .0286 for .0298, his time up walking to a kick 34% for 33%. Out. *Shown.*
+- **A walk to a kick is mostly its start**: with over .6 m to go he goes .01 to .15 m/s along his way in its first second, .2 in the next, .35
+  after three, at whatever he was doing before, and most such walks are over in one to three. Told to face its way (`3eff1b956`) he turns
+  toward it at .34 rad/s and closes no faster (.18 m/s for .20). *Shown.*
 - **A step in that ends as its foot lands** (`3eb7ca4ec`): steps in cut in the air .36 a start for .74 (−.38 ±.22). *Shown.*
 - **A kick at a fallen foe pays by how near his place he begins it**: within .3 m of it .11 of a life each (537 kicks), over .5 m off .047 (689),
   and 1.6 s either way. At the .18 m/s he closes at, walking on pays no more a second than the poor kick. *Shown.*

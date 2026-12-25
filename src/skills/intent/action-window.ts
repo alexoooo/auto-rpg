@@ -288,7 +288,7 @@ type Beside = { readonly offset: Offset; readonly route: readonly Vec3[]; readon
 /**
  * **A place beside a body lying, held** (`Held`): the place chosen, its ground x, z and facing, or
  * empty where there was none, plain data in its walker's state; the way there is found again each time. It is chosen again when
- * another body lies under the window, that body's centre or its target's moves `CROWD.settled` m, he sets off to its other side, the
+ * another body lies under the window, that body's centre or its target's moves `CROWD.settled` m, the
  * soles would be on a body lying (`LYING.heldRadius`), the strike stops landing from it or no way leads there, and where there was
  * none, `LYING.rethink` s on; not when the window goes to another part of a body lying still, as a kick's does once its toe would
  * meet one, nor for a cheaper place.
@@ -302,6 +302,16 @@ interface HeldBeside {
 export const heldBeside = (): HeldBeside => ({ held: unheld(), place: [] });
 
 /**
+ * **A side of a body's length**: 1 to its right, -1 to its left, as it lies facing along its length
+ * from its base to its head (`lyingAxis`). A window on a body lying has a spot on each; one on a
+ * body standing, one, side 1's (`windowSpot`).
+ */
+export type Side = 1 | -1;
+
+/** The sides of a body's length (`Side`). */
+export const SIDES: readonly Side[] = Object.freeze([1, -1]);
+
+/**
  * Where a walk into `window` on the body `lying` stands, and its way there: of the places turned
  * about the window's target, `LYING.bearings` of them from facing along that body (`lyingAxis`), so
  * they stay put while it lies still,
@@ -311,8 +321,9 @@ export const heldBeside = (): HeldBeside => ({ held: unheld(), place: [] });
  * (`Window.swing`), backed off from the window's middle `LYING.back` m a ring at a time where no place in
  * the ring does (so no place is over that body), about each other part of that body in turn where none about
  * the target does; or, where its window carries no swing, the nearest clear place, outside the
- * window where none in it clears; on the side of that
- * body's length `going`, a walk under way to a place beside that body, goes to, where one there clears, else on either, the one whose way
+ * window where none in it clears; on `side` of that
+ * body's length (`Side`; on either with none, where one there clears on the side `going`, a walk
+ * under way to a place beside that body, goes to), the one whose way
  * round that body over the column, along the lines its feet walk (`feetClearance`) and in to it the
  * way it faces (`groundRoute`; clear of every body lying where any is), from where the body's motion carries it `LYING.lead` s on, and turn
  * from `heading` to its facing cost least (a walk along its way, turning to it, keeps it the
@@ -323,6 +334,7 @@ function besideLying(
   window: Window,
   lying: BodySense,
   heading: number,
+  side: Side | null,
   clearance: Clearance,
   kept?: HeldBeside,
   going?: MovementRequest | null,
@@ -359,12 +371,8 @@ function besideLying(
   // Whether the strike lands from a place on that body as it lies: how a twitch has its parts going now is over once he is there.
   const lands = (x: number, z: number, face: number): boolean =>
     !swing || struckBy(target, swing, swungFrom(swing, x, z, face), false) !== null;
-  // How far a point stands to one side of that body's length, m; and which side of it he is on his way to, 0 with none.
-  const across = (x: number, z: number): number => (x - lying.centre.x) * cos(axis) - (z - lying.centre.z) * sin(axis);
-  const end = going?.kind === "place" && going.by === lying.id ? going.points[going.points.length - 1] : undefined;
-  const wanted = end ? Math.sign(across(end.x, end.z)) : 0;
   const drift: readonly Drift[] | null = kept
-    ? [...[lying, target].map((one) => ({ at: [one.centre.x, one.centre.z], within: CROWD.settled })), { at: [wanted], within: 0 }]
+    ? [lying, target].map((one) => ({ at: [one.centre.x, one.centre.z], within: CROWD.settled }))
     : null;
   if (kept && drift && !kept.place.length) {
     if (stillHeld(kept.held, view.time, LYING.rethink, lying.id, drift, () => true)) return null;
@@ -384,9 +392,13 @@ function besideLying(
   const aims = swing ? [window, ...aimsOn(target, window)] : [window];
   // How far back from the window's middle a place is tried: to the window's end, or, where only its feet say, past it.
   const farthest = swing ? (window.along[1] - window.along[0]) / 2 : LYING.farthest;
-  // The nearest ring back from the window's middle where a place clears and it lands from; on the side he is on his way to, then on
-  // either; one walked to clear of every body lying, and where there is none, by whatever way costs least.
-  const sides = wanted ? [true, false] : [false];
+  // How far a point stands to one side of that body's length, m; the side its place is held on.
+  const across = (x: number, z: number): number => (x - lying.centre.x) * cos(axis) - (z - lying.centre.z) * sin(axis);
+  const end = going?.kind === "place" && going.by === lying.id ? going.points[going.points.length - 1] : undefined;
+  const wanted = side ?? (end ? across(end.x, end.z) : 0);
+  // The nearest ring back from the window's middle where a place clears and it lands from; on its side, and where it names none,
+  // then on either; one walked to clear of every body lying, and where there is none, by whatever way costs least.
+  const sides = side === null ? [true, false] : [true];
   const search = [false, true].flatMap((forced) => sides.flatMap((sided) => aims.map((aim) => ({ forced, sided, aim }))));
   for (const { forced, sided, aim } of search) for (let ring = 0; !best && (!forced || shut) && ring * LYING.back <= farthest; ring++) {
     const back = ring * LYING.back;
@@ -417,38 +429,41 @@ function besideLying(
 }
 
 /**
- * Where a walk into `window` stands: beside the body its target is on, where that body lies
- * (`besideLying`, held in `kept` where given, on the side `going` goes to first where given); else
- * straight (`windowOffset`), `beside` null; or, where no place straight about a standing target has room, beside the
+ * Where a walk into `window` stands: beside the body its target is on, where that body lies, on
+ * `side` of it (`besideLying`, held in `kept` where given; on either with none, the side `going`
+ * goes to first where given); else straight (`windowOffset`), `beside` null, on side 1 or with none
+ * and nowhere on side -1; or, where no place straight about a standing target has room, beside the
  * body lying it stands over (`lyingNear`), as beside one it lies as. None where none of these has room.
  */
 function placeOf(
   view: BodyView,
   window: Window,
   heading: number,
+  side: Side | null,
   clearance: Clearance,
   kept?: HeldBeside,
   going?: MovementRequest | null,
 ): { readonly offset: Offset; readonly beside: Beside | null } | null {
   const lying = lyingUnder(view, window);
   if (!lying) {
+    if (side === -1) return null;
     const offset = aboutStanding(view, window, clearance);
     if (offset) return { offset, beside: null };
     const over = lyingNear(view, window);
-    const about = over && besideLying(view, window, over, heading, clearance, kept, going);
+    const about = over && besideLying(view, window, over, heading, null, clearance, kept, going);
     return about && { offset: about.offset, beside: about };
   }
-  const beside = besideLying(view, window, lying, heading, clearance, kept, going);
+  const beside = besideLying(view, window, lying, heading, side, clearance, kept, going);
   return beside ? { offset: beside.offset, beside } : null;
 }
 
 /**
  * **Where a walk into `window` stands**, from where the body stands facing `heading`, as a spot:
- * beside the body its target is on where that body lies, with the way
- * round it, held in `kept` where given (`HeldBeside`), on the side `going`
+ * beside the body its target is on where that body lies, on `side` of it (`Side`), with the way
+ * round it, held in `kept` where given (`HeldBeside`), else, with no side, on the side `going`
  * goes to, a walk under way beside that body, first (`besideLying`), or beside another body lying
- * that it stands over; none where that body lies and no place has room and clears
- * the feet (`placeOf`).
+ * that it stands over; none where that body lies and no place on the side asked has room and clears
+ * the feet, or where it stands and side -1 is asked (`placeOf`).
  * The body is there within `windowNear` of it, facing within the window's facing, and the spot moves with the body the
  * window's target is on (`Window.on`), as the senses show it.
  */
@@ -456,11 +471,12 @@ export function windowSpot(
   view: BodyView,
   window: Window,
   heading: number,
+  side: Side | null,
   clearance: Clearance,
   kept?: HeldBeside,
   going?: MovementRequest | null,
 ): Spot | null {
-  const place = placeOf(view, window, heading, clearance, kept, going);
+  const place = placeOf(view, window, heading, side, clearance, kept, going);
   if (!place) return null;
   const { offset: { x, z, face }, beside } = place;
   const centre = view.legs.centre;
@@ -549,4 +565,4 @@ export function approachSpot(view: BodyView, spot: Spot, ceiling: number, headin
  * side `going` goes to.
  */
 export const windowSpotFinder = (clearance: Clearance): SpotFinder =>
-  (view, window, heading, going) => windowSpot(view, window, heading, clearance, undefined, going);
+  (view, window, heading, going) => windowSpot(view, window, heading, null, clearance, undefined, going);
