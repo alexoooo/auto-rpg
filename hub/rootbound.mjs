@@ -17,11 +17,13 @@ const {
   "src/skills/locomotion/shared/navigation/sensed-bounds.ts", "src/skills/locomotion/shared/navigation/route-search.ts",
 ]);
 
-/** The three previously read panels, the development comparison and the fresh starts held for final validation. */
+/** The three previously read panels, the development comparison, a wider one that tells a smaller change, and the fresh starts
+ * held for final validation. */
 const range = (from, count) => Array.from({ length: count }, (_, k) => from + k);
 const STARTS = {
   diagnosis: [858824858, 13, 177013], reserved: [1874131591, 406861439, 3164527817],
-  additional: [123457, 105921, 991172, 491053, 311591, 721041], development: range(1001, 24), fresh: range(2001, 20),
+  additional: [123457, 105921, 991172, 491053, 311591, 721041], development: range(1001, 24), wide: range(1101, 48),
+  fresh: range(2001, 20),
 };
 const TARGET = { kind: "clearer" };
 const seconds = t => +t.toFixed(4);

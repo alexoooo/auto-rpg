@@ -791,7 +791,7 @@ createServer(async (request, response) => {
     if (request.method === "GET" && path === "/") return send(response, 200, readFileSync(PAGE), "text/html; charset=utf-8");
     if (request.method === "GET" && path === "/tasks") return send(response, 200, [task, ...skills.list().map(listed)]);
     if (path === "/tasks/rootbound") {
-      const sets = ["diagnosis", "development", "reserved", "additional", "fresh", "arena", "cover", "single"];
+      const sets = ["diagnosis", "development", "wide", "reserved", "additional", "fresh", "arena", "cover", "single"];
       if (request.method === "GET") return send(response, 200, {
         id: "rootbound", sets, running: logged.running("rootbound"),
         steps: ["POST /tasks/rootbound { by, set, tree?, mind? }",
