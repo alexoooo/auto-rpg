@@ -9,12 +9,13 @@ const game = async paths => Object.assign({}, ...await Promise.all(paths.map(pat
 if (!isMainThread) await game(["tests/harness/preload-data.mjs"]);
 const {
   createDungeonRun, buildBout, DEFAULT_ENGINE, loadEngine, EMPTY_LOADOUT, referenceChamber, clearSegment, clearanceExit, footprints, windowMiss,
-  fallenSolids, bodyClearance, navigationPath, defaultMind,
+  fallenSolids, bodyClearance, navigationPath, defaultMind, UP,
 } = isMainThread ? {} : await game([
   "src/app/catalog.ts", "src/app/node/game.ts", "src/app/node/evaluation.ts", "src/core/physics/engines.ts", "src/core/bodies/items/carried.ts",
   "src/game/dungeon/reference.ts", "src/game/dungeon/map.ts", "src/skills/locomotion/shared/navigation/clear-step.ts",
   "src/skills/intent/action-window.ts", "src/skills/locomotion/shared/navigation/crowd.ts",
   "src/skills/locomotion/shared/navigation/sensed-bounds.ts", "src/skills/locomotion/shared/navigation/route-search.ts",
+  "hub/lapses.mjs",
 ]);
 
 /** The three previously read panels, the development comparison, a wider one that tells a smaller change, and the fresh starts
@@ -227,7 +228,7 @@ async function dungeon({ seed, cover, single, mind }) {
     let last = 0, longest = 0, killed = null, opened = null, early = false;
     // How everything lies the first time he holds three seconds on end by a fallen target with every kick refused.
     let idle = 0, stuck = null;
-    // Each time he goes down: when, for how long, and what he had chosen last on his feet.
+    // Each time he goes down: when, for how long, and what he had chosen last on his feet. Down again within `UP`, he had not risen.
     const falls = [];
     let doing = null, fell = false, trace = [];
     const strokes = [];
@@ -243,7 +244,8 @@ async function dungeon({ seed, cover, single, mind }) {
       if (stepped) (kicking ? strokes.at(-1) : strokes[strokes.push([]) - 1]).push(stepped);
       kicking = !!stepped;
       if (hero.fighter.body.down) {
-        if (!fell) falls.push({ at: seconds(time), doing, down: 0, trace });
+        const spell = falls.at(-1);
+        if (!fell && !(spell && time - spell.at - spell.down < UP)) falls.push({ at: seconds(time), doing, down: 0, trace });
         falls.at(-1).down = seconds(time - falls.at(-1).at);
         trace = [];
       } else {
