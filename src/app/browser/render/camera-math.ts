@@ -17,7 +17,7 @@ export const SIDE_BETA = 1.43;
  * times as wide as it is high: it stands `turn` round from beside the line, rad, which draws the
  * line's ends together and the bodies larger, and `rise` higher.
  */
-const SIDE_FRAME = Object.freeze({ beside: .65, half: 1.65, lift: .14, tall: { narrow: .5, turn: .6, rise: .12 } });
+const SIDE_FRAME = Object.freeze({ beside: .65, half: 1.65, lift: .17, tall: { narrow: .5, turn: .95, rise: .14 } });
 /** Camera follow and turn rates chosen for body inspection, set by eye. */
 export const VIEW_CAMERA = Object.freeze({ turnSeconds: .3, lookHeight: 1, follow: .05 });
 

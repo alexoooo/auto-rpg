@@ -1,7 +1,6 @@
 import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import type { Scene } from "@babylonjs/core/scene.js";
-import { localShapeBounds } from "../../../core/bodies/spec/shape-bounds.ts";
-import type { DrawnSegment } from "./drawn-body.ts";
+import { boundsCorners, type DrawnSegment } from "./drawn-body.ts";
 import type { Puppet } from "./puppet.ts";
 
 interface Fighter {
@@ -12,11 +11,12 @@ interface Fighter {
   life(): number;
 }
 
-/** A bar's width and height on a stage of `SIZED_STAGE`, px, and the least share of them a smaller stage has. */
+/** A bar's width and height on a stage of `SIZED_STAGE`, px, and the least share of its width and least height, px, on a smaller one. */
 interface BarSize {
   readonly width: number;
   readonly height: number;
   readonly least: number;
+  readonly thin: number;
 }
 
 /** The stage a bar is sized for, px: bodies are drawn larger on a larger one and smaller on a phone's, and the bar with them. */
@@ -27,8 +27,8 @@ const SIZED_STAGE = Object.freeze({ width: 1280, height: 720 });
  * little narrower than its bar, or many small ones.
  */
 export const LIFE_BAR = Object.freeze({
-  duel: Object.freeze({ width: 160, height: 16, least: .5 }),
-  crowd: Object.freeze({ width: 50, height: 6, least: .95 }),
+  duel: Object.freeze({ width: 160, height: 16, least: .55, thin: 11 }),
+  crowd: Object.freeze({ width: 50, height: 7, least: 1, thin: 8 }),
 }) satisfies Record<string, BarSize>;
 
 /**
@@ -43,7 +43,7 @@ const STEADY = Object.freeze({ sway: .12, settle: 3, gap: 8, apart: 3, edge: 26 
 /** A bar's width and height on `stage`, px. */
 function sizeOn(stage: { readonly width: number; readonly height: number }, size: BarSize): { width: number; height: number } {
   const share = Math.max(size.least, Math.min(stage.width / SIZED_STAGE.width, stage.height / SIZED_STAGE.height));
-  return { width: size.width * share, height: size.height * share };
+  return { width: size.width * share, height: Math.max(size.thin, size.height * share) };
 }
 
 /** The room a bar takes under a body on `stage`, px. */
@@ -62,12 +62,6 @@ interface Bar {
   drop: number;
   x: number;
   y: number;
-}
-
-/** The corners of the bounds of `segment`'s shape, in its own frame. */
-function cornersOf({ spec }: DrawnSegment): Vector3[] {
-  const { min, max } = localShapeBounds(spec, spec.shape);
-  return [min[0], max[0]].flatMap((x) => [min[1], max[1]].flatMap((y) => [min[2], max[2]].map((z) => new Vector3(x, y, z))));
 }
 
 /** Moves `place` towards `to` until it is no farther than `leash` from it. */
@@ -104,7 +98,7 @@ export class LifeBars {
     fill.style.backgroundColor = fighter.colour;
     track.append(fill);
     this.canvas.after(track);
-    const parts = [...fighter.puppet.segments.values()].map((segment) => ({ segment, corners: cornersOf(segment) }));
+    const parts = [...fighter.puppet.segments.values()].map((segment) => ({ segment, corners: boundsCorners(segment) }));
     this.bars.push({ fighter, track, fill, parts, place: null, drop: 0, x: 0, y: 0 });
   }
 

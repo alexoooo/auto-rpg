@@ -22,6 +22,7 @@ interface ForgeMaterials {
   readonly arcade: PBRMaterial;
   readonly parapet: PBRMaterial;
   readonly slab: PBRMaterial;
+  readonly moss: PBRMaterial;
   readonly brass: PBRMaterial;
   readonly bronze: PBRMaterial;
   /** What lies in the floor's joints. */
@@ -106,6 +107,8 @@ async function forgeMaterials(scene: Scene, art: ArtAssets): Promise<ForgeMateri
     m.useRoughnessFromMetallicTextureGreen = true;
     m.useMetallnessFromMetallicTextureBlue = true;
     m.useAmbientOcclusionFromMetallicTextureRed = true;
+    // Without this a wet grain throws the lights back as white specks.
+    m.enableSpecularAntiAliasing = true;
     if (normal) {
       m.bumpTexture = normal;
       m.invertNormalMapX = true;
@@ -116,7 +119,7 @@ async function forgeMaterials(scene: Scene, art: ArtAssets): Promise<ForgeMateri
     map("forge/bronze-normal.png", false, SPAN.metal)] as const;
   const mortar = material("mortar");
   mortar.unlit = true;
-  mortar.albedoColor = new Color3(.009, .0105, .0035);
+  mortar.albedoColor = new Color3(.013, .0145, .006);
   const slab = [map("forge/slab-color.png", true, SPAN.slab), map("forge/slab-orm.png", false, SPAN.slab),
     map("forge/slab-normal.png", false, SPAN.slab)] as const;
   // Furniture is of the slabs' stone, dry, and no foot has polished it.
@@ -125,10 +128,19 @@ async function forgeMaterials(scene: Scene, art: ArtAssets): Promise<ForgeMateri
   block.metallicTexture = null;
   block.metallic = 0;
   block.roughness = .82;
+  // The moss is cut out by its map's alpha, and does not shine.
+  const moss = material("moss");
+  moss.albedoTexture = map("forge/moss.png", true, 1);
+  moss.albedoTexture.hasAlpha = true;
+  moss.transparencyMode = PBRMaterial.PBRMATERIAL_ALPHATEST;
+  moss.alphaCutOff = .5;
+  moss.metallic = 0;
+  moss.roughness = 1;
+  moss.specularIntensity = .1;
   const materials = {
-    arcade: baked("arcade"), parapet: baked("parapet"), mortar, block,
+    arcade: baked("arcade"), parapet: baked("parapet"), mortar, block, moss,
     slab: lit("slab", [.68, .74, .8], ...slab),
-    brass: lit("brass", [.86, .77, .84], ...metal),
+    brass: lit("brass", [.8, .66, .6], ...metal),
     bronze: lit("bronze", [.15, .09, .062], ...metal),
   };
   await Promise.all(loads);

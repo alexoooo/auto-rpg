@@ -14,6 +14,9 @@ from stone import noise, ramp
 RINGS = [(1.25, .08, 8), (3.4, .12, 16), (6.4, .13, 24), (9.5, .16, 24), (12.62, .16, 48)]
 EDGE = 13.12
 RAY = .085
+# The open joint between the stone and a ring's metal.
+GROOVE = .011
+CORNERS = [(-1, -1), (1, -1), (1, 1), (-1, 1)]
 # The largest slab left whole, m2.
 SLAB = 1.05
 
@@ -117,9 +120,9 @@ def shelter(p):
     return (1 - .35 * ramp(1.0 - near, 0, .5)) * (1 - .6 * ramp(out, 12.5, 13.05))
 
 
-def slab(sheet, ring, rng, top):
+def slab(sheet, moss_sheet, ring, rng, top):
     """One stone: a chipped rim that falls away to the joint, and a flat face a hair out of level."""
-    ring = densify(ring, .09)
+    ring = densify(ring, .115)
     p = np.array(ring)
     centre = p.mean(axis=0)
     ahead, behind = np.roll(p, -1, axis=0) - p, p - np.roll(p, 1, axis=0)
@@ -146,7 +149,8 @@ def slab(sheet, ring, rng, top):
                 j = (i + 1) % len(p)
                 line[i] = line[j] = (line[i] + line[j]) / 2
     tilt = np.array([rng.gauss(0, .011), 1, rng.gauss(0, .011)])
-    shade = rng.uniform(.62, 1.0)
+    # Full strength is kept for the chips along an edge.
+    shade = rng.uniform(.45, .7)
     warm = rng.uniform(-.035, .035)
     colour = np.array([shade * (1 + warm), shade, shade * (1 - warm)])
     a = rng.uniform(0, math.tau)
@@ -155,16 +159,16 @@ def slab(sheet, ring, rng, top):
     out = np.hypot(p[:, 0], p[:, 1])
     # Moss and dirt gather in the joints, more of it toward the wall.
     grown = ramp(noise(at, .8, 77) + .35 * ramp(out, 6, 13), .4, .75)[:, None]
-    spread = (grown * ramp(noise(at, 2.3, 78), .5, .75)[:, None])
     moss = np.array([.5, .62, .16])
     dirt = np.array([.42, .37, .31])
+    struck = 1 + .75 * ramp(noise(at, 23, seed + 4), .6, .72)[:, None]
     count = len(p)
     places, normals, colours, maps = [], [], [], []
     for points, y, lean, paint in [
         # A rim that leaned far over would throw the light back in a broken white line.
         (p, top - .012, .22, dirt * shade * .6 * (1 - grown) + moss * .75 * grown),
-        (rim, top - .003, .12, colour * .6 * (1 - .8 * grown) + moss * .7 * .8 * grown),
-        (face, top, 0, colour * .85 * (1 - .8 * spread) + moss * .8 * spread),
+        (rim, top - .003, .12, colour * .6 * (1 - .6 * grown) + moss * .4 * grown),
+        (face, top, 0, colour * .85 * struck),
         (middle, top, 0, np.broadcast_to(colour, (count, 3))),
     ]:
         for q, inn, c in zip(points, inward, np.broadcast_to(paint, (count, 3)) * shelter(points)[:, None]):
@@ -176,6 +180,18 @@ def slab(sheet, ring, rng, top):
              for r in range(3) for i in range(count)]
     faces.append(tuple(range(3 * count, 4 * count)))
     sheet.add(places, normals, colours, maps, faces)
+    thick = grown[:, 0] * ramp(noise(at, 2.3, 78), .42, .62)
+    for i in np.flatnonzero(thick > .3):
+        if rng.random() < .5 * thick[i]:
+            clump(moss_sheet, p[i] + inward[i] * abs(rng.gauss(0, .05)), rng.uniform(.08, .28), top, rng)
+
+
+def clump(sheet, at, size, top, rng):
+    """A patch of moss, `size` m across, lying over a joint or on the stone beside it."""
+    turn, long, light = rng.uniform(0, math.tau), rng.uniform(.5, 1), rng.uniform(.5, 1) * shelter(np.array([at]))[0]
+    c, s = math.cos(turn) * size / 2, math.sin(turn) * size / 2
+    sheet.add([(at[0] + x * c - z * long * s, top + .0025, at[1] + x * s + z * long * c) for x, z in CORNERS], [(0, 1, 0)] * 4,
+              [(light, light, light)] * 4, [(x / 2 + .5, z / 2 + .5) for x, z in CORNERS], [(0, 1, 2, 3)])
 
 
 def arc(radius, a0, a1):
@@ -184,13 +200,13 @@ def arc(radius, a0, a1):
 
 
 def paving(rng):
-    sheet = Sheet('paving')
+    sheet, moss_sheet = Sheet('paving'), Sheet('moss')
     bounds = [(0, 0, 8)] + RINGS + [(EDGE, 0, 0)]
     for (r0, w0, count), (r1, w1, _) in zip(bounds, bounds[1:]):
-        inner, outer = r0 + w0 / 2 + .004, r1 - w1 / 2 - .004
+        inner, outer = r0 + w0 / 2 + GROOVE, r1 - w1 / 2 - GROOVE
         for k in range(count):
             a0, a1 = k * math.tau / count, (k + 1) * math.tau / count
-            side = RAY / 2 + .003
+            side = RAY / 2 + GROOVE / 2
             start = max(inner, side / math.sin(math.pi / count) if inner < .2 else inner)
             ring = arc(outer, a0 + side / outer, a1 - side / outer)
             ring += arc(start, a1 - side / start, a0 + side / start) if start * (a1 - a0) - 2 * side > .02 else \
@@ -204,7 +220,7 @@ def paving(rng):
                 halves = None
                 for _ in range(12):
                     # Most breaks are joints that moss has grown in, some are cracks.
-                    halves = split(one, rng, .024 if rng.random() < .75 else .011)
+                    halves = split(one, rng, .017 if rng.random() < .75 else .012)
                     if halves:
                         break
                 if halves:
@@ -213,15 +229,15 @@ def paving(rng):
                     cut.append(one)
             for one in cut:
                 # Now and then a crack with no gap to speak of runs on through a slab.
-                more = split(one, rng, .005) if rng.random() < .22 and area(one) > .5 else None
+                more = split(one, rng, .008) if rng.random() < .22 and area(one) > .5 else None
                 level = rng.uniform(-.004, .0015)
                 for part in more or [one]:
-                    slab(sheet, part, rng, level)
-    return sheet
+                    slab(sheet, moss_sheet, part, rng, level)
+    return sheet, moss_sheet
 
 
 def strip(sheet, left, right, crown, base, colour, rng, scale=1.0):
-    """Metal let into a groove: a bar between two lines, dark where it meets the stone, its rims rubbed bright, its middle dull."""
+    """Metal let into a groove: a bar between two lines, dark where it meets the stone, its rims and its crest rubbed bright."""
     left, right = np.array(left), np.array(right)
     middle = (left + right) / 2
     count = len(left)
@@ -230,18 +246,22 @@ def strip(sheet, left, right, crown, base, colour, rng, scale=1.0):
     at = np.stack([middle[:, 0], np.zeros(count), middle[:, 1]], axis=1)
     worn = .75 + .5 * noise(at, 1.1, 31)
     places, normals, colours, maps = [], [], [], []
-    profile = [(1, base, .3, .1), (.92, base + crown, .5, 1), (.8, base + crown, .15, 1), (.7, base + crown * .6, 0, .42)]
-    for side, (share, y, lean, light) in [(-1, row) for row in profile] + [(1, row) for row in profile[::-1]]:
+    # Across it: its place, height, lean and light. A crest runs along it, off its middle, where feet have worn it bright.
+    high = base + crown
+    profile = [(-1, base, -.3, .1), (-.92, high, -.5, .8), (-.8, high, -.1, .5), (-.34, high, -.1, .4), (-.27, high + .001, -.3, 1),
+               (-.17, high + .001, .1, 1), (-.1, high, .2, .36), (.8, high, .1, .5), (.92, high, .5, 1), (1, base, .3, .1)]
+    for across_it, y, lean, light in profile:
+        side, share = math.copysign(1, across_it), abs(across_it)
         edge = left if side < 0 else right
         for k in range(count):
             q = middle[k] + (edge[k] - middle[k]) * share
             rough = 1 + .35 * (noise([(q[0], side, q[1])], 14, 33)[0] - .5)
             places.append((q[0], y, q[1]))
-            normals.append((side * across[k][0] * lean, 1, side * across[k][1] * lean))
+            normals.append((across[k][0] * lean, 1, across[k][1] * lean))
             colours.append(np.array(colour) * worn[k] * rough * light)
             maps.append((q[0] * scale, q[1] * scale))
     sheet.add(places, normals, colours, maps, [(r * count + k, r * count + k + 1, (r + 1) * count + k + 1, (r + 1) * count + k)
-                                              for r in range(2 * len(profile) - 1) for k in range(count - 1)])
+                                              for r in range(len(profile) - 1) for k in range(count - 1)])
 
 
 def inlay(rng):
@@ -296,4 +316,4 @@ def inlay(rng):
 
 
 def floor(rng):
-    return [sheet.build() for sheet in (paving(rng), *inlay(rng))]
+    return [sheet.build() for sheet in (*paving(rng), *inlay(rng))]

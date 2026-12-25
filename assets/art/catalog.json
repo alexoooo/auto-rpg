@@ -90,6 +90,12 @@
       "kind": "normal",
       "licence": "assets/forge/README.md"
     },
+    "forge/moss.png": {
+      "source": "assets/art/environment/forge/moss.png",
+      "kind": "colour",
+      "dimension": 512,
+      "licence": "assets/forge/README.md"
+    },
     "forge/slab-orm.png": {
       "source": "assets/art/environment/forge/slab-orm.png",
       "kind": "data",

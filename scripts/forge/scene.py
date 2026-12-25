@@ -6,7 +6,7 @@ from mathutils import Matrix
 from materials import plain, room_materials
 from room import POST, octant
 
-FLAME = {'y': 2.32, 'radius': .3, 'colour': (1, .4, .11)}
+FLAME = {'y': 2.15, 'radius': .3, 'colour': (1, .4, .11)}
 # The light that is no fire's: pale, so that the stone is grey where no flame reaches it.
 PALE = (1, .94, .88)
 # What stands at every fire.
@@ -80,7 +80,7 @@ def ring(made):
             bpy.context.collection.objects.link(copy)
 
 
-def lit_room(fire=235, spill=165, rake=80, key=190, fill=.045):
+def lit_room(fire=170, spill=150, rake=110, key=190, fill=.045):
     """Builds the room and its light; returns the pieces of the eighth that is kept, by name."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     pieces, span = octant()
@@ -99,7 +99,7 @@ def lit_room(fire=235, spill=165, rake=80, key=190, fill=.045):
         # The flame leans and leaps past the bowl's rim, and lights its own stand and the wall below it from over the floor.
         light(f'spill.{k}', 'POINT', (10.8 * math.sin(a), 10.8 * math.cos(a), 2.1), spill, FLAME['colour'], shadow_soft_size=.18)
         # The coals and the flame's root, which the rim takes the light of.
-        light(f'root.{k}', 'POINT', (POST['ring'] * math.sin(a), POST['ring'] * math.cos(a), 1.95), 62, FLAME['colour'], shadow_soft_size=.12)
+        light(f'root.{k}', 'POINT', (POST['ring'] * math.sin(a), POST['ring'] * math.cos(a), 2.0), 150, FLAME['colour'], shadow_soft_size=.12)
         # What a grate's embers throw on the stone about it.
         light(f'grate.{k}', 'POINT', (12.8 * math.sin(b), 12.8 * math.cos(b), .4), 7, (1, .12, .02), shadow_soft_size=.1)
     bpy.ops.mesh.primitive_circle_add(vertices=96, radius=13.1, fill_type='NGON')

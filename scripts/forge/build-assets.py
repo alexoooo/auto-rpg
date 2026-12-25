@@ -21,12 +21,14 @@ OUT = ROOT / 'assets/art/environment/forge'
 SIDE = 1024
 
 
-def save(name, rgb, colour):
+def save(name, rgb, colour, alpha=None):
     h, w = rgb.shape[:2]
-    image = bpy.data.images.new(name, width=w, height=h, alpha=False)
+    image = bpy.data.images.new(name, width=w, height=h, alpha=alpha is not None)
     image.colorspace_settings.name = 'sRGB' if colour else 'Non-Color'
     rgba = np.ones((h, w, 4), dtype=np.float32)
     rgba[:, :, :3] = np.clip(rgb, 0, 1)
+    if alpha is not None:
+        rgba[:, :, 3] = np.clip(alpha, 0, 1)
     image.pixels.foreach_set(rgba.ravel())
     image.filepath_raw = str(OUT / f'{name}.png')
     image.file_format = 'PNG'
@@ -40,6 +42,11 @@ def pixels(image):
     a = np.empty(w * h * 4, dtype=np.float32)
     image.pixels.foreach_get(a)
     a = a.reshape(h, w, 4)[:, :, :3]
+    return halved(a)
+
+
+def halved(a):
+    """A map of half as many texels a side."""
     return (a[0::2, 0::2] + a[1::2, 0::2] + a[0::2, 1::2] + a[1::2, 1::2]) / 4
 
 
@@ -58,26 +65,34 @@ def ridges(normal, reach):
     return out / out.std()
 
 
+def flakes(cells, layers, seed):
+    """Stone that has split in thin layers: how high each place is, in layers, and where a layer breaks off, from 0 to 1."""
+    high = (tiled(cells, seed) * .62 + tiled(cells * 3 + 1, seed + 1) * .27 + tiled(cells * 8 + 3, seed + 2) * .11) * layers
+    part = high % 1
+    # A layer runs out here and there, and its edge with it.
+    kept = np.clip((tiled(cells + 4, seed + 3) - .42) * 6, 0, 1)
+    fall = np.clip((part - .84) / .16, 0, 1)
+    return (np.floor(high) + fall * fall * (3 - 2 * fall)) * kept + high * (1 - kept), np.clip(1 - np.abs(part - .9) / .1, 0, 1) * kept
+
+
 def slab_maps():
-    """The slabs' stone, from a scanned rock that has flaked: its relief kept, its colour taken down to a dark slate."""
-    raw = pixels(scan('rock_face', 'diff'))
-    # Its finest grain is left out: a slab is worn smooth between its flakes.
-    grey = smooth(raw.mean(axis=2), 4)
-    grey = grey / grey.mean()
+    """The slabs' stone: a scanned rock's fine grain and relief, dark, paler in patches, with small bruised edges where thin layers broke off."""
+    grey = pixels(scan('rock_face', 'diff')).mean(axis=2)
+    grey = grey / smooth(grey, 40)
     normal = pixels(scan('rock_face', 'nor_gl')) * 2 - 1
-    edge, broad = ridges(normal, 3), ridges(normal, 12)
-    shade = tiled(5, 21) * .5 + tiled(13, 22) * .3 + tiled(37, 23) * .2
-    # Dirt lies in the hollows; an edge is bruised pale, more of it in some places than in others.
-    hollow = np.clip(-edge * .2 - broad * .12 - .06, 0, .7)
-    pale = np.clip(edge - 1.1, 0, 2.2) * (.4 + 1.5 * np.clip((tiled(11, 32) - .3) * 2, 0, 1))
-    light = .105 * np.power(grey, .75) * (.66 + .68 * shade) * (1 - hollow) * (1 + 1.0 * pale)
-    warm = (tiled(7, 41) - .5) * .16
-    save('slab-color', np.sqrt(np.clip(light, 0, 1))[:, :, None] * np.stack([1.04 + warm / 2, .985 * np.ones_like(warm), .985 - warm / 2], axis=2), True)
-    normal[:, :, :2] *= .85
+    patch = np.clip((tiled(6, 21) * .4 + tiled(15, 22) * .35 + tiled(41, 23) * .25 - .28) * 2.2, 0, 1)
+    small, curl = flakes(47, 3, 61)
+    pale = curl * np.clip((tiled(19, 32) - .52) * 5, 0, 1)
+    grain = .8 + .4 * tiled(300, 33)
+    light = .15 * np.power(grey, 1.3) * (.5 + 1.0 * patch) * grain * (1 + 1.6 * pale)
+    warm = (tiled(7, 41) - .5) * .12
+    save('slab-color', np.sqrt(np.clip(light, 0, 1))[:, :, None] * np.stack([1.02 + warm / 2, .985 * np.ones_like(warm), .985 - warm / 2], axis=2), True)
+    dy, dx = np.gradient(small * 1.1 + patch * 5)
+    normal[:, :, :2] = normal[:, :, :2] * .6 - np.stack([dx, dy], axis=2)
     save('slab-normal', normal / np.linalg.norm(normal, axis=2, keepdims=True) * .5 + .5, False)
-    # Where feet have been it shines; in the hollows and in patches it is dull.
-    rough = np.clip(.2 + .22 * hollow + .2 * (tiled(9, 27) - .4) + .03 * (tiled(200, 28) - .5), .13, 1)
-    save('slab-orm', np.stack([1 - hollow, rough, np.zeros_like(rough)], axis=2), False)
+    # Where feet have been it shines; between those places it is dull.
+    rough = np.clip(.42 - .18 * patch + .1 * (tiled(9, 27) - .5), .22, 1)
+    save('slab-orm', np.stack([np.ones_like(rough), rough, np.zeros_like(rough)], axis=2), False)
 
 
 def tiled(cells, seed):
@@ -90,6 +105,17 @@ def tiled(cells, seed):
     c, d = grid[(i + 1) % cells][:, i], grid[(i + 1) % cells][:, (i + 1) % cells]
     x, y = f[None, :], f[:, None]
     return (a * (1 - x) + b * x) * (1 - y) + (c * (1 - x) + d * x) * y
+
+
+def moss_map():
+    """A patch of moss: tufts, thick in its middle and ragged at its rim, clear between them."""
+    y, x = np.mgrid[0:SIDE, 0:SIDE] / SIDE * 2 - 1
+    tuft = tiled(9, 71) * .4 + tiled(23, 72) * .35 + tiled(61, 73) * .25
+    thick = tuft + .62 - 1.15 * np.hypot(x, y)
+    leaf = tiled(110, 74) * .5 + tiled(43, 75) * .5
+    light = np.clip(.35 + thick * .9, 0, 1) * (.25 + 1.3 * np.clip(leaf - .2, 0, 1) ** 1.5)
+    colour = light[:, :, None] * np.array([.43, .47, .18])
+    save('moss', halved(halved(colour)), True, halved(halved(np.clip((thick - .5) * 9 + .5, 0, 1)[:, :, None]))[:, :, 0])
 
 
 def scratches(count, seed):
@@ -116,12 +142,13 @@ def metal_maps():
     line = scratches(1500, 6) * (1 - .6 * tarnish)
     dull = np.clip(.1 + .72 * tarnish + .6 * pits + .1 * np.clip(-edge, 0, 2) - .5 * line, 0, 1)[:, :, None]
     bright, brown = np.array([.95, .77, .45]), np.array([.46, .315, .165])
-    save('bronze-color', (bright + (brown - bright) * dull) * (.9 + .2 * tiled(380, 7)[:, :, None]), True)
+    save('bronze-color', halved((bright + (brown - bright) * dull) * (.9 + .2 * tiled(380, 7)[:, :, None])), True)
     dull = dull[:, :, 0]
-    save('bronze-orm', np.stack([1 - .5 * pits, np.clip(.3 + .42 * dull + .12 * tiled(90, 8), 0, 1), .95 - .5 * dull], axis=2), False)
+    save('bronze-orm', halved(np.stack([1 - .5 * pits, np.clip(.3 + .42 * dull + .12 * tiled(90, 8), 0, 1), .62 - .3 * dull], axis=2)), False)
     # The rock's own flakes, faint, stand for dents.
     dy, dx = np.gradient(tiled(27, 9) * 7 + tiled(71, 10) * 2.4 - line * .7 - pits * 1.2)
     normal[:, :, :2] = normal[:, :, :2] * .45 - np.stack([dx, dy], axis=2)
+    normal = halved(normal)
     save('bronze-normal', normal / np.linalg.norm(normal, axis=2, keepdims=True) * .5 + .5, False)
 
 
@@ -166,6 +193,7 @@ def main():
     ground = floor(random.Random(20260714))
     export(ground, 'floor.glb', True)
     slab_maps()
+    moss_map()
     metal_maps()
     for o in [*pieces.values(), *ground]:
         print(o.name, len(o.data.vertices), 'corners', len(o.data.polygons), 'faces')

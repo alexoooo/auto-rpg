@@ -21,6 +21,7 @@ import type { SkinView } from "../render/skin-view.ts";
 import { handsOf } from "../render/strike-hands.ts";
 import { bodyBetween, posePuppet, type Between, type WorldLink } from "../worker/client.ts";
 import type { ArenaSubjects } from "./camera.ts";
+import { ContactShade } from "../render/contact-shade.ts";
 import { sideHighlights } from "./side-highlights.ts";
 import { ARENA_SIDES } from "./sides.ts";
 
@@ -52,6 +53,7 @@ export class BoutCast {
 
   private readonly scene: Scene;
   private readonly bars: LifeBars;
+  private readonly shade: ContactShade;
   private readonly shadows: ShadowGenerator;
   /** Each side's outline in its colour. */
   private readonly highlights;
@@ -62,6 +64,7 @@ export class BoutCast {
   constructor(scene: Scene, shadows: ShadowGenerator) {
     this.scene = scene;
     this.bars = new LifeBars(scene, LIFE_BAR.duel);
+    this.shade = new ContactShade(scene);
     this.shadows = shadows;
     this.highlights = sideHighlights(scene);
   }
@@ -79,6 +82,7 @@ export class BoutCast {
       if (!built) throw new Error(`the page draws ${id} with other segments than its world built`);
       const body: DrawnBody = { puppet, offset: link.offsets[k]!, centre: new Vector3(), life: 1, out: false };
       this.bars.add({ puppet, centre: body.centre, colour: ARENA_SIDES[side].colour, life: () => body.out ? 0 : body.life });
+      this.shade.add(puppet);
       this.bodies.push(body);
       posePuppet(puppet, body.offset, still);
       bodyBetween(body.offset, still, body.centre);
@@ -118,6 +122,7 @@ export class BoutCast {
   /** Frees what was drawn of the bout. */
   clear(): void {
     this.bars.clear();
+    this.shade.clear();
     this.highlights.clear();
     for (const drawing of this.drawn) {
       for (const mesh of drawing.meshes) this.shadows.removeShadowCaster(mesh);
@@ -134,6 +139,7 @@ export class BoutCast {
   /** Frees the outlines. Called once, after the last bout is cleared. */
   dispose(): void {
     this.bars.dispose();
+    this.shade.dispose();
     this.highlights.dispose();
   }
 }

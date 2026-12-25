@@ -161,11 +161,11 @@ def worn(p, size, rng, edge, chip, rough, cuts):
 
 
 def block(piece, panel, low, high, rng, *, step=.07, edge=.012, chip=.03, rough=.014, cuts=1, mat='stone', shade=(.62, 1),
-          keep='flrtb', deep=None, ledge=None, hole=None):
+          keep='flrtb', deep=None, ledge=None, hole=None, fall=0.0):
     """
     A stone from corner `low` to `high` in the panel's frame. `keep` names the faces kept: front, left, right, top, bottom.
     What is deeper than `deep` behind its front, or on its top and bottom deeper than `ledge`, is buried and dropped;
-    `hole` (s, y, radius) leaves out what falls in a circle.
+    `hole` (s, y, radius) leaves out what falls in a circle. Its top falls `fall` m toward its front, as a coping's sheds rain.
     How light the stone is falls somewhere in `shade`.
     """
     low, high = np.asarray(low, float), np.asarray(high, float)
@@ -191,6 +191,7 @@ def block(piece, panel, low, high, rng, *, step=.07, edge=.012, chip=.03, rough=
     if not kept:
         return
     out, wear = worn(points, size, rng, edge, chip, rough, cuts)
+    out[:, 1] -= fall * ramp(out[:, 1] / size[1], -.1, .5) * (1 - ramp(out[:, 2] - front, 0, .36))
     used = sorted({i for ring in kept for i in ring})
     place = {i: k for k, i in enumerate(used)}
     piece.add(panel.world(out[used] + centre), [tuple(place[i] for i in ring) for ring in kept],
@@ -252,18 +253,22 @@ def lathe(piece, centre, profile, sides, turn, rng, *, step=.05, chip=.02, rough
             local = (a - turn) % (math.tau / sides) - math.pi / sides
             flat = r * math.cos(math.pi / sides) / math.cos(local)
             verts.append((centre[0] + math.sin(a) * flat, y, centre[1] + math.cos(a) * flat))
-            wear.append(ramp(abs(local) / (math.pi / sides), 1 - round_edge * 2, 1))
+            wear.append(.55 * ramp(abs(local) / (math.pi / sides), 1 - round_edge * 2, 1))
     verts, wear = np.array(verts), np.array(wear, dtype=float)
     for row in ledges:
         wear[row * around:(row + 1) * around] = 1
+    # No edge is rubbed all along.
+    wear *= ramp(noise(verts, 7, seed + 3), .3, .52)
     away = verts - np.array([centre[0], 0, centre[1]])
     away[:, 1] = 0
     away /= np.maximum(np.linalg.norm(away, axis=1, keepdims=True), 1e-9)
-    bite = rough * noise(verts, 11, seed) + chip * (.5 + .5 * wear) * ramp(noise(verts, 8, seed + 1), .5, .85) + wear * .006
+    bite = rough * noise(verts, 11, seed) + chip * (.5 + .5 * wear) * ramp(noise(verts, 6, seed + 1), .52, .72) + wear * .006
     for y in joints:
         near = 1 - ramp(np.abs(verts[:, 1] - y + .008 * (noise(verts, 5, seed + 2) - .5)), .004, .016)
         bite = bite + .02 * near
         wear = np.maximum(wear, near * .2)
+    # Where a piece has broken off, the break is bright.
+    wear = np.maximum(wear, .5 * ramp(noise(verts, 6, seed + 1), .52, .58) * (1 - ramp(noise(verts, 6, seed + 1), .6, .68)))
     verts = verts - away * bite[:, None]
     faces = [(i * around + k, i * around + (k + 1) % around, (i + 1) * around + (k + 1) % around, (i + 1) * around + k)
              for i in range(len(rows) - 1) for k in range(around)]

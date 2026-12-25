@@ -9,6 +9,7 @@ import { drawCarried } from "../render/body-shapes.ts";
 import { dresserFor } from "../render/dress.ts";
 import { handsOf } from "../render/strike-hands.ts";
 import { puppetBody } from "../render/puppet.ts";
+import { ContactShade } from "../render/contact-shade.ts";
 import { LIFE_BAR, LifeBars } from "../render/life-bars.ts";
 import { warmScene } from "../render/ready.ts";
 import { cameraControls } from "../ui/camera-controls.ts";
@@ -73,9 +74,14 @@ export async function bootCrowd(context: ScreenContext): Promise<void> {
   context.own(flashes.dispose);
 
   const unitBars = new LifeBars(scene, LIFE_BAR.crowd);
-  context.own(() => unitBars.dispose());
+  const shade = new ContactShade(scene);
+  context.own(() => {
+    unitBars.dispose();
+    shade.dispose();
+  });
   const bodies = link.roster.map(({ id, card }, k) => {
     const puppet = puppetBody(teamSpec(recipe[card.side]), scene);
+    shade.add(puppet);
     const hands = handsOf(puppet.configurations.state);
     const skin = dress(puppet, { clothing: { boots: true, armour: true }, closure: hands.closure });
     const carried = drawCarried(puppet, scene);

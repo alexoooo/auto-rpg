@@ -56,7 +56,7 @@ const ARENA_LIGHT = Object.freeze({
   /** What keeps the side of a body that the camera sees out of the dark: a dim light from the camera, with no shine. */
   fill: { intensity: 2, diffuse: [1, 0.9, 0.8] },
   /** The key, and its shine as a share of its light: a wet floor would throw all of it back. */
-  sun: { direction: [-0.6, -1, -0.08], intensity: 7.5, diffuse: [1, 0.86, 0.68], specular: 0.12 },
+  sun: { direction: [-0.42, -1, -0.08], intensity: 7.5, diffuse: [1, 0.86, 0.68], specular: 0.05 },
   /**
    * The key's shadow map: its side, px, how far about the ring's middle it reaches, m, and the two biases that keep a lit face
    * from shadowing itself. It is not fitted to what casts: a skin's bounds stay where it was made while its body walks away.

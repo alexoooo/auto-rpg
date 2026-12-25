@@ -11,6 +11,7 @@ inlaid with brass. `scripts/forge/` makes all of it, the same each time from the
   (`scripts/forge/bake.py`, and the same in `src/app/browser/arena/forge-assets.ts`).
 - `floor.glb` with the `slab-` and `bronze-` maps: the floor, lit in the game, so that the fires' streaks move with the eye.
   Colour maps are sRGB; normal and packed (occlusion, roughness, metalness) maps are linear.
+- `moss.png`: the clumps of moss in the floor's joints, cut out by its alpha.
 
 What stands in the ring stays inside the solids that stop a body there (`src/game/arena/solids.ts`); the page refuses a piece
 that does not. The arches are beyond them, out of reach.
@@ -21,7 +22,7 @@ Two scans from [Poly Haven](https://polyhaven.com/license), CC0:
 [Rock Face 03](https://polyhaven.com/a/rock_face_03) for the walls and [Rock Face](https://polyhaven.com/a/rock_face) for
 the slabs, the metal's dents and the furniture of a level, whose material shares the slabs' maps.
 `scripts/forge/materials.py` fetches them at 2k into `.cache/art/scans/`, each held to its hash there. The shapes, the
-brass, the cloth and its emblem are original generated work.
+brass, the moss, the cloth and its emblem are original generated work.
 
 ## Rebuilding
 

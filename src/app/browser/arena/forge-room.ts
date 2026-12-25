@@ -45,7 +45,7 @@ const ARCADE_FACE = 13.66;
  */
 const FORGE_FIRE = Object.freeze({
   size: { width: 1.16, height: 1.7, depth: 1.16 },
-  sunk: .06, light: .3,
+  sunk: .25, light: .2,
   colour: [1, .34, .07], intensity: 39,
   burning: { flicker: 1.5, rate: 8, cutoff: .43 },
 } as const);
@@ -101,8 +101,8 @@ function wallPieces(forge: ForgeKit): RoomPiece[] {
 }
 
 function floor(scene: Scene, forge: ForgeKit): void {
-  const { slab, brass, bronze, mortar } = forge.materials;
-  for (const [name, material] of [["paving", slab], ["brass", brass], ["bronze", bronze]] as const) {
+  const { slab, moss, brass, bronze, mortar } = forge.materials;
+  for (const [name, material] of [["paving", slab], ["moss", moss], ["brass", brass], ["bronze", bronze]] as const) {
     const mesh = forge.floor.get(name)!;
     mesh.name = `room.${name}`;
     mesh.material = material;
