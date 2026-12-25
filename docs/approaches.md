@@ -460,6 +460,8 @@ the margins, and lets no other work wait for it.
   ±.64) and 300 mirror sides (.223 falls for .217) not told apart. *Shown.*
 - **A place beside a fallen foe held while it is good, not for a second** (`fba4044f1`): the spot moves 1.2 times a second for 1.7. Not
   shown to pay: 44 of 48 crypts won for 46, 32 s in gaps for 25 (+7 ±10), mirror falls .210 for .223. *Shown.*
+- **One play of the 48 starts is one draw**: that same fighter won 44, then 45 and 39 with a number of his Mind's moved by .01, 128 of
+  144 in all. The changes below read against the 44 alone, at 36 to 38 won, are each −.10 to −.14 ±.13 against the three. *Shown.*
 
 **Does not work, and why**
 
@@ -750,8 +752,8 @@ from a delayed view, so adding or removing a skill cannot change what a fighter 
   *Installed.*
 - **Works: a chooser keeps a running walk's target its second** (none .397); no measured charge for switching replaced it. *Shown.*
 - **Does not: keeping it while the walk is on time by its own price** (`17a97f4d5`), so he would not go from one foot's kick to the other's:
-  as much of the fight went on changed walks (25% for 27) since the spot itself was what jumped, and 37 of 48 crypts were won for 44,
-  and 45 with a number nudged. Mirror falls .233 for .210 a side ±.06. Taken out. *Shown.*
+  as much of the fight went on changed walks (25% for 27) since the spot itself was what jumped. 37 of 48 crypts won for 128 of 144
+  (−.12 ±.13), mirror falls .233 for .210 a side ±.06: neither told apart. Taken out, as it did not do what it was for. *Shown.*
 - **Does not: a perfect choice at each state would bring almost nothing**, +.4 ±1.0% of a life over 3 s, over 80 states with every Option forked 16
   or 32 times. More wins come from what the Options do, as the punch's window and timing did. *Shown.*
 - **More runs or decisions buy nothing**, on the tail or the leaf (15 for 10, 30 a second for 20, 300 for 50). Nor do priors from each Option's own
