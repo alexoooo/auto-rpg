@@ -31,6 +31,7 @@ import { orderedIntent } from "../src/minds/ordered.ts";
 import { facesTravel } from "../src/skills/framework/intent.ts";
 import { MOB } from "../src/minds/command/mob.ts";
 import { INDEPENDENT } from "../src/minds/command/independent.ts";
+import { stoppingWithin } from "../src/skills/locomotion/shared/travel.ts";
 import { CLEARER } from "../src/minds/command/clearer.ts";
 import { referenceChamber } from "../src/game/dungeon/reference.ts";
 import { dungeonSolids } from "../src/game/dungeon/solids.ts";
@@ -637,6 +638,16 @@ test("the walk to a low kick on a fallen foe keeps its target as a stride lifts 
     return structuredClone(said).window.strike.segment;
   });
   assert.equal(new Set(aimed).size, 1, `aimed at ${aimed.join(", ")}`);
+});
+
+/**
+ * No rate the Warrior's walk was measured to brake at stops it within the .1 m a kick's place allows, so it was braked at its slowest,
+ * .1 m/s², though that overran by twice what .3 m/s² did: he was asked .45 m/s with 1.3 m to go. No drill reads the pace asked.
+ */
+test("a place nearer than any rate stops within is braked for at the rate that overruns least", () => {
+  const stop = { below: Infinity, lag: .38, rates: [[.1, .296], [.2, .297], [.3, .145], [.4, .168], [.8, .71]].map(([stopping, past]) => ({ stopping, past })) };
+  assert.equal(stoppingWithin(stop, .1), .3);
+  assert.equal(stoppingWithin(stop, .3), .4, "the fastest within it, where they stop within it");
 });
 
 /**

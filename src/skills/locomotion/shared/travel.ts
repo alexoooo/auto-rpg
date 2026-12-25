@@ -76,16 +76,13 @@ function cornerSpeed(gait: GaitLimits, halfTurn: number, room: number): number {
 
 /**
  * The rate `stop` is braked at to come to a place no farther past it than `near` m, m/s²: the
- * fastest of its rates that, with every slower one, went no farther past at its worst; its slowest
- * where none did.
+ * fastest of its rates that, with every slower one, went no farther past at its worst; where its
+ * slowest went farther, the one that went least far past (braking gentler does not always stop nearer).
  */
-export function stoppingWithin(stop: GaitStop, near: number): number {
-  let rate = stop.rates[0]?.stopping ?? 0;
-  for (const one of stop.rates) {
-    if (one.past > near) break;
-    rate = one.stopping;
-  }
-  return rate;
+export function stoppingWithin({ rates }: GaitStop, near: number): number {
+  const first = rates.findIndex((one) => one.past > near);
+  if (first === 0) return rates.reduce((least, one) => one.past < least.past ? one : least).stopping;
+  return rates[(first < 0 ? rates.length : first) - 1]?.stopping ?? 0;
 }
 
 /**
