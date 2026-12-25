@@ -71,8 +71,8 @@ function posed({ legs, senses, time }) {
 
 /** How far a spot moves between two steps before it counts as another, m. */
 const MOVED = .15;
-/** How many of a run's moved spots are kept with how everything lay the step before and the step it moved. */
-const JUMPS = 8;
+/** How many of a run's places let go for another are kept, with how everything lay the step before and the step it was let go. */
+const JUMPS = 12;
 /** How near its spot a walk counts as there, m. */
 const THERE = .15;
 
@@ -113,13 +113,20 @@ function kickWalks() {
     // What a held spot is dropped for (`besideLying`): its age, how far the kick's target and the foe have gone since, else the feet.
     const now = { time, at: said?.window?.at, part: said?.window?.strike?.segment, foe: foe && [foe.centre.x, foe.centre.z] };
     const gone = (a, b) => a && b ? seconds(Math.hypot(a[0] - b[0], a.at(-1) - b.at(-1))) : null;
-    // Where a walk's option holds its places beside a fallen body, and since when.
-    const held = state.mind.options.flatMap(({ sides }, option) => sides?.some(({ beside }) => beside.place.length)
-      ? [{ option, sides: sides.map(({ beside, spot: at }) => ({ ...structuredClone(beside), spot: at && [at.x, at.z, at.face] })) }] : []);
-    const after = jumps.length < JUMPS && on.paces.length % 2 && { at: seconds(time), name, focus, spot: at && [at.x, at.z], window: said?.window, held,
-      velocity: [view.legs.velocity.x, view.legs.velocity.z], ...posed(view) };
-    if (by > MOVED && before && after) jumps.push({ before, after });
-    before = after || null;
+    // The place it walks to, as its option holds it beside the fallen body (`HeldBeside`), let go for another or for none.
+    if (jumps.length < JUMPS) {
+      const places = state.mind.options.flatMap(({ sides }) => sides ?? []);
+      const near = ([x, z]) => at && Math.hypot(at.x - x, at.z - z) < .01;
+      const kept = before && places[before.k].beside;
+      if (kept && kept.held.made !== before.beside.held.made
+        && !(kept.place.length && Math.hypot(kept.place[0] - before.beside.place[0], kept.place[1] - before.beside.place[1]) <= MOVED)) {
+        jumps.push({ before, after: { at: seconds(time), beside: structuredClone(kept), window: said?.window,
+          velocity: [view.legs.velocity.x, view.legs.velocity.z], heading: view.legs.facing, ...posed(view) } });
+      }
+      const k = places.findIndex(({ beside, focus: on }) => on === focus && beside.place.length && near(beside.place));
+      before = k < 0 ? null : { at: seconds(time), name, focus, k, beside: structuredClone(places[k].beside), window: said?.window,
+        velocity: [view.legs.velocity.x, view.legs.velocity.z], heading: view.legs.facing, ...posed(view) };
+    }
     if (by > MOVED) {
       on.moves++;
       on.moved = seconds(on.moved + by);
