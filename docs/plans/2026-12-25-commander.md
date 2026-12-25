@@ -140,8 +140,9 @@ Order inside the step:
 
 ## Where it stands
 
-Step 1 is built: the cases (`8b01c1c9c`), the scripts (`d6b7c648e`, which moved none of the fingerprint's readings) and the split itself.
-What is left of it is to read the fingerprint of the split and look at the Crypt and the Arena in a browser. An objective to fight names one
+Step 1 is built: the cases (`8b01c1c9c`), the scripts (`d6b7c648e`, which moved none of the fingerprint's readings) and the split itself
+(`618ab1636`), looked at in a browser: the Crypt under both party Commanders and an Arena side led by hand obey every order and are handed
+back. What is left of it is to read the split's fingerprint. An objective to fight names one
 `foe` until step 2, as `Orders` does. Steps 2 and 3 are not begun.
 
 A second session works on the [Crypt plan](2026-12-24-crypt.md) in worktrees and lands on main; neither edits the other's files.
