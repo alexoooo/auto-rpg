@@ -478,6 +478,19 @@ the margins, and lets no other work wait for it.
 - **A step in that ends as its foot lands** (`3eb7ca4ec`): steps in cut in the air .36 a start for .74 (−.38 ±.22). *Shown.*
 - **A kick at a fallen foe pays by how near his place he begins it**: within .3 m of it .11 of a life each (537 kicks), over .5 m off .047 (689),
   and 1.6 s either way. At the .18 m/s he closes at, walking on pays no more a second than the poor kick. *Shown.*
+- **A standing foe pays three times a fallen one**: over 144 crypts he spends 71 of a fight's 101 s on a fallen foe, at .018 of a life a
+  second, and 29 on a standing one, at .059 (.083 while punching). 53 s go to foes down for 15 s or more. *Shown.*
+- **Waiting for a fallen foe to stand would not pay**: left unstruck it gets up in .035 of the seconds, struck in .024. For some 19 s
+  a fight another foe stands meanwhile, by the first walks of each. *Shown*, the 19 s *counted* from a part.
+- **A strike reads a foe's hit points** (`074c05956`): it had priced a kick at a skeleton as at a man. Correct, and the fights
+  are not told apart: 79 of 96 won for 87 (−.08 ±.10). *Shown.*
+- **How long a walk to a kick is expected to take is about right**, and 15% of those in a gap over 10 s end in the kick; 59% go over to the
+  other foot's. Over 3,210 such changes half turn his way by under .3 rad and his way left falls from 1.8 to 1.6 m. *Shown.*
+- **He is slow to a far place because he goes sideways or back**: along his way .45 m/s within .5 rad of his facing, .29 at a right angle,
+  .13 behind him. Alone in the open he turns to it and covers 3 m in 5.5 to 6 s from any facing. *Shown.*
+- **Stuck by a wall, two causes**: a weight shift onto the foot by the wall never ended, his hips held 2 cm short of it (`df3cba50e`); and a
+  hand pressed in at a joint of the Crypt's walls was held there (`229c00573`). Of 24 starts by a wall 12 froze with the second mended
+  alone, none with both. *Shown.*
 
 **Does not work, and why**
 

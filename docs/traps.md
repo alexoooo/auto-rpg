@@ -24,6 +24,8 @@ its kind or running those tools.
   The skill reads nothing in ticks: its pace leads its speed by the same 0.39 to 0.41 m/s at both,
   and its strides at a speed match. A motion tuned at 120 Hz is read at 120 Hz; a search's
   confirmation at 480 reads the body's other answer, not the skill's luck.
+- **Fixed boxes set end to end trap a small part at their joint**: a hand pressed in there is pushed sideways by both and out by
+  neither. Make a straight wall one box, or let its boxes overlap (`wallRuns`, [solids.ts](../src/game/dungeon/solids.ts)).
 
 ## Babylon
 
