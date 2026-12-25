@@ -117,7 +117,7 @@ function kickWalks() {
     const held = state.mind.options.flatMap(({ sides }, option) => sides?.some(({ beside }) => beside.place.length)
       ? [{ option, sides: sides.map(({ beside, spot: at }) => ({ ...structuredClone(beside), spot: at && [at.x, at.z, at.face] })) }] : []);
     const after = jumps.length < JUMPS && on.paces.length % 2 && { at: seconds(time), name, focus, spot: at && [at.x, at.z], window: said?.window, held,
-      velocity: [view.legs.velocity.x, view.legs.velocity.z], heading: report.legs.heading, ...posed(view) };
+      velocity: [view.legs.velocity.x, view.legs.velocity.z], ...posed(view) };
     if (by > MOVED && before && after) jumps.push({ before, after });
     before = after || null;
     if (by > MOVED) {
