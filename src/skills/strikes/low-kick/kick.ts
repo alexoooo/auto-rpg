@@ -18,6 +18,7 @@ import type { LegsGoal } from "../../framework/skill.ts";
 import { pendulumRate } from "../../../control/balance/step.ts";
 import { SIDES, type Side, otherSide } from "../../../core/bodies/bilateral.ts";
 import { legSwing } from "./leg-swing.ts";
+import { weightRoom } from "../../locomotion/shared/navigation/clear-step.ts";
 
 /**
  * **A kick's stages' settings** (`LOW_KICK_PATH`). Control data, not anatomy; seconds, metres,
@@ -188,6 +189,7 @@ export function lowKickExecutor(
     return hypot(hip[0] - sole[0], hip[1] - sole[1], hip[2] - sole[2]);
   };
   const reaches = { left: reachOf("left"), right: reachOf("right") };
+  const bears = weightRoom(body.built.spec);
   const swings = {
     left: legSwing({ spec: body.built.spec, side: "left", path, reach: reaches.left }),
     right: legSwing({ spec: body.built.spec, side: "right", path, reach: reaches.right }),
@@ -370,8 +372,10 @@ export function lowKickExecutor(
       const swing = swings[side].readiness({ view, target, around, approach: at, bearing });
       // Its standing foot in a step (`landed`), it does not begin, but its place to kick from stands: with none, each step of a
       // walk to a body lying had the other foot kick, and the place it walked to changed with it.
-      if (tuning.landed !== 1 || view.legs.own?.foot !== standing || (swing.kind !== "ready" && swing.kind !== "position")) return swing;
-      const reason = "its standing foot is in a step";
+      if (swing.kind !== "ready" && swing.kind !== "position") return swing;
+      const reason = tuning.landed === 1 && view.legs.own?.foot === standing ? "its standing foot is in a step"
+        : !bears(view, bearing.x, bearing.z) ? "a wall holds its weight off its standing foot" : null;
+      if (reason === null) return swing;
       return swing.window ? { kind: "position", window: swing.window, reason } : { kind: "waiting", reason };
     },
     resume() { state.live = null; },

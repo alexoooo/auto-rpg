@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { CONTEXT } from "../../src/app/node/context.ts";
 import { rulebook } from "../../src/combat/rulebook.ts";
 import { modelSpec } from "../../src/core/bodies/models.ts";
+import { Vector3 } from "../../src/core/math/vector.ts";
 import { createSenses } from "../../src/core/world/senses.ts";
 import { createWorld } from "../../src/core/world/world.ts";
 import { enlist } from "../../src/game/combatant.ts";
@@ -55,4 +56,46 @@ test("no straight stretch of the Crypt's wall has a joint in it", () => {
     assert.ok(walls.some(wall => covers(wall, x, z) && covers(wall, x + dx, z + dz)), `a joint between ${x},${z} and ${x + dx},${z + dz}`);
   }
   assert.ok(joints > 30, "the chamber must have walls to read");
+});
+
+/**
+ * On Rootbound seed 1121 the Warrior began 75 low kicks in a row at a fallen skeleton and swung none: the foot he stood on was
+ * .10 m off a wall, which held his weight off it, and the kick, given up, was offered him again from the same spot. No drill
+ * lays a foe by a wall.
+ */
+test("a kick is begun where a wall leaves room for the body over its standing foot", async () => {
+  const world = createWorld(await freshEngine()), wall = { name: "wall", kind: "box", centre: [0, 1.25, -.5], size: [12, 2.5, 1] };
+  world.physics.addFixedBox([0, -.5, 0], [30, 1, 30]);
+  world.physics.addFixedBox(wall.centre, wall.size);
+  const given = { rules: rulebook("arena"), senses: createSenses(world), catalog: CONTEXT.catalog, solids: [wall], out: () => false };
+  const foe = enlist(world, {
+    ...given, id: "foe", side: "foes", name: "foe", spec: modelSpec("skeleton"), at: [0, 0, .9], heading: 34,
+    mind: { kind: "noop:mind" }, orders: () => null,
+  });
+  const man = enlist(world, {
+    ...given, id: "man", side: "man", name: "man", spec: modelSpec("man"), at: [2.2 * Math.sin(-.25), 0, .55 + 2.2 * Math.cos(-.25)],
+    heading: Math.PI - .25, mind: CONTEXT.defaultMind("man", { left: "empty", right: "empty" }), orders: () => ({ foe: "foe", face: null }),
+  });
+  try {
+    for (const { body, rigid, pose } of foe.built.segments.values()) {
+      body.applyImpulse(new Vector3(.8 * Math.sin(42), 0, -.6).scale(3 * rigid.mass), pose.position.clone());
+    }
+    let kick = null, swung = 0, unswung = 0, most = 0;
+    while (world.time < 45) {
+      world.step(1);
+      const live = man.minded.report.actions.find(({ action }) => action === "low-kick");
+      if (live) kick = { swung: kick?.swung || live.stage === "extend" };
+      else if (kick) {
+        if (kick.swung) swung++;
+        unswung = kick.swung ? 0 : unswung + 1;
+        most = Math.max(most, unswung);
+        kick = null;
+      }
+    }
+    assert.ok(swung > 0, "the case: he kicks the fallen foe");
+    assert.ok(most < 5, `he began ${most} kicks in a row and swung none`);
+  } finally {
+    for (const { body } of [man, foe]) body.dispose();
+    world.dispose();
+  }
 });

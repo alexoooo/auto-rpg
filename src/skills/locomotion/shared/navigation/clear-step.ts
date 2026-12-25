@@ -117,6 +117,17 @@ const standingFeet = (spec: BodySpec): Clearance["feet"] => (spec.ends ?? []).fl
   return [[x, z] as const];
 });
 
+/**
+ * Whether a body of `spec` can bring its weight over a ground point: no solid sensed within its own clearance of it
+ * (`bodyClearance`). Nearer a wall than that, its trunk meets the wall before its weight is over the foot.
+ */
+export function weightRoom(spec: BodySpec): (view: BodyView, x: number, z: number) => boolean {
+  const radius = bodyClearance(spec);
+  const printsOf = footprinter();
+  return ({ senses, legs: { centre, support } }, x, z) =>
+    roomAmong(printsOf(senses.solids ?? NO_SOLIDS, centre.y, support.y), centre.y, radius)(x, z);
+}
+
 /** Whether a ground point is out of the clearance `radius` of every one of `solids`, footprints at `height` (`Clearance.room`). */
 export function roomAmong(solids: readonly SolidSense[], height: number, radius: number): (x: number, z: number) => boolean {
   const w = new Float64Array(SWEEP);

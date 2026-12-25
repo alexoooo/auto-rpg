@@ -355,11 +355,15 @@ function besideLying(
     }
     return true;
   };
-  // Each foot of a place facing `face` at (`x`, `z`), as it stands square there, `radius` clear.
+  // Each foot of a place facing `face` at (`x`, `z`), as it stands square there, `radius` clear, and with room for the body over it.
   const feetClear = (x: number, z: number, face: number, radius: number = LYING.footRadius): boolean => {
     const c = cos(face);
     const s = sin(face);
-    for (const [dx, dz] of feet) if (!stands(x + dx * c + dz * s, z - dx * s + dz * c, radius)) return false;
+    for (const [dx, dz] of feet) {
+      const fx = x + dx * c + dz * s;
+      const fz = z - dx * s + dz * c;
+      if (!room(fx, fz) || !stands(fx, fz, radius)) return false;
+    }
     return feet.length > 0 || stands(x, z, radius);
   };
   // The way from where the body is carried to in to a place (`x`, `z`) facing `face`, round every body lying (`groundRoute`); null
