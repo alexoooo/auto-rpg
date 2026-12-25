@@ -89,7 +89,8 @@ function footing({ body, minded }, time) {
  * what the legs do and whose step it is, each sole's height and load, how high its toes point (1 straight up) and the body it
  * touches, and how far the swinging sole is from where its step asks it, level; then where the centre, each sole and the place
  * asked are over the ground, that place's height, how far out he is (`BalanceReading.unheld`), each of his parts against
- * another body's; and his facing, where each sole is asked to bear and the force asked there, and the force the soles cannot give.
+ * another body's; and his facing, where each sole is asked to bear and the force asked there, the force the soles cannot give, and
+ * each leg's hip, knee and ankle, bent forward, with the place and turn of his root, for the swing as it goes against its forecast.
  */
 function stroke({ body, minded }, time) {
   const { balance, effectors, root } = body.commanded.view, kick = minded.report.actions?.find(({ action }) => action === "low-kick");
@@ -105,7 +106,9 @@ function stroke({ body, minded }, time) {
     [balance.centre, ...Object.values(balance.ends).map(({ middle }) => middle), balance.swingPath].map(({ x, z }) => [seconds(x), seconds(z)]),
     seconds(balance.swingPath.y), balance.unheld === null ? null : seconds(balance.unheld), against(body.built),
     seconds(body.commanded.view.legs.facing), Object.values(balance.ends).map(({ asked: { at, force } }) => [at.x, at.z, force.x, force.y, force.z].map(seconds)),
-    [balance.shortfall.force.x, balance.shortfall.force.z].map(seconds)];
+    [balance.shortfall.force.x, balance.shortfall.force.z].map(seconds),
+    ["left", "right"].map(side => ["hip", "knee", "ankle"].map(joint => seconds(body.commanded.view.angles[`${joint}.${side} flexion`] ?? 0))),
+    [root.position.x, root.position.y, root.position.z, root.rotation.x, root.rotation.y, root.rotation.z, root.rotation.w].map(seconds)];
 }
 
 /** Each part of `built` against a part of another body, by both names. */
