@@ -143,7 +143,7 @@ Order inside the step:
 Step 1 is built: the cases (`8b01c1c9c`), the scripts (`d6b7c648e`, which moved none of the fingerprint's readings) and the split itself
 (`618ab1636`), looked at in a browser: the Crypt under both party Commanders and an Arena side led by hand obey every order and are handed
 back. The split moved none of the fingerprint's 81 cases either. Step 2 is built with the setting at one foe, `foes` in the
-Mob's and the Level-clearer's configs; its fingerprint and the reading are left. The Rootbound task takes a `party`, the Commander's config,
+Mob's and the Level-clearer's configs (`e4928092c`), and moved no pose in the fingerprint's 81 cases; its reading is left. The Rootbound task takes a `party`, the Commander's config,
 once its hub is started again. Step 3 is not begun.
 
 A second session works on the [Crypt plan](2026-12-24-crypt.md) in worktrees and lands on main; neither edits the other's files.

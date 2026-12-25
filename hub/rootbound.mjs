@@ -342,7 +342,12 @@ async function dungeon({ seed, cover, single, mind, skills, party }) {
       if (time >= observations.length) {
         const target = hero.target ?? (cover ? enemies[0] : null);
         observations.push({ ...observation(hero.fighter, time, target?.id), target: target?.id, fallen: target?.fighter?.body.down,
-          blocked: target && !clearSegment(layout, hero.feet(), target.feet(), 0, true), life: [...life],
+          blocked: target && !clearSegment(layout, hero.feet(), target.feet(), 0, true), life: [...life], own: hero.vitality,
+          // What his Mind expects of each foe a second, in the enemies' order: the life it deals and the life it takes; null for one not weighed.
+          prospects: enemies.map(e => {
+            const said = hero.fighter.minded.report.prospects?.find(one => one.foe === e.id);
+            return said ? [seconds(said.dealt), seconds(said.taken)] : null;
+          }),
           foes: enemies.map(e => e.alive ? [e.fighter.body.down, seconds(Math.hypot(e.feet().x - hero.feet().x, e.feet().z - hero.feet().z))] : null) });
         const { chosen, down, fallen, strikes } = observations.at(-1);
         idle = chosen === "hold" && !down && fallen && strikes?.every(([, , said]) => said === "blocked") ? idle + 1 : 0;
