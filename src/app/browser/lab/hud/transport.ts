@@ -35,7 +35,7 @@ export function labTransport(bar: HTMLElement, label: string, run: () => Scenari
     const player = run()?.player;
     player?.setPaused(!player.isPaused());
   };
-  const pause = toggle("Pause", () => paused, togglePause, "Pause or play the world (Space)");
+  const pause = toggle("Pause", () => paused, togglePause, "Space");
   const timeline = Object.assign(document.createElement("input"), {
     id: "timeline",
     type: "range",

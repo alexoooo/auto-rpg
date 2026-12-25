@@ -4,8 +4,8 @@
 <div id="dungeon-hud"></div>
 <ol id="party-list" class="hud-kept" aria-label="Your party"></ol>
 <div id="party-orders">
-  <button id="hold-order" class="action quiet" type="button" title="Hold where they stand (H)">Hold</button>
-  <button id="cancel-order" class="action quiet" type="button" title="Cancel orders (X)">Cancel order</button>
+  <button id="hold-order" class="action quiet" type="button" title="H">Hold</button>
+  <button id="cancel-order" class="action quiet" type="button" title="X">Cancel order</button>
 </div>
 <aside id="pause-panel" class="hud-strip" hidden aria-label="Game paused">
   <div id="run-end" class="hud-result" role="status" hidden><strong id="run-verdict"></strong><span id="run-time"></span></div>
@@ -18,27 +18,22 @@
 <section id="help" class="dialog help" hidden>
   <h2>Controls</h2>
   <dl class="keys">
-    <dt>Settings</dt><dd>The view, its camera and the sound; works while paused</dd>
-    <dt>steps/s</dt><dd>How fast the game plays; a click opens the speed to choose</dd>
-    <dt>Click a damage figure</dt><dd>Show or hide that fighter's details: orders, actions, choices and mind</dd>
-    <dt>Level-clearer</dt><dd>Leads each fighter until you give an order. Resumes when it ends.</dd>
-    <dt>Click floor</dt><dd>Move to that point. Groups spread out on arrival.</dd>
-    <dt>Click enemy</dt><dd>Attack it</dd>
-    <dt>Hold / drag floor</dt><dd>Update the destination; the line shows the planned path</dd>
+    <dt>Click a damage figure</dt><dd>Details</dd>
+    <dt>Click floor</dt><dd>Move</dd>
+    <dt>Click enemy</dt><dd>Attack</dd>
+    <dt>Hold / drag floor</dt><dd>Follow the pointer</dd>
     <dt>Right / middle drag</dt><dd>Orbit the Free camera</dd>
     <dt>Two fingers</dt><dd>Drag to orbit the Free camera, pinch to zoom</dd>
     <dt>Q / E</dt><dd>Turn left / right</dd>
-    <dt>H</dt><dd>Hold where they stand</dd>
-    <dt>X</dt><dd>Cancel orders. The Level-clearer takes over again if selected.</dd>
+    <dt>H</dt><dd>Hold</dd>
+    <dt>X</dt><dd>Cancel orders</dd>
     <dt>1–4 / click ally</dt><dd>Select member; Shift adds</dd>
     <dt>0</dt><dd>Select all</dd>
     <dt>F</dt><dd>Regroup selected companions</dd>
-    <dt>WASD / arrows</dt><dd>Move relative to camera: the one selected, or the hero</dd>
-    <dt>Shift</dt><dd>Walk while held</dd>
-    <dt>Combat</dt><dd>Automatic attacks and counters</dd>
+    <dt>WASD / arrows</dt><dd>Move</dd>
+    <dt>Shift</dt><dd>Walk</dd>
     <dt>Wheel</dt><dd>Zoom</dd>
     <dt>Space / Esc</dt><dd>Pause / resume</dd>
-    <dt>?</dt><dd>Controls</dd>
   </dl>
   <button id="close-help">Close</button>
 </section>

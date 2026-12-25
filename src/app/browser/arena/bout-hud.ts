@@ -54,7 +54,7 @@ export class BoutHud {
 
   /** Builds the HUD in `element`, hidden, with `tools` in it; `auto` is whether a reel plays on by itself. */
   constructor(element: HTMLElement, { settings, meter, pauseMenu, boutEnd }: HudTools, auto: boolean, host: HudHost) {
-    const foe = (id: string): string => ARENA_SIDES[id as Side]?.name ?? id;
+    const foe = (id: string): string => ARENA_SIDES[id as Side]?.label ?? id;
     const column = (side: Side): HudColumn => new HudColumn(side, ARENA_SIDES[side], { ...host, foe });
     this.columns = { left: column("left"), right: column("right") };
     this.frame = new GameHud(element, { left: [this.columns.left.element], right: [this.columns.right.element],
@@ -62,7 +62,7 @@ export class BoutHud {
 
     this.choosingLine.className = "hud-choosing";
     this.choosingLine.hidden = true;
-    const choosingText = "A new choice: pick one under your side, or go on (Space)";
+    const choosingText = "New choice";
     this.choosingLine.append(Object.assign(document.createElement("span"), { textContent: choosingText }), this.goOn);
 
     this.autoBox = checkBox(auto);
@@ -84,7 +84,7 @@ export class BoutHud {
   /** Names each side by `name`, with "(you)" on the side `person` leads. */
   showControl(person: Side | null, name: (side: Side) => string): void {
     for (const side of SIDES) {
-      this.columns[side].label.textContent = `${ARENA_SIDES[side].label} · ${name(side)}${side === person ? " (you)" : ""}`;
+      this.columns[side].label.textContent = `${name(side)}${side === person ? " (you)" : ""}`;
     }
   }
 

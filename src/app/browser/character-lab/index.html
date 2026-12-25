@@ -15,7 +15,6 @@
   </header>
   <main>
     <aside class="panel">
-      <h1>Character</h1>
       <fieldset id="characters">
         <legend>Character</legend>
         <div class="character-options">
@@ -34,14 +33,14 @@
       <fieldset id="kit" disabled>
         <legend>Equipment</legend>
         <div class="equipment-row">
-          <div><strong>Footwear</strong><small>Fitted leather boots</small></div>
+          <div><strong>Footwear</strong></div>
           <div class="segments" aria-label="Footwear">
             <button data-boots="false" aria-pressed="false">None</button>
             <button data-boots="true" aria-pressed="true">Boots</button>
           </div>
         </div>
         <div class="equipment-row">
-          <div><strong>Armour</strong><small>Fitted armour</small></div>
+          <div><strong>Armour</strong></div>
           <div class="segments" aria-label="Armour">
             <button data-armour="false" aria-pressed="false">None</button>
             <button data-armour="true" aria-pressed="true">Equipped</button>
@@ -55,13 +54,11 @@
           <option value="sword-shield" selected>Sword & shield</option>
           <option value="bow">Bow · two hands</option>
         </select>
-        <p class="equipment-note" id="equipment-note">Right: sword · Left: shield</p>
       </fieldset>
     </aside>
     <section class="stage" aria-label="Interactive character preview">
       <canvas id="stage" aria-label="3D character. Drag to rotate and scroll or pinch to zoom." tabindex="0"></canvas>
-      <div class="stage-top"><span class="eyebrow">PREVIEW</span><span id="model-count">01 / 02</span></div>
-      <div class="stage-label"><h2 id="character-title">The Fighter</h2><p id="loadout-summary">Leather boots · Plate armour · Sword & shield</p></div>
+      <div class="stage-label"><h2 id="character-title"></h2></div>
       <div id="loading" role="status" aria-live="polite">Loading…</div>
       <div class="stage-tools">
         <div class="segments">

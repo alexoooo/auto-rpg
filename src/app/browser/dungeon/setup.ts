@@ -178,7 +178,7 @@ export function bootDungeonSetup(context: ScreenContext): void {
     loading = true;
     start.disabled = true;
     try {
-      play = await context.loading("Preparing your expedition", async () => {
+      play = await context.loading(async () => {
         const { bootDungeon } = await import("./main.ts");
         context.signal.throwIfAborted();
         const startRun = bootDungeon(context, setup);

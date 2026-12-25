@@ -65,13 +65,11 @@ export function frameMeter(engine: AbstractEngine, speed: Pick<PlaybackSpeed, "e
   };
   element.className = "frame-meter";
   summary.type = "button";
-  summary.title = "Rendered frames and physics steps drawn per second; playback speed and timing details";
+  summary.title = "Speed and timing";
   panel.setAttribute("role", "group");
   panel.setAttribute("aria-label", "Playback speed and frame timing");
   output.className = "timings";
   summary.append(frameRate, stepRate);
-  output.title = "Physics includes world control and simulation. Other includes camera, UI and draw submission. "
-    + "GPU timing depends on browser support.";
   panel.append(speed.element, output);
   element.append(summary, panel);
   for (const type of ["pointerdown", "pointermove"]) element.addEventListener(type, event => event.stopPropagation(), { signal });
@@ -136,7 +134,7 @@ export function frameMeter(engine: AbstractEngine, speed: Pick<PlaybackSpeed, "e
       reset();
       frameRate.textContent = "0 FPS";
       showSteps(0);
-      output.textContent = "Rendering and simulation are idle.";
+      output.textContent = "Idle";
       place();
     },
     physics(steps: () => number): void {

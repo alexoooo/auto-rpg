@@ -4,14 +4,14 @@ import {
 import { choice, entries, when, type Control, type Named } from "./controls.ts";
 
 const VIEWS: Named<ViewMode> = {
-  world: { name: "World", title: "Artwork, textures and visual effects" },
-  tactical: { name: "Tactical", title: "Physical geometry without textures or visual effects" },
+  world: { name: "World" },
+  tactical: { name: "Tactical" },
 };
 const CAMERAS: Named<CameraMode> = {
-  free: { name: "Free", title: "Orbit with the pointer" },
-  isometric: { name: "Isometric", title: "A fixed diagonal view" },
-  chase: { name: "Chase", title: "Behind the body, turning after it" },
-  side: { name: "Side", title: "From the side: two fighters both in the frame, or one body in profile" },
+  free: { name: "Free" },
+  isometric: { name: "Isometric" },
+  chase: { name: "Chase" },
+  side: { name: "Side" },
 };
 const DRAWN: Named<Projection> = { orthographic: { name: "Orthographic" }, perspective: { name: "Perspective" } };
 

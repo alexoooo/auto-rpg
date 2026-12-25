@@ -4,7 +4,7 @@
   display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
   align-items: start; gap: 8px 14px; font: 12px/1.5 system-ui, sans-serif; color: var(--dim);
 }
-.contender-choices > :is(.contender-picks, .mind-notes, .settings) { grid-column: 1 / -1; }
+.contender-choices > :is(.contender-picks, .mind-warning, .settings) { grid-column: 1 / -1; }
 .contender-picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); align-items: end; gap: 8px 14px; }
 .contender-equipment { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 96px), 1fr)); gap: 8px; }
 .contender-choices > details { margin: 0; min-width: 0; }
@@ -23,8 +23,7 @@
 .contender-choices .mind-item-line button { padding: 2px 8px; font: 13px Georgia, serif; }
 .contender-choices .mind-slot > select { width: 100%; margin-top: 6px; }
 .contender-choices .mind-tuning { color: var(--dim); background: #141013df; }
-/* The chosen mind's notes, its most particular first. */
-.contender-choices .mind-notes { display: flex; flex-direction: column; gap: 2px; margin: 0; font-size: 11px; color: var(--dim); }
+.contender-choices .mind-warning { margin: 0; font-size: 11px; color: var(--dim); }
 .contender-choices select {
   width: 100%; min-width: 0; padding: 10px 8px; font: 16px Georgia, serif;
   color: #ecddc5; text-align: center; background: #141013df;

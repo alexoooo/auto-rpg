@@ -34,36 +34,31 @@ export type Contenders = Record<ArenaSeat, Contender>;
 /** The actual fighter controls, usable with painted art before the Arena's renderer or Mind data arrive. */
 export function arenaContenders(context: ScreenContext, matchup: Matchup = readMatchup(context.address.search)): Contenders {
   const contenders = bySeat((side): Contender => {
-    const { label, colour } = ARENA_SIDES[side];
+    const { colour } = ARENA_SIDES[side];
+    const sideName = side === "left" ? "Left" : "Right";
     const panel = document.createElement("section");
     panel.className = "contender";
     panel.dataset.side = side;
     panel.id = `contender-${side}`;
     panel.style.setProperty("--side-colour", colour);
-    const head = document.createElement("header");
-    const title = document.createElement("h2");
-    head.className = "contender-head";
-    title.textContent = label;
-    head.append(title);
+    panel.setAttribute("aria-label", `${sideName} fighter`);
     const card = document.createElement("button");
-    const cardSide = document.createElement("span");
     const cardName = document.createElement("span");
     card.type = "button";
     card.className = "contender-card";
     card.dataset.side = side;
     card.setAttribute("aria-controls", panel.id);
     card.style.setProperty("--side-colour", colour);
-    cardSide.className = "contender-side";
-    cardSide.textContent = label;
     cardName.className = "contender-name";
     const portrait = document.createElement("div");
     portrait.className = "contender-portrait";
     portrait.setAttribute("aria-hidden", "true");
-    const player = playerPanel(side === "left" ? "Left" : "Right", CHARACTERS, matchup[side]);
+    const player = playerPanel(sideName, CHARACTERS, matchup[side]);
     const { select } = player;
     const paint = () => {
       const character = characterNamed(select.value);
       cardName.textContent = character.label;
+      card.setAttribute("aria-label", `${sideName}: ${character.label}`);
       portrait.style.setProperty("--portrait", character.portrait ? `url("${publicAssetUrl(character.portrait)}")` : "none");
     };
     paint();
@@ -72,8 +67,8 @@ export function arenaContenders(context: ScreenContext, matchup: Matchup = readM
       changed = true;
       paint();
     }, { signal: context.signal });
-    panel.append(head, player.choices);
-    card.append(cardSide, portrait, cardName);
+    panel.append(player.choices);
+    card.append(portrait, cardName);
     need("contenders", context.root).append(card);
     need("matchup", context.root).append(panel);
     return { player, portrait, card, panel, paint, get changed() { return changed; } };

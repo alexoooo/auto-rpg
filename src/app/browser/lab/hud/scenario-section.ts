@@ -7,8 +7,8 @@ import { attackTargetWarnings } from "../../../../game/lab/attack-target.ts";
 import { strikeActions } from "../../game.ts";
 
 const RATES: Named<LabAddress["hz"]> = {
-  120: { name: "120 Hz", title: "The game's rate" },
-  480: { name: "480 Hz", title: "A finer step, where the readings converge" },
+  120: { name: "120 Hz" },
+  480: { name: "480 Hz" },
 };
 
 /** What every scenario is configured by: the physics rate. A scenario's own follow it. */

@@ -45,7 +45,8 @@ export interface ScreenContext {
   navigate(href: string, options?: NavigationOptions): void;
   replace(href: string | URL): void;
   remember(href: string): void;
-  loading<T>(label: string, task: (stage: (label: string) => Promise<void>) => Promise<T>): Promise<T>;
+  /** Runs `task` under the loading overlay, which `paint` lets draw between its parts. */
+  loading<T>(task: (paint: () => Promise<void>) => Promise<T>): Promise<T>;
 }
 
 /** Allow the loading overlay to paint before construction uses the main thread. */

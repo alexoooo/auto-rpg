@@ -134,7 +134,7 @@
 }
 :where(#screen-root[data-screen="arena"]) .contender-card {
   position: relative; grid-row: 1; min-height: 0; width: clamp(96px, 26vw, 300px);
-  display: grid; grid-template-rows: auto minmax(0, 1fr) auto; justify-items: center; gap: 2px;
+  display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; gap: 2px;
   margin: 0; padding: 14px 6px 6px;
   font: inherit; color: #ecddc5; background: none; cursor: pointer;
   border: 0; border-bottom: 3px solid color-mix(in srgb, var(--side-colour) 28%, transparent); border-radius: 0;
@@ -151,10 +151,6 @@
   border-bottom-color: var(--side-colour);
   background: radial-gradient(ellipse at 50% 100%, color-mix(in srgb, var(--side-colour) 26%, transparent), transparent 68%);
 }
-:where(#screen-root[data-screen="arena"]) .contender-side {
-  font-size: clamp(10px, 1.5vw, 13px); letter-spacing: .14em; white-space: nowrap;
-  text-transform: uppercase; color: var(--side-colour, #bca98c); text-shadow: 0 1px 6px #000;
-}
 :where(#screen-root[data-screen="arena"]) .contender-name { font-size: clamp(13px, 1.7vw, 18px); text-shadow: 0 1px 6px #000; }
 :where(#screen-root[data-screen="arena"]) .setup-choices {
   grid-area: 3 / 1; min-height: 0; padding: 4px 14px 58px;
@@ -164,11 +160,6 @@
   width: min(1080px, 100%); margin: 0 auto; padding: 8px 12px 14px;
   border-top: 2px solid var(--side-colour);
   background: linear-gradient(#1b1417d9, #140f10f5);
-}
-:where(#screen-root[data-screen="arena"]) #curtain .contender-head { text-align: center; }
-:where(#screen-root[data-screen="arena"]) #curtain .contender-head h2 {
-  margin: 0 0 8px; font-size: 13px; font-weight: 400; letter-spacing: .24em;
-  text-transform: uppercase; color: var(--side-colour, #bca98c);
 }
 :where(#screen-root[data-screen="arena"]) .contender-portrait { width: 100%; height: 100%; min-height: 0; background: center / contain no-repeat; }
 :where(#screen-root[data-screen="arena"]) .contender-portrait:not(.rendered) { background-image: var(--portrait); }

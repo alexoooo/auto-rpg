@@ -97,9 +97,7 @@ import { arenaViewSearch, cameraFocuses, normalizeArenaView, readArenaView, type
 /** What the setup says of a reel's trial (`Trial`): where it was read, and what the pickers do not show of it. */
 function trialNote({ commit, world }: Trial): string {
   const extra = unshown(world.recipe);
-  const also = extra.length ? ` The case also sets ${extra.join(", ")}, which the pickers do not show.` : "";
-  return `A trial read at commit ${commit}: the reel plays its recipe and orders as this build's code builds them, `
-    + `which may not be the code it was read at. Fight plays a new bout of the choices shown.${also}`;
+  return `Trial from ${commit}${extra.length ? `; also sets ${extra.join(", ")}` : ""}`;
 }
 
 /** The pause between one trial's end and the next one's start, with auto-play on, ms. */
@@ -360,7 +358,7 @@ class ArenaPage {
   /** A skin that does not load is drawn as its plain shapes (`dresserFor`). The page says so, because it looks like the Tactical view. */
   private readonly artMissed = (): void => {
     if (this.context.signal.aborted) return;
-    this.bootNote.textContent = "A character's artwork did not load, so it is drawn as its plain shapes. Reload the page to try again.";
+    this.bootNote.textContent = "Character art did not load";
   };
 
   /** The reel's part of the address: its link at the trial shown. Empty where no reel plays. */
@@ -571,7 +569,7 @@ class ArenaPage {
     if (!given && !this.playable(next)) return;
     this.beginButton.disabled = true;
     try {
-      await this.context.loading("Preparing fighters", (stage) => this.prepare(next, given, restart, stage));
+      await this.context.loading((paint) => this.prepare(next, given, restart, paint));
       if (!this.context.signal.aborted) this.canvas.focus();
     } catch (error) {
       if (this.context.signal.aborted) return;
@@ -589,7 +587,7 @@ class ArenaPage {
    */
   private playable(next: Matchup): boolean {
     const faults = SIDES.flatMap((side) => this.sides[side].problems(next[side]).map((fault) => `${ARENA_SIDES[side].label}: ${fault}`));
-    if (faults.length > 0) this.bootNote.textContent = `The bout is not played: ${faults.join("; ")}`;
+    if (faults.length > 0) this.bootNote.textContent = faults.join("; ");
     return faults.length === 0;
   }
 
@@ -612,7 +610,7 @@ class ArenaPage {
   }
 
   /** Builds the bout of `next` in its worker and draws it, under the loading screen, whose `stage` names what is being prepared. */
-  private async prepare(next: Matchup, given: Trial | null, restart: boolean, stage: (label: string) => Promise<void>): Promise<void> {
+  private async prepare(next: Matchup, given: Trial | null, restart: boolean, paint: () => Promise<void>): Promise<void> {
     const { context, sides } = this;
     const address = context.address;
     const models = matchupModels(next);
@@ -659,7 +657,7 @@ class ArenaPage {
     this.showBout(bout, given);
     this.frame();
     this.readout();
-    await stage("Preparing lighting");
+    await paint();
     await warmScene(this.arena.scene, context.signal);
     this.firstFrame = true;
     this.warm = true;
@@ -967,7 +965,7 @@ class ArenaPage {
     column.status.textContent = this.statusText(of, bout, news);
     column.refreshMind();
     column.target.hidden = !leads || side.target === null;
-    column.target.textContent = side.target === null ? "" : `Target: ${ARENA_SIDES[side.target as Side]?.name ?? side.target}`;
+    column.target.textContent = side.target === null ? "" : `Target: ${ARENA_SIDES[side.target as Side]?.label ?? side.target}`;
     column.choices.refresh(() => side.menu ?? null, { picks: leads, opens: picking });
   }
 
@@ -1006,7 +1004,7 @@ class ArenaPage {
     this.arena.drawing?.reset();
     this.need("bout-end").style.setProperty("--side-colour", verdict?.winner ? ARENA_SIDES[verdict.winner].colour : "var(--hot)");
     const outcome = trial.outcome === null ? "" : `: ${trial.outcome}`;
-    this.need("bout-verdict").textContent = `Trial ${reel.at + 1} of ${reel.trials.length}${outcome}${last ? " · the reel is played" : ""}`;
+    this.need("bout-verdict").textContent = `Trial ${reel.at + 1} of ${reel.trials.length}${outcome}`;
     const decided = verdict ? `${verdict.winner ? `${this.matchupLabel(verdict.winner)} ` : ""}${endingText(verdict.ending)} · ` : "";
     this.need("bout-ending").textContent = `${trial.condition} · ${decided}${news.clock.toFixed(1)} s`;
     this.show("bout-end", true);

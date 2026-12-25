@@ -363,7 +363,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
   }
 
   /** Replaces the run on show with one of `nextSeed`, in the scenario and with the party the start panel chose. */
-  async function buildRun(page: DungeonPage, nextSeed: number, stage: (label: string) => Promise<void>): Promise<void | Refused> {
+  async function buildRun(page: DungeonPage, nextSeed: number, paint: () => Promise<void>): Promise<void | Refused> {
     const { engine, audio, reference } = page;
     const art = await loadArtAssets();
     page.signal.throwIfAborted();
@@ -427,7 +427,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       page.drawn.push(hands, skin, carried, shapes);
       actor.meshes.push(...skin.meshes, ...carried.meshes, ...shapes.meshes);
     };
-    await stage("Building the dungeon");
+    await paint();
     stillShown();
     // The run's world steps in a worker (`cryptStage`), which hears it (`hearRun`) and says what it heard.
     const lead = { keys: null, walk: false };
@@ -471,7 +471,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     run.level.sconces(torches);
     if (!reference && stone.dressing) run.level.dress(dressingPlacements(run.map, seed, DRESSING, toward));
     if (reference) {
-      await stage("Preparing the chamber");
+      await paint();
       stillShown();
       page.referenceLook = await dressReference(scene, {
         level: run.level,
@@ -517,7 +517,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     profile.register("world", { setEnabled(on) { lighting.setPresentationEnabled(on); } });
     if (page.referenceLook) profile.register("world", page.referenceLook);
     applyView();
-    await stage("Preparing lighting");
+    await paint();
     stillShown();
     await warmScene(scene, page.signal);
     stillShown();
@@ -568,7 +568,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       need("setup-error").textContent = `Could not load level: ${message}`;
     };
     try {
-      const result = await context.loading("Preparing your expedition", stage => buildRun(page, nextSeed, stage));
+      const result = await context.loading(paint => buildRun(page, nextSeed, paint));
       if (result && isRefused(result)) {
         showFailure(result.refused);
         return;
@@ -826,7 +826,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
   function goalText(run: RunView): string {
     if (!run.map.battle) return "";
     const defeated = run.enemies.filter(enemy => !enemy.alive).length;
-    const goal = defeated < run.enemies.length ? "Defeat all foes" : "Door open · Walk through";
+    const goal = defeated < run.enemies.length ? "Defeat all foes" : "Door open";
     return `${goal} · ${defeated}/${run.enemies.length}`;
   }
 

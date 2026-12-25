@@ -22,29 +22,23 @@ export function frontierFor(model: string, loadout: Loadout, listed = frontier):
     && boutRefusal(c) === null);
 }
 
-/** What a player is told of a fighter: a word for how it decides, and that in a line. */
-export interface Style {
-  readonly name: string;
-  readonly says: string;
-}
-
 /** The opponent that never attacks (`OPTION_PRESETS`'s `still`), by its preset's id. */
 export const DUMMY = "still";
 
 const STYLES = Object.freeze({
-  dummy: { name: "Dummy", says: "Stands and gets back up; never attacks." },
-  ranked: { name: "Reflex", says: "Follows a fixed order of priorities, weighing nothing up." },
-  unsearched: { name: "Impulsive", says: "Weighs up its next move only, and takes the best." },
-  judged: { name: "Tactician", says: "Thinks a few moves ahead, then judges how good its position looks." },
-  summed: { name: "Planner", says: "Thinks ahead and adds up the damage each side would take." },
-} satisfies Record<string, Style>);
+  dummy: "Dummy",
+  ranked: "Reflex",
+  unsearched: "Impulsive",
+  judged: "Tactician",
+  summed: "Planner",
+});
 
 /**
  * **What the game calls a fighter of `mind`**, by how it chooses, so one the hub lists later is named as it
  * is listed: by rank, by its next move's worth alone, or by a search whose lines end in a judged state or in
  * the life dealt and taken along them. Null for a Mind that chooses no such way.
  */
-export function styleOf(mind: MindConfig): Style | null {
+export function styleOf(mind: MindConfig): string | null {
   if (mindKey(mind) === mindKey(MINDS[DUMMY]!.config)) return STYLES.dummy;
   const chooser = isOptionMind(mind) ? mind.chooser : undefined;
   if (chooser?.kind === "ranked" || chooser?.kind === "unsearched") return STYLES[chooser.kind];
@@ -59,5 +53,5 @@ export function listedName(mind: MindConfig): string | null {
     const own = mindOf(configuration);
     return own !== null && mindKey(own) === key;
   });
-  return one ? styleOf(mind)?.name ?? null : null;
+  return one ? styleOf(mind) : null;
 }

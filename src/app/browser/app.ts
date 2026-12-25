@@ -83,7 +83,7 @@ async function open(route: Route, context: ScreenContext): Promise<void> {
         check();
         await bootArena(context, entry, world);
       };
-      if (!opensArenaSetup(context)) return context.loading("Preparing arena", () => prepare(null));
+      if (!opensArenaSetup(context)) return context.loading(() => prepare(null));
       const contenders = arenaContenders(context);
       // Paint the live pickers before constructing any WebGL scenes or Mind editors.
       await paintLoading(context.signal);
@@ -99,7 +99,7 @@ async function open(route: Route, context: ScreenContext): Promise<void> {
       return bootCrowd(context);
     }
     case "dungeon": {
-      document.title = "The Depths · Auto-RPG";
+      document.title = "Dungeon · Auto-RPG";
       await import("./dungeon/style.css");
       check();
       await mount(import("./dungeon/screen.html?raw"), context);
@@ -174,7 +174,7 @@ function navigate(href: string, options: NavigationOptions = {}): void {
       history.replaceState(null, "", address);
     },
     remember(href) { state.drafts.set(route, href); },
-    async loading(title, task) {
+    async loading(task) {
       lifetime.signal.throwIfAborted();
       const token = Symbol();
       state.pending.add(token);
@@ -183,15 +183,12 @@ function navigate(href: string, options: NavigationOptions = {}): void {
       overlay.hidden = false;
       root.inert = true;
       root.setAttribute("aria-busy", "true");
-      const stage = async (text: string) => {
-        lifetime.signal.throwIfAborted();
-        label.textContent = text;
-        await paintLoading(lifetime.signal);
-      };
+      const paint = () => paintLoading(lifetime.signal);
       let failed = true;
       try {
-        await stage(title);
-        const result = await screenTask(task(stage), lifetime.signal);
+        label.textContent = "Loading…";
+        await paint();
+        const result = await screenTask(task(paint), lifetime.signal);
         failed = false;
         return result;
       }
@@ -226,7 +223,7 @@ function navigate(href: string, options: NavigationOptions = {}): void {
     root.inert = false;
   }
   const opening = immediate ? open(route, context)
-    : context.loading(`Preparing ${route === "dungeon" ? "the depths" : route}`, () => open(route, context));
+    : context.loading(() => open(route, context));
   void opening
     .then(() => {
       if (!lifetime.signal.aborted && !root.contains(document.activeElement)) focusScreen(root);
