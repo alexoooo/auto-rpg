@@ -58,11 +58,6 @@ const KICK_STAGES = Object.freeze({
    */
   landed: 0,
   /**
-   * Whether the kick waits, both feet bearing, until the body is not tipping back over its standing foot (1): its capture
-   * point no more than `TIPPING` behind that sole's middle along the kick's heading. The drive's contact pushes it further back.
-   */
-  poised: 0,
-  /**
    * Whether the kick holds the trunk from its beginning to its end (1), or leaves it free for a punch to turn as the weight
    * goes onto one foot (0). A counterstroke (`counter`) holds it whatever this says.
    */
@@ -98,12 +93,6 @@ export const LOW_KICK_PATH = Object.freeze({
   counter: .1, pathSeconds: .03,
 });
 
-/**
- * How far behind its standing sole's middle a body's capture point may lie as a kick lifts its foot, m (`poised`). Of the
- * Warrior's 505 kicks on 48 crypt starts, 23% of those begun further behind ended in a fall, and 8% of the rest.
- */
-const TIPPING = 0.02;
-
 type StageTuning = { readonly [K in keyof typeof KICK_STAGES]: number };
 export type LowKickTuning = { readonly [K in keyof typeof LOW_KICK_PATH]: number };
 
@@ -113,7 +102,7 @@ const validStages = (tuning: StageTuning): boolean => Object.values(tuning).ever
     tuning.transferLimit, tuning.setLimit, tuning.recenterLimit, tuning.transferSeconds, tuning.transferSlow, tuning.across, tuning.facing,
   ].every((v) => v > 0)
   && [tuning.hold, tuning.lower, tuning.follow, tuning.admitSpeed, tuning.capture].every((v) => v >= 0)
-  && [tuning.landed, tuning.poised, tuning.trunk, tuning.middle, tuning.posed].every((v) => v === 0 || v === 1)
+  && [tuning.landed, tuning.trunk, tuning.middle, tuning.posed].every((v) => v === 0 || v === 1)
   && tuning.alongFar > tuning.alongNear;
 
 /** Whether `tuning` is a low kick's: its stages' (`validStages`), its paths' times positive and its reach through not negative. */
@@ -457,8 +446,6 @@ export function lowKickExecutor(
       // A free swing cannot count on the kicking foot returning to catch a fall.
       const caught = px === inside[0] && pz === inside[1];
       const bearingReady = support.state.loads[other] > 0 && !support.state.otherSupport && caught;
-      const tipping = (centre.x + velocity.x / rate - standing.middle.x) * sin(live.heading)
-        + (centre.z + velocity.z / rate - standing.middle.z) * cos(live.heading) < -TIPPING;
       switch (live.stage) {
         case "gather": {
           // The step in is over once its foot has swung and the balance stands again, or after `GATHER.most` s; the transfer
@@ -472,7 +459,7 @@ export function lowKickExecutor(
           break;
         }
         case "transfer": {
-          live.held = bearingReady && support.state.speed <= tuning.transferSlow && !(tuning.poised && tipping) ? live.held + dt : 0;
+          live.held = bearingReady && support.state.speed <= tuning.transferSlow ? live.held + dt : 0;
           // A centre carried out over neither foot (a blow, as a rule) is caught by the balance's own standing, which steps.
           const base = withinSupport(feet, centre.x, centre.z, 0);
           if (base[0] !== centre.x || base[1] !== centre.z) release({ kind: "interrupted", reason: "centre left its base" }, "recenter");

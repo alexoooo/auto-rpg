@@ -25,10 +25,9 @@ What the skills do wrong in the game as it stands (read 2026-12-24). None of it 
 - **Balance under a push** stops and settles short: 31 of 128 trials pass, none falls.
 - **A Warrior with a sword or a club and the other hand empty only punches**, one bout each against the still opponent. With
   a sword and shield he uses the sword.
-- **In the Dungeon's crypt he stalls against its three skeletons**, empty-handed: one clear in the three diagnosis starts, 1 and 0 kills in
-  the others. **Both of those end with him lying there for 90 s by choice**: his target has changed, his strikes remember a spot only for
-  the foe he last stood to, and with none getting up is worth nothing to him. A fallen foe takes a quarter of the
-  damage a second that a standing one does. [The plan](plans/2026-12-24-crypt.md) has the readings and the steps.
+- **In the Dungeon's crypt he is slow against its three skeletons**, empty-handed: he wins 46 of 48 `wide` starts, but only a quarter
+  without a gap over 10 s between damage, the longest 16 s on average, and falls 2.2 times a run, half of them at a kick.
+  [The plan](plans/2026-12-24-crypt.md) has the readings and the steps.
 - **The woman, the skeleton and the reptile, empty-handed, did not beat the still opponent** in 90 s, one bout each. They were never developed.
 - **The woman and the skeleton under their own Minds do not get up** from the back or the front, one throw each way and 20 s
   to rise in; from a side both did. The skeleton's Options run by rank had it up each way in 10 to 15 s, the woman's in 8 to 17.
@@ -456,8 +455,14 @@ the margins, and lets no other work wait for it.
 - **Beside a fallen body, travel limited to the radius the walk accepts, and the foot given back as soon as the sole
   loses its balance point** (`d92c8121a`): untouched falls 14 for 22. *Shown.*
 
+- **The body stood over the sole's own middle, its toes' share in** (`d9bfad9d9`): the kick had read the foot's box and held him 30 mm
+  behind it. On the 48 `wide` crypt starts 46 won for 40, 25 s in gaps over 10 s for 39 (−14 ±11); falls 2.21 a run for 2.69 (−.48
+  ±.64) and 300 mirror sides (.223 falls for .217) not told apart. *Shown.*
+
 **Does not work, and why**
 
+- **Waiting until he is not tipping back over the standing foot**: before that mend it could not come to pass, and 1,248 of 1,554 weight
+  shifts ran out their second (24 of 48 crypts for 40). After it, no gain: 43 won for 46, 2.21 falls for 2.21. Taken out. *Shown.*
 - **At a standing foe the step in before the kick is what loses**: 9% of 892 kicks, 1.2 s to the swing for .2, −6.1
   ±2.4% of a life each for +.93 ±.35 of the rest. *Counted.*
 - **What it meets decides what it brings, and the part it is sent at does not foretell it**: trunk or head 15.8% of a
