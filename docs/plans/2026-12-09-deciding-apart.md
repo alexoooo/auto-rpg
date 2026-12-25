@@ -1,5 +1,12 @@
 # Deciding apart from moving
 
+**PAUSED 2026-12-25. Not work in hand: nothing here is started without the owner's word.** One against one the game held 119.9 steps/s
+without it and 120.0 with it (the first 11 s, one reading each), so no need is shown; the crypt and a crowd are not read. The owner: "if
+that works then it's a good option to have, but I wasn't aware that one thread per fighter is a bottleneck with think ahead." On main: the
+two halves of an Option Mind, and a delay that is 0 unless set, which nothing uses. Off main and unproved: the threads, `405d821a4` in
+`.tmp/apart/threads`. The delay's cost is not known: .025 s rated 1321, .0167 s 1159, none 1330. If the delay is to go, `e0745420c`,
+`a0b01f974`, `2cbeee8b6` and `ba2e513d4` come out in that order without a conflict (tried on paper, no check run).
+
 **Planned 2026-12-09. Built: the two halves of step 1 and step 2's delay, 0 unless set; no fight is decided apart yet.** The owner asked “how can we really get to a steady state 120 steps/s”. On
 how: “the implementation must be done in a simple and general way, without any ad-hoc hard-coded
 hacks. for example, it shouldn't only work in the Arena, and it should be configurable”; “not all
