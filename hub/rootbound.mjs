@@ -257,7 +257,7 @@ function leaving({ body, minded }, time) {
         balance.unheld === null ? null : seconds(balance.unheld)]);
 }
 
-/** One observation per simulated second. Damage intervals below are read on every step. */
+/** One observation per simulated second; its `foes`, whether each living one is down and how far off, m. Damage intervals below are read on every step. */
 function observation(fighter, time, target) {
   const report = fighter.minded.report;
   const current = report.engagement;
@@ -341,7 +341,8 @@ async function dungeon({ seed, cover, single, mind }) {
       if (time >= observations.length) {
         const target = hero.target ?? (cover ? enemies[0] : null);
         observations.push({ ...observation(hero.fighter, time, target?.id), target: target?.id, fallen: target?.fighter?.body.down,
-          blocked: target && !clearSegment(layout, hero.feet(), target.feet(), 0, true), life: [...life] });
+          blocked: target && !clearSegment(layout, hero.feet(), target.feet(), 0, true), life: [...life],
+          foes: enemies.map(e => e.alive ? [e.fighter.body.down, seconds(Math.hypot(e.feet().x - hero.feet().x, e.feet().z - hero.feet().z))] : null) });
         const { chosen, down, fallen, strikes } = observations.at(-1);
         idle = chosen === "hold" && !down && fallen && strikes?.every(([, , said]) => said === "blocked") ? idle + 1 : 0;
         if (killed !== null && !down) {
