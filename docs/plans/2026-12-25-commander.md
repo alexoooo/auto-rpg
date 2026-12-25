@@ -10,7 +10,7 @@ have total control of the entire codebase?"
 - `Commander` is one small interface with equal implementations, and its types cannot name a skill, a limb, a stance or a
   facing. A person's controls and the drills' scripts are no Commanders. **Done**:
   [how it stands](../architecture.md#command).
-- A fighter given several foes picks among them by its own Mind. **Built, not yet read.**
+- A fighter given several foes picks among them by its own Mind. **Built; read once, and no better yet.**
 - An Option Commander can be picked in the game beside today's Level-clearer. It draws back, spares the hurt, passes a
   stalled fight or a foe who stays down, and keeps together, because its forecast says so and not by a rule for each.
   The owner says whether the old one goes.
@@ -30,6 +30,10 @@ stays and the setting goes.
   near, how often he changes foe, and compute a decision. Starts `reserved` and `fresh` stay unseen for the
   [Crypt plan](2026-12-24-crypt.md). It waits for that plan to settle how a strike is priced, as choosing among foes is made
   of those prices.
+- **Read 2026-12-25** on `9fdb63bff`, 144 starts: 126 won handed one foe, 122 choosing among all (−2.8 in a hundred, −11 to +6). He
+  works on a fallen foe beside a standing one 1.2% of the fight for 6.9, changes foe 12.3 times a minute for 1.8, and loses .030 of a
+  life more (.007 to .053). The longest gap is the same, 19 s. So one foe stays the default, and the setting stays until this is read again
+  with his choice steadier: the same unsteadiness swaps the places he walks to about once a second.
 - **If he chooses badly**, the fault is in what the Mind expects of each foe and is mended there, never by a rule in a
   Commander. First cause to look at: no price reads the life a foe has left, so a nearly dead one is worth no more to strike
   than a fresh one.
