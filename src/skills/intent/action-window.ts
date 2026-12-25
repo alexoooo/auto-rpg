@@ -366,10 +366,10 @@ function besideLying(
     for (const [dx, dz] of feet) if (!stands(x + dx * c + dz * s, z - dx * s + dz * c, radius)) return false;
     return feet.length > 0 || stands(x, z, radius);
   };
-  // The way from where the body is carried to in to a place (`x`, `z`) facing `face`, round every body lying (`groundRoute`); null
-  // with none, or, `forced`, squeezed between them or over one.
-  const wayTo = (x: number, z: number, face: number, forced: boolean): GroundWay | null =>
-    groundRoute(obstacles, from, [x, y, z], face, LYING.footRadius, LYING.column, spread, room, forced);
+  // The way from where the body is carried to in to a place (`x`, `z`) facing `face`, `radius` clear round every body lying
+  // (`groundRoute`); null with none, or, `forced`, squeezed between them or over one.
+  const wayTo = (x: number, z: number, face: number, forced: boolean, radius: number = LYING.footRadius): GroundWay | null =>
+    groundRoute(obstacles, from, [x, y, z], face, radius, LYING.column, spread, room, forced);
   const target = view.senses.others.find((other) => other.id === window.on) ?? lying;
   const { swing } = window;
   // Whether the strike lands from a place on that body as it lies: how a twitch has its parts going now is over once he is there.
@@ -385,7 +385,8 @@ function besideLying(
     const far = hypot(x - centre.x, z - centre.z) > LYING.near;
     const good = () => room(x, z) && (far || feetClear(x, z, face, LYING.heldRadius) && lands(x, z, face));
     if (stillHeld(kept.held, view.time, Infinity, lying.id, drift, good)) {
-      const way = wayTo(x, z, face, false) ?? wayTo(x, z, face, true);
+      // By the clearance it is chosen with, else by the one it is held to: a way asks its end to be clear by its own.
+      const way = wayTo(x, z, face, false) ?? wayTo(x, z, face, false, LYING.heldRadius) ?? wayTo(x, z, face, true, LYING.heldRadius);
       if (way) return { offset: { x: x - centre.x, z: z - centre.z, face }, route: way.points, by: lying.id };
     }
   }
