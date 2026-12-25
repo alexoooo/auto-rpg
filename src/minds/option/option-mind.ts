@@ -15,6 +15,7 @@ import type { Prospect } from "../report.ts";
 import type { Chooser } from "./contract/chooser.ts";
 import type { OptionRecord } from "./contract/context.ts";
 import type { Option } from "./contract/option.ts";
+import { Asked } from "./situation/asked.ts";
 import type { Situation, SituationReader } from "./contract/situation.ts";
 import type { Pace } from "./assembly/pace.ts";
 
@@ -70,6 +71,8 @@ interface DecisionState extends ActionCount {
   readonly record: object;
   /** Its chooser's: what is running, and what the last decision weighed. */
   readonly chooser: object;
+  /** What it has asked that its body has not yet been told (`Asked`). */
+  readonly asked: object;
   /** Each Option's own, in the Options' order. */
   readonly options: readonly object[];
   /**
@@ -122,6 +125,7 @@ export class OptionMind extends CommandingMind<Decided> {
   private readonly facing: (now: Situation) => number;
   /** What its reader and its Options see of the body and its skills, live. */
   private readonly sight: Sight;
+  private readonly asked: Asked;
 
   /**
    * Its memory. Everything it remembers from one step to the next is in here, and is saved and
@@ -150,16 +154,18 @@ export class OptionMind extends CommandingMind<Decided> {
     this.chooser = parts.chooser;
     this.pace = parts.pace;
     this.facing = parts.facing;
+    this.asked = new Asked(parts.skills, parts.layers.body);
     const state: OptionMindState = this.state = {
       layers: parts.layers.state, idle: false,
       skills: parts.skills.state, pace: parts.pace.state, asked: null, next: null,
       decision: {
-        situation: parts.reader.state, record: parts.record.state, chooser: parts.chooser.state,
+        situation: parts.reader.state, record: parts.record.state, chooser: parts.chooser.state, asked: this.asked.state,
         options: parts.options.map((option) => option.state), issued: 0,
         said: { prospects: [], details: [], reads: [], foe: "clear" },
       },
     };
-    this.sight = sightOf(parts.layers.body, parts.skills, state.decision);
+    const { legs, navigation, actions } = parts.skills;
+    this.sight = sightOf(parts.layers.body, { report: this.asked.report, legs, navigation, actions }, state.decision);
     const { said } = state.decision;
     const chooser = parts.chooser;
     this.engagement = {
@@ -203,6 +209,7 @@ export class OptionMind extends CommandingMind<Decided> {
   /** One decision, `dt` s after the last: what it knows, what it does, and what that asks of the skills. */
   private choose(dt: number): Intent {
     const { said } = this.state.decision;
+    this.asked.begin(this.sight.view);
     const read = this.reader.read(this.sight);
     said.foe = read.phase;
     let priced: readonly Situation[] = NONE;
@@ -213,6 +220,7 @@ export class OptionMind extends CommandingMind<Decided> {
     // legs, else no walk, facing as the Mind faces.
     const intent = intentOfSet(chosen.set.map((run) => ({ claims: run.claims, ...run.option.step(chosen.at, dt) })),
       () => ({ move: null, face: this.facing(chosen.at) }));
+    this.asked.ask(this.sight.view, intent.actions ?? []);
     this.report(chosen.at);
     return intent;
   }

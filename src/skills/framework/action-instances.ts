@@ -53,7 +53,7 @@ export interface ExecutorBinding {
 }
 
 const counts = () => ({ target: 0, block: 0, incidental: 0, world: 0 });
-const summary = (): ActionStatus["contacts"] => ({
+export const noContacts = (): ActionStatus["contacts"] => ({
   counts: { prepare: counts(), commit: counts(), release: counts() },
   loadedInCommit: false,
   blockedSegments: [],
@@ -298,7 +298,7 @@ export function actionInstances(executors: readonly ExecutorBinding[], actions: 
           holds: ready.kind === "ready" ? [...executors[owner]!.executor.needs(request.action, request.effector)] : [],
           aim: null,
           observations: [],
-          contacts: summary(),
+          contacts: noContacts(),
         };
         const item: Live = {
           status,
