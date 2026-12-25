@@ -49,6 +49,7 @@ import { BoutCast } from "./bout-cast.ts";
 import { BoutHud, type HudColumn } from "./bout-hud.ts";
 import { arenaCameraRig } from "./camera.ts";
 import type { Covered } from "../render/camera-math.ts";
+import { barRoom, LIFE_BAR } from "../render/life-bars.ts";
 import { caseSearch, readReel, reelHash, unshown, type LinkedReel } from "./case-link.ts";
 import { arenaContenders, type Contenders } from "./contenders.ts";
 import { LevelView } from "./level-view.ts";
@@ -109,9 +110,6 @@ const TRIAL_BEAT_MS = 1000;
  * little to see, and enough: a millimetre is already another bout.
  */
 const REPLAY_SPREAD = .05;
-
-/** The room a life bar takes under a fighter, px, set by eye. */
-const BAR_ROOM = 28;
 
 /** What the camera's focuses are called. */
 const FOCUS_NAMES = { both: "Both", left: "Left", right: "Right" } satisfies Record<ArenaFocus, string>;
@@ -286,9 +284,9 @@ class ArenaPage {
     context.own(() => this.end());
 
     this.meter = frameMeter(this.engine, context.signal);
-    this.need("arena-frames").append(this.meter.element);
     this.hud = new BoutHud(this.need("hud"), {
       settings: this.need("arena-settings"),
+      meter: this.meter.element,
       pauseMenu: this.need("pause-menu"),
       boutEnd: this.need("bout-end"),
     }, reel?.auto ?? false, {
@@ -907,7 +905,8 @@ class ArenaPage {
     const end = this.need("bout-end").getBoundingClientRect();
     const above = end.bottom - stage.top;
     const below = stage.bottom - end.top;
-    const covered = above < below ? { top: above, bottom: BAR_ROOM } : { top: 0, bottom: below + BAR_ROOM };
+    const room = barRoom(stage, LIFE_BAR.duel);
+    const covered = above < below ? { top: above, bottom: room } : { top: 0, bottom: below + room };
     return { top: covered.top / stage.height, bottom: covered.bottom / stage.height };
   }
 

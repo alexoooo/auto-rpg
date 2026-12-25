@@ -2,8 +2,8 @@
  * **The Arena's HUD** (`BoutHud`): a column for each side (`HudColumn`: its name, life, condition,
  * what it is doing, its target, its choices and its mind) either side of the bout's clock. A column
  * shows its damage figure alone until it is opened. Between them the bar holds the pause, the
- * clock and the settings' button; under it stand the choice to pick and a reel's line. It owns the
- * DOM only: the page says what each shows, and hears its controls.
+ * clock, the settings' button and the step rate; under it stand the choice to pick and a reel's
+ * line. It owns the DOM only: the page says what each shows, and hears its controls.
  */
 import type { ArenaSeat as Side } from "../../../game/arena/seat.ts";
 import { SIDES } from "../../../game/arena/duel.ts";
@@ -104,6 +104,8 @@ export class HudColumn {
 interface HudTools {
   /** The settings' button and panel. */
   readonly settings: HTMLElement;
+  /** The frame meter, of which the bar shows the step rate. */
+  readonly meter: HTMLElement;
   /** The pause menu, which floats under the bar, by the button that opens it. */
   readonly pauseMenu: HTMLElement;
   /** The bout's end, which floats where the pause menu does. */
@@ -149,7 +151,7 @@ export class BoutHud {
     keepPointer(this.goOn);
     const row = document.createElement("div");
     row.className = "hud-tools";
-    row.append(pause, this.clock, tools.settings);
+    row.append(pause, this.clock, tools.settings, tools.meter);
     clockColumn.append(row, this.choosingLine, tools.pauseMenu, tools.boutEnd);
     element.insertBefore(clockColumn, this.columns[1]!.element);
 

@@ -15,11 +15,12 @@
   background: transparent;
   color: inherit;
   font: inherit;
-  white-space: pre-line;
   cursor: pointer;
 }
 :where(#screen-root) .frame-meter > button:hover { background: transparent; border-color: transparent; color: var(--ui-brass); }
 :where(#screen-root) .frame-meter > button:focus-visible { outline: 2px solid var(--ui-brass); outline-offset: 4px; }
+:where(.frame-meter) .step-rate { display: block; }
+:where(.frame-meter) .step-rate > b { font-weight: inherit; }
 .frame-meter > button::before { content: "▸ "; }
 .frame-meter > button[aria-expanded="true"]::before { content: "▾ "; }
 .frame-meter > [popover] {

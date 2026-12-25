@@ -12,19 +12,22 @@ interface Fighter {
   life(): number;
 }
 
-/** A bar's width and height on a stage of `FULL_STAGE` or larger, px, and the least share of them a smaller stage has. */
+/** A bar's width and height on a stage of `SIZED_STAGE`, px, and the least share of them a smaller stage has. */
 interface BarSize {
   readonly width: number;
   readonly height: number;
   readonly least: number;
 }
 
-/** The stage a bar is sized for, px: on a smaller one, a phone's, the bodies are smaller and so is the bar. */
-const FULL_STAGE = Object.freeze({ width: 1280, height: 720 });
+/** The stage a bar is sized for, px: bodies are drawn larger on a larger one and smaller on a phone's, and the bar with them. */
+const SIZED_STAGE = Object.freeze({ width: 1280, height: 720 });
 
-/** A bar's size by how many bodies share the screen, set by eye: two fighters filling it, or many small ones. */
+/**
+ * A bar's size by how many bodies share the screen, set by eye: two fighters filling it, each a
+ * little narrower than its bar, or many small ones.
+ */
 export const LIFE_BAR = Object.freeze({
-  duel: Object.freeze({ width: 110, height: 12, least: .6 }),
+  duel: Object.freeze({ width: 160, height: 16, least: .5 }),
   crowd: Object.freeze({ width: 50, height: 6, least: 1 }),
 }) satisfies Record<string, BarSize>;
 
@@ -36,6 +39,16 @@ export const LIFE_BAR = Object.freeze({
  * and `apart` between two bars, px.
  */
 const STEADY = Object.freeze({ sway: .12, settle: 3, gap: 8, apart: 3 });
+
+/** A bar's width and height on `stage`, px. */
+function sizeOn(stage: { readonly width: number; readonly height: number }, size: BarSize): { width: number; height: number } {
+  const share = Math.max(size.least, Math.min(stage.width / SIZED_STAGE.width, stage.height / SIZED_STAGE.height));
+  return { width: size.width * share, height: size.height * share };
+}
+
+/** The room a bar takes under a body on `stage`, px. */
+export const barRoom = (stage: { readonly width: number; readonly height: number }, size: BarSize): number =>
+  STEADY.gap + sizeOn(stage, size).height + STEADY.apart;
 
 interface Bar {
   readonly fighter: Fighter;
@@ -100,9 +113,7 @@ export class LifeBars {
     if (!camera || !this.bars.length) return;
     const { gap, apart } = STEADY;
     const rect = this.canvas.getBoundingClientRect();
-    const share = Math.min(1, Math.max(this.size.least, Math.min(rect.width / FULL_STAGE.width, rect.height / FULL_STAGE.height)));
-    const width = this.size.width * share;
-    const height = this.size.height * share;
+    const { width, height } = sizeOn(rect, this.size);
     const viewport = camera.viewport.toGlobal(rect.width, rect.height);
     const transform = this.scene.getTransformMatrix();
     const risen = Math.exp(-this.scene.getEngine().getDeltaTime() / 1000 / STEADY.settle);
@@ -141,16 +152,36 @@ export class LifeBars {
     }
     // Place the highest bars first so that close fighters keep separate, readable bars.
     this.placed.sort((a, b) => a.y - b.y);
+    this.slideApart(width + STEADY.apart, height + STEADY.apart);
     for (const [i, bar] of this.placed.entries()) {
       for (let j = 0; j < i; j++) {
         const other = this.placed[j]!;
-        if (Math.abs(other.x - bar.x) < width + apart) bar.y = Math.max(bar.y, other.y + height + apart);
+        if (Math.abs(other.x - bar.x) < width) bar.y = Math.max(bar.y, other.y + height + apart);
       }
       // A body whose feet are under the page's edge still shows its bar.
       const y = Math.min(bar.y, rect.bottom - height - apart);
       bar.track.style.width = `${width}px`;
       bar.track.style.height = `${height}px`;
       bar.track.style.transform = `translate(${bar.x.toFixed(2)}px, ${y.toFixed(2)}px) translateX(-50%)`;
+    }
+  }
+
+  /**
+   * Slides two bars that would overlap to either side, `across` px between their middles, where a
+   * quarter of that each is enough; bars nearer than that are left to stand one under the other.
+   * The slide fades out as one bar goes from `down` px under the other to twice that, so no bar jumps.
+   */
+  private slideApart(across: number, down: number): void {
+    for (const [i, bar] of this.placed.entries()) {
+      for (let j = 0; j < i; j++) {
+        const other = this.placed[j]!;
+        const over = across - Math.abs(bar.x - other.x);
+        const level = Math.min(1, 2 - (bar.y - other.y) / down);
+        if (over <= 0 || over > across / 2 || level <= 0) continue;
+        const slide = Math.sign(bar.x - other.x) * over * level / 2;
+        bar.x += slide;
+        other.x -= slide;
+      }
     }
   }
 

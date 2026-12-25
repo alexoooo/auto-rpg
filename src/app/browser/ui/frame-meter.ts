@@ -51,12 +51,21 @@ export function frameMeter(engine: AbstractEngine, signal: AbortSignal): FrameMe
   const element = document.createElement("div");
   const summary = document.createElement("button");
   const output = document.createElement("div");
+  // The counter's two readings, each in an element of its own, so a screen's style sheet may show one alone.
+  const frameRate = Object.assign(document.createElement("span"), { className: "frame-rate", textContent: "FPS …" });
+  const stepRate = Object.assign(document.createElement("span"), { className: "step-rate", hidden: true });
+  const stepCount = document.createElement("b");
+  stepRate.append(stepCount, " steps/s");
+  const showSteps = (rate: number): void => {
+    stepCount.textContent = rate.toFixed(0);
+    stepRate.hidden = false;
+  };
   element.className = "frame-meter";
   summary.type = "button";
   summary.title = "Rendered frames and physics steps drawn per second; timing details";
   output.setAttribute("role", "group");
   output.setAttribute("aria-label", "Frame timing");
-  summary.textContent = "FPS …";
+  summary.append(frameRate, stepRate);
   output.title = "Physics includes world control and simulation. Other includes camera, UI and draw submission. "
     + "GPU timing depends on browser support.";
   element.append(summary, output);
@@ -93,16 +102,17 @@ export function frameMeter(engine: AbstractEngine, signal: AbortSignal): FrameMe
     const gained = gpu ? gpu.count - gpuCount : 0;
     const gpuMs = gpu && gained > 0 ? (gpu.total - gpuTotal) / gained / 1e6 : null;
     const fps = frames * 1000 / span;
-    const stepRate = substeps * 1000 / span;
+    const arrivedRate = substeps * 1000 / span;
     const drawnRate = worker.drawn * 1000 / span;
-    summary.textContent = `${fps.toFixed(fps < 10 ? 1 : 0)} FPS`
-      + (worker.speed === null ? "" : `\n${drawnRate.toFixed(0)} steps/s`);
-    output.textContent = `Frame   ${(span / frames).toFixed(1)} ms\n`
+    const rate = `${fps.toFixed(fps < 10 ? 1 : 0)} FPS`;
+    frameRate.textContent = rate;
+    if (worker.speed !== null) showSteps(drawnRate);
+    output.textContent = `Frame   ${(span / frames).toFixed(1)} ms, ${rate}\n`
       + (worker.speed === null
         ? `Physics ${(physics / frames).toFixed(1)} ms (×${(substeps / frames).toFixed(1)} steps)\n`
           + `Per step ${substeps ? (physics / substeps).toFixed(2) + " ms" : "unavailable"}\n`
         : `World   ×${(worker.steps / frames).toFixed(1)} steps, ${(100 * worker.speed).toFixed(0)}% speed\n`
-          + `Steps   ${drawnRate.toFixed(0)}/s drawn, ${stepRate.toFixed(0)}/s arrived\n`
+          + `Steps   ${drawnRate.toFixed(0)}/s drawn, ${arrivedRate.toFixed(0)}/s arrived\n`
           + `Per step ${worker.steps ? (worker.ms / worker.steps).toFixed(2) + " ms in its worker" : "unavailable"}\n`)
       + `Other   ${((cpu - physics) / frames).toFixed(1)} ms\n`
       + `GPU     ${gpuMs === null ? "unavailable" : `${gpuMs.toFixed(1)} ms`}`;
@@ -119,7 +129,8 @@ export function frameMeter(engine: AbstractEngine, signal: AbortSignal): FrameMe
     element, reset,
     idle() {
       reset();
-      summary.textContent = "0 FPS\n0 steps/s";
+      frameRate.textContent = "0 FPS";
+      showSteps(0);
       output.textContent = "Rendering and simulation are idle.";
       place();
     },
