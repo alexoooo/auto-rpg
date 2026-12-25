@@ -119,7 +119,7 @@ def stone(name, asset, metres, tint, saturation, *, bump=.02, wear=.55, rough=(.
     colour = n.mix('MULTIPLY', 1.0, colour, n.node('ShaderNodeCombineColor', None, Red=stain, Green=stain, Blue=stain).outputs[0])
     # Dirt lies in the rock's hollows and its heights are rubbed, so that it is stone in the shade too, where no light rakes it.
     rock = n.map(scan(asset, 'disp'), at)
-    high = n.node('ShaderNodeMapRange', None, Value=rock, _1=.3, _2=.7, _3=.7, _4=1.2).outputs[0]
+    high = n.node('ShaderNodeMapRange', None, Value=rock, _1=.3, _2=.7, _3=.78, _4=1.14).outputs[0]
     colour = n.mix('MULTIPLY', 1.0, colour, n.node('ShaderNodeCombineColor', None, Red=high, Green=high, Blue=high).outputs[0])
     colour, soot = sooted(n, place, colour)
     n.put(n.surface.inputs['Specular IOR Level'], n.math('MULTIPLY', soot, .9))
@@ -280,9 +280,9 @@ def cloth(name, span):
 def room_materials(banner):
     """The room's materials by name; `banner` is its cloth's span (`room.py`)."""
     return {
-        'stone': stone('stone', 'rock_face_03', 1.5, (.14, .144, .147), .12, bump=.065, bright=14, wear=.5, rough=(.08, .55), moss=.8),
+        'stone': stone('stone', 'rock_face_03', 1.5, (.14, .144, .147), .12, bump=.05, bright=8, wear=.5, rough=(.08, .55), moss=.8),
         # What the fires stand in and on: harder and darker, handled until its edges shine.
-        'carved': stone('carved', 'rock_face_03', .9, (.15, .148, .145), .15, bump=.08, wear=1.0, rough=(.06, .36), moss=1.0, chisel=7.0, hollows=.009, cracks=3.2, bright=15, deep=.85),
+        'carved': stone('carved', 'rock_face_03', .9, (.15, .148, .145), .15, bump=.06, wear=.5, rough=(.06, .36), moss=1.0, chisel=7.0, hollows=.009, cracks=3.2, bright=8, deep=.85),
         'mortar': mortar('mortar', (.1, .1, .1)),
         'soot': plain('soot', (.02, .014, .011), rough=.95),
         'iron': plain('iron', (.035, .03, .027), .6, .5),

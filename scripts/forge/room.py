@@ -38,8 +38,8 @@ def low_wall(piece, turn, rng):
     right = s1 - opening if turn == 15 else s1
     course(piece, panel, s0, s1, 0, .19, .0, .3, rng, long=(.8, 1.3), push=.012, edge=.024, chip=.07, rough=.025, cuts=3, deep=.08, keep='flrt', ledge=.2, shade=(1.1, 1.7))
     for y0, y1 in [(.19, .525), (.525, .86)]:
-        course(piece, panel, left, right, y0, y1, .14, .42, rng, long=(.6, 1.4), push=.04, edge=.012, chip=.06, rough=.038, deep=.09, cuts=6,
-               shade=(.55, 1.7), step=.05)
+        course(piece, panel, left, right, y0, y1, .14, .42, rng, long=(.5, 1), push=.04, edge=.03, chip=.05, rough=.026, deep=.1, cuts=4,
+               shade=(.8, 1.45), step=.05)
     course(piece, panel, s0, s1, .86, WALL['height'], .0, .5, rng, long=(.9, 1.4), push=.02, edge=.022, chip=.1, rough=.03, cuts=7, fall=.12,
            keep='flrtb', ledge=.44, joint=.007, step=.035, shade=(1.9, 3.1), mat='carved')
     # What is seen through the joints.
@@ -223,8 +223,8 @@ def brazier(piece, turn, rng):
     collar = [(.36, .91), (.42, .915), (.435, .95), (.42, .985), (.37, .99)]
     bowl = [(.375, 1.0), (.385, 1.04), (.435, 1.16), (.48, 1.28), (.49, 1.35), (.54, 1.36), (.549, 1.37), (.549, 1.485), (.54, 1.5), (.47, 1.5),
             (.45, 1.41)]
-    lathe(piece, at, foot + shaft + collar + bowl, 8, math.pi / 2, rng, step=.018, chip=.06, rough=.009,
-          joints=(.385, .66, 1.0), round_edge=.05, shade=3.2, mat='carved')
+    lathe(piece, at, foot + shaft + collar + bowl, 8, math.pi / 2, rng, step=.018, chip=.04, rough=.007,
+          joints=(1.0,), round_edge=.05, shade=3.2, mat='carved')
     n, rings = 32, 7
     bed = [(at[0], 0, at[1])] + [(at[0] + math.sin(k * math.tau / n) * .45 * r / rings, 0, at[1] + math.cos(k * math.tau / n) * .45 * r / rings)
                                  for r in range(1, rings + 1) for k in range(n)]

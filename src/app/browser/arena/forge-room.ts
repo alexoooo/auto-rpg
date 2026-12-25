@@ -44,10 +44,10 @@ const ARCADE_FACE = 13.66;
  * bowl its light is, m, low enough to streak the floor from the bowl's foot, the light's colour and strength, and how it burns.
  */
 const FORGE_FIRE = Object.freeze({
-  size: { width: .94, height: 1.65, depth: .94 },
+  size: { width: 1.02, height: 1.7, depth: 1.02 },
   sunk: .25, light: .2,
   colour: [1, .34, .07], intensity: 39,
-  burning: { flicker: 1.5, rate: 8, cutoff: .7 },
+  burning: { flicker: 1.5, rate: 8, cutoff: .55 },
 } as const);
 
 /** The image the floor's metal and its shine reflect, the room's own: where it is taken, m, its side, px, and its filter's samples. */

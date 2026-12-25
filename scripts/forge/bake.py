@@ -111,7 +111,7 @@ def bake(objects, side, name, out, density=lambda name, height: 1.0):
     def around(reach):
         return sum(np.roll(light, way * reach, axis) for way in (-1, 1) for axis in (0, 1)) / 4
     reach = PIXEL[name]
-    light = np.clip(light + .5 * (light - around(reach // 2)) + .9 * (light - around(reach)), light * .3, light * 2.2)
+    light = np.clip(light + .4 * (light - around(reach // 2)) + .6 * (light - around(reach)), light * .4, light * 1.7)
     light /= np.maximum(light.max(axis=2, keepdims=True), 1)
     coded = np.where(light <= .0031308, light * 12.92, 1.055 * np.power(np.maximum(light, 1e-9), 1 / 2.4) - .055)
     coded_image = bpy.data.images.new(f'{path.stem}.coded', side, side, alpha=False)

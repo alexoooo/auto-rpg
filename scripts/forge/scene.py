@@ -6,7 +6,7 @@ from mathutils import Matrix
 from materials import plain, room_materials
 from room import POST, octant
 
-FLAME = {'y': 2.15, 'radius': .3, 'colour': (1, .4, .11)}
+FLAME = {'y': 2.15, 'radius': .3, 'colour': (1, .44, .16)}
 # The light that is no fire's: pale, so that the stone is grey where no flame reaches it.
 PALE = (1, .88, .76)
 # What stands at every fire.
@@ -80,7 +80,7 @@ def ring(made):
             bpy.context.collection.objects.link(copy)
 
 
-def lit_room(fire=90, spill=200, rake=165, key=190, fill=.06):
+def lit_room(fire=80, spill=200, rake=165, key=190, fill=.06):
     """Builds the room and its light; returns the pieces of the eighth that is kept, by name."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     pieces, span = octant()
@@ -97,7 +97,10 @@ def lit_room(fire=90, spill=200, rake=165, key=190, fill=.06):
         b = a + math.pi / 8
         light(f'rake.{k}.between', 'POINT', (12.2 * math.sin(b), 12.2 * math.cos(b), 7.4), rake * .8, PALE, shadow_soft_size=.12, specular_factor=0)
         # The flame leans and leaps past the bowl's rim, and lights its own stand from over the floor, its rim the most.
-        light(f'spill.{k}', 'POINT', (11.1 * math.sin(a), 11.1 * math.cos(a), 2.0), spill, FLAME['colour'], shadow_soft_size=.18)
+        # From either side, so that the wall beside the stand is lit too.
+        for side in (-1, 1):
+            c = a + side * .1
+            light(f'spill.{k}.{side}', 'POINT', (11.4 * math.sin(c), 11.4 * math.cos(c), 1.95), spill / 2, FLAME['colour'], shadow_soft_size=.18)
         # The coals and the flame's root, which the rim takes the light of.
         light(f'root.{k}', 'POINT', (POST['ring'] * math.sin(a), POST['ring'] * math.cos(a), 2.0), 160, FLAME['colour'], shadow_soft_size=.12)
         # What a grate's embers throw on the stone about it.

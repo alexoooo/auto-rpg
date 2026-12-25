@@ -11,7 +11,7 @@ import numpy as np
 from stone import noise, ramp
 
 # The rings of metal, m from the centre, how wide each is, and into how many the floor is cut by rays outside it.
-RINGS = [(1.25, .08, 8), (3.4, .12, 16), (6.4, .13, 24), (9.5, .16, 24), (12.62, .16, 48)]
+RINGS = [(1.25, .08, 8), (3.4, .12, 16), (6.4, .13, 24), (9.5, .19, 24), (12.62, .2, 48)]
 EDGE = 13.12
 RAY = .085
 # The open joint between the stone and a ring's metal.
@@ -239,8 +239,9 @@ def paving(rng):
     return sheet, moss_sheet
 
 
-def strip(sheet, left, right, crown, base, colour, rng, scale=1.0):
-    """Metal let into a groove: a bar between two lines, dark where it meets the stone, its rims rubbed bright."""
+def strip(sheet, left, right, crown, base, colour, rng, scale=1.0, dull=.34):
+    """Metal let into a groove: a bar between two lines, dark where it meets the stone, its rims rubbed bright and its
+    middle as `dull` as this share of them."""
     left, right = np.array(left), np.array(right)
     middle = (left + right) / 2
     count = len(left)
@@ -251,8 +252,8 @@ def strip(sheet, left, right, crown, base, colour, rng, scale=1.0):
     places, normals, colours, maps = [], [], [], []
     # Across it: its place, height, lean and light. Its rims are wide enough to be seen as lines from across the ring.
     high = base + crown
-    profile = [(-1, base, -.3, .08), (-.94, high, -.5, 1), (-.74, high, -.2, .9), (-.62, high, -.1, .42),
-               (.62, high, .1, .42), (.74, high, .2, .9), (.94, high, .5, 1), (1, base, .3, .08)]
+    profile = [(-1, base, -.3, .08), (-.94, high, -.5, 1), (-.72, high, -.2, .92), (-.6, high, -.1, dull),
+               (.6, high, .1, dull), (.72, high, .2, .92), (.94, high, .5, 1), (1, base, .3, .08)]
     for across_it, y, lean, light in profile:
         side, share = math.copysign(1, across_it), abs(across_it)
         edge = left if side < 0 else right
@@ -278,7 +279,9 @@ def inlay(rng):
 
             def edge(sign):
                 return [((radius + sign * width / 2) * math.sin(a), (radius + sign * width / 2) * math.cos(a)) for a in turns]
-            strip(brass, edge(-1), edge(1), .006, -.0015, (1, .95, .85), rng)
+            # The far rings are drawn a pixel or two wide, where a bright rim by a dull middle would break into steps.
+            far = radius > 8
+            strip(brass, edge(-1), edge(1), .006, -.0015, (.62, .59, .53) if far else (1, .95, .85), rng, dull=.8 if far else .34)
     bounds = [(0, 0, 8)] + RINGS + [(EDGE, 0, 0)]
     for (r0, w0, count), (r1, w1, _) in zip(bounds, bounds[1:]):
         r0, r1 = r0 + w0 / 2, r1 - w1 / 2

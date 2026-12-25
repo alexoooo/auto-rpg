@@ -65,46 +65,45 @@ def ridges(normal, reach):
     return out / out.std()
 
 
-def flakes(cells, layers, seed):
-    """Stone that has split in thin layers: how high each place is, in layers, and where a layer breaks off, from 0 to 1."""
-    high = (tiled(cells, seed) * .62 + tiled(cells * 3 + 1, seed + 1) * .27 + tiled(cells * 8 + 3, seed + 2) * .11) * layers
-    part = high % 1
-    # A layer runs out here and there, and its edge with it.
-    kept = np.clip((tiled(cells + 4, seed + 3) - .42) * 6, 0, 1)
-    fall = np.clip((part - .84) / .16, 0, 1)
-    return (np.floor(high) + fall * fall * (3 - 2 * fall)) * kept + high * (1 - kept), np.clip(1 - np.abs(part - .9) / .1, 0, 1) * kept
-
-
-def hewn(cells, seed):
-    """Where a face hewn in creased facets, the broadest of them `cells` to a side, is lit from one side: 0 on the level, higher toward the light."""
-    high = sum(np.abs(tiled(round(cells * f), seed + i) * 2 - 1) / f for i, f in enumerate((1, 1.9, 3.7, 6.1)))
-    # Bent out of the noise's own square grid.
-    row, column = np.mgrid[0:SIDE, 0:SIDE]
-    for at, bend in ((8, 48), (31, 13)):
-        row = row + bend * tiled(at, seed + 5 + at)
-        column = column + bend * tiled(at, seed + 6 + at)
-    high = high[row.astype(int) % SIDE, column.astype(int) % SIDE]
-    dy, dx = np.gradient(smooth(high, 1))
-    # The light comes from one way here and from another there: from one alone the facets would run in stripes.
-    share = np.clip((tiled(7, seed + 9) - .5) * 5 + .5, 0, 1)
-    lit = (dx * .55 + dy * .83) * share + (dx * .8 - dy * .6) * (1 - share)
-    lit = lit / lit.std()
-    return np.where(lit > 0, lit ** 1.45, lit * .6)
+def chipped(count, long, wide, deep, seed, where):
+    """
+    How far in a face is broken, in texels, by `count` chips that lie every way: each a flat-bottomed hollow `long` by `wide`
+    texels and `deep` in, all three (least, most), thicker on the ground where the map `where` is near 1.
+    """
+    rng = np.random.default_rng(seed)
+    down = np.zeros((SIDE, SIDE))
+    for _ in range(count):
+        row, column = rng.integers(0, SIDE, 2)
+        if rng.random() > where[row, column]:
+            continue
+        a, b, d, turn = rng.uniform(*long), rng.uniform(*wide), rng.uniform(*deep), rng.uniform(0, np.pi)
+        reach = int(max(a, b)) + 2
+        y, x = np.mgrid[-reach:reach + 1, -reach:reach + 1]
+        u, v = x * np.cos(turn) + y * np.sin(turn), y * np.cos(turn) - x * np.sin(turn)
+        # Its outline is angular, no two alike.
+        around = np.arctan2(v / b, u / a)
+        ragged = 1 + .22 * np.sin(3 * around + rng.uniform(0, 6)) + .14 * np.sin(5 * around + rng.uniform(0, 6))
+        inside = np.clip((ragged - np.hypot(u / a, v / b)) * min(a, b) / 1.6, 0, 1)
+        rows, columns = (row + y) % SIDE, (column + x) % SIDE
+        down[rows, columns] = np.maximum(down[rows, columns], d * inside * (.55 + .45 * np.clip(u / a, -1, 1)))
+    return down
 
 
 def slab_maps():
-    """The slabs' stone: a scanned rock's fine grain and relief, dark, paler in patches, its hewn facets and small bruised edges painted in."""
+    """The slabs' stone: a scanned rock's fine grain, dark, in quiet faces paler in patches, pitted all over and chipped in places."""
     grey = pixels(scan('rock_face', 'diff')).mean(axis=2)
-    grey = grey / smooth(grey, 40)
+    grey = grey / smooth(grey, 12)
     normal = pixels(scan('rock_face', 'nor_gl')) * 2 - 1
     patch = np.clip((tiled(6, 21) * .4 + tiled(15, 22) * .35 + tiled(41, 23) * .25 - .28) * 2.2, 0, 1)
-    small, curl = flakes(38, 4, 61)
-    pale = curl * np.clip((tiled(19, 32) - .4) * 4, 0, 1)
-    dy, dx = np.gradient(small * 2.4 + patch * 2)
-    normal[:, :, :2] = normal[:, :, :2] * .85 - np.stack([dx, dy], axis=2)
-    # Its facets are painted, since the game's own light falls too steeply to find them. Each slab turns them its own way.
-    facets = np.clip(1 + .32 * hewn(20, 80) * (.4 + 1.2 * tiled(9, 90)), .35, 3)
-    light = .15 * np.power(grey, 1.5) * (.78 + .44 * patch) * facets * (1 + .6 * pale)
+    worn = np.clip((tiled(5, 32) * .6 + tiled(13, 33) * .4 - .3) * 2.6, .08, 1)
+    down = chipped(26000, (1.5, 4.5), (1.2, 3), (.7, 2.2), 61, .3 + .7 * worn) + chipped(2600, (5, 15), (4, 9), (1, 2.8), 62, worn ** 1.5)
+    dy, dx = np.gradient(down)
+    normal[:, :, :2] = normal[:, :, :2] * .6 + np.stack([dx, dy], axis=2) * .55
+    # A chip's edges are painted lit and dark, since the game's own light falls too steeply to find them; the way turns over the map.
+    way = 2 * np.pi * tiled(4, 80)
+    lit = dx * np.cos(way) + dy * np.sin(way)
+    edges = np.clip(1 + np.where(lit > 0, 3.2, .8) * lit - .12 * down, .3, 5)
+    light = .15 * np.power(grey, 2.2) * (.72 + .5 * patch) * edges
     warm = (tiled(7, 41) - .5) * .12
     save('slab-color', np.sqrt(np.clip(light, 0, 1))[:, :, None] * np.stack([1.02 + warm / 2, .985 * np.ones_like(warm), .985 - warm / 2], axis=2), True)
     save('slab-normal', normal / np.linalg.norm(normal, axis=2, keepdims=True) * .5 + .5, False)

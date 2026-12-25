@@ -27,7 +27,9 @@ What is shown, all printed by commands run after the final commit's last change:
    mark all six close-ups 4 or 5. Their answers are pasted in full, and so are those of every review before it.
 3. `npm run check`, `npm run assets:check` and `npm run build` exit 0, and `npm test` reports 0 failures.
 4. Where only `look` or `fighters` still fails and both reviewers pass the pictures, that gate counts as passed: the limit stays,
-   and the report says so. No other gate has this way out.
+   and the report says so. `cost phone` counts as passed at about the 1.21 it read on 3b0b77766 (the owner, 2026-12-25: "i think
+   what we have on the "phone" is fine. i didn't set these limits"): it is still timed and its reading reported, and a clearly
+   slower one is not covered. No other gate has either way out.
 5. `git log -p --diff-filter=M -- scripts/room-gates.mjs` prints nothing, or only a shown and explained mend of a crash; no limit,
    camera, part or check in it was ever changed.
 

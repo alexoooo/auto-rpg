@@ -144,7 +144,7 @@ async function forgeMaterials(scene: Scene, art: ArtAssets): Promise<ForgeMateri
   const materials = {
     arcade: baked("arcade"), parapet: baked("parapet"), mortar, block, moss,
     slab: lit("slab", [.6, .65, .7], ...slab),
-    brass: lit("brass", [.72, .68, .57], ...metal),
+    brass: lit("brass", [.64, .63, .72], ...metal),
     bronze: lit("bronze", [.15, .09, .062], ...metal),
   };
   await Promise.all(loads);
