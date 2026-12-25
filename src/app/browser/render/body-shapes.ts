@@ -1,3 +1,4 @@
+import { VertexBuffer } from "@babylonjs/core/Buffers/buffer.js";
 import { PBRMaterial } from "@babylonjs/core/Materials/PBR/pbrMaterial.js";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
@@ -156,8 +157,21 @@ export function drawBody(built: DrawnBody, scene: Scene, tint: Color3): BodyShap
  */
 const CARRIED = Object.freeze({
   wood: { colour: new Color3(.45, .3, .17), metallic: 0, roughness: .75 },
-  metal: { colour: new Color3(.62, .67, .72), metallic: .6, roughness: .38 },
+  metal: { colour: new Color3(.6, .64, .68), metallic: .62, roughness: .36 },
 });
+/** How far a carried item's faces are shaded as if rounded, from 0, flat: a blade is ground to a curve, and its shine runs along it. */
+const GROUND = .45;
+
+/** Shades `mesh` as rounded across its two shorter sides (`GROUND`). */
+function groundFaces(mesh: Mesh): void {
+  const { extendSize, center } = mesh.getBoundingInfo().boundingBox;
+  const [half, middle] = [extendSize.asArray(), center.asArray()];
+  const longest = half.indexOf(Math.max(...half));
+  const places = mesh.getVerticesData(VertexBuffer.PositionKind)!;
+  const normals = Array.from(mesh.getVerticesData(VertexBuffer.NormalKind)!, (along, i) =>
+    i % 3 === longest ? along : along + GROUND * (places[i]! - middle[i % 3]!) / half[i % 3]!);
+  mesh.setVerticesData(VertexBuffer.NormalKind, normals);
+}
 
 /**
  * Draw what `built`'s hands hold, as the solver has it: each segment's rigid body is its own shape
@@ -182,6 +196,7 @@ export function drawCarried(built: DrawnBody, scene: Scene): BodyShapes {
         materials.set(substance, material);
       }
       const mesh = shapeMesh(`${segment.node.name}.carried.${i}`, segment.frame, shape, scene);
+      groundFaces(mesh);
       mesh.parent = segment.node;
       mesh.material = material;
       meshes.push(mesh);

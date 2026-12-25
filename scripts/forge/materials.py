@@ -1,5 +1,6 @@
 """The room's surfaces for Cycles: scanned stone (Poly Haven, CC0), iron, cloth, embers. Scans are fetched once, by their hashes."""
 import hashlib
+import math
 import urllib.request
 from pathlib import Path
 import bpy
@@ -75,6 +76,13 @@ class Nodes:
         return self.node('ShaderNodeTexImage', {'image': image, 'projection': 'BOX', 'projection_blend': .25}, Vector=vector).outputs['Color']
 
 
+def sooted(n, place, colour):
+    """`colour` lost in the dark as the wall rises, so that nothing is left to see where it ends, and how much is left of it."""
+    height = n.node('ShaderNodeSeparateXYZ', None, Vector=place).outputs[2]
+    left = n.node('ShaderNodeMapRange', {'interpolation_type': 'SMOOTHSTEP'}, Value=height, _1=4.0, _2=6.1, _3=1.0, _4=0.0).outputs[0]
+    return n.mix('MULTIPLY', 1.0, colour, n.node('ShaderNodeCombineColor', None, Red=left, Green=left, Blue=left).outputs[0]), left
+
+
 def stone(name, asset, metres, tint, saturation, *, bump=.02, wear=.55, rough=(.45, .95), moss=0.0, chisel=6.5):
     """Scanned rock laid by the stone's own place in space, shifted from block to block, its worn edges lighter."""
     n = Nodes(name)
@@ -88,18 +96,23 @@ def stone(name, asset, metres, tint, saturation, *, bump=.02, wear=.55, rough=(.
     colour = n.mix('MULTIPLY', 1.0, colour, (*tint, 1))
     value = n.node('ShaderNodeCombineColor', None, Red=shade, Green=shade, Blue=shade).outputs[0]
     colour = n.mix('MULTIPLY', 1.0, colour, value)
-    worn = n.math('MULTIPLY', n.attribute('wear'), wear)
-    lighter = n.mix('MULTIPLY', 1.0, colour, (3.6, 3.45, 3.2, 1))
+    # What sticks out is rubbed bright: the block's rim as it was worn, and in a thin broken line every edge of it.
+    broken = n.node('ShaderNodeTexNoise', None, Vector=place, Scale=14.0, Detail=5.0, Roughness=.7).outputs[0]
+    rounded = n.node('ShaderNodeBevel', {'samples': 4}, Radius=.02).outputs[0]
+    true = n.node('ShaderNodeNewGeometry').outputs['Normal']
+    turned = n.math('SUBTRACT', 1.0, n.node('ShaderNodeVectorMath', {'operation': 'DOT_PRODUCT'}, _0=rounded, _1=true).outputs[1])
+    edge = n.node('ShaderNodeMapRange', None, Value=turned, _1=.012, _2=.09).outputs[0]
+    edge = n.math('MULTIPLY', edge, n.node('ShaderNodeMapRange', None, Value=broken, _1=.36, _2=.55).outputs[0])
+    worn = n.math('MAXIMUM', n.math('MULTIPLY', n.attribute('wear'), wear), edge)
+    lighter = n.mix('MULTIPLY', 1.0, colour, (5.2, 4.9, 4.5, 1))
     colour = n.mix('MIX', worn, colour, lighter)
     broad = n.node('ShaderNodeTexNoise', None, Vector=place, Scale=1.3, Detail=5.0, Roughness=.6).outputs[0]
     stain = n.node('ShaderNodeMapRange', None, Value=broad, _1=.35, _2=.7, _3=.55, _4=1.12).outputs[0]
     colour = n.mix('MULTIPLY', 1.0, colour, n.node('ShaderNodeCombineColor', None, Red=stain, Green=stain, Blue=stain).outputs[0])
-    # The wall goes into the dark as it rises: soot, and nothing left to see where it ends.
-    height = n.node('ShaderNodeSeparateXYZ', None, Vector=place).outputs[2]
-    soot = n.node('ShaderNodeMapRange', {'interpolation_type': 'SMOOTHSTEP'}, Value=height, _1=4.4, _2=6.5, _3=1.0, _4=0.0).outputs[0]
-    colour = n.mix('MULTIPLY', 1.0, colour, n.node('ShaderNodeCombineColor', None, Red=soot, Green=soot, Blue=soot).outputs[0])
+    colour, soot = sooted(n, place, colour)
     n.put(n.surface.inputs['Specular IOR Level'], n.math('MULTIPLY', soot, .9))
     if moss:
+        height = n.node('ShaderNodeSeparateXYZ', None, Vector=place).outputs[2]
         low = n.node('ShaderNodeMapRange', None, Value=height, _1=.02, _2=.55, _3=1.0, _4=0.0).outputs[0]
         grown = n.node('ShaderNodeTexNoise', None, Vector=place, Scale=3.1, Detail=8.0, Roughness=.7).outputs[0]
         grown = n.node('ShaderNodeMapRange', None, Value=grown, _1=.47, _2=.62).outputs[0]
@@ -107,7 +120,7 @@ def stone(name, asset, metres, tint, saturation, *, bump=.02, wear=.55, rough=(.
     n.put(n.surface.inputs['Base Color'], colour)
     # Worn edges and patches of old soot and damp shine; the rest is dull.
     damp = n.node('ShaderNodeTexNoise', None, Vector=place, Scale=5.0, Detail=6.0, Roughness=.65).outputs[0]
-    gloss = n.node('ShaderNodeMapRange', None, Value=n.math('SUBTRACT', damp, n.math('MULTIPLY', n.attribute('wear'), .16)),
+    gloss = n.node('ShaderNodeMapRange', None, Value=n.math('SUBTRACT', damp, n.math('MULTIPLY', worn, .2)),
                    _1=.36, _2=.58, _3=rough[0], _4=rough[1]).outputs[0]
     n.put(n.surface.inputs['Roughness'], gloss)
     # The mason's chisel left shallow hollows that meet in ridges; the rock's own breaks run through them.
@@ -127,6 +140,16 @@ def plain(name, colour, metallic=0.0, rough=.8):
     n.put(n.surface.inputs['Base Color'], (*colour, 1))
     n.put(n.surface.inputs['Metallic'], metallic)
     n.put(n.surface.inputs['Roughness'], rough)
+    return n.material
+
+
+def mortar(name, colour):
+    n = Nodes(name)
+    place = n.node('ShaderNodeTexCoord').outputs['Object']
+    lost, left = sooted(n, place, (*colour, 1))
+    n.put(n.surface.inputs['Base Color'], lost)
+    n.put(n.surface.inputs['Specular IOR Level'], n.math('MULTIPLY', left, .3))
+    n.put(n.surface.inputs['Roughness'], .9)
     return n.material
 
 
@@ -170,7 +193,7 @@ def glow(name, low, high):
     return n.material
 
 
-def emblem(size=1024):
+def emblem(span, size=1024):
     """The banner's paint, up the cloth and across it: a red ground with a gold border and a star over a sword, as shares of gold."""
     y, x = np.mgrid[0:size, 0:size // 2].astype(np.float64)
     u = (x + .5) / (size // 2) * 2 - 1
@@ -199,15 +222,21 @@ def emblem(size=1024):
         gold = np.maximum(gold, line(off - .08 * np.clip(1 - along / .34, 0, 1), .0) * (along > 0) * (along < .34))
     gold = np.maximum(gold, line(np.abs(radius - .27), .018))
     gold = np.maximum(gold, line(np.abs(dv + .62), .03) * (np.abs(u) < .2))
-    gold = np.maximum(gold, line(np.hypot(u, dv + .95) - .05, .0))
+    gold = np.maximum(gold, line(np.abs(u), .022) * (dv > -.98) * (dv < -.6))
+    gold = np.maximum(gold, line(np.hypot(u, dv + 1.0) - .045, .0))
+    # Two gold lines run down the sides and along the hem to its point: how far a place is inside the cloth's edge, m.
+    side = np.abs(u) * 1.35
+    wide, down = span['width'] / 2, span['top'] - span['foot']
+    hem = (1 - v) * down - span['tail'] * side
+    inside = np.minimum((1 - side) * wide, hem * wide / math.hypot(wide, span['tail'])) / wide
     for inset, half in [(.09, .02), (.16, .008)]:
-        gold = np.maximum(gold, line(np.abs(1 - np.abs(u) * 1.35 - inset), half))
+        gold = np.maximum(gold, line(np.abs(inside - inset), half))
     return gold
 
 
 def cloth(name, span):
     n = Nodes(name)
-    gold = emblem()
+    gold = emblem(span)
     h, w = gold.shape
     image = bpy.data.images.new('emblem', width=w, height=h, float_buffer=True)
     image.colorspace_settings.name = 'Non-Color'
@@ -223,24 +252,28 @@ def cloth(name, span):
     weave = n.node('ShaderNodeTexWave', None, Vector=uv, Scale=60.0, Distortion=1.5, Detail=3.0).outputs[1]
     dirt = n.node('ShaderNodeTexNoise', None, Vector=uv, Scale=5.0, Detail=7.0, Roughness=.65).outputs[0]
     dirt = n.node('ShaderNodeMapRange', None, Value=dirt, _1=.3, _2=.7, _3=.45, _4=1.1).outputs[0]
-    dirt = n.math('MULTIPLY', dirt, n.node('ShaderNodeMapRange', None, Value=weave, _3=.82, _4=1.0).outputs[0])
-    colour = n.mix('MIX', share, (.085, .006, .006, 1), (.5, .37, .19, 1))
+    dirt = n.math('MULTIPLY', dirt, n.node('ShaderNodeMapRange', None, Value=weave, _3=.93, _4=1.0).outputs[0])
+    colour = n.mix('MIX', share, (.13, .008, .008, 1), (.62, .45, .21, 1))
     colour = n.mix('MULTIPLY', 1.0, colour, n.node('ShaderNodeCombineColor', None, Red=dirt, Green=dirt, Blue=dirt).outputs[0])
+    # A fold's hollow keeps the dark, its crest takes the light.
+    fold = n.attribute('shade')
+    colour = n.mix('MULTIPLY', 1.0, colour, n.node('ShaderNodeCombineColor', None, Red=fold, Green=fold, Blue=fold).outputs[0])
     n.put(n.surface.inputs['Base Color'], colour)
     n.put(n.surface.inputs['Roughness'], .82)
     n.put(n.surface.inputs['Sheen Weight'], .25)
-    n.put(n.surface.inputs['Normal'], n.node('ShaderNodeBump', None, Strength=.5, Distance=.004, Height=n.math('ADD', weave, share)).outputs[0])
+    n.put(n.surface.inputs['Normal'], n.node('ShaderNodeBump', None, Strength=.3, Distance=.003, Height=share).outputs[0])
     return n.material
 
 
-def room_materials():
+def room_materials(banner):
+    """The room's materials by name; `banner` is its cloth's span (`room.py`)."""
     return {
-        'stone': stone('stone', 'rock_face_03', 1.5, (.22, .23, .24), .15, bump=.09, wear=.8, rough=(.08, .55), moss=.8),
-        'mortar': plain('mortar', (.1, .09, .08)),
+        'stone': stone('stone', 'rock_face_03', 1.5, (.195, .2, .205), .15, bump=.09, wear=.5, rough=(.08, .55), moss=.8),
+        'mortar': mortar('mortar', (.09, .08, .07)),
         'soot': plain('soot', (.02, .014, .011), rough=.95),
         'iron': plain('iron', (.035, .03, .027), .6, .5),
         'glow': glow('glow', .2, .94),
-        'ember': embers('ember', 7.0, 16.0),
+        'ember': embers('ember', 4.5, 16.0),
         'coal': embers('coal', 16.0, 15.0),
-        'cloth': cloth('cloth', None),
+        'cloth': cloth('cloth', banner),
     }

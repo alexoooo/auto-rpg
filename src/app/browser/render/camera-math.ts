@@ -14,7 +14,7 @@ export const SIDE_BETA = 1.43;
  * and at least `half` metres over and under its middle. Its middle is `lift` of its half height
  * over the point followed, so that bodies stand in its lower part, clear of a HUD along its top.
  */
-const SIDE_FRAME = Object.freeze({ beside: 1.3, half: 1.65, lift: .25 });
+const SIDE_FRAME = Object.freeze({ beside: 1, half: 1.65, lift: .25 });
 /** Camera follow and turn rates chosen for body inspection, set by eye. */
 export const VIEW_CAMERA = Object.freeze({ turnSeconds: .3, lookHeight: 1, follow: .05 });
 

@@ -53,20 +53,23 @@ def slab_maps():
     raw = crossed(pixels(scan('marble_cliff_05', 'diff')))
     grey = raw.mean(axis=2, keepdims=True)
     rgb = grey + (raw - grey) * .3
-    # Small pale chips and dark pits, as feet and dropped iron leave them.
+    # Dark pits, as feet and dropped iron leave them, and a slow change of shade over the stone.
     speck = tiled(230, 11) * .6 + tiled(97, 12) * .4
-    rgb = np.power(np.clip(rgb / .62, 0, 1.3), .8) * .265
-    rgb *= (1 + .9 * np.clip((speck - .74) * 8, 0, 1) - .45 * np.clip((.27 - speck) * 8, 0, 1))[:, :, None]
+    shade = tiled(5, 21) * .5 + tiled(13, 22) * .3 + tiled(37, 23) * .2
+    rgb = np.power(np.clip(rgb / .62, 0, 1.3), .8) * .32
+    rgb *= ((.62 + .76 * shade) * (1 - .6 * np.clip((.27 - speck) * 8, 0, 1)))[:, :, None]
     save('slab-color', rgb, True)
     normal = pixels(scan('marble_cliff_05', 'nor_gl')) * 2 - 1
     normal = normal + normal.transpose(1, 0, 2)[:, :, [1, 0, 2]]
-    dy, dx = np.gradient(tiled(230, 11) * .6 + tiled(60, 13))
-    normal[:, :, :2] = normal[:, :, :2] * .42 - np.stack([dx, dy], axis=2) * 2.2
+    # Split along its layers, the stone lies in low ripples; the pits are cut into them.
+    ripple = np.abs(tiled(19, 24) - .5) * 9 + np.abs(tiled(43, 25) - .5) * 4.5 + tiled(101, 26) * 1.9
+    dy, dx = np.gradient(ripple - .6 * np.clip((.27 - speck) * 8, 0, 1))
+    normal[:, :, :2] = normal[:, :, :2] * .8 - np.stack([dx, dy], axis=2) * 2.1
     save('slab-normal', normal / np.linalg.norm(normal, axis=2, keepdims=True) * .5 + .5, False)
     rough = crossed(pixels(scan('marble_cliff_05', 'rough'))).mean(axis=2)
     rough = (rough - rough.mean()) / rough.std()
     dark = np.clip((.5 - grey[:, :, 0]) * 1.6, 0, .6)
-    orm = np.stack([1 - dark, np.clip(.41 + rough * .07 + dark * .35, .22, 1), np.zeros_like(rough)], axis=2)
+    orm = np.stack([1 - dark, np.clip(.3 + rough * .07 + dark * .3 + .3 * tiled(9, 27), .2, 1), np.zeros_like(rough)], axis=2)
     save('slab-orm', orm, False)
 
 
@@ -86,11 +89,11 @@ def metal_maps():
     """Old brass: bright where feet have rubbed it, tarnished in its pits, where it is less a mirror and more a paint."""
     broad, medium, grain, fine = tiled(6, 1), tiled(29, 2), tiled(140, 3), tiled(420, 4)
     pits = np.clip((medium * .5 + grain * .5 - .5) * 3.2, 0, 1)
-    dull = np.clip(pits * .4 + (broad - .55) * .45, 0, 1)
+    dull = np.clip(.2 + pits * .4 + (broad - .5) * .3, 0, 1)
     bright, brown = np.array([.93, .78, .46]), np.array([.55, .42, .23])
     rgb = bright + (brown - bright) * dull[:, :, None]
-    save('bronze-color', rgb * (.93 + .14 * fine[:, :, None]), True)
-    save('bronze-orm', np.stack([np.ones_like(dull), .3 + .38 * dull + .1 * fine, 1 - .55 * dull], axis=2), False)
+    save('bronze-color', rgb * (.86 + .28 * fine[:, :, None]), True)
+    save('bronze-orm', np.stack([np.ones_like(dull), .4 + .35 * dull + .1 * fine, .9 - .5 * dull], axis=2), False)
 
 
 def rounded(objects):

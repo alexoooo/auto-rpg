@@ -112,17 +112,19 @@ async function forgeMaterials(scene: Scene, art: ArtAssets): Promise<ForgeMateri
     }
     return m;
   };
+  const uneven = map("forge/slab-normal.png", false, SPAN.slab);
   const metal = [map("forge/bronze-color.png", true, SPAN.metal), map("forge/bronze-orm.png", false, SPAN.metal)] as const;
   const mortar = material("mortar");
   mortar.unlit = true;
-  mortar.albedoColor = new Color3(.004, .0035, .003);
+  mortar.albedoColor = new Color3(.011, .0105, .006);
   const materials = {
     arcade: baked("arcade"), parapet: baked("parapet"), mortar,
     slab: lit("slab", [1, 1, 1], map("forge/slab-color.png", true, SPAN.slab), map("forge/slab-orm.png", false, SPAN.slab),
-      map("forge/slab-normal.png", false, SPAN.slab)),
-    brass: lit("brass", [1, 1, 1], ...metal),
-    bronze: lit("bronze", [.2, .12, .085], ...metal),
-    block: lit("block", [.5, .5, .5], map("textures/old_stone_wall_diff_1k.jpg", true, SPAN.block),
+      uneven),
+    // Feet have dented the metal as they have the stone.
+    brass: lit("brass", [.64, .51, .52], ...metal, uneven),
+    bronze: lit("bronze", [.15, .09, .062], ...metal, uneven),
+    block: lit("block", [.26, .26, .26], map("textures/old_stone_wall_diff_1k.jpg", true, SPAN.block),
       map("textures/old_stone_wall_arm_1k.jpg", false, SPAN.block), map("textures/old_stone_wall_nor_gl_1k.jpg", false, SPAN.block)),
   };
   await Promise.all(loads);

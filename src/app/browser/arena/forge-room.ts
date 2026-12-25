@@ -37,11 +37,15 @@ const EIGHTH = Object.freeze({ quarters: 4, behindFires: [0, 3], between: [1, 2]
 /** How far out the arcade is taken to face, m: its pillars'. */
 const ARCADE_FACE = 13.66;
 
-/** The fire on every post, set by eye: its flame's volume, m, its light's colour and strength, and how it burns. */
+/**
+ * The fire on every post, set by eye: its flame's volume and how deep in the bowl it stands, m, its light's colour and
+ * strength, and how it burns.
+ */
 const FORGE_FIRE = Object.freeze({
   size: { width: 1.05, height: 1.95, depth: 1.05 },
-  colour: [1, .42, .12], intensity: 36,
-  burning: { flicker: 1.5, rate: 8, cutoff: .295 },
+  sunk: .13,
+  colour: [1, .42, .12], intensity: 39,
+  burning: { flicker: 1.5, rate: 8, cutoff: .43 },
 } as const);
 
 /** The image the floor's metal and its shine reflect, the room's own: where it is taken, m, its side, px, and its filter's samples. */
@@ -139,9 +143,10 @@ export async function dressForgeRoom(
     ({ name: `post${index}`, angle: index / ARENA_POSTS.count * Math.PI * 2 }));
   const braziers = turned(forge.walls.get("brazier")!, forge.materials.parapet,
     posts.map((_, i) => `room.brazier.${i}`), posts.map(post => post.angle));
-  const { size, colour, intensity, burning } = FORGE_FIRE;
+  const { size, sunk, colour, intensity, burning } = FORGE_FIRE;
   const fires = new BurningLights(scene, "forge", posts.map(({ angle }): Fire => {
-    const flame = new Vector3(sin(angle) * ARENA_POSTS.ring, ARENA_POSTS.height + size.height / 2, cos(angle) * ARENA_POSTS.ring);
+    const height = ARENA_POSTS.height - sunk + size.height / 2;
+    const flame = new Vector3(sin(angle) * ARENA_POSTS.ring, height, cos(angle) * ARENA_POSTS.ring);
     return { flame, light: flame, size, intensity, colour: new Color3(...colour) };
   }), burning);
   scene.onDisposeObservable.addOnce(() => fires.dispose());

@@ -52,7 +52,9 @@ const ARENA_LIGHT = Object.freeze({
   /** Where the camera is made, before the page's orbit places it; its vertical field of view, rad; its near and far planes, m. */
   camera: { start: [0, 2, -4], fov: 0.95, near: 0.05, far: 220 },
   /** The strength of the reflected image. */
-  environment: { intensity: 7 },
+  environment: { intensity: 6 },
+  /** What keeps the side of a body that the camera sees out of the dark: a dim light from the camera, with no shine. */
+  fill: { intensity: .9, diffuse: [1, 0.9, 0.8] },
   sun: { direction: [-0.8, -1, 0.65], intensity: 9, diffuse: [1, 0.86, 0.68] },
   /**
    * The key's shadow map: its side, px, how far about the ring's middle it reaches, m, and the two biases that keep a lit face
@@ -83,6 +85,12 @@ export function buildArena(engine: Engine, signal: AbortSignal, mode: ArenaDrawi
   sun.shadowMaxZ = 3 * reach;
   sun.intensity = ARENA_LIGHT.sun.intensity;
   sun.diffuse = new Color3(...ARENA_LIGHT.sun.diffuse);
+
+  const fill = new DirectionalLight("fill", Vector3.Forward(), scene);
+  fill.parent = camera;
+  fill.intensity = ARENA_LIGHT.fill.intensity;
+  fill.diffuse = new Color3(...ARENA_LIGHT.fill.diffuse);
+  fill.specular = Color3.Black();
 
   const shadows = new ShadowGenerator(ARENA_LIGHT.shadow.size, sun);
   shadows.usePercentageCloserFiltering = true;
