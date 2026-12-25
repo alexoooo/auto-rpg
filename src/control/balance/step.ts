@@ -429,6 +429,22 @@ function pastWalk(s: StepPiece, velocity: Vector3, walk: readonly [number, numbe
 }
 
 /**
+ * **The walk followed of the `walk` asked** (x, z), m/s: of a body being caught (`recovering`) its capture point still out past what
+ * its feet hold, none of it against the way the body goes. It is stopped before it is turned back: a step planned to turn it lands
+ * further out than one that stops it, past the leg's reach. In 450 of the empty-handed man's mirror bouts, a second catch asked to
+ * walk against the way he was thrown ended in a fall within 1.2 s 42% of the time on his way to a kick and 33% to a punch, for 22%
+ * and 5% asked to walk along it.
+ */
+function followed(s: StepPiece, walk: BalanceGoal["walk"]): BalanceGoal["walk"] {
+  if (!walk || !recovering(s.state.step.underway)) return walk;
+  const { x, z } = s.state.reading.velocity;
+  const along = walk[0] * x + walk[1] * z;
+  if (along >= 0 || outside(s, carriedVelocity(s), holding(s)) === 0) return walk;
+  const share = along / (x * x + z * z);
+  return [walk[0] - share * x, walk[1] - share * z];
+}
+
+/**
  * How far outside what the soles hold a body's capture point may be and its assist hold it there
  * with no step, m: the share `RecoveryTuning.assisted` of what the assist's ceiling (`Assist.most`)
  * holds against the fall of a pendulum of the centre of mass's height h over the soles, a force F
@@ -1538,16 +1554,17 @@ export function ownStep(s: StepPiece, { heading, hip, halted, walk }: OwnStepAsk
 
 /**
  * **The step piece, this command**: each foot's time off the ground, the walk's pace toward the
- * goal's (`paceToward`) and the step under way (`chooseStep`).
+ * goal's, as followed (`followed`, `paceToward`), and the step under way (`chooseStep`).
  */
 export function takeStep(s: StepPiece, goal: BalanceGoal | null, dt: number): StepUnderway {
   const { feet } = s;
   const { reading } = s.state;
   for (const foot of feet) foot.memory.lifted = reading.ends[foot.name]!.touching ? 0 : foot.memory.lifted + dt;
+  const walk = goal ? followed(s, goal.walk) : null;
   // Halted, the pace is nought within the step, whatever walk is asked, as if the step tuning's acceleration had no bound.
-  const ownWalk = stepsOfItself(s, goal) && !goal!.halt ? goal!.walk : null;
+  const ownWalk = stepsOfItself(s, goal) && !goal!.halt ? walk : null;
   paceToward(s, ownWalk, goal?.heading ?? 0, s.work.height - s.rise, goal?.halt ? Infinity : dt);
-  return chooseStep(s, goal);
+  return chooseStep(s, goal, walk);
 }
 
 /** The most a walk's landings move the plan of a step under way, m (`StepState.landed`). */
@@ -1654,12 +1671,13 @@ function stepsOfItself(s: StepPiece, goal: BalanceGoal | null): goal is BalanceG
 }
 
 /**
- * The step this command takes: a catch of a push under way (`catchStep`), or the goal's, or the
- * balance's own (`ownStep`), or none. A swing unlike the last starts a step, at its weight shift or,
- * asked to, at its swing; one like it goes on, or stays taken. A swing asked of the foot the body stands on, the other in the
- * air of the balance's own step, waits for that one to land, and is taken as it does.
+ * The step this command takes, `walk` the one followed of the goal's (`followed`): a catch of a
+ * push under way (`catchStep`), or the goal's, or the balance's own (`ownStep`), or none. A swing
+ * unlike the last starts a step, at its weight shift or, asked to, at its swing; one like it goes
+ * on, or stays taken. A swing asked of the foot the body stands on, the other in the air of the
+ * balance's own step, waits for that one to land, and is taken as it does.
  */
-function chooseStep(s: StepPiece, goal: BalanceGoal | null): StepUnderway {
+function chooseStep(s: StepPiece, goal: BalanceGoal | null, walk: BalanceGoal["walk"]): StepUnderway {
   const { step } = s.state;
   const underway = step.underway;
   const catching = underway.phase !== "stand" && underway.whose === "catch";
@@ -1676,7 +1694,7 @@ function chooseStep(s: StepPiece, goal: BalanceGoal | null): StepUnderway {
     taken = { whose: underway.whose, swing: underway.swing };
   } else if (caught) taken = { whose: "catch", swing: caught };
   else if (goal && (stepsOfItself(s, goal) || waits)) {
-    taken = ownStep(s, { heading: goal.heading, hip: s.work.height - s.rise, halted: goal.halt === true, walk: goal.walk });
+    taken = ownStep(s, { heading: goal.heading, hip: s.work.height - s.rise, halted: goal.halt === true, walk });
     stands = step.underway.whose;
   } else {
     // A requested step uses its goal's heading, independent of the last catch's facing.
