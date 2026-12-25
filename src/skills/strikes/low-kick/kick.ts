@@ -287,14 +287,12 @@ export function lowKickExecutor(
       [channel, [view.angles[channel] ?? 0, live.paths[channel]?.rate ?? 0] as const]));
     stage(next);
   };
-  const world = new Vector3();
   const turn = new Quaternion();
-  /** Where `side`'s sole stands, and the foot's turn, in the world. */
+  /** Where `side`'s sole's middle stands, its toes' share in, as the balance reads it, and the foot's turn, in the world. */
   const footing = (view: BodyView, side: Side): Footing => {
-    const effector = view.effectors[`foot.${side}`]!;
-    effector.points.sole!.applyRotationQuaternionToRef(view.root.rotation, world).addInPlace(view.root.position);
-    view.root.rotation.multiplyToRef(effector.rotation, turn).normalize();
-    return { sole: [world.x, world.y, world.z] as Vec3, rotation: [turn.x, turn.y, turn.z, turn.w] as const };
+    const { middle } = view.legs.ends[nameOf(side)]!;
+    view.root.rotation.multiplyToRef(view.effectors[nameOf(side)]!.rotation, turn).normalize();
+    return { sole: [middle.x, middle.y, middle.z] as Vec3, rotation: [turn.x, turn.y, turn.z, turn.w] as const };
   };
   type Motion = {
     request: ActionRequest;
