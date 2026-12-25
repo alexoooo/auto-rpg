@@ -9,6 +9,7 @@ import type { SkillRecords } from "../../../framework/records.ts";
 import type { MotorAndGuard } from "../../../framework/motor-and-guard.ts";
 import { bothSides, mirrorPosture } from "../../shared/bilateral.ts";
 import { balanceRegain } from "../../shared/climb.ts";
+import { turnRoom } from "../../shared/turn-room.ts";
 import { onTrunk, poseDrive, type TechniqueEnd, type TechniqueRun } from "../../shared/technique.ts";
 import { LIMIT, stepUpRecipe, stepUpTuning } from "../../shared/staged/records.ts";
 import { stagedRise } from "../../shared/staged/staged.ts";
@@ -92,6 +93,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
   const spring: Record<string, number> = { ...RELEASE };
   const support = uprightness(own.built);
   const lain = onTrunk(own.spec);
+  const roomTo = turnRoom(own.spec);
   const drive = poseDrive(own.muscles);
   const entry = supportedEntry(own, view);
   const seated = entry?.settings.springAfter === "sit back";
@@ -123,8 +125,12 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
     // With a forearm pinned under the chest, clear the other shoulder on the next attempt.
     if (state.ended === "failed" && g.lie === "front") state.side = state.side === "left" ? "right" : "left";
     else if (state.ended !== "stalled" && Math.abs(bank) > .36) state.side = bank > 0 ? "left" : "right";
-    if (g.lie === "back") enter("curl");
-    else enter(g.lie === "front" && state.ended !== "failed" && Math.abs(bank) < .55 ? "load" : "peel");
+    // Off his back he turns over the ground beside him: to the side with more of it free.
+    if (g.lie === "back") {
+      const more = roomTo(view, "left") - roomTo(view, "right");
+      if (more !== 0) state.side = more > 0 ? "left" : "right";
+      enter("curl");
+    } else enter(g.lie === "front" && state.ended !== "failed" && Math.abs(bank) < .55 ? "load" : "peel");
   }
   return {
     state,

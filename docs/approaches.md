@@ -265,6 +265,10 @@ struggles at 480 Hz.
   13.88 s, the Skeleton 15.93 → 14.10; at 480 Hz the Rogue 30.00 (none stood) → 21.60. *Shown.*
 - **A roll that goes over the other side next time** gets free of a foe lying beside the body more often:
   not stood in 20 s, 28% to 19% (`3f6c4b31c`). *Shown.*
+- **Off his back, turning to the side with more of the ground free**, of walls and of bodies lying, as far as his leg is long
+  (`turnRoom`). With a wall nearer than that on the side turned to, 0 of 18 tries went over, for 23 of 23 away from it; with a fallen body
+  there 1 of 8, for 13 of 16. Thrown along a wall 88 times 11 of the 12 falls it changes are 2 to 10 s shorter; beside two skeletons 5 of 7.
+  *Shown.*
 
 **Does not work, and why**
 
@@ -292,8 +296,6 @@ struggles at 480 Hz.
 
 **Not yet tried**
 
-- **A roll toward the open side.** Lying flat with one side blocked by a fallen body (54 of 238 such rolls) Knee spring goes over 26 ±15%
-  of the time toward it and 65 ±19% away. A body already leaning goes the way it leans.
 - **Knee spring turning to the foe the near way on purpose**; it does so by chance (`kip-up/toward`, begun, held).
 - **The learned rise** steering step-up's settings, 62 of 64 on its day's target (`68e9ea71`), deleted unread.
 - **A Rogue's rise by a route that does not push up on the arms.**

@@ -99,3 +99,36 @@ test("a kick is begun where a wall leaves room for the body over its standing fo
     world.dispose();
   }
 });
+
+/**
+ * Off his back he turned to the side he leaned to, or to the other after a stall, wall or no wall. With a wall nearer than his leg
+ * is long on that side he never got over: 0 of 18 tries, for 23 of 23 turned away from it. Here he lay 16.5 s.
+ */
+test("a man on his back beside a wall turns away from it to get up", async () => {
+  const world = createWorld(await freshEngine()), wall = { name: "wall", kind: "box", centre: [0, 1.25, -.95], size: [24, 2.5, 1] };
+  world.physics.addFixedBox([0, -.5, 0], [30, 1, 30]);
+  world.physics.addFixedBox(wall.centre, wall.size);
+  const man = enlist(world, {
+    id: "man", side: "man", name: "man", spec: modelSpec("man"), at: [0, 0, 0], heading: 40.8, rules: rulebook("arena"),
+    senses: createSenses(world), solids: [wall], catalog: CONTEXT.catalog,
+    mind: CONTEXT.defaultMind("man", { left: "empty", right: "empty" }), out: () => false,
+    orders: () => ({ face: null, move: placeMovement({ x: 0, z: 3 }) }),
+  });
+  try {
+    world.step(60);
+    const way = -Math.PI / 2 - .24, head = man.built.segments.get("head").pose.position;
+    for (const { body, rigid, pose } of man.built.segments.values()) {
+      body.applyImpulse(new Vector3(Math.sin(way), 0, Math.cos(way)).scale(3 * rigid.mass), pose.position.clone());
+    }
+    let fell = null;
+    while (world.time < 25 && !(fell !== null && head.y > 1.3)) {
+      world.step(1);
+      if (head.y < .6) fell ??= world.time;
+    }
+    assert.ok(fell !== null, "the case: he goes down");
+    assert.ok(world.time - fell < 10, `he lay ${(world.time - fell).toFixed(1)} s beside the wall`);
+  } finally {
+    man.body.dispose();
+    world.dispose();
+  }
+});
