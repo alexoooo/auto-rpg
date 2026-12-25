@@ -97,13 +97,13 @@ def lit_room(fire=80, spill=200, rake=165, key=190, fill=.06):
         b = a + math.pi / 8
         light(f'rake.{k}.between', 'POINT', (12.2 * math.sin(b), 12.2 * math.cos(b), 7.4), rake * .8, PALE, shadow_soft_size=.12, specular_factor=0)
         # The flame leans and leaps past the bowl's rim, and lights its own stand from over the floor, its rim the most.
-        light(f'lip.{k}', 'POINT', (11.3 * math.sin(a), 11.3 * math.cos(a), 1.8), 26, FLAME['colour'], shadow_soft_size=.1)
+        light(f'lip.{k}', 'POINT', (11.3 * math.sin(a), 11.3 * math.cos(a), 2.3), 30, FLAME['colour'], shadow_soft_size=.1)
         # From either side, so that the wall beside the stand is lit too.
         for side in (-1, 1):
             c = a + side * .1
             light(f'spill.{k}.{side}', 'POINT', (11.4 * math.sin(c), 11.4 * math.cos(c), 1.95), spill / 2, FLAME['colour'], shadow_soft_size=.18)
         # The coals and the flame's root, which the rim takes the light of.
-        light(f'root.{k}', 'POINT', (POST['ring'] * math.sin(a), POST['ring'] * math.cos(a), 2.0), 160, FLAME['colour'], shadow_soft_size=.12)
+        light(f'root.{k}', 'POINT', (POST['ring'] * math.sin(a), POST['ring'] * math.cos(a), 2.0), 260, FLAME['colour'], shadow_soft_size=.12)
         # What a grate's embers throw on the stone about it.
         light(f'grate.{k}', 'POINT', (12.8 * math.sin(b), 12.8 * math.cos(b), .4), 7, (1, .12, .02), shadow_soft_size=.1)
     bpy.ops.mesh.primitive_circle_add(vertices=96, radius=13.1, fill_type='NGON')

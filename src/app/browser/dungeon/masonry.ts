@@ -1,5 +1,5 @@
 import { WALL_HEIGHT, wallSurface, type WallFace } from "../../../game/dungeon/fog.ts";
-import type { DungeonMap, Point } from "../../../game/dungeon/map.ts";
+import { isFloor, type DungeonMap, type Point } from "../../../game/dungeon/map.ts";
 import { hypot } from "../../../core/math/real.ts";
 
 /**
@@ -219,7 +219,8 @@ function blockQuads(block: Block, metresPerRepeat: number, seed: number): Quad[]
 /** The backing skin behind a side: the side's flat quad, set back into the rock by `MASONRY.backing`, in mortar. At
  * the end of a run that is not an outer corner it runs on by as much again, to meet the backing of the face that
  * turns there and close the rock behind the joint at the inner corner. */
-function backingQuads(cell: Point, face: SideFace, metresPerRepeat: number, has: (c: Point, f: WallFace) => boolean): Quad[] {
+function backingQuads(map: DungeonMap, cell: Point, face: SideFace, metresPerRepeat: number,
+  has: (c: Point, f: WallFace) => boolean): Quad[] {
   const { along, low, high } = FACE[face];
   const step = (s: number): Point => along === "z" ? { x: cell.x, z: cell.z + s } : { x: cell.x + s, z: cell.z };
   const runsOn = (s: number, turn: WallFace) => !has(cell, turn) && !has(step(s), face) ? MASONRY.backing : 0;
@@ -237,9 +238,13 @@ function backingQuads(cell: Point, face: SideFace, metresPerRepeat: number, has:
   const short = (turn: WallFace) => has(cell, turn) ? -d : 0;
   const [s0, s1] = along === "z" ? [a0, a1] : [centre - 0.5 - short(low), centre + 0.5 + short(high)];
   const sill: [number, number][] = [[s0, 0], [s0, d], [s1, d], [s1, 0]];
+  const skin: Quad = { cell, corners: points.map(([a, y]) => facePoint(face, plane, a, y, d)), normal: FACE[face].normal,
+    uvs: points.map(([a, y]) => [a / metresPerRepeat, y / metresPerRepeat]), shade: MASONRY.mortar };
+  // An outer face has no tiles before it to close with, and its sill would show from behind, through a wall not yet seen.
+  const [outX, , outZ] = FACE[face].normal;
+  if (!isFloor(map, cell.x + outX, cell.z + outZ)) return [skin];
   return [
-    { cell, corners: points.map(([a, y]) => facePoint(face, plane, a, y, d)), normal: FACE[face].normal,
-      uvs: points.map(([a, y]) => [a / metresPerRepeat, y / metresPerRepeat]), shade: MASONRY.mortar },
+    skin,
     { cell, corners: sill.map(([a, depth]) => facePoint(face, plane, a, 0, depth)), normal: [0, 1, 0], shade: MASONRY.mortar },
   ];
 }
@@ -277,6 +282,6 @@ export function masonryQuads(map: DungeonMap, metresPerRepeat: number): Quad[] {
   const quads = masonry(map).flatMap(block => blockQuads(block, metresPerRepeat, map.seed));
   for (const { cell, face } of surface)
     if (face === "top") quads.push(...topQuads(cell, faces.get(`${cell.x},${cell.z}`)!));
-    else quads.push(...backingQuads(cell, face, metresPerRepeat, has));
+    else quads.push(...backingQuads(map, cell, face, metresPerRepeat, has));
   return quads;
 }

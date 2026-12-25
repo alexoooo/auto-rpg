@@ -14,7 +14,7 @@ import { CUT_AWAY, FOG_SAMPLE, WALL_HEIGHT, fogMask } from "../../../game/dungeo
 import { revealScenery } from "./scenery-visibility.ts";
 import { valueNoise } from "../render/glsl-noise.ts";
 import { MASONRY } from "./masonry.ts";
-import type { DungeonMap, Point } from "../../../game/dungeon/map.ts";
+import { isFloor, type DungeonMap, type Point } from "../../../game/dungeon/map.ts";
 import { CAMERA_AZIMUTH, cameraToward } from "../../../game/dungeon/bearing.ts";
 
 /** What ground out of sight is drawn as, set by eye. */
@@ -49,6 +49,10 @@ const STONE_LOOK = Object.freeze({
   top: 0.6, topFacing: 0.9, copingDepth: 0.06, coping: 1.6,
 });
 
+/** The mask's byte for a cell of solid rock: too little for the shader to draw anything in the cell, and more than
+ * the nothing of a cell not yet seen. */
+const SOLID = 2;
+
 /** Which stone rules a material's fragments follow: a floor's, a wall's, or none (flat colour, and doors). */
 type StoneRole = "floor" | "wall" | null;
 
@@ -60,7 +64,7 @@ interface FogView {
   texture: RawTexture
 }
 
-const f = (v: number) => v.toFixed(3);
+const f = (v: number) => v.toFixed(4);
 
 // The uniforms are **not** declared here: `getUniforms` puts them in the material's uniform buffer, and Babylon
 // declares that itself; a second declaration is a GLSL redefinition. Its `fragment`
@@ -120,10 +124,10 @@ float dungeonFog = texture2D(fogMaskSampler, (dungeonAt + 0.5) / fogBand.w).r;
 // revealed boundary, never expose fragments on the other side of a wall/door.
 ivec2 dungeonBase = ivec2(floor(dungeonAt));
 vec2 dungeonFraction = fract(dungeonAt);
-float dungeonKnown00 = step(0.02, texelFetch(fogMaskSampler, clamp(dungeonBase, ivec2(0), dungeonLast), 0).r);
-float dungeonKnown10 = step(0.02, texelFetch(fogMaskSampler, clamp(dungeonBase+ivec2(1,0), ivec2(0), dungeonLast), 0).r);
-float dungeonKnown01 = step(0.02, texelFetch(fogMaskSampler, clamp(dungeonBase+ivec2(0,1), ivec2(0), dungeonLast), 0).r);
-float dungeonKnown11 = step(0.02, texelFetch(fogMaskSampler, clamp(dungeonBase+ivec2(1,1), ivec2(0), dungeonLast), 0).r);
+float dungeonKnown00 = step(${f(SOLID / 2 / 255)}, texelFetch(fogMaskSampler, clamp(dungeonBase, ivec2(0), dungeonLast), 0).r);
+float dungeonKnown10 = step(${f(SOLID / 2 / 255)}, texelFetch(fogMaskSampler, clamp(dungeonBase+ivec2(1,0), ivec2(0), dungeonLast), 0).r);
+float dungeonKnown01 = step(${f(SOLID / 2 / 255)}, texelFetch(fogMaskSampler, clamp(dungeonBase+ivec2(0,1), ivec2(0), dungeonLast), 0).r);
+float dungeonKnown11 = step(${f(SOLID / 2 / 255)}, texelFetch(fogMaskSampler, clamp(dungeonBase+ivec2(1,1), ivec2(0), dungeonLast), 0).r);
 float dungeonCoverage = mix(mix(dungeonKnown00, dungeonKnown10, dungeonFraction.x),
   mix(dungeonKnown01, dungeonKnown11, dungeonFraction.x), dungeonFraction.y);
 vec2 dungeonAhead = vPositionW.xz - fogHero;
@@ -208,6 +212,19 @@ export interface DungeonFog {
   dispose(): void;
 }
 
+/**
+ * The cells of `map` with no floor in or beside them. There is nothing there to find, so the mask marks them `SOLID`,
+ * and a wall's outer face does not fade toward them as it does toward ground not yet seen.
+ */
+function solidCells(map: DungeonMap): readonly number[] {
+  const around = [-1, 0, 1];
+  return Array.from(map.floor, (_, key) => key).filter((key) => {
+    const x = key % map.size;
+    const z = Math.floor(key / map.size);
+    return !around.some((dz) => around.some((dx) => isFloor(map, x + dx, z + dz)));
+  });
+}
+
 /** One mask texture for a level, and the plugin on each material that reads it. */
 export function dungeonFog(scene: Scene, map: DungeonMap): DungeonFog {
   const bytes = new Uint8Array(map.size * map.size);
@@ -219,6 +236,7 @@ export function dungeonFog(scene: Scene, map: DungeonMap): DungeonFog {
   const view: FogView = { size: map.size, hero: { x: map.start.x, z: map.start.z }, pitch: Math.PI / 6,
     toward: cameraToward(CAMERA_AZIMUTH), texture };
   const plugins: DungeonFogPlugin[] = [];
+  const solid = solidCells(map);
   const sceneryMemory = new Set<number>();
   let sceneryKey = "";
   return {
@@ -238,6 +256,7 @@ export function dungeonFog(scene: Scene, map: DungeonMap): DungeonFog {
         sceneryKey = key;
       }
       fogMask(map, visible, sceneryMemory, bytes);
+      for (const key of solid) bytes[key] = SOLID;
       texture.update(bytes);
       view.pitch = pitch;
       view.toward = { x: toward.x, z: toward.z };
