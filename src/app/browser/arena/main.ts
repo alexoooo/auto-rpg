@@ -23,6 +23,7 @@ import type { ArenaSeat as Side } from "../../../game/arena/seat.ts";
 import { MENU_HREF } from "../../../game/route.ts";
 import type { MindConfig } from "../../../minds/catalog/config.ts";
 import { defaultMind } from "../../catalog.ts";
+import { listedName } from "../../frontier.ts";
 import type { DuelCard, DuelNews, Ray } from "../../worker/duel-stage.ts";
 import { inspectionReader, type Inspected } from "../../worker/inspection.ts";
 import type { StageNews } from "../../worker/stage.ts";
@@ -196,7 +197,7 @@ class ArenaPage {
   private skeletonArt: Promise<SkeletonArt> | null = null;
 
   private bout: Bout | null = null;
-  /** What each side's controller is called while its bout runs (`controllerLabel`). */
+  /** What each side's controller is called while its bout runs (`listedName`, `controllerLabel`). */
   private controllers: Record<Side, string> = { left: "", right: "" };
   private paused = false;
   private verdictShown = false;
@@ -635,7 +636,8 @@ class ArenaPage {
     this.end();
     this.trial = given;
     this.audio.reset();
-    this.controllers = { left: controllerLabel(address.search, "left"), right: controllerLabel(address.search, "right") };
+    const called = (side: Side) => listedName(linkedMind(address.search, side).config) ?? controllerLabel(address.search, side);
+    this.controllers = { left: called("left"), right: called("right") };
     // A trial plays its own orders; a person leads their side of a new bout.
     const person = given ? null : this.you;
     const timing = given?.world.timing === undefined ? {} : { timing: given.world.timing };

@@ -12,11 +12,11 @@ import { writeAttributes } from "../../../game/attribute-link.ts";
 import { writeSkills } from "../../../game/skill-link.ts";
 import type { EntryRule } from "../../../minds/catalog/catalog.ts";
 import type { MindConfig } from "../../../minds/catalog/config.ts";
-import { GAME_MINDS, MINDS, partOf, skillsFor, treeData, treeObeys } from "../../catalog.ts";
-import { frontierFor } from "../../frontier.ts";
-import { mindKey } from "../../hub/facts.ts";
+import { MINDS, partOf, skillsFor, treeData, treeObeys } from "../../catalog.ts";
+import { DUMMY, frontierFor, styleOf } from "../../frontier.ts";
+import { mindKey, mindOf } from "../../hub/facts.ts";
 import type { PlayerPanel } from "./player-panel.ts";
-import { CONTROLS, controlCharacter, controlName, controlsFor, defaultControl } from "../setup.ts";
+import { CONTROLS, controlCharacter, controlsFor, defaultControl } from "../setup.ts";
 import { attributeEditor } from "./attribute-editor.ts";
 import { mindEditor } from "./mind-editor.ts";
 import { notesOf, type NoteLevel } from "./mind-notes.ts";
@@ -75,6 +75,15 @@ interface PlayerHost {
   leads(): boolean;
 }
 
+/** One of a side's fighters as its picker lists it (`PlayerSetup.offer`): whether it is the one the side now is. */
+interface Offer {
+  readonly control: string;
+  readonly fighter?: string;
+  readonly name: string;
+  readonly says: string;
+  readonly plays: boolean;
+}
+
 /** One player on either setup screen, from the pickers through the body and mind checks before play. */
 export class PlayerSetup {
   /** The player's appearance, its attributes as last read from their panel, and its skills where its panel chose them. */
@@ -90,6 +99,8 @@ export class PlayerSetup {
   /** The controller's field and its picker. */
   private readonly controller = field("Controller");
   private readonly controlPicker = document.createElement("select");
+  /** How the fighter picked decides, in a line under its name (`styleOf`). */
+  private readonly style = document.createElement("p");
   /** What each hand holds, and the row the two pickers stand in. */
   private readonly hands: Record<Side, HTMLSelectElement>;
   private readonly equipment = document.createElement("div");
@@ -103,8 +114,10 @@ export class PlayerSetup {
   private readonly skillPanel;
   /** The attributes' base the panel shows, as text: the chosen mind's character (`controlCharacter`). */
   private shownBase = "{}";
-  /** Whether the minds have not been listed yet: the first listing keeps the link's mind, listed or not. */
-  private fromLink = true;
+  /** The body its fighters were last listed for, and what it holds; null before the first listing, which keeps the link's mind. */
+  private listedFor: string | null = null;
+  /** Whether the body can play the dummy (`DUMMY`), so it is listed. */
+  private dummy = false;
   /** Whether the setup is built. Until then no portrait is drawn: the page draws each side's once it has opened. */
   private opened = false;
 
@@ -146,6 +159,7 @@ export class PlayerSetup {
     this.settings.className = "settings";
     summary.textContent = "Mind";
     this.warning.className = "mind-notes";
+    this.style.className = "mind-notes";
     this.notes.className = "mind-notes";
     // What the body could choose, including variations it has not selected.
     this.skillPanel = skillEditor(select.value, this.skills, () => skillsFor(this.editorSpec()), {
@@ -161,7 +175,7 @@ export class PlayerSetup {
       onChange: () => this.nameControl(),
     });
     this.settings.append(summary, this.notes, this.editor.element);
-    choices.append(this.attributePanel.element, this.skillPanel.element, this.warning, this.settings);
+    choices.append(this.style, this.attributePanel.element, this.skillPanel.element, this.warning, this.settings);
 
     this.controlPicker.addEventListener("change", () => this.controlPicked());
     for (const hand of SIDES) {
@@ -247,20 +261,14 @@ export class PlayerSetup {
   }
 
   /**
-   * Names the chosen preset as the mind now stands (`controlName`): custom once it is changed, a
-   * frontier fighter by its own name till then. With it, the worker is asked for the mind's data,
-   * and the warning and the notes are brought up to date.
+   * Lists the side's fighters again as its mind now stands (`offer`): custom once it is changed. With it, the worker is
+   * asked for the mind's data, and the warning and the notes are brought up to date.
    */
   nameControl(): void {
     const model = this.model();
     const holds = this.loadout();
     this.host.warm?.(this.editor.faults.length ? [] : treeData(this.editor.config));
-    for (const one of this.controlPicker.options) {
-      // A frontier fighter of a mind of its own is named by its own name while its mind stands as it was picked.
-      const kept = one.dataset.mind === mindKey(this.editor.config);
-      const named = one.selected && !kept ? controlName(one.value, this.editor.config) : CONTROLS[one.value]!;
-      one.textContent = named === CONTROLS[one.value] ? one.dataset.label ?? named : named;
-    }
+    this.offer();
     const takesNone = this.host.leads() && !treeObeys(this.editor.config);
     this.warning.textContent = takesNone ? "Takes no orders: it fights on its own while you lead its side" : "";
     this.warning.hidden = this.warning.textContent === "";
@@ -271,8 +279,7 @@ export class PlayerSetup {
 
   /**
    * Lists the side's choices again for its character and what it holds: its appearances, its
-   * hands, the minds it can carry out (`controlsFor`), the frontier's fighters where the hub has
-   * them, and its mind's tree.
+   * hands, its fighters and its mind's tree.
    */
   private refresh(): void {
     this.refreshAppearance();
@@ -292,17 +299,15 @@ export class PlayerSetup {
     } catch {
       choices = controlsFor(model, loadout);
     }
-    // The menu lists the game's own minds (`GAME_MINDS`), and the one the link chose if it is another,
-    // listed or not: its panel says why the body cannot play it, and the bout is not played.
-    const listed = choices.filter((value) => GAME_MINDS.has(value) || value === previous);
-    if (this.fromLink && !listed.includes(previous) && Object.hasOwn(MINDS, previous)) listed.push(previous);
-    this.fromLink = false;
-    this.controlPicker.replaceChildren(...listed.map((value) => option(value, CONTROLS[value]!)));
-    this.controller.hidden = listed.length < 2;
-    const fallback = defaultControl(model, loadout);
-    const preferred = listed.includes(fallback) ? fallback : listed[0]!;
-    this.controlPicker.value = listed.includes(previous) ? previous : preferred;
-    this.offerFrontier();
+    // The mind it plays stays while its body and what it holds do, the dummy on any that can play it; another body starts on
+    // its own default. One the link names stays whether the body can play it or not: its panel says why, and the bout is not played.
+    const body = `${model} ${loadoutKey(loadout)}`;
+    const linked = this.listedFor === null && Object.hasOwn(MINDS, previous);
+    const kept = linked || choices.includes(previous) && (this.listedFor === body || previous === DUMMY);
+    this.listedFor = body;
+    this.dummy = choices.includes(DUMMY);
+    const control = kept ? previous : defaultControl(model, loadout);
+    this.controlPicker.replaceChildren(option(control, CONTROLS[control]!));
     this.showSettings(this.control !== previous ? MINDS[this.control]!.config : this.editor.config);
   }
 
@@ -353,46 +358,51 @@ export class PlayerSetup {
   }
 
   /**
-   * List the hub's rated fighters first (`frontierFor`), followed by compatible presets the
-   * frontier does not offer and the side's current configuration if it differs.
+   * Lists the side's fighters, the weakest first, and selects the one it is: the dummy, the hub's rated ones for its body
+   * and what it holds (`frontierFor`), each by its style's name and its rating, or the body's default where none is rated;
+   * and, where its mind, skills or attributes are none of theirs, its own.
    */
-  private offerFrontier(): void {
-    const front = frontierFor(this.model(), this.loadout());
-    if (front.length === 0) return;
-    const preset = this.control;
+  private offer(): void {
+    const fallback = defaultControl(this.model(), this.loadout());
+    const mind = mindKey(this.editor.config);
     const key = (list: readonly string[]) => JSON.stringify([...list].sort());
     const offers = skillsFor(this.editorSpec());
     const offered = new Set(offers.flatMap((offer) => offer.variations.map((variation) => `${offer.skill}/${variation}`)));
     // A character holds skills its hands do not offer, a sword's with none held: they set no two apart here.
     const skillsKey = (skills: readonly string[]) => key(skills.filter((skill) => offered.has(skill)));
     const held = skillsKey(this.skills ?? characterNamed(this.character).skills);
-    const labelled = (value: string, label: string, fighter?: string) => {
-      const element = option(value, label);
-      element.dataset.label = label;
+    const attributes = key(Object.entries(this.attributes).map(String));
+    const preset = (control: string, name: string): Offer => {
+      const { config } = MINDS[control]!;
+      return { control, name, says: styleOf(config)?.says ?? "", plays: this.control === control && mindKey(config) === mind };
+    };
+    const rated = frontierFor(this.model(), this.loadout()).map(({ fighter, label, rating, configuration: c }): Offer => {
+      const config = mindOf(c)!;
+      const style = styleOf(config);
+      return {
+        // A fighter of a mind of its own is listed under its body's default control, whose tree its own replaces when it is picked.
+        control: typeof c.mind === "string" ? c.mind : fallback,
+        fighter,
+        name: `${style?.name ?? label} · ${rating}`,
+        says: style?.says ?? "",
+        plays: mindKey(config) === mind && skillsKey(c.skills) === held && key(Object.entries(c.attributes).map(String)) === attributes,
+      };
+    });
+    const list = [...this.dummy ? [preset(DUMMY, CONTROLS[DUMMY]!)] : [], ...rated.length ? rated : [preset(fallback, "Default")]];
+    if (!list.some((one) => one.plays)) {
+      const linked = preset(this.control, CONTROLS[this.control]!);
+      list.push(linked.plays && this.control !== fallback ? linked : { ...linked, name: "Custom", says: "", plays: true });
+    }
+    this.controlPicker.replaceChildren(...list.map(({ control, name, fighter }) => {
+      const element = option(control, name);
       if (fighter) element.dataset.fighter = fighter;
       return element;
-    };
-    // A fighter of a mind of its own is listed under its body's default control, whose tree its own replaces when it is picked.
-    const controlOf = (mind: string | MindConfig) => typeof mind === "string" ? mind : defaultControl(this.model(), this.loadout());
-    const options = front.map((one) => {
-      const label = `${one.label} · ${one.rating} · ${one.compute.toFixed(1)}× no-op`;
-      const element = labelled(controlOf(one.configuration.mind), label, one.fighter);
-      if (typeof one.configuration.mind !== "string") element.dataset.mind = mindKey(one.configuration.mind);
-      return element;
-    });
-    const attributes = key(Object.entries(this.attributes).map(String));
-    const at = front.findIndex(({ configuration: c }) => {
-      const same = typeof c.mind === "string" ? c.mind === preset : mindKey(c.mind) === mindKey(this.editor.config);
-      return same && skillsKey(c.skills) === held && key(Object.entries(c.attributes).map(String)) === attributes;
-    });
-    for (const entry of Array.from(this.controlPicker.options)) {
-      if (!entry.dataset.fighter && entry.value !== preset && !options.some(one => one.value === entry.value))
-        options.push(labelled(entry.value, CONTROLS[entry.value]!));
-    }
-    if (at < 0) options.push(labelled(preset, CONTROLS[preset]!));
-    this.controlPicker.replaceChildren(...options);
-    this.controlPicker.selectedIndex = at < 0 ? options.length - 1 : at;
-    this.controller.hidden = false;
+    }));
+    const at = list.findIndex((one) => one.plays);
+    this.controlPicker.selectedIndex = at;
+    this.style.textContent = list[at]!.says;
+    this.style.hidden = list[at]!.says === "";
+    this.controller.hidden = list.length < 2;
   }
 
   /**
@@ -409,13 +419,9 @@ export class PlayerSetup {
       this.attributes = { ...fighter.configuration.attributes };
       this.attributePanel.set({ model: this.model(), attributes: this.attributes });
     }
-    // Its mind shown before the frontier is offered again, so a fighter of a mind of its own is found picked by it.
     const own = fighter && typeof fighter.configuration.mind !== "string" ? fighter.configuration.mind : null;
     this.showSettings(own ?? MINDS[this.control]!.config);
-    if (fighter) {
-      this.offerFrontier();
-      void this.drawPreview();
-    }
+    if (fighter) void this.drawPreview();
   }
 
   /** Another character is picked: it starts from its own looks and skills, with the side's attributes. */
