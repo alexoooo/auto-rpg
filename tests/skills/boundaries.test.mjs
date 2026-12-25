@@ -9,7 +9,6 @@ import { derive } from "../../src/core/quantity.ts";
 import { validRunCycle, RUN_CYCLE } from "../../src/skills/locomotion/run/run/cycle-run.ts";
 import { RUN_PART } from "../../src/skills/locomotion/run/index.ts";
 import { validStepUp } from "../../src/skills/recovery/shared/staged/records.ts";
-import { kipUp } from "../../src/skills/recovery/kip-up/kip-up/kip-up.ts";
 import { validStraightDrivePart } from "../../src/skills/strikes/shared/straight-drive.ts";
 import { surfaceContains } from "../../src/skills/perception/openings.ts";
 import { actionResources } from "../../src/skills/framework/action-resources.ts";
@@ -474,29 +473,6 @@ test("a kick set so waits for its standing foot to land and keeps a punch off it
     assert.notEqual(asked(free, "foot.right").reason, waits.reason, "unset, it begins as it did");
     assert.deepEqual([set, free].map((one) => hasResource(one.needs("low-kick", "foot.right"), TRUNK_RESOURCE)), [true, false]);
   } finally { hub.dispose(); body.dispose(); stand.dispose(); }
-});
-
-/**
- * In 48 Crypt runs the knee spring's roll off the back ran its 1.65 s whatever came of it, then reached and swept: none of the 27 rolls
- * that had turned him under 40 degrees went over, and 88% of the 69 past 60 did, on his side .8 s in and waiting. No drill falls so.
- */
-test("a roll off the back ends as its turn stops: on his side he reaches on, still on his back he tries the other side", async () => {
-  const stand = await coreStand(stock), body = stockBody(stand.built, stand.world, { servoSeconds: .1 });
-  try {
-    const { own, control } = drivenBody(body.commanded, drivenCommand(body.commanded.muscles.channels.length));
-    const motor = { make: () => ({ carries: ["balance"], state: {}, reset() {} }) };
-    const rolled = (lie, spin) => {
-      const g = { ...body.commanded.view.ground, lie: "back", spin };
-      const run = kipUp(own, { ...body.commanded.view, down: true, ground: g }, { motor, posture: {} });
-      run.begin();
-      const { side } = run.state;
-      for (let k = 0; k < 72; k++) run.step({ ...g, lie }, null, control, 1 / 120);
-      return [run.phase, run.state.ended, run.state.side === side];
-    };
-    assert.deepEqual(rolled("back", 0), ["curl", "stalled", false]);
-    assert.deepEqual(rolled("left", 0), ["peel", null, true]);
-    assert.deepEqual(rolled("back", 1), ["curl", null, true], "still turning, it goes on");
-  } finally { body.dispose(); stand.dispose(); }
 });
 
 /**

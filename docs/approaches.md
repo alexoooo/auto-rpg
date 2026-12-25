@@ -265,9 +265,6 @@ struggles at 480 Hz.
   13.88 s, the Skeleton 15.93 → 14.10; at 480 Hz the Rogue 30.00 (none stood) → 21.60. *Shown.*
 - **A roll that goes over the other side next time** gets free of a foe lying beside the body more often:
   not stood in 20 s, 28% to 19% (`3f6c4b31c`). *Shown.*
-- **How far the first curl has turned him says whether Knee spring's roll goes over**: of 334 rolls off the back in 144 crypt starts 1 of 88 under
-  40 degrees did, 86% of 195 past 60, there from .8 s on. It ran 1.65 s and then the reach either way; it now ends as the turn
-  stops (`1bfb50966`). *Shown.*
 
 **Does not work, and why**
 
@@ -278,6 +275,9 @@ struggles at 480 Hz.
 - **A scripted rise does not carry to other falls**, 1 to 2° away (`415480c6`, `a19748a0`). *Repeated.*
 - **A kick from the back into a squat never caught the feet** (`c9208db5e`, 0 of 32), and going straight from
   the push to the toes let the hips sink again (`4e52aeb62`). *Shown.*
+- **Knee spring's roll ended as his turn stops, not after 1.65 s** (`1bfb50966`): of 334 rolls off the back 1 of 88 turned under 40 degrees by
+  then went over and 86% of 195 past 60, there from .8 s on. But the wait on his side is not idle: reaching at once 67% of 199 went
+  over, 42% of all for 57%, and he lay 9.1 s a fall for 8.2 (+.9 ±1.7). Out. Giving up on the back alone is not tried. *Shown.*
 - **A roll can loop**, on a foe under him or well clear of one; another leading shoulder does not free him. *Shown.*
 - **A rise that leaves him facing away costs more than the lying down**: up within 1.2 m and past 1.4 rad off
   the foe he loses 9 to 13% of a life in 4 s, for .2 to .3% a second lying. Rock up leaves him 2 rad off. Knee
@@ -466,9 +466,11 @@ the margins, and lets no other work wait for it.
   shown to pay: 44 of 48 crypts won for 46, 32 s in gaps for 25 (+7 ±10), mirror falls .210 for .223. *Shown.*
 - **One play of the 48 starts is one draw**: that same fighter won 44, then 45 and 39 with a number of his Mind's moved by .01, 128 of
   144 in all. The changes below read against the 44 alone, at 36 to 38 won, are each −.10 to −.14 ±.13 against the three. *Shown.*
-- **That place not let go for a limb while he is over .5 m off, and a step in that ends as its foot lands** (`4e6c37652`, `3eb7ca4ec`), three
-  plays against three: 119 of 144 crypts won for 128 (−.06 ±.08), falls 2.17 for 2.28, steps in cut in the air .36 a start for .74 (−.38
-  ±.22). Not shown to pay; kept, as each ends a fault. *Shown.*
+- **A place held harder is worse, not better**: not let go for a limb while he is over .5 m off (`4e6c37652`), nor for a way with less room than
+  a place is chosen with (`ab86808d3`), the walk facing its way till the last metre (`3eff1b956`). 144 crypts a version, won 128, then 119,
+  then 107 (−.15 ±.09 in all); of his time up walking to a kick took 33, 35, 38%, his damage a second .030, .028, .026. The place let go
+  is found again the nearest from where he is; held, he walks on to an old one. Every loss is the clock's. All three out. *Shown.*
+- **A step in that ends as its foot lands** (`3eb7ca4ec`): steps in cut in the air .36 a start for .74 (−.38 ±.22). *Shown.*
 - **A kick at a fallen foe pays by how near his place he begins it**: within .3 m of it .11 of a life each (537 kicks), over .5 m off .047 (689),
   and 1.6 s either way. At the .18 m/s he closes at, walking on pays no more a second than the poor kick. *Shown.*
 

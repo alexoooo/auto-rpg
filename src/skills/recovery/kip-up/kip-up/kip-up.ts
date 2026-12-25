@@ -155,11 +155,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
         }
         case "curl":
           drive(control.muscles, CURL[state.side], SNAP);
-          // The curl is over as its turn stops. Still on the back, no reach turns him over: the next attempt goes over the other side.
-          if (state.time > .5 && g.spin < .35 && g.lie === "back") {
-            state.side = state.side === "left" ? "right" : "left";
-            state.ended = "stalled";
-          } else if (state.time > 1.65 || g.lie === "front" || state.time > .5 && g.spin < .35) {
+          if (state.time > 1.65 || g.lie === "front") {
             enter("peel");
             // The curl has already raised the feet. Go straight to the reach.
             state.time = TUCK_SECONDS;

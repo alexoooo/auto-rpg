@@ -5,7 +5,6 @@ import { wrap } from "../../core/math/turn.ts";
 import type { Window } from "../framework/action.ts";
 import type { Vec3 } from "../../core/quantity.ts";
 import { groundRoute, type GroundWay } from "../perception/downed/route.ts";
-import { FACE_NEAR } from "../framework/intent.ts";
 import { placeMovement, stands, SWAY, type GroundPoint, type MovementRequest } from "../framework/movement.ts";
 import type { BodySense } from "../../core/bodies/senses.ts";
 import type { Clearance } from "../framework/navigation.ts";
@@ -32,8 +31,7 @@ export const approachPace = (ceiling: number, distance: number, drift = 0): numb
  * A walk into a window on a body lying (`Window.on`): how far each foot's middle keeps from that
  * body's colliders, m, past its sole's reach from its middle (a Warrior's sole is 0.26 m long), so
  * no foot stands on a limb, how far at a place it walks to already, its sole's reach alone
- * (`heldRadius`), and how near that place he is as its feet's room and the strike's landing are asked again (`near`):
- * what a limb of the fallen does farther off is over before he comes; up to how high over the ground, m (a shin to the knee,
+ * (`heldRadius`), up to how high over the ground, m (a shin to the knee,
  * read at its foot, middle and top), how many bearings about the window's target it tries for a
  * place where both feet are clear of them, and, where none is in the window's middle, how far back
  * from it a place is tried at a time and at most, m (a lying body is about 1.8 m long); what a turn
@@ -44,7 +42,6 @@ export const approachPace = (ceiling: number, distance: number, drift = 0): numb
 const LYING = Object.freeze({
   footRadius: .18,
   heldRadius: .13,
-  near: .5,
   column: .5,
   bearings: 16,
   back: .1,
@@ -291,10 +288,9 @@ type Beside = { readonly offset: Offset; readonly route: readonly Vec3[]; readon
 /**
  * **A place beside a body lying, held** (`Held`): the place chosen, its ground x, z and facing, or
  * empty where there was none, plain data in its walker's state; the way there is found again each time. It is chosen again when
- * another body lies under the window, that body's centre or its target's moves `CROWD.settled` m, there is no room at it or no
- * way leads there, once the body is `LYING.near` it the soles would be on a body lying (`LYING.heldRadius`) or the strike does not
- * land from it, and where there was none, `LYING.rethink` s on; not when the window goes to another part of a body lying
- * still, as a kick's does once its toe would
+ * another body lies under the window, that body's centre or its target's moves `CROWD.settled` m, the
+ * soles would be on a body lying (`LYING.heldRadius`), the strike stops landing from it or no way leads there, and where there was
+ * none, `LYING.rethink` s on; not when the window goes to another part of a body lying still, as a kick's does once its toe would
  * meet one, nor for a cheaper place.
  */
 interface HeldBeside {
@@ -366,10 +362,10 @@ function besideLying(
     for (const [dx, dz] of feet) if (!stands(x + dx * c + dz * s, z - dx * s + dz * c, radius)) return false;
     return feet.length > 0 || stands(x, z, radius);
   };
-  // The way from where the body is carried to in to a place (`x`, `z`) facing `face`, `radius` clear round every body lying
-  // (`groundRoute`); null with none, or, `forced`, squeezed between them or over one.
-  const wayTo = (x: number, z: number, face: number, forced: boolean, radius: number = LYING.footRadius): GroundWay | null =>
-    groundRoute(obstacles, from, [x, y, z], face, radius, LYING.column, spread, room, forced);
+  // The way from where the body is carried to in to a place (`x`, `z`) facing `face`, round every body lying (`groundRoute`); null
+  // with none, or, `forced`, squeezed between them or over one.
+  const wayTo = (x: number, z: number, face: number, forced: boolean): GroundWay | null =>
+    groundRoute(obstacles, from, [x, y, z], face, LYING.footRadius, LYING.column, spread, room, forced);
   const target = view.senses.others.find((other) => other.id === window.on) ?? lying;
   const { swing } = window;
   // Whether the strike lands from a place on that body as it lies: how a twitch has its parts going now is over once he is there.
@@ -382,11 +378,9 @@ function besideLying(
     if (stillHeld(kept.held, view.time, LYING.rethink, lying.id, drift, () => true)) return null;
   } else if (kept && drift) {
     const [x, z, face] = kept.place as [number, number, number];
-    const far = hypot(x - centre.x, z - centre.z) > LYING.near;
-    const good = () => room(x, z) && (far || feetClear(x, z, face, LYING.heldRadius) && lands(x, z, face));
+    const good = () => room(x, z) && feetClear(x, z, face, LYING.heldRadius) && lands(x, z, face);
     if (stillHeld(kept.held, view.time, Infinity, lying.id, drift, good)) {
-      // By the clearance it is chosen with, else by the one it is held to: a way asks its end to be clear by its own.
-      const way = wayTo(x, z, face, false) ?? wayTo(x, z, face, false, LYING.heldRadius) ?? wayTo(x, z, face, true, LYING.heldRadius);
+      const way = wayTo(x, z, face, false) ?? wayTo(x, z, face, true);
       if (way) return { offset: { x: x - centre.x, z: z - centre.z, face }, route: way.points, by: lying.id };
     }
   }
@@ -530,15 +524,12 @@ function paceBeside(view: BodyView, to: GroundPoint, near: number): number {
  * round the bodies lying, which are not kept off besides, `MovementRequest`'s `by`) under
  * `ceiling` and no faster than it closes in `RESPONSE`, the spot moving at its velocity along the way
  * there (`approachPace`); or, `nearing` as its gait stops (`Nearing`), braked only so at a place moving so
- * (`MovementRequest`'s `drift`, `travelSpeed`). Beside a body lying it faces the way it goes till
- * its last `FACE_NEAR` m: faced as the kick would, most of that way is gone sideways or backward, at a third of the pace asked with it
- * behind. It counts as arrived within the spot's `near` (`stands`, as the navigator reads it), where the legs turn standing
- * (`turns`) to face within its `facing` there (`Intent.facing`); where they turn only as
+ * (`MovementRequest`'s `drift`, `travelSpeed`). It counts as arrived within the spot's `near` (`stands`, as the navigator
+ * reads it), where the legs turn standing (`turns`) to face within its `facing` there (`Intent.facing`); where they turn only as
  * they step, once the body, facing `heading`, faces within its `facing`, and not before.
  */
 export function approachSpot(view: BodyView, spot: Spot, ceiling: number, heading: number, nearing: Nearing = {}, turns = false): {
   readonly move: null; readonly face: number; readonly facing?: number; readonly movement?: MovementRequest; readonly pace?: number;
-  readonly travelFacing?: number;
 } {
   const x = spot.x - view.legs.centre.x;
   const z = spot.z - view.legs.centre.z;
@@ -556,10 +547,7 @@ export function approachSpot(view: BodyView, spot: Spot, ceiling: number, headin
     }
     : placeMovement({ x: spot.x, z: spot.z }, near);
   // Arrived, legs that turn on the spot turn to face within the spot's facing (`Intent.facing`).
-  const facing = {
-    ...turns && spot.facing !== undefined ? { facing: spot.facing } : {},
-    ...spot.by === undefined ? {} : { travelFacing: FACE_NEAR },
-  };
+  const facing = turns && spot.facing !== undefined ? { facing: spot.facing } : {};
   if (nearing.arrive !== "stopping") {
     return { move: null, face: spot.face, ...facing, movement: placed, pace: approachPace(ceiling, distance, drift) };
   }

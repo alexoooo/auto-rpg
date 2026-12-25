@@ -596,23 +596,9 @@ test("a walk past a fallen foe is not slowed for it, and one up to it is", () =>
 });
 
 /**
- * In 48 Crypt runs his way to a kick beside a fallen foe lay past 90 degrees off his facing 41% of the time, faced as the kick would
- * be, and he closed on the spot at half the speed he walked. No drill walks to a spot round a body lying.
- */
-test("a walk to a spot beside a fallen foe faces its way till the last metre, one to a standing foe's keeps facing him", () => {
-  const view = { senses: { side: "party", others: [], solids: [] }, legs: { centre: new Vector3(0, 1, 0), velocity: new Vector3(), facing: 0 } };
-  const asked = (spot) => approachSpot(view, { x: 0, z: -3, face: 0, near: .1, ...spot }, .7, 0).travelFacing;
-  const beside = asked({ route: [{ x: 1, z: -1 }, { x: 0, z: -3 }], by: "foe" });
-  assert.deepEqual([3, .5].map((left) => facesTravel(beside, left)), [true, false]);
-  assert.equal(facesTravel(asked({}), 3), false);
-});
-
-/**
  * Close to a fallen foe a low kick's window went from the part it walks to over to the part its toe would meet, and its place,
  * held till then, to the body's other side, 1.2 m off, as the Warrior came to it. Later a second passing lost it, or a limb that
- * twitched a little nearer than a place is chosen with, about once a second in 48 Crypt runs; then a limb thrown where he would
- * stand while he was still .5 m off or more, 72% of the places let go; then one between where his feet would stand, 183 of 563, for
- * the way there was asked more clearance than the place. No drill follows a walk's place.
+ * twitched a little nearer than a place is chosen with, about once a second in 48 Crypt runs. No drill follows a walk's place.
  */
 test("a place held beside a fallen foe stays as the kick's window goes to another part of him, time passes or a limb stirs", () => {
   const spec = modelSpec("man"), flat = new Quaternion(Math.SQRT1_2, 0, 0, Math.SQRT1_2);
@@ -639,20 +625,13 @@ test("a place held beside a fallen foe stays as the kick's window goes to anothe
   // A forearm brought toward where a foot would stand, 1 cm at a time: how near its middle is as the place is let go.
   const [x, z, face] = kept.place, [dx, dz] = navigation.feet[0], was = structuredClone(kept);
   const foot = [x + dx * Math.cos(face) + dz * Math.sin(face), z - dx * Math.sin(face) + dz * Math.cos(face)];
-  const letGo = (off, [fx, fz] = foot) => {
-    let near = 60;
-    for (; near >= 0; near--) {
-      foe.segments.get("forearm.left").centre.set(fx, .1, fz + near / 100);
-      Object.assign(kept, structuredClone(was));
-      if (Math.hypot(...place([0, .2, 3], 100 - near, 5, [x + off, z]).map((v, k) => v - first[k])) > .01) break;
-    }
-    return near;
-  };
-  const near = letGo(.4);
+  let near = 60;
+  for (; near >= 0; near--) {
+    foe.segments.get("forearm.left").centre.set(foot[0], .1, foot[1] + near / 100);
+    Object.assign(kept, structuredClone(was));
+    if (Math.hypot(...place([0, .2, 3], 100 - near, 5).map((v, k) => v - first[k])) > .01) break;
+  }
   assert.ok(near > 0 && near < 13, `let go with a limb ${near} cm from his foot`);
-  assert.equal(letGo(1.2), -1, "a limb thrown there while he is still on his way is let pass");
-  const between = [letGo(.4, [x, z]), letGo(1.2, [x, z])];
-  assert.ok(between.every(at => at < 13), `let go with a limb ${between} cm from the middle of the place`);
 });
 
 /**
