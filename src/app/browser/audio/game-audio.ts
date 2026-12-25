@@ -51,11 +51,8 @@ const MIX = Object.freeze({
 });
 /** The most one-shot voices at once: a numeric setting, which bounds the work and not the mix. */
 const VOICES = 12;
-/** The volume control's style in line with what a mount holds. */
+/** The volume control's style, in line with what its mount holds. */
 const MOUNTED_STYLE = "display:flex;align-items:center;gap:8px;font:12px system-ui;white-space:nowrap;pointer-events:auto";
-/** The volume control's style in the page's corner. */
-const CORNER_STYLE = "position:fixed;bottom:12px;right:12px;z-index:100;display:flex;align-items:center;gap:8px;padding:7px 10px;"
-  + "border:1px solid #706654;border-radius:6px;background:#181815ed;color:#e9dfc7;font:12px system-ui;pointer-events:auto";
 
 /** The page's sound: one per browser page. No import from a body, mind or headless harness. */
 export class GameAudio {
@@ -92,8 +89,8 @@ export class GameAudio {
     return (x >>> 0) / 4294967296;
   };
 
-  /** `mount`, if given, takes the volume control in line with what it holds; without one it sits in the page's corner. */
-  constructor({ dungeon = false, mount }: { readonly dungeon?: boolean; readonly mount?: HTMLElement } = {}) {
+  /** `mount` takes the volume control, in line with what it holds. */
+  constructor({ dungeon = false, mount }: { readonly dungeon?: boolean; readonly mount: HTMLElement }) {
     this.dungeon = dungeon;
     try { const saved = JSON.parse(localStorage.getItem(STORAGE) ?? "null");
       if (typeof saved?.muted === "boolean") this.muted = saved.muted;
@@ -101,13 +98,13 @@ export class GameAudio {
     } catch { /* Storage is optional. */ }
     this.panel = document.createElement("div");
     this.panel.className = "game-sound";
-    this.panel.style.cssText = mount ? MOUNTED_STYLE : CORNER_STYLE;
+    this.panel.style.cssText = MOUNTED_STYLE;
     this.button = document.createElement("button");
     this.button.type = "button";
     this.button.style.cssText = "font:inherit;color:inherit;background:transparent;border:0;cursor:pointer";
     const label = document.createElement("label");
     label.textContent = "Volume ";
-    if (mount) label.style.cssText = "display:flex;align-items:center;gap:6px";
+    label.style.cssText = "display:flex;align-items:center;gap:6px";
     const slider = document.createElement("input");
     slider.type = "range";
     slider.min = "0";
@@ -117,7 +114,7 @@ export class GameAudio {
     slider.style.width = "80px";
     label.append(slider);
     this.panel.append(this.button, label);
-    (mount ?? document.body).append(this.panel);
+    mount.append(this.panel);
     const signal = this.abort.signal;
     this.button.addEventListener("click", () => {
       this.muted = !this.muted;

@@ -7,8 +7,8 @@
   --panel: #101419ed;
   --hot: #e8bc70;
 }
-:where(#screen-root[data-screen="arena"]) .panel, :where(#screen-root[data-screen="arena"]) #pause-menu, :where(#screen-root[data-screen="arena"]) .hud-col > div {
-  border-color: var(--edge);
+:where(#screen-root[data-screen="arena"]) .panel, :where(#screen-root[data-screen="arena"]) #pause-menu, :where(#screen-root[data-screen="arena"]) #bout-end, :where(#screen-root[data-screen="arena"]) .hud-col > div {
+  border-color: var(--side-colour, var(--edge));
   border-radius: 3px;
   background: linear-gradient(125deg, #1e2227f5, #101317f5 55%, #181a1cf5);
   box-shadow: inset 0 1px #e4be7320, 0 12px 40px #0006;

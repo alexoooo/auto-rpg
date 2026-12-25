@@ -175,13 +175,16 @@ class ArenaPage {
 
   /** Each side's setup: its pickers and its panel. */
   private readonly sides: Record<Side, PlayerSetup>;
-  /** Who the person leads: the Control picker and its field, which stands in the HUD. */
+  /** Who the person leads: the Control picker and its field, in the settings. */
   private readonly youPicker: HTMLSelectElement;
   private readonly controlField: HTMLElement;
   private readonly beginButton: HTMLButtonElement;
-  /** The view's button and panel, and the panel's fields. */
-  private readonly viewPanel: HTMLElement;
+  /** Whether the bout holds for the person to pick a choice, offered while they lead a side. */
+  private readonly choiceBox: HTMLInputElement;
   private readonly speed = new PlaybackSpeed();
+  /** What helps the fighters (`helpText`), in the settings. */
+  private readonly helpLine: HTMLElement;
+  /** The view's fields of the settings. */
   private readonly viewFields: Control[] = [];
 
   /** The characters of the bout shown, or of the setup. */
@@ -262,10 +265,12 @@ class ArenaPage {
     this.youPicker = this.need<HTMLSelectElement>("you");
     this.controlField = this.youPicker.closest<HTMLElement>("label")!;
     this.youPicker.value = this.you ?? "";
+    this.choiceBox = this.need<HTMLInputElement>("pause-on-choice");
+    this.helpLine = this.need("arena-help-line");
     this.sides = this.sideSetups(contenders);
     context.own(() => context.remember(this.setupAddress()));
 
-    this.audio = new GameAudio();
+    this.audio = new GameAudio({ mount: this.need("arena-sound") });
     context.own(() => this.audio.dispose());
     this.cast = new BoutCast(scene, shadows);
     context.own(() => this.cast.dispose());
@@ -276,17 +281,14 @@ class ArenaPage {
     context.own(() => this.levelView.dispose());
     this.levelView.picker.addEventListener("change", () => this.levelPicked());
 
-    this.viewPanel = this.need("arena-view");
-    this.wireView();
+    this.wireSettings();
     document.addEventListener("visibilitychange", () => this.sync(), { signal: context.signal });
     context.own(() => this.end());
 
     this.meter = frameMeter(this.engine, context.signal);
+    this.need("arena-frames").append(this.meter.element);
     this.hud = new BoutHud(this.need("hud"), {
-      controlField: this.controlField,
-      viewPanel: this.viewPanel,
-      speed: this.speed.element,
-      meter: this.meter.element,
+      settings: this.need("arena-settings"),
       pauseMenu: this.need("pause-menu"),
       boutEnd: this.need("bout-end"),
     }, reel?.auto ?? false, {
@@ -482,7 +484,6 @@ class ArenaPage {
     this.show("bout-end", false);
     this.show("curtain", true);
     this.screen = "setup";
-    this.viewPanel.hidden = true;
     for (const side of SIDES) this.sides[side].show(this.matchup[side]);
   }
 
@@ -505,13 +506,14 @@ class ArenaPage {
     for (const control of this.viewFields) control.refresh();
   }
 
-  /** The view's button and its panel, which floats under it, with the view's fields in it. */
-  private wireView(): void {
-    const viewButton = this.need<HTMLButtonElement>("arena-view-button");
-    const controls = this.need("arena-view-controls");
-    floatingPanel(viewButton, controls, this.context.signal);
-    viewButton.addEventListener("click", () => viewButton.blur());
-    for (const type of ["pointerdown", "pointermove", "wheel"]) this.viewPanel.addEventListener(type, (event) => event.stopPropagation());
+  /** The settings' button and its panel, which floats under it, with the speed and the view's fields in it. */
+  private wireSettings(): void {
+    const settings = this.need("arena-settings");
+    const button = this.need<HTMLButtonElement>("arena-settings-button");
+    floatingPanel(button, this.need("arena-settings-panel"), this.context.signal);
+    button.addEventListener("click", () => button.blur());
+    this.need("arena-speed").append(this.speed.element);
+    for (const type of ["pointerdown", "pointermove", "wheel"]) settings.addEventListener(type, (event) => event.stopPropagation());
     const choose = (patch: Partial<ArenaView>) => this.chooseView(patch);
     // The focus is asked only of a camera that offers more than one.
     const focus = following(() => this.view.camera, (mode) => {
@@ -520,7 +522,7 @@ class ArenaPage {
       return when(() => cameraFocuses(mode).length > 1, picker);
     });
     this.viewFields.push(...viewControls(() => this.view, choose), focus);
-    controls.append(...this.viewFields.map((control) => control.element));
+    this.need("arena-view-fields").append(...this.viewFields.map((control) => control.element));
   }
 
   // The bout: its running, its end and its beginning.
@@ -564,9 +566,8 @@ class ArenaPage {
     this.choosing = this.paused && why === "choice";
     this.show("pause-menu", this.paused && !this.choosing);
     this.hud.showChoosing(this.choosing);
-    // The button stays where it is while the bout is paused, marked so, and resumes it.
     this.hud.pauseButton.hidden = !this.bout || decided;
-    this.hud.pauseButton.setAttribute("aria-pressed", String(this.paused));
+    this.hud.showPaused(this.paused);
     this.audio.setActive(!this.paused && this.bout !== null && !decided);
     this.sync();
     this.requestFrame();
@@ -715,11 +716,12 @@ class ArenaPage {
     this.show("bout-end", false);
     this.setPaused(false);
     this.screen = "fight";
-    this.viewPanel.hidden = false;
   }
 
   private showControl(): void {
-    this.hud.showControl(this.bout?.person ?? null, (side) => this.matchupLabel(side));
+    const person = this.bout?.person ?? null;
+    this.choiceBox.closest("label")!.hidden = person === null;
+    this.hud.showControl(person, (side) => this.matchupLabel(side));
   }
 
   /** Plays the reel's trial `k`. */
@@ -742,11 +744,11 @@ class ArenaPage {
 
   /** The buttons of the setup, the pause menu, the verdict and the HUD. */
   private wireBout(): void {
-    const { context, hud, reel } = this;
+    const { choiceBox, context, hud, reel } = this;
     const address = context.address;
-    hud.choiceBox.addEventListener("change", () => {
-      hud.choiceBox.blur();
-      this.pauseOnChoice = hud.choiceBox.checked;
+    choiceBox.addEventListener("change", () => {
+      choiceBox.blur();
+      this.pauseOnChoice = choiceBox.checked;
       this.bout?.link.input({ kind: "hold", hold: this.pauseOnChoice });
     });
     hud.goOn.addEventListener("click", () => {
@@ -927,7 +929,10 @@ class ArenaPage {
     this.showDraining(bout, news);
     const time = news.start + (news.verdict?.time ?? news.clock);
     for (const column of this.hud.columns) this.showSide(column, bout, news, time);
-    this.hud.showClock(this.clockText(bout, news));
+    this.hud.showClock(`${(news.verdict?.time ?? news.clock).toFixed(1)} s${trial ? " · replay" : ""}`);
+    const help = this.helpText(bout, news);
+    this.helpLine.textContent = help;
+    this.helpLine.parentElement!.hidden = help === "";
     if (trial && news.done && !this.trialShown) this.showTrialEnd(trial, news);
     if (!trial && news.verdict && !this.verdictShown) this.showVerdict(news.verdict);
   }
@@ -984,19 +989,19 @@ class ArenaPage {
   }
 
   /**
-   * The clock's line: the bout's time; while either side is helped, each side's steadiness, per
-   * cent of its weight (the link's, or its character's); while either is hasted, each side's
-   * haste, per cent over a person's, signed; and that it is a replay, where it plays a trial.
+   * What helps the fighters, a line of the settings: while either side is helped, each side's
+   * steadiness, per cent of its weight (the link's, or its character's); while either is hasted,
+   * each side's haste, per cent over a person's, signed. Empty where neither is.
    */
-  private clockText(bout: Bout, news: DuelNews): string {
+  private helpText(bout: Bout, news: DuelNews): string {
     const helped = SIDES.some((side) => news.sides[side].assisted);
     const steadiness = SIDES.map((side) => bout.recipe.steadiness?.[side] ?? bout.specs[side].attributes.steadiness.value);
     const haste = SIDES.map((side) => bout.specs[side].attributes.haste.value);
     const hasted = haste.some((h) => h !== HUMAN_HASTE.value);
-    return `${(news.verdict?.time ?? news.clock).toFixed(1)} s`
-      + (helped ? ` · steadiness ${steadiness.join(" / ")} %` : "")
-      + (hasted ? ` · haste ${haste.map(hasteText).join(" / ")} %` : "")
-      + (this.trial ? " · replay" : "");
+    return [
+      ...helped ? [`steadiness ${steadiness.join(" / ")} %`] : [],
+      ...hasted ? [`haste ${haste.map(hasteText).join(" / ")} %`] : [],
+    ].join(" · ");
   }
 
   /** Shows a trial's end where it was scored: its verdict, if any, and its outcome as it was read. */

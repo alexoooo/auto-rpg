@@ -12,16 +12,20 @@ interface Fighter {
   life(): number;
 }
 
-/** A bar's width and height on the page, px. */
+/** A bar's width and height on a stage of `FULL_STAGE` or larger, px, and the least share of them a smaller stage has. */
 interface BarSize {
   readonly width: number;
   readonly height: number;
+  readonly least: number;
 }
+
+/** The stage a bar is sized for, px: on a smaller one, a phone's, the bodies are smaller and so is the bar. */
+const FULL_STAGE = Object.freeze({ width: 1280, height: 720 });
 
 /** A bar's size by how many bodies share the screen, set by eye: two fighters filling it, or many small ones. */
 export const LIFE_BAR = Object.freeze({
-  duel: Object.freeze({ width: 110, height: 12 }),
-  crowd: Object.freeze({ width: 50, height: 6 }),
+  duel: Object.freeze({ width: 110, height: 12, least: .6 }),
+  crowd: Object.freeze({ width: 50, height: 6, least: 1 }),
 }) satisfies Record<string, BarSize>;
 
 /**
@@ -82,8 +86,6 @@ export class LifeBars {
     const track = document.createElement("div");
     const fill = document.createElement("span");
     track.className = "unit-life";
-    track.style.width = `${this.size.width}px`;
-    track.style.height = `${this.size.height}px`;
     track.hidden = true;
     track.setAttribute("aria-hidden", "true");
     fill.style.backgroundColor = fighter.colour;
@@ -96,9 +98,11 @@ export class LifeBars {
   private draw(): void {
     const camera = this.scene.activeCamera;
     if (!camera || !this.bars.length) return;
-    const { width, height } = this.size;
     const { gap, apart } = STEADY;
     const rect = this.canvas.getBoundingClientRect();
+    const share = Math.min(1, Math.max(this.size.least, Math.min(rect.width / FULL_STAGE.width, rect.height / FULL_STAGE.height)));
+    const width = this.size.width * share;
+    const height = this.size.height * share;
     const viewport = camera.viewport.toGlobal(rect.width, rect.height);
     const transform = this.scene.getTransformMatrix();
     const risen = Math.exp(-this.scene.getEngine().getDeltaTime() / 1000 / STEADY.settle);
@@ -144,6 +148,8 @@ export class LifeBars {
       }
       // A body whose feet are under the page's edge still shows its bar.
       const y = Math.min(bar.y, rect.bottom - height - apart);
+      bar.track.style.width = `${width}px`;
+      bar.track.style.height = `${height}px`;
       bar.track.style.transform = `translate(${bar.x.toFixed(2)}px, ${y.toFixed(2)}px) translateX(-50%)`;
     }
   }

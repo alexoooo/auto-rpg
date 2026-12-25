@@ -1,14 +1,15 @@
 /**
  * **The Arena's HUD** (`BoutHud`): a column for each side (`HudColumn`: its name, life, condition,
  * what it is doing, its target, its choices and its mind) either side of the bout's clock. A column
- * shows its damage figure alone until it is opened. Under the clock stand the bout's tools, the
- * pause on a choice, and a reel's line. It owns the DOM only: the page says what each shows, and
- * hears its controls.
+ * shows its damage figure alone until it is opened. Between them the bar holds the pause, the
+ * clock and the settings' button; under it stand the choice to pick and a reel's line. It owns the
+ * DOM only: the page says what each shows, and hears its controls.
  */
 import type { ArenaSeat as Side } from "../../../game/arena/seat.ts";
 import { SIDES } from "../../../game/arena/duel.ts";
 import type { MenuEntry } from "../../../skills/framework/menu.ts";
 import { allParts } from "../../catalog.ts";
+import { svgIcon } from "../dom.ts";
 import { choicePanel, type PickedStrike } from "../ui/choices.ts";
 import type { MindInspector } from "../ui/mind-inspector.ts";
 import { fighterHud } from "./fighter-hud.ts";
@@ -36,6 +37,10 @@ const quietButton = (textContent: string): HTMLButtonElement => {
 
 /** A check box, `checked` or not. */
 const checkBox = (checked: boolean): HTMLInputElement => Object.assign(document.createElement("input"), { type: "checkbox", checked });
+
+/** The pause button's pictures: what a click on it does. */
+const PAUSE_ICON = "M7 5h4v14H7ZM13 5h4v14h-4Z";
+const RESUME_ICON = "M8 5v14l11-7Z";
 
 /** One side's column of the HUD. */
 export class HudColumn {
@@ -95,16 +100,11 @@ export class HudColumn {
   }
 }
 
-/** What the page has that stands under the clock, among the HUD's own. */
+/** What the page has that stands in the bar and under it, among the HUD's own. */
 interface HudTools {
-  /** Who the person leads: the Control picker's field. */
-  readonly controlField: HTMLElement;
-  /** The view's button and panel. */
-  readonly viewPanel: HTMLElement;
-  readonly speed: HTMLElement;
-  /** The frame meter. */
-  readonly meter: HTMLElement;
-  /** The pause menu, which floats under the tools, by the button that opens it. */
+  /** The settings' button and panel. */
+  readonly settings: HTMLElement;
+  /** The pause menu, which floats under the bar, by the button that opens it. */
   readonly pauseMenu: HTMLElement;
   /** The bout's end, which floats where the pause menu does. */
   readonly boutEnd: HTMLElement;
@@ -115,8 +115,6 @@ export class BoutHud {
   /** Each side's column, in the order of `SIDES`. */
   readonly columns: readonly HudColumn[];
   readonly pauseButton = document.createElement("button");
-  /** Pause on choice, shown while a person leads a side. */
-  readonly choiceBox = checkBox(false);
   /** Paused on a choice: what to do, and the button that goes on. */
   readonly goOn = quietButton("Go on");
   /** A reel's trial: auto-play, and the next trial. */
@@ -124,12 +122,11 @@ export class BoutHud {
   readonly nextButton = quietButton("Next trial");
 
   private readonly clock = document.createElement("span");
-  private readonly choiceLabel = document.createElement("label");
   private readonly choosingLine = document.createElement("div");
   private readonly reelLine = document.createElement("div");
   private readonly trialText = document.createElement("span");
 
-  /** Builds the HUD in `element`, hidden, with `tools` under its clock; `auto` is whether a reel plays on by itself. */
+  /** Builds the HUD in `element`, hidden, with `tools` in its bar and under it; `auto` is whether a reel plays on by itself. */
   constructor(element: HTMLElement, tools: HudTools, auto: boolean, host: HudHost) {
     this.element = element;
     element.hidden = true;
@@ -141,25 +138,19 @@ export class BoutHud {
     const pause = this.pauseButton;
     pause.id = "arena-pause";
     pause.type = "button";
-    pause.className = "action quiet";
-    pause.textContent = "Pause";
-    pause.title = "Pause or resume (Space / Esc)";
     pause.hidden = true;
     pause.setAttribute("aria-controls", "pause-menu");
-    pause.setAttribute("aria-pressed", "false");
-    this.choiceLabel.className = "hud-choice-setting";
-    this.choiceLabel.append(this.choiceBox, " Pause on choice");
-    this.choiceLabel.hidden = true;
+    this.showPaused(false);
+    this.clock.className = "hud-time";
     this.choosingLine.className = "hud-choosing";
     this.choosingLine.hidden = true;
     const choosingText = "A new choice: pick one under your side, or go on (Space)";
     this.choosingLine.append(Object.assign(document.createElement("span"), { textContent: choosingText }), this.goOn);
-    for (const control of [tools.controlField, this.choiceLabel, this.goOn]) keepPointer(control);
-    // The bout's tools stand under its clock.
+    keepPointer(this.goOn);
     const row = document.createElement("div");
     row.className = "hud-tools";
-    row.append(tools.controlField, pause, tools.speed, tools.viewPanel, tools.meter);
-    clockColumn.append(this.clock, row, this.choiceLabel, this.choosingLine, tools.pauseMenu, tools.boutEnd);
+    row.append(pause, this.clock, tools.settings);
+    clockColumn.append(row, this.choosingLine, tools.pauseMenu, tools.boutEnd);
     element.insertBefore(clockColumn, this.columns[1]!.element);
 
     this.autoBox = checkBox(auto);
@@ -184,12 +175,19 @@ export class BoutHud {
     this.shown = false;
   }
 
-  /** Names each side by `name`, with "(you)" on the side `person` leads, and offers the pause on a choice to a person who leads. */
+  /** Names each side by `name`, with "(you)" on the side `person` leads. */
   showControl(person: Side | null, name: (side: Side) => string): void {
-    this.choiceLabel.hidden = person === null;
     for (const column of this.columns) {
       column.label.textContent = `${ARENA_SIDES[column.side].label} · ${name(column.side)}${column.side === person ? " (you)" : ""}`;
     }
+  }
+
+  /** Marks the pause button as `paused`: it stays where it is, and a click on it then resumes the bout. */
+  showPaused(paused: boolean): void {
+    const button = this.pauseButton;
+    button.replaceChildren(svgIcon(paused ? RESUME_ICON : PAUSE_ICON));
+    button.title = `${paused ? "Resume" : "Pause"} (Space / Esc)`;
+    button.setAttribute("aria-label", paused ? "Resume" : "Pause");
   }
 
   /** Shows the clock's line. */
