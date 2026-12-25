@@ -124,7 +124,7 @@ async function forgeMaterials(scene: Scene, art: ArtAssets): Promise<ForgeMateri
     map("forge/slab-normal.png", false, SPAN.slab)] as const;
   // Furniture is of the slabs' stone, dry, and rougher than the floor, which feet have worn.
   const block = lit("block", [.72, .68, .62], slab[0], slab[1], map("forge/slab-normal.png", false, SPAN.slab));
-  block.bumpTexture!.level = 1.3;
+  block.bumpTexture!.level = .75;
   block.metallicTexture = null;
   block.metallic = 0;
   block.roughness = .82;

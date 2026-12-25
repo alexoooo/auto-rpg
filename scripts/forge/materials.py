@@ -82,8 +82,8 @@ def sooted(n, place, colour):
     return n.mix('MULTIPLY', 1.0, colour, n.node('ShaderNodeCombineColor', None, Red=left, Green=left, Blue=left).outputs[0]), left
 
 
-def stone(name, asset, metres, tint, saturation, *, bump=.02, wear=.55, rough=(.45, .95), moss=0.0, chisel=6.5, hollows=.013, cracks=2.2, bright=5.2, deep=.6):
-    """Scanned rock laid by the stone's own place in space, shifted from block to block, its worn edges lighter."""
+def stone(name, asset, metres, tint, saturation, *, bump=.02, wear=.55, rough=(.45, .95), moss=0.0, chisel=6.5, hollows=.013, cracks=2.2, bright=5.2, deep=.6, flakes=.35, edges=.016):
+    """Scanned rock laid by the stone's own place in space, shifted from block to block, its worn edges lighter, `edges` m wide."""
     n = Nodes(name)
     shade = n.attribute('shade')
     place = n.node('ShaderNodeTexCoord').outputs['Object']
@@ -107,11 +107,17 @@ def stone(name, asset, metres, tint, saturation, *, bump=.02, wear=.55, rough=(.
     # What sticks out is rubbed bright: the block's rim as it was worn and every edge of it, in thin broken lines.
     broken = n.node('ShaderNodeTexNoise', None, Vector=place, Scale=22.0, Detail=6.0, Roughness=.75).outputs[0]
     broken = n.node('ShaderNodeMapRange', None, Value=broken, _1=.43, _2=.53).outputs[0]
-    rounded = n.node('ShaderNodeBevel', {'samples': 6}, Radius=.016).outputs[0]
+    rounded = n.node('ShaderNodeBevel', {'samples': 6}, Radius=edges).outputs[0]
     true = n.node('ShaderNodeNewGeometry').outputs['Normal']
     turned = n.math('SUBTRACT', 1.0, n.node('ShaderNodeVectorMath', {'operation': 'DOT_PRODUCT'}, _0=rounded, _1=true).outputs[1])
     edge = n.node('ShaderNodeMapRange', None, Value=turned, _1=.008, _2=.07).outputs[0]
     worn = n.math('MULTIPLY', n.math('MAXIMUM', n.math('MULTIPLY', n.attribute('wear'), wear), edge), broken)
+    # Where a flake has come off a face its edge is sharp and new: short strokes, few together, that lie every way.
+    flake = n.node('ShaderNodeTexVoronoi', {'feature': 'DISTANCE_TO_EDGE'}, Vector=strayed, Scale=13.0, Randomness=1.0).outputs[0]
+    flake = n.node('ShaderNodeMapRange', None, Value=flake, _1=.5 * edges, _2=1.75 * edges, _3=1.0, _4=.0).outputs[0]
+    few = n.node('ShaderNodeTexNoise', None, Vector=place, Scale=9.0, Detail=2.0).outputs[0]
+    flake = n.math('MULTIPLY', flake, n.node('ShaderNodeMapRange', None, Value=few, _1=.53, _2=.6, _3=.0, _4=flakes).outputs[0])
+    worn = n.math('MAXIMUM', worn, flake)
     lighter = n.mix('MULTIPLY', 1.0, colour, (bright, bright * .94, bright * .87, 1))
     colour = n.mix('MIX', worn, colour, lighter)
     broad = n.node('ShaderNodeTexNoise', None, Vector=place, Scale=1.3, Detail=5.0, Roughness=.6).outputs[0]
@@ -281,8 +287,10 @@ def room_materials(banner):
     """The room's materials by name; `banner` is its cloth's span (`room.py`)."""
     return {
         'stone': stone('stone', 'rock_face_03', 1.5, (.14, .144, .147), .12, bump=.05, bright=8, wear=.5, rough=(.08, .55), moss=.8),
-        # What the fires stand in and on: harder and darker, handled until its edges shine.
-        'carved': stone('carved', 'rock_face_03', .9, (.15, .148, .145), .15, bump=.035, wear=.8, rough=(.06, .36), moss=1.0, chisel=7.0, hollows=.004, cracks=2.4, bright=10, deep=.7),
+        # The low wall's coping: harder and darker, handled until its edges shine.
+        'carved': stone('carved', 'rock_face_03', .9, (.15, .148, .145), .15, bump=.03, wear=.35, rough=(.06, .36), moss=1.0, chisel=7.0, hollows=.004, cracks=2.4, bright=10, deep=.75, flakes=.5),
+        # What the fires stand in: its faces cut clean, its edges and flakes bright.
+        'brazier': stone('brazier', 'rock_face_03', .9, (.15, .148, .145), .15, bump=.012, wear=.2, rough=(.06, .36), moss=1.0, chisel=7.0, hollows=.004, cracks=1.6, bright=30, deep=.5, flakes=.3, edges=.028),
         'mortar': mortar('mortar', (.1, .1, .1)),
         'soot': plain('soot', (.02, .014, .011), rough=.95),
         'iron': plain('iron', (.035, .03, .027), .6, .5),

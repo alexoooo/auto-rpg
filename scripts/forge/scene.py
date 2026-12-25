@@ -97,6 +97,7 @@ def lit_room(fire=80, spill=200, rake=165, key=190, fill=.06):
         b = a + math.pi / 8
         light(f'rake.{k}.between', 'POINT', (12.2 * math.sin(b), 12.2 * math.cos(b), 7.4), rake * .8, PALE, shadow_soft_size=.12, specular_factor=0)
         # The flame leans and leaps past the bowl's rim, and lights its own stand from over the floor, its rim the most.
+        light(f'lip.{k}', 'POINT', (11.3 * math.sin(a), 11.3 * math.cos(a), 1.8), 26, FLAME['colour'], shadow_soft_size=.1)
         # From either side, so that the wall beside the stand is lit too.
         for side in (-1, 1):
             c = a + side * .1

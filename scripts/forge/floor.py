@@ -170,8 +170,8 @@ def slab(sheet, moss_sheet, ring, rng, top):
     places, normals, colours, maps = [], [], [], []
     for points, y, lean, paint in [
         # A rim that leaned far over would throw the light back in a broken white line.
-        (p, top - .012, .22, dirt * shade * .6 * (1 - grown) + moss * .75 * grown),
-        (rim, top - .003, .12, colour * .6 * (1 - .6 * grown) + moss * .4 * grown),
+        (p, top - .012, .22, dirt * shade * .6 * (1 - grown) + moss * .55 * grown),
+        (rim, top - .003, .12, colour * .6 * (1 - .6 * grown) + moss * .28 * grown),
         (face, top, 0, colour * .85 * struck),
         (middle, top, 0, np.broadcast_to(colour, (count, 3))),
     ]:
@@ -186,7 +186,7 @@ def slab(sheet, moss_sheet, ring, rng, top):
     sheet.add(places, normals, colours, maps, faces)
     thick = grown[:, 0] * ramp(noise(at, 2.3, 78), .42, .62)
     for i in np.flatnonzero(thick > .3):
-        if rng.random() < .75 * thick[i]:
+        if rng.random() < .5 * thick[i]:
             clump(moss_sheet, p[i] + inward[i] * abs(rng.gauss(0, .025)), along[i], rng.uniform(.12, .36), top, rng)
 
 

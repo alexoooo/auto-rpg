@@ -51,6 +51,13 @@ def backing(piece, panel, s0, s1, y0, y1, d):
     piece.add(panel.world([(s0, y0, d), (s1, y0, d), (s1, y1, d), (s0, y1, d)]), [(3, 2, 1, 0)], .25, 0, 'mortar', flat_of((s0, y0), (s1, y1), .35))
 
 
+def core(piece, panel, half, y0, y1, d0, d1):
+    """What fills a pier behind its joints, `half` to either side, so that no light passes through them."""
+    for a, b in [((-half, d0), (half, d0)), ((half, d0), (half, d1)), ((-half, d1), (-half, d0))]:
+        piece.add(panel.world([(a[0], y0, a[1]), (b[0], y0, b[1]), (b[0], y1, b[1]), (a[0], y1, a[1])]), [(3, 2, 1, 0)], .25, 0, 'mortar',
+                  flat_of((0, y0), (math.dist(a, b), y1), .15))
+
+
 def buttress(piece, turn, rng):
     """A low pier where two sections of the parapet meet, under its coping and the arcade's pillar."""
     panel = Panel(turn, WALL['inner'] / math.cos(math.radians(STEP / 2)) + .04)
@@ -119,6 +126,7 @@ def pillar(piece, turn, rng):
     panel = Panel(turn, ARCADE['pillar'])
     back = ARCADE['back'] - ARCADE['pillar']
     y = ARCADE['foot'] - .03
+    core(piece, panel, .24, y, ARCADE['spring'], .16, back)
 
     def stage(width, high, out, **how):
         nonlocal y
@@ -219,13 +227,13 @@ def brazier(piece, turn, rng):
     """A fire's pedestal within its post: a stepped foot, an eight-sided shaft and a wide bowl whose lip slopes to the fire, coals heaped in it."""
     a = math.radians(turn)
     at = (POST['ring'] * math.sin(a), POST['ring'] * math.cos(a))
-    foot = [(.54, 0), (.54, .17), (.53, .18), (.455, .185), (.485, .22), (.485, .3), (.43, .335), (.36, .36)]
-    shaft = [(.335, .37), (.3, .9)]
-    collar = [(.31, .91), (.385, .915), (.4, .95), (.385, .985), (.32, .99)]
-    bowl = [(.32, 1.0), (.33, 1.03), (.39, 1.14), (.47, 1.25), (.485, 1.33), (.54, 1.34), (.549, 1.35), (.549, 1.43), (.5, 1.495), (.47, 1.5),
+    foot = [(.54, 0), (.54, .17), (.53, .18), (.455, .185), (.485, .22), (.485, .3), (.445, .335), (.39, .36)]
+    shaft = [(.37, .37), (.33, .87)]
+    collar = [(.34, .88), (.415, .885), (.43, .92), (.415, .955), (.35, .96)]
+    bowl = [(.35, .97), (.36, 1.0), (.42, 1.1), (.485, 1.2), (.495, 1.3), (.54, 1.31), (.549, 1.32), (.549, 1.455), (.53, 1.49), (.47, 1.5),
             (.45, 1.41)]
     lathe(piece, at, foot + shaft + collar + bowl, 8, math.pi / 2, rng, step=.018, chip=.03, rough=.003,
-          joints=(1.0,), round_edge=.05, shade=2.3, mat='carved')
+          joints=(.97,), round_edge=.05, shade=1.7, mat='brazier')
     n, rings = 32, 7
     bed = [(at[0], 0, at[1])] + [(at[0] + math.sin(k * math.tau / n) * .45 * r / rings, 0, at[1] + math.cos(k * math.tau / n) * .45 * r / rings)
                                  for r in range(1, rings + 1) for k in range(n)]
