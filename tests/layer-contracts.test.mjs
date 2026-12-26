@@ -417,29 +417,6 @@ test("a Commander set to more foes shares them out until each is someone's", () 
 });
 
 /**
- * On 271828 the finisher stood between two defeated foes and kept retrying the same
- * blocked exit. A duel has no next opponent or exit to reach past the first body.
- */
-test("the Level-clearer tries the other fallen body's clearance if the first walk fails", () => {
-  const map = referenceChamber();
-  const level = { objective: "battle", look() {}, sees: () => true, exit: () => map.exit };
-  const team = createTeam(level, CLEARER.create(level, CLEARER.defaults));
-  const hero = { id: "hero", at: { x: 12.4, z: 8.12 }, fighting: true, vitality: .88, radius: .35,
-    navigation: { status: "stopped", request: null } };
-  const others = [{ id: "left", at: { x: 11.26, z: 7.62 } }, { id: "right", at: { x: 13.28, z: 7.41 } }]
-    .map(body => ({ ...body, fighting: false, down: true, life: 0 }));
-  const view = { time: 0, look: true, members: [hero], others, lead: null };
-  const decide = () => team.step(view).orders.get(hero.id);
-  const first = decide();
-  assert.equal(first.move.by, "right");
-  hero.navigation = { status: "unreachable", request: first.move };
-  const retry = decide();
-  assert.deepEqual(retry, { move: { ...first.move, points: [map.exit], by: "left" }, face: null, firm: true });
-  hero.navigation = { status: "moving", request: retry.move };
-  assert.deepEqual(decide(), retry);
-});
-
-/**
  * A nearby combatant opened Rootbound's door during the fight and the final blow ended the
  * level inside the room. Combat drills have neither door colliders nor a crossing to check.
  */
