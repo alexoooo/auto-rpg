@@ -83,7 +83,7 @@ function footing({ body, minded }, time) {
   const { legs, senses } = body.commanded.view, lying = senses.others.filter(o => o.down || o.out);
   const place = ({ x, y, z }) => [x, y, z].map(seconds);
   return { at: seconds(time), chosen: minded.report.engagement?.phase ?? null, legs: legs.phase, centre: place(legs.centre), velocity: place(legs.velocity),
-    facing: seconds(legs.facing), pace: [...legs.pace].map(seconds), actions: minded.report.actions?.map(({ action, limb, phase, stage }) => [action, limb, phase, stage]),
+    facing: seconds(legs.facing), pace: [...legs.pace].map(seconds), actions: minded.report.actions?.map(({ action, effector, phase, stage }) => [action, effector, phase, stage]),
     soles: Object.fromEntries(Object.entries(legs.ends).map(([end, { middle }]) => {
       const near = lying.flatMap(o => [...o.segments].map(([part, { centre }]) => [seconds(Math.hypot(centre.x - middle.x, centre.z - middle.z)), part, seconds(centre.y), o.id, o.out]));
       return [end, { at: place(middle), near: near.sort((a, b) => a[0] - b[0])[0] ?? null }];
@@ -118,7 +118,7 @@ function stroke({ body, minded }, time, foes) {
     ["left", "right"].map(side => ["hip", "knee", "ankle"].map(joint => seconds(body.commanded.view.angles[`${joint}.${side} flexion`] ?? 0))),
     [root.position.x, root.position.y, root.position.z, root.rotation.x, root.rotation.y, root.rotation.z, root.rotation.w].map(seconds),
     foes.reduce((sum, foe) => sum + foe.vitality, 0), propped(body.built),
-    kick.stage !== "extend" ? null : [lies(body.built.segments.get(kick.limb)),
+    kick.stage !== "extend" ? null : [lies(body.built.segments.get(kick.effector)),
       Object.fromEntries(foes.flatMap(({ id, fighter }) => fighter?.body.down ? [[id, Object.fromEntries([...fighter.body.built.segments].map(([part, one]) => [part, lies(one)]))]] : []))]];
 }
 
