@@ -27,6 +27,9 @@ export type DownBy = "posture" | "pressure";
 export type TurningBy = "around" | "facing";
 const TURNING: Readonly<Record<TurningBy, (foe: BodySense, x: number, z: number) => number>> = { around: bearingAround, facing: offFacing };
 
+/** The turn that brings `angle` to 0, or as near as `most` rad go. */
+const toZero = (angle: number, most: number): number => angle < 0 ? Math.min(-angle, most) : -Math.min(angle, most);
+
 /**
  * **What the profile predictor is built with** (`ProfileExchange`): what bouts measured a foe's fighting
  * took from a body (`PressureModel`), null to read the rate of its limbs' strikes alone; what a second
@@ -137,16 +140,16 @@ export class ProfileExchange implements ExchangePredictor {
   }
 
   /**
-   * The bearing once the foe has turned at its measured rate (`turnOf`) until what `turning` reads is 0 (`TURNING`). Turned as far as
-   * half a turn, where a bearing jumps from one side to the other, it is held there on the side it came from.
+   * The foe turns at its measured rate (`turnOf`) until it faces the point, and the bearing by what `turning` reads until that is 0
+   * (`TURNING`). Turned as far as half a turn, where a bearing jumps from one side to the other, it is held there on the side it came from.
    */
   turned(): Predictions["turned"] {
     const off = TURNING[this.tables.turning];
     return (foe, x, z, seconds) => {
-      const around = bearingAround(foe, x, z);
-      const left = off(foe, x, z);
-      const turn = Math.min(Math.abs(left), turnOf(foe.spec) * seconds);
-      return Math.max(-Math.PI, Math.min(Math.PI, around + (left < 0 ? turn : -turn)));
+      const most = turnOf(foe.spec) * seconds;
+      const around = bearingAround(foe, x, z) + toZero(off(foe, x, z), most);
+      const facing = offFacing(foe, x, z);
+      return { around: Math.max(-Math.PI, Math.min(Math.PI, around)), facing: facing + toZero(facing, most) };
     };
   }
 

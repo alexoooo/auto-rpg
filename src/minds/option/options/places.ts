@@ -166,7 +166,7 @@ export function walkTerms(
     };
   }
   const where = { x: spot.x, z: spot.z, face: spot.face };
-  const around = at.predictions.turned(focus, where.x, where.z, duration);
+  const { around, facing } = at.predictions.turned(focus, where.x, where.z, duration);
   const last = points.length > 1 ? points[points.length - 2]! : from;
   const lx = spot.x - last.x;
   const lz = spot.z - last.z;
@@ -178,7 +178,7 @@ export function walkTerms(
     taken: at.predictions.danger.life + taken,
     orders: 0,
     outcomes: upOrDown(
-      { where, around, velocity, grace, ...(carriage ? { carriage: carriage } : {}) },
+      { where, around, facing, velocity, grace, ...(carriage ? { carriage: carriage } : {}) },
       falls.chance(at, duration, where),
       falls.lands(at),
     ),

@@ -13,7 +13,7 @@ import { defaultLanes } from "../../scripts/lanes.mjs";
 import { bankFor, playOf, RECORD, rowsIn, weightsOf } from "./record.mjs";
 import { codeOf, keptFile, keptRows } from "./rows-cache.mjs";
 import { joinColumns, rowsOf, sameColumn, withColumns } from "./columns.mjs";
-import { FORKED, HELD, HORIZONS, ITEMS, PRESSURE_HORIZONS, priorSet, stateSet } from "./rows.mjs";
+import { FORKED, HELD, HORIZONS, ITEMS, PRESSURE_HORIZONS, priorSet, readsFacing, stateSet } from "./rows.mjs";
 import { fitValue, readValue, valueAsset } from "./value-fit.mjs";
 import { fitWalks, waited, gaitOf, readWalks } from "./walk-fit.mjs";
 import { forkedFirst } from "./spans.mjs";
@@ -22,14 +22,14 @@ import { fitStrikes, readStrikes } from "./strike-fit.mjs";
 import { packedJoint } from "./joint-trees.mjs";
 import { downRates, fitPressure, pressureAsset, readPressure } from "./pressure-fit.mjs";
 import { phaseTrees } from "../../src/minds/option/predictions/exchange/pressure-model.ts";
-import { stateOnly, stateValueModels } from "../../src/minds/option/predictions/value/state-value.ts";
+import { byFacing, stateOnly, stateValueModels } from "../../src/minds/option/predictions/value/state-value.ts";
 import { playedOnce } from "../skills/profile-origin.mjs";
 import { jointAt } from "../../src/core/data/joint-trees.ts";
 import { treesAt } from "../../src/minds/option/predictions/value/boosted-trees.ts";
 import { unpackedTrees } from "../../src/core/data/heap-trees.ts";
 import { WALK_FEATURES, walkGaits } from "../../src/minds/option/predictions/walk-arrival-time.ts";
 import { PRIOR_TARGETS, validSearchOrderPrior } from "../../src/minds/option/predictions/search-order-prior.ts";
-import { STRIKE_FEATURES, STRIKE_OUTCOMES, validStrikeOutcome } from "../../src/minds/option/predictions/strike-outcome.ts";
+import { strikeFacing, STRIKE_FEATURES, STRIKE_OUTCOMES, validStrikeOutcome } from "../../src/minds/option/predictions/strike-outcome.ts";
 import { bodyWords, sideBody } from "./bodies.mjs";
 import { aboutOf, BUDGET, COMPACT, heldOutBest, keyed, keyMeans, near, nearAll, originOf, packed, rowSetOf, sizeOf } from "./compact.mjs";
 
@@ -141,16 +141,16 @@ export function fitsOf({ strikers } = {}) {
       const made = fitStrikes(thrown(record, skill), (line) => say(`  ${line}`), grow);
       const origin = originOf(aboutOf(record), "strikes", made.fitted, made.held), bodies = aboutOf(record).bodies;
       const { starts, exit, left, down } = nearAll({ starts: made.starts, exit: made.exit, left: made.left, down: made.down });
-      return { rounds: made.rounds, make: (count) => ({ origin, bodies, features: STRIKE_FEATURES, trees: packedJoint(made.trees, count), starts, exit, left, down }) };
+      return { rounds: made.rounds, make: (count) => ({ origin, bodies, features: readsFacing() ? byFacing(STRIKE_FEATURES) : STRIKE_FEATURES, trees: packedJoint(made.trees, count), starts, exit, left, down }) };
     },
     inPlace(value, record, say, label = `the asset in place (${value.origin})`) {
-      if (!validStrikeOutcome(value)) return say("  the asset in place reads other features");
+      if (!validStrikeOutcome(value) || strikeFacing(value.features) !== readsFacing()) return say("  the asset in place reads other features");
       say(`  ${label}, on the same strikes:`);
       return readStrikes(value, thrown(record, skill), jointAt, (line) => say(`  ${line}`));
     },
-    // Each strike: who threw it and after what, what the fit reads of it, and what it brought.
+    // Each strike: its bout, who threw it and after what, what the fit reads of it, and what it brought.
     rows(record) {
-      return Array.from(thrown(record, skill), ({ by, before, held, weight, x, seconds, dealt, taken, down }) => ({ by, before, held, weight, x: Array.from(x), seconds, dealt, taken, down }));
+      return Array.from(thrown(record, skill), ({ matchup, bout, by, before, held, weight, x, seconds, dealt, taken, down }) => ({ matchup, bout, by, before, held, weight, x: Array.from(x), seconds, dealt, taken, down }));
     },
   })), {
     key: "foe-pressure",
@@ -288,7 +288,7 @@ const only = (record, name) => ({ ...record, matchups: record.matchups.filter((o
  * sides', with what followed it over each horizon, and each state of a walk that arrived
  * (`walksOf`), each root as the prior reads one (`priorRootsOf`),
  * and so on for each fit, each read only where `asked` names its fit, and each marked with its
- * matchup; whether its bout is held out (`HELD`), and its weight (`weightsOf`); with the bodies,
+ * matchup; its bout, whether that is held out (`HELD`), and its weight (`weightsOf`); with the bodies,
  * the bouts, the Minds that played and how many roots the rows hold; and the forks of each matchup's
  * bank each fit reads (`FORKED`). A matchup marked `newest` gives the rows of its newest play alone
  * (`playOf`). Each matchup's rows are kept as read (`keptRows`, by the code that reads them and
@@ -305,6 +305,7 @@ export async function statesOf(named, asked, say = () => {}, before = undefined)
     // Each matchup's rows as kept (`keptRows`), only those not kept read, in a worker (`matchupRows`); its rows by `before` taken here, so all are kept.
     read = await Promise.all(matchups.map(async (matchup) => {
       const about = { code, asked: [...asked].sort(), state: process.env.AUTO_RPG_STATE_SET ?? null, prior: process.env.AUTO_RPG_PRIOR_SET ?? null,
+        bearing: process.env.AUTO_RPG_BEARING ?? null,
         play: matchup.newest ? matchup.play : null };
       const got = await keptRows({ file: keptFile(about, matchup.name), folder: join(RECORD, matchup.name), stamp: bankStamp(matchup), read: async (how) => {
         const [one] = await pool.run([{ matchup, asked, ...how }]);
@@ -334,7 +335,7 @@ export async function statesOf(named, asked, say = () => {}, before = undefined)
     roots += row.roots;
     for (const kind of ITEMS) {
       const { n } = row[kind];
-      if (n > 0) parts[kind].push(withColumns(row[kind], { held: sameColumn(out, n), weight: sameColumn(weight, n), matchup: sameColumn(row.matchup, n) }));
+      if (n > 0) parts[kind].push(withColumns(row[kind], { held: sameColumn(out, n), weight: sameColumn(weight, n), matchup: sameColumn(row.matchup, n), bout: sameColumn(row.bout, n) }));
     }
   }
   // Each kind's items, every row's end to end, as columns read as a list (`rowsOf`).

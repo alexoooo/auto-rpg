@@ -11,7 +11,7 @@ import { LINE, playOf, readingOf, RECORD, rowsIn } from "./record.mjs";
 import { columnsOf } from "./columns.mjs";
 import { runsOf } from "./runs.mjs";
 import { sideBody } from "./bodies.mjs";
-import { BODY_FEATURES, FEATURES, featuresOf } from "../../src/minds/option/predictions/value/state-value.ts";
+import { BODY_FEATURES, byFacing, FEATURES, featuresOf } from "../../src/minds/option/predictions/value/state-value.ts";
 import { walkFeatures } from "../../src/minds/option/predictions/walk-arrival-time.ts";
 import { drainOf, GAME_ENDS } from "../../src/game/arena/end-rule.ts";
 import { PRIOR_BODY_FEATURES, PRIOR_FEATURES, PRIOR_LINES, priorFeatures } from "../../src/minds/option/predictions/search-order-prior.ts";
@@ -31,10 +31,18 @@ export const drained = drainOf(GAME_ENDS);
  * are read held out on the same rows. Read where asked: a worker is made with the env its maker has.
  */
 const named = () => process.env.AUTO_RPG_STATE_SET;
-export const stateSet = () => named() === "body" ? BODY_FEATURES : FEATURES;
+const manOrBody = () => named() === "body" ? BODY_FEATURES : FEATURES;
+export const stateSet = () => readsFacing() ? byFacing(manOrBody()) : manOrBody();
 
-/** Whether `row` is read by the fits: any row, or with a state set named only one recorded with a body's readings (`Reading.foeShape`). */
-const shapedRow = (row) => named() === undefined || row.roots.some((root) => root.reading?.foeShape !== undefined);
+/**
+ * **Whether the state's and the strikes' fits read `facing` in the place of `around`** (`byFacing`), as `AUTO_RPG_BEARING` names the
+ * one they read; `around` where unnamed. Named either way, only the rows that hold both are read.
+ */
+export const readsFacing = () => process.env.AUTO_RPG_BEARING === "facing";
+
+/** Whether `row` is read by the fits: any row, or with a state set or a bearing named only one recorded with a body's readings (`Reading.foeShape`), or with both bearings. */
+const shapedRow = (row) => (named() === undefined || row.roots.some((root) => root.reading?.foeShape !== undefined))
+  && (process.env.AUTO_RPG_BEARING === undefined || row.roots.some((root) => root.reading?.facing !== undefined));
 
 /**
  * **The features the prior is fitted on** (`priorFeatures`): each Option's beside the others' on
@@ -43,7 +51,7 @@ const shapedRow = (row) => named() === undefined || row.roots.some((root) => roo
  * game reads any.
  */
 export const priorSet = () => process.env.AUTO_RPG_PRIOR_SET === "lines" ? PRIOR_LINES
-  : stateSet() === BODY_FEATURES ? PRIOR_BODY_FEATURES : PRIOR_FEATURES;
+  : manOrBody() === BODY_FEATURES ? PRIOR_BODY_FEATURES : PRIOR_FEATURES;
 
 /** What `statesOf` reads of each row, each item of it marked with whether its bout is held out, its weight and its matchup's folder. */
 export const ITEMS = Object.freeze(["states", "walks", "priors", "strikes", "pressure", "exposures"]);
@@ -209,7 +217,7 @@ const fittedAs = (action) => Object.keys(STRIKE_OUTCOMES).find((one) => one === 
 /**
  * **The strikes of a record's `row` carried through**, each from the last root before it was live:
  * `{ skill, by, x, before, seconds, dealt, taken, down, exit, left }`: the fighter that threw it, its
- * features (`STRIKE_FEATURES`), what the side did just before (`beforeOf`), how long it ran (a hand's
+ * features (`STRIKE_FEATURES`, by `readsFacing`), what the side did just before (`beforeOf`), how long it ran (a hand's
  * to its release, where the next strike takes the limb; a foot's until it is down and the body free,
  * since nothing else can strike before), the life dealt and taken meanwhile, whether it
  * ended with the body down, where it left the two (`trialExit`), and at what velocity it left the
@@ -240,7 +248,7 @@ export function strikesOf(row, readingOf, drained) {
       if (!committed && !next.reading.down) continue;
       const reading = readingOf(root), { into } = frameOf(reading), hand = limb.endsWith(".left") ? -1 : 1, [along, across] = into(...next.reading.velocity);
       const stance = root.reading.striker, prior = stance.last && stance.last[0] <= STRAIGHT_AFTER ? stance.last[1] : null;
-      strikes.push({ skill, by: row.sides[side].entrant, x: [...strikeState(reading, limb), ...strikeStance(stance, limb)], before: beforeOf(prior, limb), seconds,
+      strikes.push({ skill, by: row.sides[side].entrant, x: [...strikeState(reading, limb, readsFacing()), ...strikeStance(stance, limb)], before: beforeOf(prior, limb), seconds,
         ...followed(row.lives, row.end, side, root.t, seconds, drained), down: next.reading.down, exit: trialExit(next.reading, reading.apart), left: [along, hand * across] });
     }
   }

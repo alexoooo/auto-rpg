@@ -1,6 +1,6 @@
 import { SETTLED } from "../../../skills/intent/action-window.ts";
 import type { Sight } from "../../decider.ts";
-import { bearingAround } from "./percepts.ts";
+import { bearingAround, offFacing } from "./percepts.ts";
 import { graceAt, inReach } from "./reach-memory.ts";
 import type { ExchangePredictor } from "../contract/predictors.ts";
 import type { Coming, Cues, Percepts, Predictions, Pressure, Situation } from "../contract/situation.ts";
@@ -114,6 +114,7 @@ class ImaginedSituation implements Situation {
   private incomingThere: Percepts["incoming"] | AsBefore = AS_BEFORE;
   private rangeThere: Percepts["range"] | AsBefore = AS_BEFORE;
   private aroundThere: Percepts["around"] | AsBefore = AS_BEFORE;
+  private facingThere: Percepts["facing"] | AsBefore = AS_BEFORE;
   private strideThere: Percepts["stride"] | AsBefore = AS_BEFORE;
   private velocityThere: Percepts["velocity"] | AsBefore = AS_BEFORE;
   private phaseThere: Percepts["phase"] | AsBefore = AS_BEFORE;
@@ -157,7 +158,11 @@ class ImaginedSituation implements Situation {
       there.apartThere = apart;
       there.rangeThere = apart + at.range - at.apart;
       there.aroundThere = leaves.around ?? bearingAround(focus, from.x, from.z);
-    } else if (!where && leaves.around !== undefined) there.aroundThere = leaves.around;
+      there.facingThere = leaves.facing ?? offFacing(focus, from.x, from.z);
+    } else if (!where) {
+      if (leaves.around !== undefined) there.aroundThere = leaves.around;
+      if (leaves.facing !== undefined) there.facingThere = leaves.facing;
+    }
     if (leaves.posture) {
       there.postureThere = leaves.posture;
       there.downThere = leaves.posture !== "standing";
@@ -189,6 +194,7 @@ class ImaginedSituation implements Situation {
   get ward(): Percepts["ward"] { return this.parent.ward; }
   get range(): Percepts["range"] { return this.rangeThere === AS_BEFORE ? this.parent.range : this.rangeThere; }
   get around(): Percepts["around"] { return this.aroundThere === AS_BEFORE ? this.parent.around : this.aroundThere; }
+  get facing(): Percepts["facing"] { return this.facingThere === AS_BEFORE ? this.parent.facing : this.facingThere; }
   get reaction(): Percepts["reaction"] { return this.parent.reaction; }
   get lead(): Percepts["lead"] { return this.parent.lead; }
   get lateness(): Percepts["lateness"] { return this.parent.lateness; }

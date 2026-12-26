@@ -14,15 +14,17 @@ export interface Ground {
 /**
  * **Where an Option leaves the body**: what of the situation it changes, each a percept by its name
  * (`Percepts`): where on the ground the body stands and the way it faces (`where`), its bearing
- * around the focus where the focus has not turned to face it there (`around`; else as `where`
- * reads it), what bears it (`posture`; down unless standing) and its velocity over the ground,
- * m/s (`velocity`); and, where it reckons it, the seconds before the focus's pressure reaches the
- * body there (`grace`, `Situation.grace`); and how it stands there (`carriage`, `CarriageNumbers`),
- * where its Option knows. What it does not name is as it was, the foe included (`situationAfter`).
+ * around the focus and how far off the way the focus faces it is where the focus has not turned to
+ * face it there (`around`, `facing`; else as `where` reads them), what bears it (`posture`; down
+ * unless standing) and its velocity over the ground, m/s (`velocity`); and, where it reckons it, the
+ * seconds before the focus's pressure reaches the body there (`grace`, `Situation.grace`); and how
+ * it stands there (`carriage`, `CarriageNumbers`), where its Option knows. What it does not name is
+ * as it was, the foe included (`situationAfter`).
  */
 export interface Leaves {
   readonly where?: Footing;
   readonly around?: number;
+  readonly facing?: number;
   readonly posture?: Position;
   readonly grace?: number;
   readonly velocity?: Ground;

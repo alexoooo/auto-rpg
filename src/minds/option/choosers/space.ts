@@ -47,6 +47,7 @@ interface Made {
   readonly z: number | undefined;
   readonly face: number | undefined;
   readonly around: number | undefined;
+  readonly facing: number | undefined;
   readonly posture: string | undefined;
   readonly vx: number | undefined;
   readonly vz: number | undefined;
@@ -63,7 +64,7 @@ function madeFrom(made: Made, leaves: Leaves, seconds: number): boolean {
   const where = leaves.where;
   const velocity = leaves.velocity;
   return alike(made.x, where?.x) && alike(made.z, where?.z) && alike(made.face, where?.face)
-    && alike(made.around, leaves.around) && alike(made.posture, leaves.posture)
+    && alike(made.around, leaves.around) && alike(made.facing, leaves.facing) && alike(made.posture, leaves.posture)
     && alike(made.vx, velocity?.x) && alike(made.vz, velocity?.z) && alike(made.grace, leaves.grace) && alike(made.seconds, seconds);
 }
 
@@ -234,7 +235,7 @@ export class SearchSpace implements Rerun {
     const velocity = leaves.velocity;
     const state = this.place(at, leaves, seconds);
     made.push({
-      x: where?.x, z: where?.z, face: where?.face, around: leaves.around, posture: leaves.posture,
+      x: where?.x, z: where?.z, face: where?.face, around: leaves.around, facing: leaves.facing, posture: leaves.posture,
       vx: velocity?.x, vz: velocity?.z, grace: leaves.grace, seconds, state,
     });
     return state;

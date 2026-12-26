@@ -34,6 +34,8 @@ export interface Reading {
   readonly tumbled: number;
   readonly regained: number;
   readonly around: number;
+  /** How far off the way the focus faces the body is (`Percepts.facing`). */
+  readonly facing: number;
   readonly lead: number;
   readonly lateness: number;
   readonly life: number;
@@ -100,8 +102,9 @@ export function readingAt(at: Situation, grace: number, offered: readonly Offere
     tumbled: at.tumbled, regained: at.regained, around: at.around, lead: at.lead, lateness: at.lateness,
     life: at.sight.view.senses.life, foeLife: focus.life, grace: Math.min(grace, LONGEST),
     carriage: carriage(at.carriages?.own), foeCarriage: carriage(at.carriages?.target),
-    // Read only where asked (a body's features, the record), so a Mind reading the man's pays nothing for it.
+    // Read only where asked (by the features, the record), so a Mind that reads neither pays nothing for them.
     get foeShape() { return shapeOf(at.foeShape); },
+    get facing() { return at.facing; },
     foeDown: focus.down, focusIncoming: !!at.incoming && Number.isFinite(at.contact),
     velocity: [at.velocity.x, at.velocity.z], foeVelocity: [focus.velocity.x, focus.velocity.z],
     at: [at.where.x, at.where.z], foeAt: [focus.centre.x, focus.centre.z], offered,
@@ -186,33 +189,41 @@ export function stateSetOf(features: unknown, made = (set: readonly string[]): r
 export const stateOnly = remembered((set: readonly string[]): readonly string[] =>
   deepFreeze(set.filter((name) => !OFFER_FEATURES.includes(name))));
 
+/**
+ * The features of `set` with `facing` in the place of `around`. A fit names the one it learned: `around` is read off the axis of a
+ * bone, half a turn from the way a man faces, and `facing` off the way the focus faces.
+ */
+export const byFacing = remembered((set: readonly string[]): readonly string[] =>
+  deepFreeze(set.map((name) => name === "around" ? "facing" : name)));
+
 /** The features of `FEATURES` that read the state alone (`stateOnly`). */
 export const STATE_FEATURES = stateOnly(FEATURES);
 
 /**
  * **The feature sets a fitted asset may read a state by** (`stateSetOf`): the man's, a body's of any
- * build, and either's that read the state alone (`stateOnly`).
+ * build, and either's that read the state alone (`stateOnly`), each by `around` or by `facing` (`byFacing`).
  */
-const STATE_SETS: readonly (readonly string[])[] = [FEATURES, BODY_FEATURES, STATE_FEATURES, stateOnly(BODY_FEATURES)];
+const STATE_SETS: readonly (readonly string[])[] = [FEATURES, BODY_FEATURES, STATE_FEATURES, stateOnly(BODY_FEATURES)]
+  .flatMap((set) => [set, byFacing(set)]);
 
-/** Every feature `featuresOf` reads, by name, in its order: `FEATURES`, then `BODY_READ`. */
-const READS = deepFreeze([...FEATURES, ...BODY_READ]);
+/** Every feature `featuresOf` reads, by name, in its order: `FEATURES`, then `BODY_READ`, then `facing`. */
+const READS = deepFreeze([...FEATURES, ...BODY_READ, "facing"]);
 
 /** Where each of `set`'s features is among `READS`. */
 const placesOf = remembered((set: readonly string[]): readonly number[] => set.map((name) => READS.indexOf(name)));
 
-/** Whether `set` names any of what a body of any build is read by (`BODY_READ`). */
-const readsBody = remembered((set: readonly string[]): boolean => placesOf(set).some((k) => k >= FEATURES.length));
+/** Whether `set` names any of what `FEATURES` has not. */
+const readsMore = remembered((set: readonly string[]): boolean => placesOf(set).some((k) => k >= FEATURES.length));
 
 /**
  * **A reading as the numbers `set` names** (`FEATURES`, or `BODY_FEATURES`, or a part of either):
- * `FEATURES` as `numbersOf` reads them, and what a body of any build is read by (`BODY_READ`), read
- * only for a set that names it (`readsBody`): a reading recorded before it had none.
+ * `FEATURES` as `numbersOf` reads them, and what a body of any build is read by (`BODY_READ`) and
+ * `facing`, read only for a set that names one (`readsMore`): a reading recorded before them had none.
  */
 export function featuresOf(r: Reading, set: readonly string[] = FEATURES): number[] {
   const numbers = numbersOf(r);
   if (set === FEATURES) return numbers;
-  if (readsBody(set)) numbers.push(r.foeDown ? 1 : 0, ...r.foeShape, r.focusIncoming ? 1 : 0);
+  if (readsMore(set)) numbers.push(r.foeDown ? 1 : 0, ...r.foeShape, r.focusIncoming ? 1 : 0, r.facing);
   return placesOf(set).map((k) => numbers[k]!);
 }
 

@@ -125,6 +125,7 @@ const PERCEPTS = Object.freeze<{ readonly [K in keyof Percepts]: Percept<Percept
     return theirs ? hypot(theirs.x - mine.x, theirs.z - mine.z) : Infinity;
   } },
   around: { read: ({ focus, sight }) => focus ? bearingAround(focus, sight.view.legs.centre.x, sight.view.legs.centre.z) : 0 },
+  facing: { read: ({ focus, sight }) => focus ? offFacing(focus, sight.view.legs.centre.x, sight.view.legs.centre.z) : 0 },
   reaction: { read: reactionOf },
   lead: { read: ({ focus, sight }) => focus ? sight.view.senses.life - focus.life : 0 },
   lateness: { read: ({ sight }) => {
@@ -256,6 +257,7 @@ class SensedSituation implements Situation {
   private wardRead: Percepts["ward"] | Unread = UNREAD;
   private rangeRead: Percepts["range"] | Unread = UNREAD;
   private aroundRead: Percepts["around"] | Unread = UNREAD;
+  private facingRead: Percepts["facing"] | Unread = UNREAD;
   private reactionRead: Percepts["reaction"] | Unread = UNREAD;
   private leadRead: Percepts["lead"] | Unread = UNREAD;
   private latenessRead: Percepts["lateness"] | Unread = UNREAD;
@@ -341,6 +343,10 @@ class SensedSituation implements Situation {
 
   get around(): Percepts["around"] {
     return this.aroundRead === UNREAD ? this.aroundRead = PERCEPTS.around.read(this.seen) : this.aroundRead;
+  }
+
+  get facing(): Percepts["facing"] {
+    return this.facingRead === UNREAD ? this.facingRead = PERCEPTS.facing.read(this.seen) : this.facingRead;
   }
 
   get reaction(): Percepts["reaction"] {

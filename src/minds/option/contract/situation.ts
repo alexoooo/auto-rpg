@@ -100,6 +100,8 @@ export interface Percepts {
   readonly range: number;
   /** Its bearing around the focus, rad from the focus's forward (its `marks.base`'s +z), positive to its right; 0 with none. */
   readonly around: number;
+  /** How far off the way the focus faces it stands, rad, positive to its right (`offFacing`); 0 with none. */
+  readonly facing: number;
   /** How late the senses show the focus, s; null with no focus, or one sensed without its time. */
   readonly reaction: number | null;
   /** Its own life less the focus's; 0 with none. */
@@ -155,8 +157,8 @@ export interface Predictions {
   readonly pressure: Pressure;
   /** What a second down in each posture is expected to cost the body (`DownCost`); null where `pressure` says. */
   readonly down: ((posture: Position) => DownCost) | null;
-  /** The bearing around `foe` (`around`) of the ground point (`x`, `z`) once `foe` has turned toward it for `seconds` s. */
-  readonly turned: (foe: BodySense, x: number, z: number, seconds: number) => number;
+  /** How the ground point (`x`, `z`) lies around `foe` once `foe` has turned toward it for `seconds` s. */
+  readonly turned: (foe: BodySense, x: number, z: number, seconds: number) => Pick<Percepts, "around" | "facing">;
   /**
    * The focus's life a blow of a limb of the body's takes at a segment of the focus's, closing on
    * it at `closing` m/s, by the rules; 0 with no focus.

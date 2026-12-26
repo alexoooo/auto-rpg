@@ -24,9 +24,10 @@ test("a foe walked to turns to face the walker, and its bearing ends on the side
     for (const off of [-1.2, -.3, .3, 1.2]) {
       const x = 1 + Math.sin(heading + off), z = -2 + Math.cos(heading + off);
       assert.ok(Math.abs(offFacing(foe, x, z) - off) < 1e-6, `${off} rad off the way the foe faces reads ${offFacing(foe, x, z)}`);
-      const from = bearingAround(foe, x, z), to = turned(foe, x, z, 100), partly = turned(foe, x, z, .1);
+      const from = bearingAround(foe, x, z), to = turned(foe, x, z, 100).around, partly = turned(foe, x, z, .1).around;
       assert.equal(Math.sign(to), Math.sign(from), `from ${from} the foe came round to ${to}`);
       assert.ok(Math.abs(to) > Math.PI - .1, `the foe came round to ${to} and not to face the walker`);
+      assert.equal(turned(foe, x, z, 100).facing, 0);
       assert.ok(Math.abs(partly) > Math.abs(from) && Math.abs(partly) < Math.abs(to), `turned a little, ${from} went to ${partly}`);
     }
   }

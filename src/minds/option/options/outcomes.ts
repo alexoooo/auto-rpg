@@ -58,7 +58,8 @@ export function upOrDown(up: Leaves, down: number, lands: readonly Landing[]): r
 
 /** Whether `leaves` changes nothing (`AS_IS`). */
 export const unchanged = (leaves: Leaves): boolean => leaves.where === undefined && leaves.around === undefined
-  && leaves.posture === undefined && leaves.velocity === undefined && leaves.grace === undefined && leaves.struck === undefined;
+  && leaves.facing === undefined && leaves.posture === undefined && leaves.velocity === undefined && leaves.grace === undefined
+  && leaves.struck === undefined;
 
 /**
  * **Where the body stands `range` m head to head from the focus of `at`**: on the line from the

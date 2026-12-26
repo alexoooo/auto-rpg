@@ -25,7 +25,7 @@ export interface ExchangePredictor {
   pressure(seen: Seen): Pressure;
   /** What a second spent down in each posture is expected to cost the body (`DownCost`); null where its pressure says. */
   down(seen: Seen): ((posture: Position) => DownCost) | null;
-  /** The bearing around a foe once it has turned toward where the body is (`Predictions.turned`). */
+  /** How a point lies around a foe once it has turned toward where the body is (`Predictions.turned`). */
   turned(seen: Seen): Predictions["turned"];
   /**
    * The share of the foe's life a blow of a limb of the body's takes at a segment of the foe's,

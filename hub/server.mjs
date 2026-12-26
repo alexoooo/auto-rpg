@@ -987,23 +987,24 @@ createServer(async (request, response) => {
       catch (error) { return send(response, 400, { error: error.message }); }
     }
     if (request.method === "POST" && path === "/predictors") {
-      const { by, body, loadout, write = false, curves, rows = false, features, prior, before, fits, grow, like, hours = BUDGET_HOURS } = await bodyOf(request);
+      const { by, body, loadout, write = false, curves, rows = false, features, bearing, prior, before, fits, grow, like, hours = BUDGET_HOURS } = await bodyOf(request);
       if (!named(by)) return send(response, 400, WHO);
       const curvesAsked = curves === undefined || Array.isArray(curves) && curves.length > 0 && curves.every((key) => typeof key === "string" && /^[a-z-]+$/.test(key));
       if (typeof body !== "string" || !Array.isArray(loadout) || typeof write !== "boolean" || !curvesAsked || typeof rows !== "boolean"
-        || !(features === undefined || features === "man" || features === "body") || !(prior === undefined || prior === "lines")
+        || !(features === undefined || features === "man" || features === "body") || !(bearing === undefined || bearing === "around" || bearing === "facing") || !(prior === undefined || prior === "lines")
         || !(before === undefined || typeof before === "string" && !Number.isNaN(Date.parse(before)))
         || !(fits === undefined || curves === undefined && Array.isArray(fits) && fits.length > 0 && fits.every((key) => typeof key === "string" && /^[a-z-]+$/.test(key)))
         || !(like === undefined || curves === undefined && typeof like === "string")
         || !(grow === undefined || curves === undefined && grow !== null && typeof grow === "object" && !Array.isArray(grow))
         || !(hours > 0 && hours <= BUDGET_HOURS)) {
         const asked = "the body and loadout whose rated bouts' rows are read; write, whether a data version is made of the refits;"
-          + " curves, the fits whose learning curves are read instead; rows, whether the curves write their rows to .cache/rows/;"
+          + " curves, the fits whose learning curves are read instead; rows, whether the rows the fits read are written to .cache/rows/;"
           + " features, man or body, the state feature set the fits read on the rows recorded with a body's readings;"
+          + " bearing, around or facing, which of the two the state's and the strikes' fits read, on the rows that hold both;"
           + " prior, lines, the prior read of each Option beside the others on offer; before, an ISO time, only the rows recorded by then read;"
           + " fits, the predictors a refit refits alone; grow, what each grows its trees by over its own ({ \"lambdaPerRow\": true }), a refit's;"
           + " like, a fighter: only the pairings of those that set their strikes as it does are read, never rated ones too, and the strikes' fits read their strikes alone";
-        return send(response, 400, { error: `{ by, body, loadout, write, curves, rows, features, prior, before, fits, grow, like, hours }: ${asked}, hours up to ${BUDGET_HOURS}` });
+        return send(response, 400, { error: `{ by, body, loadout, write, curves, rows, features, bearing, prior, before, fits, grow, like, hours }: ${asked}, hours up to ${BUDGET_HOURS}` });
       }
       if (logged.running("predictors")) return send(response, 409, { error: "a predictors run plays now: GET /predictors" });
       const fighters = like === undefined ? pool(facts()).fighters : everPlayed(), group = JSON.stringify([body, loadout]);
@@ -1011,9 +1012,9 @@ createServer(async (request, response) => {
       const strikers = like && [...fighters].filter(([, one]) => strikesAsSet(one) === strikesAsSet(fighters.get(like))).map(([id]) => id);
       const names = (await matchupsWhere((_, protocol) => protocol === "hub")).filter((one) => recordGroup(fighters, one.ids) === group && (!strikers || one.ids.some((id) => strikers.includes(id)))).map((one) => one.name);
       if (!names.length) return send(response, 409, { error: `the record holds no rated bouts of ${body} with ${loadout.join(" and ")}: the hub records them unless AUTO_RPG_HUB_TRACE=0` });
-      const queued = logged.start("predictors", { by, body, loadout, write, ...curves ? { curves, rows } : {}, ...features ? { features } : {},
+      const queued = logged.start("predictors", { by, body, loadout, write, rows, ...curves ? { curves } : {}, ...features ? { features } : {}, ...bearing ? { bearing } : {},
         ...prior ? { prior } : {}, ...before ? { before } : {}, ...fits ? { fits } : {}, ...grow ? { grow } : {}, ...like ? { like } : {}, pairings: names.length }, hours,
-        (log) => log.play(["hub/predictors.mjs", ...features ? ["--features", features] : [], ...prior ? ["--prior", prior] : [], ...before ? ["--before", before] : [], ...fits ? ["--fits", fits.join(",")] : [], ...grow ? ["--grow", JSON.stringify(grow)] : [], ...strikers ? ["--strikers", strikers.join(",")] : [], ...curves ? ["--curves", curves.join(","), ...rows ? ["--rows"] : []] : write ? ["--write"] : [], ...names], ROOT),
+        (log) => log.play(["hub/predictors.mjs", ...features ? ["--features", features] : [], ...bearing ? ["--bearing", bearing] : [], ...prior ? ["--prior", prior] : [], ...before ? ["--before", before] : [], ...fits ? ["--fits", fits.join(",")] : [], ...grow ? ["--grow", JSON.stringify(grow)] : [], ...strikers ? ["--strikers", strikers.join(",")] : [], ...rows ? ["--rows"] : [], ...curves ? ["--curves", curves.join(",")] : write ? ["--write"] : [], ...names], ROOT),
         // It plays no bout and times nothing: beside the queue, so the search's bouts play on the threads its fits leave.
         { beside: true });
       return send(response, 202, { reading: queued, then: "GET /predictors" });
