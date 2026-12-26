@@ -63,7 +63,7 @@ const STONE = Object.freeze({ paler: 1.5, dull: .35, relief: 1.6, shine: 1.15, s
 /** How the near walls are cut away, set by eye. */
 const CUTAWAY = Object.freeze({
   /** A wall is cut above this height, m: what is left is its plinth (`LEDGE` in `scripts/dungeon/masonry.py`). */
-  sill: 0.635,
+  sill: 0.625,
   /** A piece faces away from the camera when the cosine between its facing and the camera's bearing is below
    * this. */
   facing: -.1,

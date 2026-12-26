@@ -18,6 +18,8 @@ FOOT, LEDGE, SPRING, COPING, TOP = .2, .62, 1.56, 2.62, 2.86
 # deeper for the rock beyond (`FOG_SAMPLE`, `src/game/dungeon/fog.ts`).
 ARCH, RING = .82, .28
 THICK, NICHE = 1.0, .7
+# Where a near wall is cut away (`CUTAWAY` in `reference-look.ts`), just over the ledge: nothing behind the stones begins lower.
+CUT = LEDGE + .01
 # How far behind the wall's front its parts stand: the plinth's shaft, a pier, an arch's ring and the wall between.
 DADO, PIER, RINGED, FACE = .08, .05, .11, .18
 
@@ -64,22 +66,22 @@ def coping(piece, panel, s0, s1, rng):
 PLAIN = {'long': (.7, 1.1), 'step': .3, 'rim': None, 'push': .02, 'cuts': 1, 'thick': .1, 'shade': (.42, .7)}
 
 
-def outside(piece, panel, s0, s1, rng):
+def outside(piece, panel, s0, s1, rng, corner=0):
     """
     A wall's back, as high as the wall: over its foot it stands in as its face does. All of it stands inside its own rock, as the
-    fog shows a stone by the cell it is in.
+    fog shows a stone by the cell it is in. Where it turns a corner its sheets stop `corner` m short, behind the other's stones.
     """
     # Its top lies a little under the ledge's own stones, and runs in below them.
     courses(piece, panel, s0, s1, 0, LEDGE - .02, .04, rng, ledge=.3, **{**PLAIN, 'thick': .3})
     courses(piece, panel, s0, s1, LEDGE, TOP - .02, FACE - .03, rng, **PLAIN)
-    core(piece, panel, s0, s1, BED, LEDGE - .03, .12)
-    core(piece, panel, s0, s1, LEDGE - .1, TOP - .04, FACE + .05)
+    core(piece, panel, s0 + corner, s1 - corner, BED, LEDGE - .03, .12)
+    core(piece, panel, s0 + corner, s1 - corner, CUT, TOP - .04, FACE + .05)
 
 
 def end(piece, panel, s0, s1, d, rng):
     """What closes a wall's end `d` m in from the panel, between its face and its back."""
     courses(piece, panel, s0, s1, 0, TOP - .02, d, rng, **PLAIN)
-    core(piece, panel, s0, s1, BED, TOP - .04, d + .08)
+    core(piece, panel, s0, s1, BED, TOP - .04, d + .06, .7)
 
 
 def courses(piece, panel, s0, s1, y0, y1, d, rng, *, thick=.4, **how):
@@ -94,7 +96,7 @@ def courses(piece, panel, s0, s1, y0, y1, d, rng, *, thick=.4, **how):
 def wall(piece, panel, s0, s1, rng):
     """A plain stretch from the ledge to the coping."""
     courses(piece, panel, s0, s1, LEDGE, COPING, FACE - .03, rng)
-    core(piece, panel, s0, s1, LEDGE, TOP - .04, FACE + .1)
+    core(piece, panel, s0, s1, CUT, TOP - .04, FACE + .1)
 
 
 def pier(piece, panel, s0, s1, rng):
@@ -118,8 +120,7 @@ def pier(piece, panel, s0, s1, rng):
             stage(-.06, shaft / 4, PIER + rng.uniform(0, .01), ledge=.06)
     stage(-.03, .085, .022, edge=.024)
     stage(.0, COPING - y, .0, cuts=4, chip=.05)
-    # Behind its shaft and into what stands beside it, whose joint with it is a hand wide.
-    core(piece, panel, s0 - .08, s1 + .08, LEDGE, TOP - .04, .15, .6)
+    core(piece, panel, s0 + .08, s1 - .08, CUT, TOP - .04, .15, .6)
 
 
 def arch(piece, panel, centre, rng):
@@ -148,7 +149,10 @@ def arch(piece, panel, centre, rng):
         a, b = SPRING + (COPING - SPRING) * row / rows, SPRING + (COPING - SPRING) * (row + 1) / rows
         course(piece, panel, s0, s1, a, b, FACE, FACE + .3, rng, long=(.35, .6), push=.03, deep=.09, hole=(centre, SPRING, outer - .05), keep='flrtb', shade=(.42, .8), **ROUGH)
     courses(piece, panel, centre - inner - .05, centre + inner + .05, LEDGE - .05, SPRING + inner + .08, NICHE, rng, shade=(.4, .7))
-    core(piece, panel, centre - outer, centre + outer, LEDGE, TOP - .04, NICHE + .09)
+    core(piece, panel, centre - outer, centre + outer, CUT, TOP - .04, NICHE + .09)
+    # Its joint with the pier on either side is a hand wide.
+    for side in (centre - outer, centre + outer):
+        core(piece, panel, side - .08, side + .08, CUT, TOP - .04, .15, .6)
 
 
 def stones(piece, panel, places, rng, shade=(.65, 1)):

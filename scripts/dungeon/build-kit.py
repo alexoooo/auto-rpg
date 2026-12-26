@@ -64,7 +64,11 @@ def rock(kit, half, rng, ends=None):
     for turn in (-90, 90):
         side = Panel(turn, -half)
         m.courses(stone, side, -.5, .5, 0, m.LEDGE, 0, rng, **m.PLAIN)
-        m.end(stone, side, m.FACE - .52, .52 - m.FACE, .06, rng)
+        # Behind the wall's own stones, so that no edge of it shows in the joint between two pieces.
+        way = math.copysign(1, -turn)
+        m.end(stone, side, *sorted((way * (m.FACE - .42), way * (.52 - m.FACE))), .06, rng)
+        # What is seen between its stones and those of the back, and between that and a wall that meets it.
+        m.core(stone, side, *sorted((way * .2, way * .5)), m.CUT, m.TOP - .04, .26, .6)
 
 
 def wall(kit, rng):
@@ -91,6 +95,8 @@ def pier(kit, rng):
     m.pier(kit['wall'], FRONT, -.27, .27, rng)
     for a, b in [(-.5, -.27), (.27, .5)]:
         m.wall(kit['wall'], FRONT, a, b, rng)
+    # Its shaft is narrower than its base and stands clear of them.
+    m.core(kit['wall'], FRONT, -.3, .3, m.CUT, m.TOP - .04, m.FACE + .1, .4)
 
 
 def panel(kit, rng):
@@ -247,12 +253,12 @@ def rack(kit, rng):
 
 
 def banner(kit, rng):
-    """A cloth on a rod, its foot cut to a point, with a sword and cross stitched on it."""
-    m.tube(kit['iron'], [(-.66, 2.45, -.46), (0, 2.45, -.46), (.66, 2.45, -.46)], .022, 'iron', 8, .8)
+    """A cloth on a rod, its foot cut to a point, with a sword and cross stitched on it: it hangs clear of the stones of a wall that ends beside it."""
+    m.tube(kit['iron'], [(-.66, 2.45, -.515), (0, 2.45, -.515), (.66, 2.45, -.515)], .022, 'iron', 8, .8)
     across, down = 24, 16
 
     def fold(x, y):
-        return -.47 - .014 * math.sin(x * 17) * min(1, (2.45 - y) * 3) - .006 * math.sin(y * 5 + x * 11)
+        return -.522 - .014 * math.sin(x * 17) * min(1, (2.45 - y) * 3) - .006 * math.sin(y * 5 + x * 11)
     places = []
     for j in range(down + 1):
         for i in range(across + 1):

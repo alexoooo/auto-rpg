@@ -46,7 +46,7 @@ class Wall:
         build(piece, self.panel, *sorted((self.sign * a, self.sign * b)), *rest)
 
     def behind(self, piece, a, b, rng):
-        m.outside(piece, self.back, *sorted((-self.sign * a, -self.sign * b)), rng)
+        m.outside(piece, self.back, *sorted((-self.sign * a, -self.sign * b)), rng, .12)
 
 
 def arcade(piece, wall, a, b, arches, rng, broken=None):
@@ -89,7 +89,7 @@ def shell(piece, ends, root, rng):
             wall.lay(m.ledge, piece, a, b, 0, rng)
     # Each wall ends at the corner, a little into the room, so that the cut that takes the wall beside it (`REFERENCE_CHAMBER` in
     # `reference-look.ts`) leaves it whole.
-    inset = .08
+    inset = .052
     for low in (SOUTH - .98, NORTH + .05):
         Wall('east', WEST + inset).lay(m.end, ends, low, low + .93, 0, rng)
         Wall('west', EAST - inset).lay(m.end, ends, low, low + .93, 0, rng)
