@@ -940,6 +940,14 @@ createServer(async (request, response) => {
     if (request.method === "GET" && path === "/predictors")
       return send(response, 200, { running: logged.running("predictors"), reading: existsSync(PREDICTORS) ? JSON.parse(readFileSync(PREDICTORS, "utf8")) : null,
         stale: staleFits(ROOT) });
+    if (request.method === "GET" && path === "/lane-times") return send(response, 200, logged.running("lane-times"));
+    if (request.method === "POST" && path === "/lane-times") {
+      const { by, arms } = await bodyOf(request), whole = (value) => Number.isInteger(value) && value > 0;
+      if (!named(by)) return send(response, 400, WHO);
+      if (!Array.isArray(arms) || !arms.length || arms.some((arm) => !whole(arm?.lanes) || [arm.pool, arm.young].some((one) => one !== undefined && !whole(one)) || ![undefined, true, false].includes(arm.processes)))
+        return send(response, 400, { error: "arms: [{ lanes, processes?, pool?, young? }] (hub/lane-times.mjs)" });
+      return send(response, 202, logged.start("lane-times", { by, arms }, BUDGET_HOURS, (log) => log.play(["hub/lane-times.mjs", JSON.stringify(arms)], ROOT)));
+    }
     if (request.method === "GET" && path === "/step-times") return send(response, 200, logged.running("step-times"));
     if (request.method === "POST" && path === "/step-times") {
       const body = await bodyOf(request);
