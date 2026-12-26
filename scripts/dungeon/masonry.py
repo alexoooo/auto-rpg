@@ -24,8 +24,8 @@ CUT = LEDGE + .01
 # How far behind the wall's front its parts stand: the plinth's shaft, a pier, an arch's ring and the wall between.
 DADO, PIER, RINGED, FACE = .08, .05, .11, .18
 
-# Half the joint between two slabs, how thick a slab is above the earth in it, and how deep that earth lies, m.
-GAP, SLAB, BED = .019, .05, -.028
+# Half the joint between two slabs, how thick a slab is, and how deep the earth between them lies, m: under the lowest slab's face.
+GAP, SLAB, BED = .019, .05, -.036
 
 ROUGH = {'edge': .012, 'chip': .035, 'rough': .02, 'cuts': 3, 'rim': .016, 'step': .14}
 CUTSTONE = {'edge': .012, 'chip': .036, 'rough': .012, 'cuts': 3, 'rim': .016, 'step': .15}
@@ -226,12 +226,12 @@ def breach(piece, panel, s0, s1, rng):
     heap = []
     for i in range(46):
         s, d = middle + rng.gauss(0, .42) * half, rng.uniform(.12, .66)
-        size = rng.uniform(.09, .2) if i > 12 else rng.uniform(.2, .3)
+        size = rng.uniform(.3, .42) if i < 5 else rng.uniform(.18, .28) if i < 14 else rng.uniform(.06, .15)
         off = abs(s - middle) / half
         if off > 1 or d - size * .55 < .015:
             continue
         heap.append((s, max(0, .34 * (1 - off) * ramp(d, .1, .6) * rng.uniform(.6, 1) - size * .3), d, size))
-    stones(piece, panel, heap, rng)
+    stones(piece, panel, heap, rng, tall=(.28, .55), lean=.45)
     ledge(piece, panel, s0, s1, NICHE - .06, rng)
 
 
@@ -401,7 +401,7 @@ def flag(sheet, moss, ring, rng, top, shelter, damp, stone):
     grown = ramp(noise(at, .8, 77) + .35 * damp(p), .34, .68)[:, None]
     dirt, green = np.array([.34, .3, .26]), np.array([.36, .46, .13])
     foot = light * (dirt * (1 - grown) + green * grown)
-    fresh = colour * (.6 + .55 * noise(at, 34, seed + 5)[:, None])
+    fresh = colour * (.85 + .6 * noise(at, 34, seed + 5)[:, None])
     count = len(p)
     places, normals, colours, maps = [], [], [], []
 

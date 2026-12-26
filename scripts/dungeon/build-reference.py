@@ -180,8 +180,8 @@ def ground(rng, stones):
         xs, zs = np.arange(x0 - .3, x1 + .4, .14), np.arange(-z1 - .3, -z0 + .4, .14)
         at = np.array([(x, 0, z) for z in zs for x in xs])
         wide = len(xs)
-        light = .3 + .45 * noise(at, 5, 81)
-        earth.add([(x, m.BED + .03 * (n - .5), z) for (x, _, z), n in zip(at, noise(at, 2.2, 80))], [(0, 1, 0)] * len(at),
+        light = .16 + .3 * noise(at, 5, 81)
+        earth.add([(x, m.BED - .014 * n, z) for (x, _, z), n in zip(at, noise(at, 2.2, 80))], [(0, 1, 0)] * len(at),
                   [(v, .92 * v, .78 * v) for v in light], [(x, -z) for x, _, z in at],
                   [(i, i + 1, i + 1 + wide, i + wide) for i in range(len(at) - wide) if (i + 1) % wide])
     return [sheet.build() for sheet in (slabs, moss, earth)]
