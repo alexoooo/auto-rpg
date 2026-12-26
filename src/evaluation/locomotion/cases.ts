@@ -29,6 +29,8 @@
  *   not close on the place at the pace is lost (`orderTime`).
  * - `leave`: standing with a limp body lying by its feet (`lying`), told from `START` s to go to a place `LEAVE` m off, `way`
  *   degrees from forward, at `pace` m/s, facing as it likes, for `WALK` s, then to stop.
+ * - `about`: standing (`walking` false), or walking forward at `pace` m/s from `START`, told at `at` s to go `way` degrees from
+ *   forward at `pace`, facing as it goes, for `ABOUT_SECONDS`, then to stop.
  *
  * A trial may name what the body holds (`loadout`, empty hands where it names none), the lab's
  * gusts (`gusts`, `labGusts`: the Warrior's, scaled by the body's mass) and the seed of its mind's chance and the gusts (`seed`). Calm
@@ -103,7 +105,9 @@ export type LocomotionCondition = Fixed & (
   | { readonly kind: "run-moved"; readonly model: BodyModel; readonly way: 1 | -1 }
   | { readonly kind: "run"; readonly model: BodyModel }
   | { readonly kind: "step"; readonly model: BodyModel; readonly way: number; readonly distance: number; readonly pace: number }
-  | { readonly kind: "leave"; readonly model: BodyModel; readonly way: number; readonly pace: number; readonly lying: LoneLying });
+  | { readonly kind: "leave"; readonly model: BodyModel; readonly way: number; readonly pace: number; readonly lying: LoneLying }
+  | { readonly kind: "about"; readonly model: BodyModel; readonly way: number; readonly pace: number; readonly walking: boolean;
+    readonly at: number });
 
 /** What a trial may name beside its kind: what its body holds, the lab's gusts, and its seed. */
 type Fixed = { readonly loadout?: Loadout; readonly gusts?: true; readonly seed?: number };
@@ -198,11 +202,21 @@ const LEAVING = deepFreeze({ model: "man" as BodyModel, lying: "skeleton" as Bod
 /** How far off the place is, m: a walk of `WALK` s at the slower pace, with time to start and turn. */
 const LEAVE = 2;
 
+/**
+ * Going about: the Warrior turned a quarter right, a half and a quarter left, each way drawn up to `within` degrees off, at a walk and
+ * a brisk one, from a stand and from a walk, told `draws` times each at a moment drawn over a step or more (`moment`, s).
+ */
+const ABOUT = deepFreeze({ model: "man" as BodyModel, ways: [90, 180, 270], within: 10, paces: [.7, 1.2], walking: [false, true],
+  moment: 1, draws: 24, seed: 2 });
+
+/** How long a body told to go about goes that way, s: a half turn at a walk's own rate and two more. */
+export const ABOUT_SECONDS = 8;
+
 /** Facing forward, +z. */
 const FORWARD = deepFreeze({ x: 0, z: 1 });
 
 /** The ground direction `degrees` from +z toward +x. */
-const toward = (degrees: number) => {
+export const toward = (degrees: number) => {
   const way = degrees * Math.PI / 180;
   return { x: sin(way), z: cos(way) };
 };
@@ -304,6 +318,16 @@ export function scriptOf(condition: LocomotionCondition): { readonly cues: reado
       const place = placeMovement({ x: LEAVE * way.x, z: LEAVE * way.z }, ARRIVAL.point);
       const orders: Orders = { move: place, pace: condition.pace, face: null };
       return { last: START + WALK, cues: [{ at: START, orders }, { at: START + WALK, orders: STOP }] };
+    }
+    case "about": {
+      const { pace, at } = condition;
+      const ahead: Orders = { move: { kind: "direct", direction: FORWARD }, pace, face: null };
+      const about: Orders = { move: { kind: "direct", direction: toward(condition.way) }, pace, face: null };
+      return { last: at + ABOUT_SECONDS, cues: [
+        ...(condition.walking ? [{ at: START, orders: ahead }] : []),
+        { at, orders: about },
+        { at: at + ABOUT_SECONDS, orders: STOP },
+      ] };
     }
     default: {
       const never: never = condition;
@@ -408,6 +432,17 @@ function leavesOf({ model, lying, aside, along, paces, trials, seed }: typeof LE
   });
 }
 
+/** The trials of going about (`ABOUT`). */
+function aboutsOf({ model, ways, within, paces, walking, moment, draws, seed }: typeof ABOUT): LocomotionCondition[] {
+  const draw = randomStream(seed);
+  const told = (walks: boolean, pace: number, way: number): LocomotionCondition => ({
+    kind: "about", model, way: way + within * (2 * draw.next() - 1), pace, walking: walks,
+    at: START + (walks ? RUN_UP : 0) + moment * draw.next(),
+  });
+  return walking.flatMap((walks) => paces.flatMap((pace) => ways.flatMap((way) =>
+    Array.from({ length: draws }, () => told(walks, pace, way)))));
+}
+
 /** How long a trial of `conditions` plays at most: its last cue and `AFTER`, s. */
 const longest = (conditions: readonly LocomotionCondition[]) =>
   Math.max(...conditions.map((condition) => scriptOf(condition).last)) + AFTER;
@@ -456,6 +491,7 @@ export const createLocomotionCases = perContext((context: GameContext) => {
     "run-twin": locomotionCases(RUN_TWIN, runsOf(RUN_TWIN)),
     step: locomotionCases(STEP, stepsOf(STEP)),
     leave: locomotionCases(LEAVING, leavesOf(LEAVING)),
+    about: locomotionCases(ABOUT, aboutsOf(ABOUT)),
     quadrupeds: locomotionCases(QUADRUPEDS, conditionsOf(QUADRUPEDS)),
   });
 

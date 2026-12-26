@@ -535,7 +535,7 @@ function turnsOf(hip: ReadJoint): [number, number] {
 }
 
 /** The way `foot` faces, rad about up, as a heading is counted: 0 as in the reference pose, growing to the right. */
-function facingOf(foot: FootState): number {
+export function facingOf(foot: FootState): number {
   const forward = scratch.forward.set(0, 0, 1).applyRotationQuaternionToRef(turnOfToRef(foot.segment, scratch.b), scratch.forward);
   return atan2(forward.x, forward.z);
 }

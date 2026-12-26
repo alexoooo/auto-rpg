@@ -6,7 +6,10 @@ import { Vector3 } from "../../core/math/vector.ts";
 import { massCentreToRef, massOf } from "../../core/bodies/read-motion.ts";
 import { uprightness } from "../../control/ground.ts";
 import { orderTime } from "../order-time.ts";
-import { AFTER, HOLD, RUN_UP, scriptOf, START, TURN_RATE, TURNING, WALK, type LocomotionCondition } from "./cases.ts";
+import { aboutReader, type AboutReading } from "./about.ts";
+import {
+  ABOUT_SECONDS, AFTER, HOLD, RUN_UP, scriptOf, START, toward, TURN_RATE, TURNING, WALK, type LocomotionCondition,
+} from "./cases.ts";
 
 /**
  * What a Locomotion trial came to: its kind (`LocomotionCondition`), whether the body fell and when, s; over a walk's last
@@ -39,6 +42,7 @@ export type LocomotionReading = {
   readonly arrived?: number | null;
   readonly landings?: number;
   readonly trod?: number;
+  readonly about?: AboutReading;
   readonly stopped: boolean;
   readonly moved: number;
   readonly seconds: number;
@@ -121,6 +125,8 @@ export function readLocomotion(built: BuiltLone, condition: LocomotionCondition)
   // A step's or a leave's place and how near it the order is met: its first cue's.
   const asked = condition.kind === "step" || condition.kind === "leave" ? cues[0]!.orders?.move : null;
   const place = asked?.kind === "place" ? asked : null;
+  const about = condition.kind === "about"
+    ? aboutReader(built, { from: condition.at, seconds: ABOUT_SECONDS, way: toward(condition.way), pace: condition.pace }) : null;
   let fellAt: number | null = null;
   let arrived: number | null = null;
   let steps = 0;
@@ -133,6 +139,7 @@ export function readLocomotion(built: BuiltLone, condition: LocomotionCondition)
       massCentreToRef(parts, mass, centre, work, velocity);
       orders.step(centre, velocity, upright.fallen());
       if (fellAt === null) feet?.step();
+      about?.step(centre);
       if (place && arrived === null && steps > START * hz && steps <= last * hz && !upright.fallen()
         && hypot(centre.x - place.points[0]!.x, centre.z - place.points[0]!.z) <= place.near) arrived = steps / hz - START;
     },
@@ -211,6 +218,7 @@ export function readLocomotion(built: BuiltLone, condition: LocomotionCondition)
         halt,
         ...(place ? { arrived } : {}),
         ...feet?.reading(),
+        ...(about ? { about: about.reading() } : {}),
         stopped: standing && gap(ended - 1, ended) < STILL,
         moved: gap(last, ended),
         seconds: ended,

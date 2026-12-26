@@ -86,6 +86,7 @@ const trialText = (condition: LocomotionCondition): string => {
     case "walk": return `walk ${condition.way}° at ${condition.pace} m/s`;
     case "run": return "run";
     case "turn": return `turn ${condition.way}°`;
+    case "about": return `about ${condition.way.toFixed(0)}° at ${condition.pace} m/s from a ${condition.walking ? "walk" : "stand"}`;
     case "shove": return `shove ${Number(condition.impulse.toFixed(1))} N s from ${condition.way}°`;
     case "shoved-walk": return `shove ${Number(condition.impulse.toFixed(1))} N s from ${condition.way}° after a walk`;
     case "run-held": return "run held";

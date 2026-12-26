@@ -98,7 +98,8 @@ import { uprightness } from "../src/control/ground.ts";
 import { nearestSurface } from "../src/skills/perception/targets.ts";
 import { ownCarriage } from "../src/skills/perception/carriage-numbers.ts";
 import { feetOf } from "../src/control/support.ts";
-import { CONE, feetBrief, feetOver, FeetReader, MOVING, OVER, STUB, standingOf } from "../src/evaluation/feet.ts";
+import { CONE, feetBrief, feetOver, FeetReader, MOVING, OVER, STUB } from "../src/evaluation/feet.ts";
+import { standingOf } from "../src/evaluation/standing-goal.ts";
 
 /** How long before a fall a touch counts as what came before it, s. */
 export const BEFORE = 1;

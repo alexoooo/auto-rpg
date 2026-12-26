@@ -31,7 +31,8 @@ import { EVALUATIONS, playCase, TABLE_SKILLS, tableCells } from "../src/app/node
 import { partLookup } from "../src/app/catalog.ts";
 import { stockGaits } from "../src/skills/locomotion/move/gaits.ts";
 import { SHAPES, shapeReader } from "../src/evaluation/shape.ts";
-import { feetBrief, FeetReader, standingOf } from "../src/evaluation/feet.ts";
+import { feetBrief, FeetReader } from "../src/evaluation/feet.ts";
+import { standingOf } from "../src/evaluation/standing-goal.ts";
 import { optionsOf } from "../src/minds/option/assembly/config.ts";
 import { casesOf } from "../src/evaluation/run.ts";
 import { keysOf, traceCell, valueAt } from "./trace-paths.mjs";
