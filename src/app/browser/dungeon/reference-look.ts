@@ -345,10 +345,10 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
     material.invertNormalMapY = false;
     return material;
   };
-  const wall=textured("crypt.wall", "#d2c3aa");
+  const wall=textured("crypt.wall", "#cdc0ab");
   wall.albedoColor.scaleInPlace(STONE.paler);
   wall.specularIntensity=STONE.dull;
-  const floor=textured("crypt.floor", "#696b6e", paving);
+  const floor=textured("crypt.floor", "#757472", paving);
   floor.specularIntensity=STONE.shine;
   floor.environmentIntensity=STONE.sky;
   floor.roughness=STONE.damp;
@@ -468,7 +468,7 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
     shadow.getShadowMap()!.refreshRate=TORCH_SHADOW.every;
     // The ground throws no shadow, and neither does a flame.
     for(const mesh of scene.meshes)if(mesh instanceof Mesh && mesh.getTotalVertices() && mesh.isEnabled() && mesh.isVisible
-      && !/^reference\.(floor|earth|moss)$|flame/.test(mesh.name))shadow.addShadowCaster(mesh);
+      && !/^reference\.(floor|earth|moss)$|flame|contact-shade/.test(mesh.name))shadow.addShadowCaster(mesh);
     shadows.push(shadow);
     return light;
   });

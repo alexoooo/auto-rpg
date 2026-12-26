@@ -31,7 +31,7 @@ DADO, PIER, RINGED, FACE = .08, .05, .11, .18
 BEHIND = .05
 
 # Half the joint between two slabs, how thick a slab is, and how deep the earth between them lies, m: under the lowest slab's face.
-GAP, SLAB, BED = .013, .1, -.075
+GAP, SLAB, BED = .009, .1, -.03
 
 ROUGH = {'edge': .012, 'chip': .035, 'rough': .02, 'cuts': 3, 'rim': .016, 'step': .14}
 CUTSTONE = {'edge': .012, 'chip': .036, 'rough': .012, 'cuts': 3, 'rim': .016, 'step': .15}
@@ -69,7 +69,7 @@ def coping(piece, panel, s0, s1, rng):
     """The heavy stones along the wall's top, as deep as the wall. Little rubs them up there."""
     before = len(piece.wears)
     course(piece, panel, s0, s1, COPING, TOP, 0, THICK, rng, long=(.8, 1.4), push=.02, keep='flrtbk', deep=THICK, ledge=THICK, fall=.02, shade=(.55, .85), joint=.012,
-           **{**ROUGH, 'cuts': 0, 'chip': .02, 'edge': .022, 'rough': .009, 'rim': .016})
+           **{**ROUGH, 'cuts': 0, 'chip': .005, 'edge': .016, 'rough': .009, 'rim': .016})
     for wear in piece.wears[before:]:
         wear *= .3
     bed(piece, panel, s0, s1, TOP - .1, 0)
@@ -189,7 +189,7 @@ def shard(piece, at, size, high, shade, lean, rng):
     for i in range(count):
         a = math.tau * (i + rng.uniform(-.3, .3)) / count
         out = size / 2 * rng.uniform(.75, 1.25)
-        for low, wide in [(0, rng.uniform(.85, 1.05)), (1, rng.uniform(.72, 1))]:
+        for low, wide in [(0, rng.uniform(.85, 1.05)), (rng.uniform(.4, .75), rng.uniform(.85, 1.1)), (1, rng.uniform(.4, .8))]:
             made.verts.new((out * wide * math.cos(a), high * (low + rng.uniform(-.12, .04) * low), .75 * out * wide * math.sin(a)))
     hull = bmesh.ops.convex_hull(made, input=made.verts)
     bmesh.ops.delete(made, geom=[v for v in hull['geom_interior'] if isinstance(v, bmesh.types.BMVert)], context='VERTS')
@@ -320,12 +320,12 @@ def root(piece, panel, points, radius, rng):
     """A root that hangs on a wall through `points` (s, y, d), thinning to its end, and never out of the wall."""
     fine = []
     for (a, b) in zip(points, points[1:]):
-        fine += [tuple(np.array(a) + (np.array(b) - np.array(a)) * k / 5) for k in range(5)]
+        fine += [tuple(np.array(a) + (np.array(b) - np.array(a)) * k / 8) for k in range(8)]
     fine = np.array(fine + [points[-1]])
-    for _ in range(3):
+    for _ in range(14):
         fine[1:-1] = (fine[:-2] + 2 * fine[1:-1] + fine[2:]) / 4
     share = np.linspace(0, 1, len(fine))
-    wide = radius * (1 - .6 * share) * (.8 + .4 * noise(fine, 9, rng.randrange(1, 9999)))
+    wide = radius * (1 - .8 * share) * (.85 + .3 * noise(fine, 9, rng.randrange(1, 9999)))
     fine[:, 0] += .05 * (noise(fine, 5, rng.randrange(1, 9999)) - .5)
     fine[:, 2] = np.maximum(fine[:, 2], wide + .004)
     tube(piece, panel.world(fine), wide, 'root', 8, rng.uniform(.6, .95))
@@ -437,16 +437,16 @@ def flag(sheet, moss, ring, rng, top, shelter, damp, stone, whole):
     notch = chunk != np.roll(chunk, 1)
     gone = ramp(noise(at, 5, seed), .6, .68)
     worn = 1 - .72 * ramp(apart(p, whole), .025, .07)
-    broken = np.minimum(worn * (.018 + .022 * deep + .012 * noise(at, 40, seed + 3) + .03 * gone + .008 * notch), .3 * half)
-    fallen = worn * (.034 + .014 * deep + .012 * notch)
+    broken = np.minimum(worn * (.01 + .013 * deep + .009 * noise(at, 40, seed + 3) + .03 * gone + .006 * notch), .3 * half)
+    fallen = worn * (.022 + .008 * deep + .008 * notch)
     # It broke in two facets, the lower one steep.
     ridge, sunk = broken * (.3 + .25 * noise(at, 31, seed + 8)), fallen * (.3 + .3 * noise(at, 35, seed + 9))
     middle, slope, colour, turn, shift = stone
     light = colour[1]
     grown = ramp(noise(at, .8, 77) + .35 * damp(p), .34, .68)[:, None]
-    dirt, green = np.array([.34, .3, .26]), np.array([.36, .46, .13])
+    dirt, green = np.array([.5, .43, .35]), np.array([.42, .52, .15])
     foot = light * (dirt * (1 - grown) + green * grown)
-    fresh = colour * ((.5 + .55 * noise(at, 34, seed + 5) + .15 * deep) * (1 - .55 * notch))[:, None]
+    fresh = colour * ((.4 + .5 * noise(at, 34, seed + 5) + .15 * deep) * (1 - .55 * notch))[:, None]
     count = len(p)
     places, normals, colours, maps = [], [], [], []
 
@@ -463,9 +463,9 @@ def flag(sheet, moss, ring, rng, top, shelter, damp, stone, whole):
     none = np.zeros(count)
     line(none, SLAB, 1, .05, foot * .6, SLAB)
     line(none, fallen, 1, .05, foot, .03)
-    line(none, fallen, .9, .6, fresh * .45, .03)
+    line(none, fallen, .9, .6, fresh * .7, .03)
     line(ridge, sunk, .7 + .3 * noise(at, 37, seed + 10), .8, fresh * .95, .01)
-    line(broken, 0, .35, 1, fresh * 1.1)
+    line(broken, 0, .35, 1, fresh)
     line(broken, 0, 0, 1, colour * (.8 + .3 * noise(at, 9, seed + 6)[:, None]))
     inner = p + inward * np.minimum(broken + .05 + .06 * noise(at, 5, seed + 7), .75 * half)[:, None]
     line(np.sum((inner - p) * inward, axis=1), 0, 0, 1, colour)

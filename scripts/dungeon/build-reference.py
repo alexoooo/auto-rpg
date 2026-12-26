@@ -84,9 +84,9 @@ def shell(piece, ends, root, rng):
         # The corners of the rock are the longer walls'.
         for a, b in [(WEST - 1, DOOR[0]), (DOOR[1], EAST + 1)]:
             wall.lay(m.coping, piece, a, b, rng)
-        # The back runs up to the foot of the passage's own sides.
-        wall.behind(piece, WEST - .96, DOOR[0] - .1, rng)
-        wall.behind(piece, DOOR[1] + .1, EAST + .96, rng)
+        # The back runs in behind the passage's own sides.
+        wall.behind(piece, WEST - .96, DOOR[0] - .3, rng)
+        wall.behind(piece, DOOR[1] + .3, EAST + .96, rng)
         for a, b in [(WEST - 1, WEST), (EAST, EAST + 1)]:
             wall.lay(m.ledge, piece, a, b, 0, rng)
     # Each wall ends at the corner, a little into the room, so that the cut that takes the wall beside it (`REFERENCE_CHAMBER` in
@@ -181,7 +181,7 @@ def ground(rng, stones):
         xs, zs = np.arange(x0 - .3, x1 + .4, .14), np.arange(-z1 - .3, -z0 + .4, .14)
         at = np.array([(x, 0, z) for z in zs for x in xs])
         wide = len(xs)
-        light = .06 + .1 * noise(at, 5, 81)
+        light = .2 + .3 * noise(at, 5, 81)
         earth.add([(x, m.BED - .014 * n, z) for (x, _, z), n in zip(at, noise(at, 2.2, 80))], [(0, 1, 0)] * len(at),
                   [(v, .92 * v, .78 * v) for v in light], [(x, -z) for x, _, z in at],
                   [(i, i + 1, i + 1 + wide, i + wide) for i in range(len(at) - wide) if (i + 1) % wide])
@@ -198,7 +198,7 @@ def main():
     m.tomb(pieces['reference.tomb'], (TOMB[0], -TOMB[1]), rng)
     m.basket(pieces['basket__iron'], pieces['basket__ember'], FIRE - m.LEDGE, rng)
     loose = fallen(rng)
-    m.stones(pieces['fallen'], Panel(0, 0), [(x, -.006, z, size) for x, z, size in loose], rng, shade=(.7, 1), tall=(.14, .24), lean=.1)
+    m.stones(pieces['fallen'], Panel(0, 0), [(x, -.006, z, size) for x, z, size in loose], rng, shade=(.7, 1), tall=(.3, .55), lean=.22)
     names = ('stone', 'tomb', 'root', 'iron', 'ember')
     materials = {name: bpy.data.materials.new(name) for name in names}
     made = {name: piece.build(materials) for name, piece in pieces.items()}

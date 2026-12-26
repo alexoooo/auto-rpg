@@ -100,8 +100,8 @@ def paving(side=1024):
     crisp = np.clip(crisp / crisp.std(), -3, 2)
     flakes, cracks = flaking(side), smooth(cracked(side, 7), 1)
     # What feet have polished shines, in patches a hand to a pace across.
-    polished = ramp(cloud(9, 131), .3, .74)
-    tone = .47 + .055 * crisp + .03 * np.clip((light - smooth(light, 3)) / light.std() * 4, -2, 2) + .2 * (cloud(3, 101) - .5) + .16 * (cloud(14, 105) - .5)
+    polished = ramp(cloud(11, 131), .42, .78)
+    tone = .47 + .095 * crisp + .03 * np.clip((light - smooth(light, 3)) / light.std() * 4, -2, 2) + .2 * (cloud(3, 101) - .5) + .2 * (cloud(14, 105) - .5)
     tone = tone * (1 - .75 * cracks) * (1 - .12 * ramp(smooth(cracks, 40), .01, .06))
     warm = .05 * (cloud(4, 111) - .5) + .01 * crisp
     save(OUT, 'paving-albedo', np.clip(tone, .04, 1)[:, :, None] * np.stack([1 + warm, np.ones_like(warm), 1 - warm], axis=-1), True)
@@ -112,7 +112,7 @@ def paving(side=1024):
         slope = slope + step[:, :, :2] / step[:, :, 2:]
     normal = np.concatenate([slope, np.ones((side, side, 1))], axis=-1)
     save(OUT, 'paving-normal', normal / np.linalg.norm(normal, axis=-1, keepdims=True) * .5 + .5, False)
-    rough = .8 - .36 * polished + .15 * cracks
+    rough = .84 - .42 * polished + .15 * cracks
     save(OUT, 'paving-orm', reduced(np.stack([np.ones_like(rough), np.clip(rough, .3, 1), np.zeros_like(rough)], axis=-1), 512), False)
 
 
@@ -132,7 +132,7 @@ def masonry(side=1024):
     tone = tone * (1 - .6 * cracks)
     hue = rock / light[:, :, None]
     save(OUT, 'masonry-albedo', np.clip(tone, .05, 1)[:, :, None] * (1 + .35 * (hue - 1)), True)
-    save(OUT, 'masonry-normal', relief(smooth(high, 1) - 3 * cracks, .85), False)
+    save(OUT, 'masonry-normal', relief(smooth(high, 2) - 2.5 * cracks, .6), False)
     rough = np.clip(.78 - .5 * (even - even.mean()), .5, 1)
     save(OUT, 'masonry-orm', reduced(np.stack([np.ones_like(rough), rough, np.zeros_like(rough)], axis=-1), 512), False)
 

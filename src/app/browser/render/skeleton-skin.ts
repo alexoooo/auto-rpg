@@ -54,8 +54,8 @@ function piecesOnSegments(built: DrawnBody): Map<string, { readonly segment: str
   return out;
 }
 
-/** The bone and rune tints, set by eye: ivory, lighter than white since the map and the corners both darken it, and amber eyes. */
-const BONE = new Color3(1.5, 1.42, 1.24);
+/** The bone and rune tints, set by eye: old bone, browned by the earth, and amber eyes. */
+const BONE = new Color3(1.05, .84, .58);
 const RUNE = new Color3(0.72, 0.35, 0.12);
 /** The eye's diameter, m: a fifth of a 0.16 m head's width, scaled by 0.7. */
 const EYE = 0.16 * 0.2 * 0.7;
