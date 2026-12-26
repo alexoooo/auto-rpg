@@ -82,6 +82,7 @@ function pawMotor(body: MotorBody, options: MotorOptions): Carrying<"effectors" 
     shortfall: supported.state.shortfall,
     swingPath: new Vector3(),
     swingAsk: new Vector3(),
+    swingBow: 0,
   };
   const drives = freedomDrives(channels.length);
   const servo = servoOf(drives);
@@ -212,6 +213,7 @@ export const PAW_MOTOR = deepFreeze<MotorPart<PawMotorConfig>>({
     reference: { fits: fitsPaws, read: standingHeight },
     make: pawMotor,
     envelope: () => null,
+    stepwise: () => false,
   }),
 });
 

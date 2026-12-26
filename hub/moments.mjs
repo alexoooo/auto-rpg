@@ -106,7 +106,7 @@ async function keepOf({ fighter, o, gap, left, kinds, into }) {
  * other foot at most and at least, m (`[least, most]`; below 0, outside it), null where it made none;
  * and each of its steps of a kind, its kind, its lift's time from the save, s, and where it was
  * aimed, landed, left the capture point, the pendulum foresaw it, its plan put it, it would have
- * landed unreached, its whole time as it last stood and how long after its lift it first shortened (`Lift`);
+ * landed unreached, its whole time as it last stood and how long after its lift it first shortened, and the rest of its row (`Lift`);
  * how many of its own steps landed sooner (`BalanceTuning.sooner`);
  * and each of its own steps' lift, s from the save: where two playings of a moment part. With
  * `trace` (`{ paths, every, seconds }`), each `every`th step's value at each dotted path of the bout's
@@ -142,7 +142,7 @@ async function readMoment({ fighter, opponent, from, moment, nudge = null, trace
       return [name, [steps.length, steps.filter(began).length]];
     }));
     const captured = stepsOf(own.lifts);
-    const steps = own.lifts.flatMap((step) => Object.entries(MOMENT_KINDS).filter(([, kind]) => kind.of === "lift" && kind.is(step)).map(([name]) => [name, round(step[0] - moment.time), ...step.slice(38, 54)]));
+    const steps = own.lifts.flatMap((step) => Object.entries(MOMENT_KINDS).filter(([, kind]) => kind.of === "lift" && kind.is(step)).map(([name]) => [name, round(step[0] - moment.time), ...step.slice(38)]));
     const stubs = own.landings[1].filter((landing) => landing[2] > STUB).length;
     // A blow's time is on the world's clock, a moment's on its fight's, which began later.
     const saved = moment.time + world.time - duel.clock, last = saved - moment.time + moment.lift + (trace?.seconds ?? 0);

@@ -10,6 +10,12 @@ back, shuffles with the feet together and drags its swing foot.
 
 - **Given the run beside his walk the Warrior ends his fights sooner and wins no more**: 90.7% of 300 bouts for 92.0,
   5.0 ±2.1 s shorter, falls .43 a bout for .26, most of them in a run to a kick. *Shown.*
+- **In the Rootbound Crypt `sprint` beside his walk loses him wins**: 57 of 96 starts for 82, 7.4 falls a run for 2.1 and
+  60 s on the ground for 21. Only 1.5 of those falls are at a run, his legs asked for over .8 m/s in the last half
+  second; why the rest come is not known, though a third are 2 to 5 s after he stood up, for 4% without it. *Repeated.*
+- **His rolls gain him nothing in the Rootbound Crypt**: `roll/roll` with `roll-back/roll-back` won 126 of 144 starts for 126
+  without, 14 gained and 14 lost, 20.4 s down a run for 20.6. He rolls in 12 starts, lying down each time: 1221, 1234, 1255, 1265,
+  1269, 1271, 1275, 1287, 1290, 1293, 1317 and 1338, 5 of them won for 10 without (p .06). *Shown.*
 - **A run lost to a body change is restored by retraining its actor, not by searching the cycle's settings**
   (`7db04797`), and only once the authored run works alone. *Repeated.*
 - **Without its actor the clip run does not reach its pace** (`9b780db09`), and every change that sped the authored
@@ -117,6 +123,9 @@ measured**: without that table the Rogues stood two minutes without a strike.
   (`924805ad9`, `3ab101cb3`) lessens the falls, though both go with being thrown further. *Shown.*
 - **A body out past its standing foot is held by the near foot**: stepped with the far one, 24 to 33% fall within 1 s, for
   6.6 ±4.4. A walk takes its feet strictly in turn. *Counted*, not tried.
+- **A step sent to clear ground beside a body lying, and lifted over what it crosses** (`f9c353fec`), fells him more: 32 falls for 24
+  in 2,400 pairs of leaving a limp skeleton by his feet, none mended and 8 new (p .008), and he trod on it 6 times for 10 (p .46). Of
+  four of the new falls drawn, in three a foot comes down on the body, in one he goes down past it. *Shown.*
 
 **Not yet tried**
 
@@ -126,3 +135,15 @@ measured**: without that table the Rogues stood two minutes without a strike.
 - **The Warrior's walk and run envelopes under sword and buckler**, whose rows were read with the club alone.
 - **Balance's eight step rules made one.**
 - **Why the walks back and to the side stub** ten times as often as the walk up to a run.
+
+## The way past the fallen
+
+A walk goes round one box drawn about all of a fallen body. `round: "limbs"` in the predictions
+(`ed7537e8c`) lets it go round each limb apart.
+
+**Not decided**
+
+- **Round each limb he kills sooner and wins no surer** in the Rootbound Crypt, on two sets of 144 starts, off and on. The
+  first set chose it: wins 126 and 134, with no gap over 10 s between damage 18 and 38. The second had not been seen: 120 and
+  131 (p .08), no gap over 10 s 27 and 30 (p .76), which was the measure named before it was played, and is missed. The longest gap
+  fell in both, 18.4 to 14.6 s in the second. There he walks 32 s to his kicks for 38 and 1.3 m a kick for 1.7. *Shown.*

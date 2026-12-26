@@ -32,6 +32,7 @@ export const balanceWalk = (body: Body, settings: WalkSettings, steps?: StepTuni
     carriage: settings.carriage,
     stands: settings.stands,
     builtFooting: standingFooting(body.built),
+    stepwise: body.stepwise,
     ...(steps ? { gait: () => steps } : {}),
     ...(settings.stops ? { stops: settings.stops } : {}),
   },

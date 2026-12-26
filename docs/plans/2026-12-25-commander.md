@@ -10,14 +10,16 @@ have total control of the entire codebase?"
 - `Commander` is one small interface with equal implementations, and its types cannot name a skill, a limb, a stance or a
   facing. A person's controls and the drills' scripts are no Commanders. **Done**:
   [how it stands](../architecture.md#command).
-- A fighter given several foes picks among them by its own Mind. **Built, not yet read.**
+- A fighter given several foes picks among them by its own Mind. **Built; read once, and no better yet.**
 - An Option Commander can be picked in the game beside today's Level-clearer. It draws back, spares the hurt, passes a
   stalled fight or a foe who stays down, and keeps together, because its forecast says so and not by a rule for each.
   The owner says whether the old one goes.
 
-`leaving()`, which picks the fallen body a walk to the exit goes round, comes out of `Team` if the navigator does without
-it. It acts only after the last kill, so take the starts of step 2's one-foe side where it stepped in (an `out` row whose `by`
-names it; 7 of 96 at `817be93ba`), play those again on the same commit without it, and compare whether and when he gets out.
+`leaving()`, which let a walk to the exit pass over one fallen body near him, is out of `Team`. **Read 2026-12-26** on seeds 1201 to 1344, with it and without:
+126 won and 130 with all three killed both ways, the same four not got out of (1212, 1216, 1236, 1336), 14.1 and 14.3 s to the door.
+Seed 1245 at first never got out without it: he was sent to a fixed place before the open gate, a dead skeleton lay on it, and a clear way of two legs led from
+where he stood to the exit. He is now asked for the exit itself. A closed door is still opened from a fixed place 2 m before it
+(`doorApproach`, `src/game/dungeon/door-approach.ts`), which a body may lie on; the crypt has no such door.
 
 ## Step 2: the Mind chooses among its foes
 
@@ -30,6 +32,10 @@ stays and the setting goes.
   near, how often he changes foe, and compute a decision. Starts `reserved` and `fresh` stay unseen for the
   [Crypt plan](2026-12-24-crypt.md). It waits for that plan to settle how a strike is priced, as choosing among foes is made
   of those prices.
+- **Read 2026-12-25** on `9fdb63bff`, 144 starts: 126 won handed one foe, 122 choosing among all (−2.8 in a hundred, −11 to +6). He
+  works on a fallen foe beside a standing one 1.2% of the fight for 6.9, changes foe 12.3 times a minute for 1.8, and loses .030 of a
+  life more (.007 to .053). The longest gap is the same, 19 s. So one foe stays the default, and the setting stays until this is read again
+  with his choice steadier: the same unsteadiness swaps the places he walks to about once a second.
 - **If he chooses badly**, the fault is in what the Mind expects of each foe and is mended there, never by a rule in a
   Commander. First cause to look at: no price reads the life a foe has left, so a nearly dead one is worth no more to strike
   than a fresh one.
@@ -64,5 +70,8 @@ Order inside the step:
 1. **Read the estimates first**: over the 144 starts, what each `Prospect` said against the life lost in the seconds after it,
    for standing and fallen foes apart. This says how strong the correction must be. Estimates that do not even rank the foes
    rightly are mended in the Mind first.
+   **Read 2026-12-25** on the hub's 5,984 bouts of unlike Minds: from full life, the life each has lost so far tells a strong foe from a weak
+   one .66 of the time after 1 s, .62 after 10 and .76 after 30 (.5 is chance; 4 fighters, 23 pairings). The best strike's price a second tells
+   nothing (.50, .48, .39), and `Prospect` reads only body, phase and weapon, so it cannot. Every bout is Warrior on Warrior: unlike bodies are not covered.
 2. Build it. One test holds each of the five behaviours in a made-up team view, with no rule in the code that names it.
 3. Play it beside the Level-clearer on battle and escape levels, alone and in a party, and give the owner both to pick from.

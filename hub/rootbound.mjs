@@ -9,13 +9,13 @@ const game = async paths => Object.assign({}, ...await Promise.all(paths.map(pat
 if (!isMainThread) await game(["tests/harness/preload-data.mjs"]);
 const {
   createDungeonRun, buildBout, DEFAULT_ENGINE, loadEngine, EMPTY_LOADOUT, referenceChamber, clearSegment, clearanceExit, footprints, windowMiss,
-  fallenSolids, bodyClearance, navigationPath, defaultMind, UP,
+  fallenSolids, bodyClearance, navigationPath, defaultMind, UP, footStatesOf, readSupport, clearAcross, clearAlong, swingBowToRef, BALANCE_STEP,
 } = isMainThread ? {} : await game([
   "src/app/catalog.ts", "src/app/node/game.ts", "src/app/node/evaluation.ts", "src/core/physics/engines.ts", "src/core/bodies/items/carried.ts",
   "src/game/dungeon/reference.ts", "src/game/dungeon/map.ts", "src/skills/locomotion/shared/navigation/clear-step.ts",
   "src/skills/intent/action-window.ts", "src/skills/locomotion/shared/navigation/crowd.ts",
   "src/skills/locomotion/shared/navigation/sensed-bounds.ts", "src/skills/locomotion/shared/navigation/route-search.ts",
-  "hub/lapses.mjs",
+  "hub/lapses.mjs", "src/control/support.ts", "src/control/swing-path.ts", "src/control/balance/tuning.ts",
 ]);
 
 /** The three previously read panels, the development comparison, a wider one that tells a smaller change, and the fresh starts
@@ -257,6 +257,109 @@ function leaving({ body, minded }, time) {
         balance.unheld === null ? null : seconds(balance.unheld)]);
 }
 
+/**
+ * What his Mind priced each strike at that was open to him where he stood, by its name, as last weighed since `take` was last called:
+ * its foe and whether that foe lay, the life it deals and takes, how long it lasts, s, and what answered for each of the two lives.
+ * It reads what each decision reported (`Engagement.offers`) and asks his Mind nothing, so it changes no play.
+ */
+function strikePrices() {
+  let last = null, priced = {};
+  return {
+    read({ minded }, fallen) {
+      const { offers, focus } = minded.report.engagement ?? {};
+      if (!offers || offers === last) return;
+      last = offers;
+      for (const { name, kind, terms } of offers) if (kind === "strike" && terms)
+        priced[name] = [focus, fallen(focus), ...[terms.dealt, terms.taken, terms.duration].map(seconds), terms.from.dealt.kind, terms.from.taken.kind];
+    },
+    take() {
+      const said = priced;
+      priced = {};
+      return said;
+    },
+  };
+}
+
+/**
+ * Each decision with a place beside a body lying to strike his foe from: when, the foe and what was chosen, where he stands, how he moves and faces,
+ * the ground's height; each such place as his strike's option holds it (`HeldBeside`, `Spot`): which of his options it is and which of its two
+ * sides, when it was read and picked, where it is and faces, how near it counts as there, and the way to it; each walk on offer, by its
+ * name, its worth and seconds; each body lying, its parts'
+ * places and turns, a hand's with its shape; and, on the first, the solids he senses, so the ways there may be worked out again.
+ * It copies what the decision left and asks his Mind nothing, so it changes no play.
+ */
+function placesBeside() {
+  const kept = [];
+  let last = null;
+  return { kept, read({ body, minded }) {
+    const { offers, phase, focus } = minded.report.engagement ?? {};
+    if (!offers || offers === last) return;
+    last = offers;
+    const { legs, senses, time } = body.commanded.view;
+    const places = minded.state.mind.decision.options.flatMap((option, strike) => (option?.sides ?? []).map((held, side) => ({ ...held, strike, side })))
+      .filter(held => held.focus === focus && held.spot?.by !== undefined)
+      .map(({ strike, side, time: read, beside, spot: { x, z, face, near, route, by } }) => ({ strike, side, by, read: seconds(read), made: seconds(beside.held.made),
+        at: [x, z, face, near].map(seconds), way: route.map(p => [seconds(p.x), seconds(p.z)]) }));
+    if (!places.length) return;
+    const place = ({ x, y, z }) => [x, y, z].map(seconds);
+    kept.push({ at: seconds(time), focus, chosen: phase, centre: place(legs.centre), velocity: place(legs.velocity), facing: seconds(legs.facing),
+      ground: seconds(legs.support.y), places,
+      walks: offers.filter(({ kind, terms }) => kind === "walk" && terms).map(({ name, worth, terms }) => [name, seconds(worth), seconds(terms.duration)]),
+      lying: senses.others.filter(o => o.down || o.out).map(o => [o.id,
+        Object.fromEntries([...o.segments].map(([part, { position, rotation: r, configuration }]) =>
+          [part, [...place(position), ...[r.x, r.y, r.z, r.w].map(seconds), ...configuration ? [configuration] : []]]))]),
+      ...kept.length ? {} : { solids: structuredClone(senses.solids ?? []) } });
+  } };
+}
+
+/**
+ * Every step his feet take, for how far its path is bent aside round the foot that bears (`swingBowToRef`): when it began, whose it is
+ * and which foot, what he was at; where the foot left the ground and where it was to land, each across the bearing sole toward the
+ * foot's own side and along it, m, with how far from that sole's middle the path keeps, across and along; and each world step of it:
+ * the bend asked, m, the acceleration asked of the foot, m/s², the most a leg is asked to press, N, how far the foot is off its path,
+ * m, whether another body touches him, and how far out his weight is (`BalanceReading.unheld`). Beside them, each spell on his feet and each that another body touches him, from and to.
+ * It reads what the last command left and works the bend out on feet of its own, so it changes no play.
+ */
+export function swingSteps(built) {
+  const feet = footStatesOf(built), spare = feet[0].middle.clone(), bow = { aside: [0, 0], at: 0 };
+  const steps = [], up = [], touched = [];
+  let on = null, of = null;
+  const spell = (kept, time, dt) => {
+    const last = kept.at(-1);
+    if (last && time - last[1] < 1.5 * dt) last[1] = seconds(time);
+    else kept.push([seconds(time), seconds(time)]);
+  };
+  return { steps, up, touched, read({ body, minded }, time, dt) {
+    const { step: { underway }, feet: memories, reading } = minded.state.mind.layers.motor.balance;
+    const touching = against(built).length > 0;
+    if (touching) spell(touched, time, dt);
+    if (body.down) return void (on = null);
+    spell(up, time, dt);
+    if (underway.phase !== "swing" || !underway.lifted) return void (on = null);
+    const { swing, whose } = underway, k = feet.findIndex(({ name }) => name === swing.foot), foot = feet[k], bearer = feet[1 - k];
+    readSupport(feet, feet, spare);
+    const { left } = memories[k], { front, heel } = bearer.ends;
+    const reach = clearAlong(bearer, foot, BALANCE_STEP.clearance), clear = clearAcross(foot, BALANCE_STEP.clearance);
+    // The way the bearing sole points, and across it to the foot's own side.
+    const ax = front.middle.x - heel.middle.x, az = front.middle.z - heel.middle.z, long = Math.hypot(ax, az), sign = foot.side === "right" ? 1 : -1;
+    const side = [sign * az / long, -sign * ax / long];
+    swingBowToRef(left, swing.to, bearer.middle, front.middle, heel.middle, reach, clear, side, bow);
+    const about = (x, z) => {
+      const dx = x - bearer.middle.x, dz = z - bearer.middle.z;
+      return [dx * side[0] + dz * side[1], (dx * ax + dz * az) / long].map(seconds);
+    };
+    if (!on || of !== foot.name || underway.time < on.time) {
+      steps.push(on = { at: seconds(time), whose, foot: foot.name, doing: minded.report.engagement?.phase ?? null, seconds: seconds(swing.seconds),
+        from: about(left.x, left.z), to: about(...swing.to), box: [seconds(clear), seconds(reach)], time: 0, ticks: [] });
+      of = foot.name;
+    }
+    on.time = underway.time;
+    on.ticks.push([Math.hypot(...bow.aside), Math.hypot(reading.swingAsk.x, reading.swingAsk.y, reading.swingAsk.z),
+      Math.max(...Object.values(reading.ends).map(({ asked }) => asked.force.y)),
+      Math.hypot(foot.middle.x - reading.swingPath.x, foot.middle.z - reading.swingPath.z), +touching, reading.unheld ?? 0].map(seconds));
+  } };
+}
+
 /** One observation per simulated second; its `foes`, whether each living one is down and how far off, m. Damage intervals below are read on every step. */
 function observation(fighter, time, target) {
   const report = fighter.minded.report;
@@ -274,7 +377,7 @@ function observation(fighter, time, target) {
   };
 }
 
-async function dungeon({ seed, cover, single, mind, skills, party }) {
+async function dungeon({ seed, cover, single, mind, skills, party, places, swings }) {
   const layout = referenceChamber(seed);
   if (single) layout.spawns = [layout.spawns[2]];
   // Isolate the sight line across the sarcophagus with a stationary opponent.
@@ -289,7 +392,8 @@ async function dungeon({ seed, cover, single, mind, skills, party }) {
   if (run.refused) throw new Error(run.refused);
   try {
     const { hero, enemies } = run, door = layout.doors[layout.battle.exitDoor];
-    const life = enemies.map(e => e.vitality), gaps = [], observations = [], kicks = kickWalks();
+    const life = enemies.map(e => e.vitality), gaps = [], observations = [], kicks = kickWalks(), prices = strikePrices();
+    const beside = places ? placesBeside() : null, walked = swings ? swingSteps(hero.fighter.body.built) : null;
     let last = 0, longest = 0, killed = null, opened = null, early = false;
     // Each second of his walk out, on his feet once every foe is dead; and how everything lies the first time five of them take him nowhere.
     const out = [];
@@ -329,6 +433,9 @@ async function dungeon({ seed, cover, single, mind, skills, party }) {
       }
       fell = hero.fighter.body.down;
       kicks.read(hero.fighter, time, hero.target?.id, hero.target?.fighter?.body.down);
+      beside?.read(hero.fighter);
+      walked?.read(hero.fighter, time, run.world.dt);
+      prices.read(hero.fighter, id => enemies.find(e => e.id === id)?.fighter.body.down ?? null);
       if (enemies.some((e, i) => e.vitality < life[i])) {
         interval(time);
         last = time;
@@ -342,7 +449,7 @@ async function dungeon({ seed, cover, single, mind, skills, party }) {
       if (time >= observations.length) {
         const target = hero.target ?? (cover ? enemies[0] : null);
         observations.push({ ...observation(hero.fighter, time, target?.id), target: target?.id, fallen: target?.fighter?.body.down,
-          blocked: target && !clearSegment(layout, hero.feet(), target.feet(), 0, true), life: [...life], own: hero.vitality,
+          blocked: target && !clearSegment(layout, hero.feet(), target.feet(), 0, true), life: [...life], own: hero.vitality, priced: prices.take(),
           // What his Mind expects of each foe a second, in the enemies' order: the life it deals and the life it takes; null for one not weighed.
           prospects: enemies.map(e => {
             const said = hero.fighter.minded.report.prospects?.find(one => one.foe === e.id);
@@ -365,6 +472,7 @@ async function dungeon({ seed, cover, single, mind, skills, party }) {
       kills: enemies.filter(e => !e.alive).length, hero: hero.vitality, enemies: life,
       lastKill: killed === null ? null : seconds(killed), door: opened === null ? null : seconds(opened),
       early, exit: run.status === "won" ? seconds(run.clock) : null, longest: seconds(longest), gaps, falls, strokes, launches, stuck, out, halted, kickWalks: kicks.walks, jumps: kicks.jumps,
+      ...beside && { places: beside.kept }, ...walked && { swings: { steps: walked.steps, up: walked.up, touched: walked.touched } },
     } };
   } finally { run.dispose(); }
 }
@@ -391,7 +499,7 @@ async function arena({ right, gap, command, mind }) {
 
 if (isMainThread) {
   const [, , set, tree, fighter] = process.argv;
-  const { mind = null, skills = null, party = null } = JSON.parse(fighter ?? "{}");
+  const { mind = null, skills = null, party = null, places = false, swings = false } = JSON.parse(fighter ?? "{}");
   const jobs = set === "arena" ? ["skeleton", "man"].flatMap(right => [3, 5].flatMap(gap =>
     [false, true].map(command => ({ right, gap, command }))))
     : set === "cover" ? [{ seed: STARTS.diagnosis[0], cover: true }]
@@ -400,7 +508,7 @@ if (isMainThread) {
     : (STARTS[set] ?? set.split(",").map(Number)).map(seed => ({ seed }));
   await workerJobs(jobs, {
     lanes: defaultLanes(), create: signal => simulationWorker(new URL(import.meta.url), { signal, workerData: { tree } }),
-    message: (job, id) => ({ job: { ...job, mind, skills, party }, id }),
+    message: (job, id) => ({ job: { ...job, mind, skills, party, places, swings }, id }),
     result: ({ error, result, observations }, job) => {
       if (error) throw new Error(error);
       for (const row of observations) console.log(JSON.stringify({ ...job, ...row }));

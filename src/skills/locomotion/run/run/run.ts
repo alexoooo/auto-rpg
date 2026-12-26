@@ -212,7 +212,7 @@ export function runMotion(
   const pacedBy = may ? cycleEnvelope : body.envelope;
   const feet = feetOf(body.built.spec);
   const legs = locomotion(feet, pacedBy, { builtFooting: standingFooting(body.built),
-    gait: () => travelStride });
+    stepwise: body.stepwise, gait: () => travelStride });
   /** Whether the ground bore the foot on `side` in the last step (`FootReading.touching`). */
   const ends = { left: footOn(body.built.spec, "left"), right: footOn(body.built.spec, "right") };
   const touching = (view: BodyView, side: Side): boolean => view.legs.ends[ends[side]]!.touching;

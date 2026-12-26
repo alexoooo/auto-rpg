@@ -226,6 +226,11 @@ interface WalkOptions {
    * midpoint, across and ahead, m, and a sole's length, m; what the square carriage settles to.
    */
   readonly builtFooting: { readonly offsets: Footing; readonly length: number };
+  /**
+   * Whether the balance turns the walk by its steps (`Body.stepwise`): it is asked the facing at once, whatever turn the
+   * envelope holds, and the legs head as its step under way turns them (`SwingGoal.facing`); none, they turn as the envelope does.
+   */
+  readonly stepwise?: boolean;
   /** How it stops (`Locomotion.stops`): its gait's as measured; `WALK_STOPS` where none is given. */
   readonly stops?: readonly GaitStop[];
 }
@@ -267,7 +272,8 @@ export const balanceOf = (drive: LegsDrive): BalanceGoal | null => drive.kind ==
  *   asked. A heading still to turn at a pace the envelope turns none at is walked no faster
  *   than the fastest pace it turns at (`steeredPace`), or it would never turn.
  *
- * Without an envelope, the walk is uncapped and the heading follows the intent at once.
+ * Without an envelope, the walk is uncapped and the heading follows the intent at once. Where the balance turns the walk by its
+ * steps (`WalkOptions.stepwise`), it is asked the intent's facing at once, and the heading is its step's.
  *
  * Resumed (`Skill.resume`), it stands facing the way the pelvis faces (read from its left-to-right
  * axis, which says it however far forward the pelvis is pitched), or the heading it is handed
@@ -331,6 +337,7 @@ export function locomotion(
     carriage: own = "square",
     stands,
     builtFooting,
+    stepwise = false,
     stops = WALK_STOPS,
   }: WalkOptions,
 ): BalanceWalk {
@@ -705,6 +712,9 @@ export function locomotion(
     let walk = asked;
     born(view);
     const walkHeading = state.heading;
+    // Where the balance turns the walk by its steps, the legs head as the one under way does.
+    state.heading = view.balance.own?.facing ?? state.heading;
+    let heading = state.heading;
     state.placing = null;
     state.placed = false;
     if (!walk) {
@@ -713,18 +723,17 @@ export function locomotion(
     }
     else if (view.time > view.born) {
       const turn = wrap(face - state.heading);
-      if (envelope) {
-        const rate = turnAt(envelope, Math.max(state.pace, state.going)) * dt;
-        state.heading += Math.max(-rate, Math.min(rate, turn));
-      } else state.heading += turn;
+      const rate = envelope && !stepwise ? turnAt(envelope, Math.max(state.pace, state.going)) * dt : Infinity;
+      heading += Math.max(-rate, Math.min(rate, turn));
+      if (!stepwise) state.heading = heading;
       const speed = hypot(walk[0], walk[1]);
       let most = envelope ? envelopePace(envelope, walk[0], walk[1]) : Infinity;
       // A heading still to turn at a pace the envelope turns none at is walked at the fastest pace it turns at.
-      if (envelope && wrap(face - state.heading) !== 0) most = Math.min(most, steeredPace(envelope, Math.min(speed, most)));
+      if (envelope && !stepwise && wrap(face - state.heading) !== 0) most = Math.min(most, steeredPace(envelope, Math.min(speed, most)));
       if (speed > most) walk = [walk[0] * most / speed, walk[1] * most / speed];
       state.pace = Math.min(speed, most);
       state.going = Math.max(state.pace, state.going - WALK_STOPPING * dt);
     } else state.pace = hypot(walk[0], walk[1]);
-    return legs.goal(view, state.heading, walk, height, walkHeading);
+    return legs.goal(view, heading, walk, height, walkHeading);
   }
 }

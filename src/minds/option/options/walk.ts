@@ -3,6 +3,7 @@ import { atan2, cos, hypot, sin } from "../../../core/math/real.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import { envelopePace, steeredPace } from "../../../control/balance/walk-envelope.ts";
 import { legSeconds } from "../../../skills/locomotion/shared/travel.ts";
+import type { RoundName } from "../../../skills/perception/downed/route.ts";
 import type { GroundPoint } from "../../../skills/framework/movement.ts";
 import { keepOut } from "../../../skills/locomotion/shared/navigation/clear-step.ts";
 import { rangeNear } from "../../../skills/locomotion/shared/navigation/navigation.ts";
@@ -24,9 +25,9 @@ function ceiling(now: Situation): number {
 
 /**
  * **A walker** (`Walker`) for a body of `spec`, a walk priced as starting at the speed `start` says
- * (`WALK_STARTS`), and arriving as walks were measured to (`arrivals`) where given.
+ * (`WALK_STARTS`), arriving as walks were measured to (`arrivals`) where given, its ways past a body lying going round `round`.
  */
-export function walker(_spec: BodySpec, start: WalkStart, arrivals: WalkArrivalTime | null): Walker {
+export function walker(_spec: BodySpec, start: WalkStart, arrivals: WalkArrivalTime | null, round: RoundName): Walker {
   const pace = (now: Situation, gait?: GaitName | null, forward = 1, right = 0): number => {
     const envelope = (gait === undefined || gait === null ? null : now.sight.legs.limitsOf(gait)?.envelope) ?? now.sight.legs.envelope;
     return Math.min(envelope ? envelopePace(envelope, forward, right) : Infinity, ceiling(now));
@@ -63,6 +64,7 @@ export function walker(_spec: BodySpec, start: WalkStart, arrivals: WalkArrivalT
     seconds,
     stride,
     arrival: (now, gait, spot) => arrivals?.(now, gait, spot) ?? null,
+    round,
     measured: arrivals !== null,
     obeying(now: Situation, gait: GaitName | null): number {
       const move = now.orders?.move;

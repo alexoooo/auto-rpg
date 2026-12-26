@@ -71,6 +71,13 @@ export const LOCOMOTION_FIGURES: readonly Figure<LocomotionReading>[] = [
     better: "lower",
     of: only(["step"], (r) => r.arrived ?? null),
   },
+  {
+    name: "trod on",
+    unit: "landings on the body lying, a trial",
+    kind: "mean",
+    better: "lower",
+    of: only(["leave"], (r) => r.trod ?? null),
+  },
 ];
 
 /** What `condition` was, in a few words. */
@@ -79,6 +86,7 @@ const trialText = (condition: LocomotionCondition): string => {
     case "walk": return `walk ${condition.way}° at ${condition.pace} m/s`;
     case "run": return "run";
     case "turn": return `turn ${condition.way}°`;
+    case "about": return `about ${condition.way.toFixed(0)}° at ${condition.pace} m/s from a ${condition.walking ? "walk" : "stand"}`;
     case "shove": return `shove ${Number(condition.impulse.toFixed(1))} N s from ${condition.way}°`;
     case "shoved-walk": return `shove ${Number(condition.impulse.toFixed(1))} N s from ${condition.way}° after a walk`;
     case "run-held": return "run held";
@@ -87,6 +95,7 @@ const trialText = (condition: LocomotionCondition): string => {
     case "run-route": return `run round a corner ${condition.way > 0 ? "right" : "left"}`;
     case "run-moved": return `run to a goal moved ${condition.way > 0 ? "right" : "left"}`;
     case "run": return "run from a walk";
+    case "leave": return `leave a body lying, ${condition.way.toFixed(0)}° at ${condition.pace} m/s`;
     case "step": return `step ${condition.distance} m ${condition.way}° at ${condition.pace} m/s`;
     default: {
       const never: never = condition;

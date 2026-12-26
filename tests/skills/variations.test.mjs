@@ -145,7 +145,7 @@ test("a gait added gives no more walks, and a way is priced and gone by the gait
   const base = withLoadout(resolveCharacter({ model: "man" }).spec, { left: "empty", right: "empty" });
   const spec = { ...base, skills: [...base.skills, "walk/square", "run/run"] };
   const spot = { x: 0, z: 8, face: 0 }, sites = { all: [{ name: "there", spot: () => spot }], names: ["there"] };
-  const given = body => ({ parts, spec: body, legs: parts.fitting("locomotion", body), sites, walk: walker(body, "speed", null), falls: CLINCHED });
+  const given = body => ({ parts, spec: body, legs: parts.fitting("locomotion", body), sites, walk: walker(body, "speed", null, "body"), falls: CLINCHED });
   const walks = (body, config = {}) => WALK_OPTION.make({ kind: "walk-to", ...config }, given(body));
   assert.deepEqual(walks(base).map(option => option.targets), [sites.names]);
   assert.deepEqual(walks(spec).map(option => option.targets), [sites.names]);

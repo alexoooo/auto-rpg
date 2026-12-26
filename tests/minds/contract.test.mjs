@@ -5,6 +5,7 @@ import { reportNow } from "../../src/minds/seat/apart.ts";
 /** Command delivery, suspension and restoration, independent of skill capability. */
 import test from "node:test";
 import assert from "node:assert/strict";
+import { CONTEXT } from "../../src/app/node/context.ts";
 import { Quaternion, Vector3 } from "../../src/core/math/vector.ts";
 import { modelSpec } from "../../src/core/bodies/models.ts";
 import { withVariations } from "../../src/core/bodies/spec/body.ts";
@@ -303,6 +304,39 @@ test("a bout's save loads under other skills, the mind that runs them starting f
 });
 
 /**
+ * Reproduce a drill of kept moments refused whole: each was saved with a step under way and played on under another variation of the
+ * balance, whose mind started fresh, with no step under way. The variations of a part that only sets one control (`variationsSet`) read one
+ * memory, so a save made under its character's own, in a step, loads into a bout under each of the others with no mind fresh and the save's
+ * memory whole, and plays on past that step's landing.
+ */
+test("a bout's save loads under each variation that only sets a control, the step under way going on to its landing", async () => {
+  const recipe = recipeOf("?matchup=man,man&control=option-standard,option-standard&left.loadout=empty,empty&right.loadout=empty,empty", { left: {}, right: {} }, "open");
+  const own = modelSpec("man").skills, parts = Object.entries(CONTEXT.catalog.allParts()).filter(([, { variationsSet }]) => variationsSet);
+  const others = parts.flatMap(([skill, { variations }]) => variations.map((name) => `${skill}/${name}`)).filter((name) => !own.includes(name));
+  assert.deepEqual(parts.map(([skill]) => skill), ["balance"], "a part that comes to say so is played here in a motion of its own");
+  const stepping = ({ duel }) => duel.duelists.left.body.commanded.view.balance.phase === "swing";
+  const original = await buildBout(recipe);
+  try {
+    for (let step = 0; step < 240 && !stepping(original); step++) original.world.step();
+    assert.ok(stepping(original), "the case: a step is under way");
+    const saved = original.duel.save();
+    for (const other of others) {
+      const bout = await buildBout({ ...recipe, skills: { left: withVariations(own, [other]) } });
+      try {
+        assert.deepEqual(bout.duel.load(saved), [], other);
+        assert.deepEqual(bout.duel.save().state, saved.state, other);
+        let landed = null;
+        for (let step = 0; step < 180; step++) {
+          bout.world.step();
+          if (landed === null && !stepping(bout)) landed = step;
+        }
+        assert.ok(landed !== null && landed < 60, `${other}: its step lands, at ${landed}`);
+      } finally { bout.dispose(); }
+    }
+  } finally { original.dispose(); }
+});
+
+/**
  * Reproduce a save refused as another bout's recipe by a bout whose striker runs a tuning, which
  * kept a search's candidate from a start a fight was saved at. Load the opening save of a Strike
  * drill's still trial into a bout of that trial built under a tuned punch, unsteered as no trainer
@@ -420,7 +454,7 @@ test("a fallback recovery Option does not count its own transition as an ordinar
   assert.equal(technique.fits(spec, fallback.skill, GAME.partLookup), null, "the real fallback technique must fit the fixture body");
   assert.ok(from && technique.starts.length, "the fallback must expose a transition and a declared beginning");
   const [option] = REPOSITION_OPTION.make(fallback, { spec, hz: 120, rate: 120, delay: 0, parts: GAME.partLookup, legs: { kind: "move", otherwise: "square" },
-    options: [fallback], outcomes: predicted({}), guesses: BY_HAND, tries: null, walk: walker(spec, "speed", null), record: optionRecord(), sites: { all: [], names: [] } });
+    options: [fallback], outcomes: predicted({}), guesses: BY_HAND, tries: null, walk: walker(spec, "speed", null, "body"), record: optionRecord(), sites: { all: [], names: [] } });
   assert.ok(option, "the fallback constructor must produce its transition Option");
   const ground = { settled: true, position: from, raw: from, side: "left", velocity: new Vector3(), spin: 0 };
   const now = { ground, sight: { view: { ground }, actions: { around: { heading: 0, placed: false, lower: 0, support: null, walk: null }, readiness: () => ({ kind: "ready" }) } } };

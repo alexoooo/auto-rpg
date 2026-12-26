@@ -87,6 +87,8 @@ interface SwingOf {
   readonly seconds: number;
   /** How high the sole's middle is lifted at the swing's middle, m. */
   readonly lift: number;
+  /** Turning the body (`BalanceTuning.stepwise`), the heading the step turns it to and lands facing, rad; none, it turns it to none. */
+  readonly facing?: number;
 }
 
 /**
@@ -137,6 +139,11 @@ interface Walked {
    * ankle's range lets it (`landingTurnToRef`).
    */
   readonly lean: readonly [number, number];
+  /**
+   * Turning the body (`SwingOf.facing`), the velocity the step carries it at, world (x, z), m/s: its mean over the step as it was
+   * planned, which its sway from foot to foot is not in. The step turns the body no further than the legs can step at it.
+   */
+  readonly carried?: readonly [number, number];
   /**
    * A walk's step ends on its time once its sole has met the ground from `LANDS_FROM` of it, so its
    * steps keep their time: a sole that met it rests there at its time, most often with no weight on it yet.
@@ -235,6 +242,8 @@ export interface BalanceReading extends LegsState {
   readonly swingPath: Vector3;
   /** The acceleration the swing under way asks of its sole (`swingFoot`'s task), world, m/s²: the last it asked where no foot swings. */
   readonly swingAsk: Vector3;
+  /** The most the swing under way goes aside round the bearing sole (`SwingBow.aside`), m: the last did, where no foot swings. */
+  readonly swingBow: number;
 }
 
 /** **Balance's foot as its reading finds it** (`BalanceReading.ends`). */

@@ -3,7 +3,7 @@ import { STAND_ORDERS, type Orders } from "../orders.ts";
 import type { Commander, MemberView, Objective } from "./commander.ts";
 import type { Command } from "./commands.ts";
 import { throughDoors, type Opening } from "./doors.ts";
-import { ARRIVAL, distance, follow } from "./goals.ts";
+import { ARRIVAL, follow } from "./goals.ts";
 import { playerOrders } from "./player-orders.ts";
 import type { MemberSense, TeamLevel, TeamSenses } from "./senses.ts";
 
@@ -48,30 +48,6 @@ interface Led {
 const viewOf = ({ id, at, vitality, radius, navigation }: MemberSense, home: MemberView["home"]): MemberView =>
   ({ id, at, vitality, radius, home, navigation: navigation && { status: navigation.status, goal: navigation.goal } });
 
-/** On the way out a body may be standing inside overlapping fallen bodies. Keep the
- * clearance that worked or try another if the walk failed. Only for travel to a destination. */
-function leaving(member: MemberSense, { others }: TeamSenses): string | undefined {
-  const { status, request } = member.navigation ?? {};
-  const previous = request?.kind === "place" ? request.by : undefined;
-  const blocked = status === "unreachable" || status === "stalled";
-  if (!previous && !blocked && status !== "stopped") return;
-  let best = Infinity;
-  let id: string | undefined;
-  for (const other of others) {
-    if (other.fighting) continue;
-    if (other.id === previous) {
-      if (!blocked) return previous;
-      continue;
-    }
-    const gap = distance(member.at, other.at);
-    if (gap < best) {
-      best = gap;
-      id = other.id;
-    }
-  }
-  return id;
-}
-
 /** A team on `level` under `commander`, or, where it is null, under nobody but the person who may order it. */
 export function createTeam(level: TeamLevel, commander: Commander | null): Team {
   const person = playerOrders(level);
@@ -100,10 +76,7 @@ export function createTeam(level: TeamLevel, commander: Commander | null): Team 
         return ahead ? { move: throughDoors(door, member, follow(ahead.id), senses, level), face: null } : STAND_ORDERS;
       }
       case "go": {
-        const request = placeMovement(objective.to, ARRIVAL.point);
-        const exiting = level.objective === "battle" && !senses.others.some(other => other.fighting);
-        const by = exiting ? leaving(member, senses) : undefined;
-        const move = throughDoors(door, member, by && request.kind === "place" ? { ...request, by } : request, senses, level);
+        const move = throughDoors(door, member, placeMovement(objective.to, ARRIVAL.point), senses, level);
         return { move, face: null, firm: true };
       }
       default: {

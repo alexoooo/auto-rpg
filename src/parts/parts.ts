@@ -90,6 +90,11 @@ export interface Part<C extends PartConfig = PartConfig> extends Edited<C> {
    * A skill says what it is as one (`asSkill`); a part with one and not the other is a catalog fault.
    */
   readonly variations?: readonly string[];
+  /**
+   * That its variations are settings of one control over one memory, which reads what another left under way as its own (`Duel.load`); none
+   * where a variation is a motion of its own, whose stages another never writes.
+   */
+  readonly variationsSet?: true;
   /** What it is as a skill a character chooses, for a part that is one (`AsSkill`). */
   readonly asSkill?: AsSkill;
 

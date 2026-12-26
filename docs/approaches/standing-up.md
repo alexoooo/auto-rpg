@@ -46,3 +46,4 @@ and Regain disabled. The Rogue still struggles at 480 Hz.
 - **Knee spring turning to the foe the near way on purpose**; it does so by chance.
 - **The learned rise** steering step-up's settings, 62 of 64 on its day's target (`68e9ea71`), deleted unread.
 - **A Rogue's rise by a route that does not push up on the arms.**
+- **A kip-up entered with no weight on the trunk.** A man held off the floor by a foot, a forearm and a thigh on a heap reads as on his feet to `GroundReading.onFeet`, which asks no lean, and as down to the Mind's `onFeet` (`rise-memory.ts`), which does. One meaning, with the lean, leaves him lying all the same: the kip-up still refuses him, by its need of the trunk's weight (`onTrunk`) it is thought, untested.

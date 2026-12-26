@@ -53,7 +53,7 @@ export function buildOptionMind(host: BodyHost, plan: OptionMindPlan): MindSurfa
       const skills = makeSkills(body, clock, parts, skillParts, aims, ground);
 
       // Its Options, its reader and its chooser, each made with what the plan predicts by.
-      const walk = walker(spec, predictors.walkStart, predictors.walkArrivalTime);
+      const walk = walker(spec, predictors.walkStart, predictors.walkArrivalTime, predictors.round);
       const record = optionRecord();
       const options = makeOptions(config.options, {
         spec, hz, rate, delay: body.delay, parts, walk, legs, guards, outcomes: predictors.outcomes, guesses: predictors.guesses,

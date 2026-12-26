@@ -7,6 +7,7 @@ import type { AssistCeiling } from "../../core/bodies/assist.ts";
 import { modelHolding, resolveCharacter, type BodyModel } from "../../core/bodies/models.ts";
 import { modelLoadout } from "../model-loadouts.ts";
 import { FIGHT_ENTRY, type EntryRule } from "../../minds/catalog/catalog.ts";
+import type { Part } from "../../parts/parts.ts";
 import type { GameContext } from "../context.ts";
 import type { AttributeOverrides } from "../../core/bodies/character-attributes.ts";
 import { EMPTY_LOADOUT, withLoadout, type Loadout } from "../../core/bodies/items/carried.ts";
@@ -204,8 +205,15 @@ const duelCharacter = (recipe: DuelRecipe, side: Side) => resolveCharacter({
   ...(recipe.skills?.[side] ? { skills: recipe.skills[side] } : {}),
 });
 
-/** The skills `side` of `recipe` holds, each by its variation, in one order whatever order its recipe names them in. */
-const skillsHeld = (recipe: DuelRecipe, side: Side): string => [...duelCharacter(recipe, side).spec.skills ?? []].sort().join(" ");
+/**
+ * The memories `side` of `recipe` keeps of its skills, in one order whatever order its recipe names them in: each skill by its variation,
+ * and by its name alone where its variations are settings of one control over one memory (`Part.variationsSet`).
+ */
+const memoriesHeld = (recipe: DuelRecipe, side: Side, parts: Readonly<Record<string, Part>>): string =>
+  (duelCharacter(recipe, side).spec.skills ?? []).map((held) => {
+    const skill = held.split("/")[0]!;
+    return parts[skill]?.variationsSet ? skill : held;
+  }).sort().join(" ");
 
 /**
  * The spec `side` of `recipe` is built from: its character's (`character`, else the recipe's),
@@ -352,6 +360,8 @@ export class Duel {
   private readonly identity: RecordingIdentity;
   /** What a save of it loads into (`load`): its recipe less its minds and the skills they run, and its physical conditions. */
   private readonly saved: RecordingIdentity;
+  /** Every part by its kind (`Catalog.allParts`). */
+  private readonly parts: Readonly<Record<string, Part>>;
   /** The shape each part of its memory was built in (`shapesOf`). */
   private readonly shapes: Readonly<Record<string, string>>;
   /** The sides the recipe's scripts order (`DuelRecipe.scripts`). */
@@ -361,6 +371,7 @@ export class Duel {
 
   constructor(world: World, recipe: DuelRecipe, context: GameContext, hooks: DuelHooks = {}) {
     const { catalog: GAME, build: BUILD_IDENTITY, defaultMind, modelRefusal } = context;
+    this.parts = GAME.allParts();
     if ("held" in recipe) throw new Error("obsolete single-held recipe; name both hands in loadouts");
     const { recoverySeconds } = recipe;
     if (recoverySeconds !== undefined && recoverySeconds !== null && (!Number.isFinite(recoverySeconds) || recoverySeconds < 0))
@@ -564,7 +575,7 @@ export class Duel {
    * and its memory is the save's where it is built as the save's was and of the same skills, so a
    * strike under another tuning carries on from where the save left its bodies and its mind; two
    * variations of a skill can keep memories of one shape at rest and read them otherwise under
-   * way, so under others (`skillsHeld`) it starts fresh. The page's hooks hear
+   * way, so under others it starts fresh, but where they only set one control (`memoriesHeld`). The page's hooks hear
    * nothing of it. A save loads on whatever build made it, part by part (`shapesOf`): a part whose
    * memory this code builds otherwise refuses the save, named, but for a mind's, which stays as
    * built and starts fresh from the saved bodies; that takes a bout that has not stepped. The minds of
@@ -575,7 +586,7 @@ export class Duel {
     // Two bouts of different bodies can have worlds of the same counts, which the physics would take.
     const build = requireRecordingIdentity(saved.identity, this.saved);
     const fresh = SIDES.filter((side) => cold.includes(side) || saved.shapes[mindPart(side)] !== this.shapes[mindPart(side)]
-      || skillsHeld(saved.recipe, side) !== skillsHeld(this.recipe, side));
+      || memoriesHeld(saved.recipe, side, this.parts) !== memoriesHeld(this.recipe, side, this.parts));
     const minds = fresh.map(mindPart);
     const otherwise = Object.keys(this.shapes).find((part) => saved.shapes[part] !== this.shapes[part] && !minds.includes(part));
     if (otherwise !== undefined) {

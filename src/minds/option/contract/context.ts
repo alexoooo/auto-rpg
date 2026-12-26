@@ -4,6 +4,7 @@ import type { PartConfig } from "../../../parts/parts.ts";
 import type { Intent } from "../../../skills/framework/intent.ts";
 import type { GroundPoint } from "../../../skills/framework/movement.ts";
 import type { OutcomeModel } from "../../../skills/framework/outcomes.ts";
+import type { RoundName } from "../../../skills/perception/downed/route.ts";
 import type { GaitName } from "../../../skills/framework/skill.ts";
 import type { Sites } from "./option.ts";
 import type { Arrival, Guesses, FallRate, StrikeOutcomes } from "./predictors.ts";
@@ -92,6 +93,8 @@ export interface Walker {
    * timed by its gait's reckoning (`seconds`) alone, or nothing measured reads it there.
    */
   arrival(now: Situation, gait: string, spot: GroundPoint): Arrival | null;
+  /** What a way past a body lying goes round (`ROUNDS`, `Predictors.round`). */
+  readonly round: RoundName;
   /** Whether its walks are timed by what walks measured (`Predictors.walkArrivalTime`), so arrive moving. */
   readonly measured: boolean;
   /**

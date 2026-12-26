@@ -43,7 +43,10 @@ export const isJointBytes = (v: unknown): v is JointBytes =>
 export const validJoint = (v: JointTrees | undefined, answers: number): boolean =>
   !!v && Array.isArray(v.base) && v.base.length === answers && Array.isArray(v.feature) && Array.isArray(v.leaves);
 
-/** **`model` as it is read**: a place with no split goes below whatever its feature reads. */
+/**
+ * **`model` as it is read**: a place with no split goes below whatever its feature reads, by the largest finite threshold, so what is
+ * read is plain JSON, as a saved case's key takes it (`recordingKey`).
+ */
 export function jointTrees({ depth, steps, low, high, base, scale, bytes }: JointBytes): JointTrees {
   const text = atob(bytes);
   const splits = (1 << depth) - 1;
@@ -56,7 +59,7 @@ export function jointTrees({ depth, steps, low, high, base, scale, bytes }: Join
       const read = text.charCodeAt(at + 2 * k);
       const none = read === NO_SPLIT;
       feature.push(none ? 0 : read);
-      threshold.push(none ? Infinity : cutAt(low[read]!, high[read]!, text.charCodeAt(at + 2 * k + 1), steps));
+      threshold.push(none ? Number.MAX_VALUE : cutAt(low[read]!, high[read]!, text.charCodeAt(at + 2 * k + 1), steps));
     }
     for (let k = 0; k < ends; k++) leaves.push((text.charCodeAt(at + 2 * splits + k) << 24 >> 24) * scale[k % base.length]!);
   }

@@ -17,7 +17,8 @@ import type { MindConfig } from "../minds/catalog/config.ts";
 import type { Orders } from "../minds/orders.ts";
 import { cos, sin } from "../core/math/real.ts";
 import { createSenses, type SensesHub } from "../core/world/senses.ts";
-import { modelHoldingChecked, type BodyModel } from "../core/bodies/models.ts";
+import { modelHoldingChecked, modelSpec, type BodyModel } from "../core/bodies/models.ts";
+import { buildBody, type BuiltBody } from "../core/bodies/build/build-body.ts";
 import type { SkillChoices } from "../core/bodies/spec/body.ts";
 import { rulebook } from "../combat/rulebook.ts";
 import { createWorld, loadWorld, type World, type WorldSave } from "../core/world/world.ts";
@@ -58,12 +59,27 @@ export interface LoneCase {
   readonly script?: readonly LoneCue[];
   readonly gusts?: true;
   readonly seed?: number;
+  /** A body lying by it; none unless given. */
+  readonly lying?: LoneLying;
   /**
    * Its start moved along x, m: a draw of a play whose outcome its rounding decides (a cell's `lookDraws`), on a floor where
    * no place differs from another.
    */
   readonly nudge?: number;
 }
+
+/**
+ * **A body laid beside the lone one** (`LoneCase.lying`): `model` on its back with nothing driving its muscles, out of the fight as
+ * a body whose life has ended is, the middle of its length over `at` (x, z), m, its feet toward `heading`, radians about up.
+ */
+export type LoneLying = {
+  readonly model: BodyModel;
+  readonly at: readonly [x: number, z: number];
+  readonly heading: number;
+};
+
+/** How high a body is laid from, m: enough that no part of it starts in the floor. */
+const LAID_FROM = .35;
 
 /** An open floor's side, m (`LoneCase.floorSize`): room for a run of the drills' longest course with no wall or post in its way. */
 export const OPEN_FLOOR = 400;
@@ -73,6 +89,8 @@ export interface BuiltLone {
   readonly world: World;
   readonly state: object;
   readonly body: Combatant;
+  /** The body lying by it (`LoneCase.lying`), or null. */
+  readonly lying: BuiltBody | null;
   /** The world's senses hub, which a load shows again (`loadWorld`). */
   readonly senses: SensesHub;
   dispose(): void;
@@ -80,6 +98,19 @@ export interface BuiltLone {
 
 export const createLone = perContext((context: GameContext) => {
   const GAME = context.catalog;
+
+  /** `lying`'s body built on its back in `world`. */
+  function layBody(world: World, { model, at, heading }: LoneLying): BuiltBody {
+    const spec = modelSpec(model);
+    const half = spec.stature.value / 2;
+    // Turned back a quarter about its right, then about up: its head goes back along the heading, its feet stay where it is built.
+    const quarter = Math.SQRT1_2;
+    const s = sin(heading / 2) * quarter;
+    const c = cos(heading / 2) * quarter;
+    return buildBody(spec, world, {
+      position: [at[0] + half * sin(heading), LAID_FROM, at[1] + half * cos(heading)], rotation: [-c, s, s, c],
+    });
+  }
 
   /**
    * A world with the arena's solids or an open floor and `lone`'s body at the centre, facing +z, its script
@@ -126,6 +157,8 @@ export const createLone = perContext((context: GameContext) => {
       });
       scope.own(body.body);
       scope.own(body.built);
+      const lying = lone.lying ? scope.own(layBody(world, lone.lying)) : null;
+      if (lying) senses.add({ id: "lying", side: "lying", built: lying, out: () => true, down: () => true, life: () => 0 });
       const wind = lone.gusts ? startWind(body.built, world, labGusts(lone.model), lone.seed ?? 1) : null;
       if (isRefused(wind)) return wind;
       scope.own(wind);
@@ -151,6 +184,7 @@ export const createLone = perContext((context: GameContext) => {
       return {
         world,
         body,
+        lying,
         state: {
           world: world.state,
           script: state,
@@ -168,7 +202,7 @@ export const createLone = perContext((context: GameContext) => {
   /** The lone-body world kind: built by `buildLone`, its one body traced, played by the world's clock. */
   const LONE_WORLD: WorldKind<Extract<CaseWorld, { readonly kind: "lone" }>, BuiltLone> = {
     build: (world, options) => buildLone(world.lone, world.engine, options?.hz === undefined ? {} : { hz: options.hz }),
-    loads: ({ lone }) => ({ models: [lone.model], keys: GAME.treeData(lone.mind) }),
+    loads: ({ lone }) => ({ models: lone.lying ? [lone.model, lone.lying.model] : [lone.model], keys: GAME.treeData(lone.mind) }),
     traced: (built) => [built.body.built],
     clock: (built) => built.world.time,
     hosted: (built) => [built.body.minded],

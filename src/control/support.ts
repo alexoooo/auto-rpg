@@ -535,7 +535,7 @@ function turnsOf(hip: ReadJoint): [number, number] {
 }
 
 /** The way `foot` faces, rad about up, as a heading is counted: 0 as in the reference pose, growing to the right. */
-function facingOf(foot: FootState): number {
+export function facingOf(foot: FootState): number {
   const forward = scratch.forward.set(0, 0, 1).applyRotationQuaternionToRef(turnOfToRef(foot.segment, scratch.b), scratch.forward);
   return atan2(forward.x, forward.z);
 }
@@ -551,6 +551,45 @@ export function landingHeading(bearer: FootState, heading: number): number {
   const lo = off + bearer.turns[0];
   const hi = off + bearer.turns[1];
   return lo > 0 ? heading + lo : hi < 0 ? heading + hi : heading;
+}
+
+/**
+ * The heading a pelvis turns to over a foot planted facing `facing`, as far toward `heading` as the hip's `turns` let it: round by
+ * the side it goes on to `heading` from the nearest it can face to `from`, a heading it was turned to already, or where that is null,
+ * by the one that leaves least to turn. Turned on from where it was, a turn of about a half does not change its side.
+ */
+export function turnedToward(facing: number, turns: FootState["turns"], heading: number, from: number | null): number {
+  const off = wrap(facing - heading);
+  const lo = off + turns[0];
+  const hi = off + turns[1];
+  if (lo <= 0 && hi >= 0) return heading;
+  // Each end by the shorter way from `heading`, so a heading turned on step after step winds up no whole turns.
+  const low = wrap(lo);
+  const high = wrap(hi);
+  const start = from === null ? null : facing + Math.max(turns[0], Math.min(turns[1], wrap(from - facing)));
+  const right = start === null ? Math.abs(high) < Math.abs(low) : wrap(heading - start) > 0;
+  return heading + (right ? high : low);
+}
+
+/** `turnedToward` over `bearer` planted where it is. */
+export const turnedOver = (bearer: FootState, heading: number, from: number): number =>
+  turnedToward(facingOf(bearer), bearer.turns, heading, from);
+
+/**
+ * The nearest heading to `heading` the pelvis can face over all of `feet` planted where they are, each hip within its `turns`;
+ * where none serves them all, midway between what they allow.
+ */
+export function plantedHeading(feet: readonly FootState[], heading: number): number {
+  // Counted from the first foot's facing: from a heading about a half turn off, two feet side by side count opposite ways.
+  const facing = facingOf(feet[0]!);
+  let lo = -Infinity;
+  let hi = Infinity;
+  for (const foot of feet) {
+    const off = wrap(facingOf(foot) - facing);
+    lo = Math.max(lo, off + foot.turns[0]);
+    hi = Math.min(hi, off + foot.turns[1]);
+  }
+  return lo > hi ? facing + (lo + hi) / 2 : turnedToward(facing, [lo, hi], heading, null);
 }
 
 /**

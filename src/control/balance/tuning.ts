@@ -97,6 +97,13 @@ export interface BalanceTuning {
    * step asked the man's heel up past 55 degrees on 12 of 35 lifts, 3 of them on end.
    */
   readonly launch?: Launch;
+  /**
+   * Whether a walk turns by its steps: each lands facing as far toward the heading asked as the hip lets it over the foot that
+   * bears it, the steps planned after it turning on from there (`transferStep`), the pelvis asked that step's heading and a catch
+   * the one the step in its place would have; none, every step planned faces as the one under way lands, the pelvis is asked the
+   * goal's heading, and a catch holds the facing it began at. Who gives the goal then asks the heading at once (`Body.stepwise`).
+   */
+  readonly stepwise?: boolean;
 }
 
 /** A walk's steady steps' launch (`BalanceTuning.launch`). */
@@ -479,6 +486,7 @@ export interface ResolvedBalance {
   readonly thrown: number;
   readonly landings: number;
   readonly launch: Launch | null;
+  readonly stepwise: boolean;
 }
 
 export function resolveBalance(tuning: BalanceTuning): ResolvedBalance {
@@ -495,6 +503,7 @@ export function resolveBalance(tuning: BalanceTuning): ResolvedBalance {
     thrown: tuning.thrown ?? Infinity,
     landings: tuning.landings ?? 0,
     launch: tuning.launch ?? null,
+    stepwise: tuning.stepwise ?? false,
   };
 }
 

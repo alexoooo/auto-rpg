@@ -4,7 +4,7 @@ import { atan2, cos, hypot, sin } from "../../core/math/real.ts";
 import { wrap } from "../../core/math/turn.ts";
 import type { Window } from "../framework/action.ts";
 import type { Vec3 } from "../../core/quantity.ts";
-import { groundRoute, type GroundWay } from "../perception/downed/route.ts";
+import { groundRoute, type GroundWay, type RoundName, type WayRules } from "../perception/downed/route.ts";
 import { placeMovement, stands, SWAY, type GroundPoint, type MovementRequest } from "../framework/movement.ts";
 import type { BodySense } from "../../core/bodies/senses.ts";
 import type { Clearance } from "../framework/navigation.ts";
@@ -311,6 +311,21 @@ export type Side = 1 | -1;
 /** The sides of a body's length (`Side`). */
 export const SIDES: readonly Side[] = Object.freeze([1, -1]);
 
+/** **How a walk into a window is asked for** (`windowSpot`). */
+interface Approach {
+  /** The way the body faces now, rad. */
+  readonly heading: number;
+  /** The side of a body lying it is to stand on; null for either. */
+  readonly side: Side | null;
+  readonly clearance: Clearance;
+  /** What its way past a body lying goes round (`ROUNDS`). */
+  readonly round: RoundName;
+  /** The place beside a body lying it holds (`HeldBeside`); null where it is chosen afresh. */
+  readonly kept: HeldBeside | null;
+  /** The walk under way; null with none. */
+  readonly going: MovementRequest | null;
+}
+
 /**
  * Where a walk into `window` on the body `lying` stands, and its way there: of the places turned
  * about the window's target, `LYING.bearings` of them from facing along that body (`lyingAxis`), so
@@ -333,11 +348,7 @@ function besideLying(
   view: BodyView,
   window: Window,
   lying: BodySense,
-  heading: number,
-  side: Side | null,
-  clearance: Clearance,
-  kept?: HeldBeside,
-  going?: MovementRequest | null,
+  { heading, side, clearance, round, kept, going }: Approach,
 ): Beside | null {
   const room = clearance.room(view, lying.id);
   const obstacles = lyingBodies(view).map((body) => stepObstacle(view, body));
@@ -366,10 +377,11 @@ function besideLying(
     }
     return feet.length > 0 || stands(x, z, radius);
   };
+  const rules: WayRules = { radius: LYING.footRadius, column: LYING.column, spread, room, round };
   // The way from where the body is carried to in to a place (`x`, `z`) facing `face`, round every body lying (`groundRoute`); null
   // with none, or, `forced`, squeezed between them or over one.
   const wayTo = (x: number, z: number, face: number, forced: boolean): GroundWay | null =>
-    groundRoute(obstacles, from, [x, y, z], face, LYING.footRadius, LYING.column, spread, room, forced);
+    groundRoute(obstacles, from, [x, y, z], face, forced, rules);
   const target = view.senses.others.find((other) => other.id === window.on) ?? lying;
   const { swing } = window;
   // Whether the strike lands from a place on that body as it lies: how a twitch has its parts going now is over once he is there.
@@ -439,25 +451,17 @@ function besideLying(
  * and nowhere on side -1; or, where no place straight about a standing target has room, beside the
  * body lying it stands over (`lyingNear`), as beside one it lies as. None where none of these has room.
  */
-function placeOf(
-  view: BodyView,
-  window: Window,
-  heading: number,
-  side: Side | null,
-  clearance: Clearance,
-  kept?: HeldBeside,
-  going?: MovementRequest | null,
-): { readonly offset: Offset; readonly beside: Beside | null } | null {
+function placeOf(view: BodyView, window: Window, approach: Approach): { readonly offset: Offset; readonly beside: Beside | null } | null {
   const lying = lyingUnder(view, window);
   if (!lying) {
-    if (side === -1) return null;
-    const offset = aboutStanding(view, window, clearance);
+    if (approach.side === -1) return null;
+    const offset = aboutStanding(view, window, approach.clearance);
     if (offset) return { offset, beside: null };
     const over = lyingNear(view, window);
-    const about = over && besideLying(view, window, over, heading, null, clearance, kept, going);
+    const about = over && besideLying(view, window, over, { ...approach, side: null });
     return about && { offset: about.offset, beside: about };
   }
-  const beside = besideLying(view, window, lying, heading, side, clearance, kept, going);
+  const beside = besideLying(view, window, lying, approach);
   return beside ? { offset: beside.offset, beside } : null;
 }
 
@@ -471,16 +475,8 @@ function placeOf(
  * The body is there within `windowNear` of it, facing within the window's facing, and the spot moves with the body the
  * window's target is on (`Window.on`), as the senses show it.
  */
-export function windowSpot(
-  view: BodyView,
-  window: Window,
-  heading: number,
-  side: Side | null,
-  clearance: Clearance,
-  kept?: HeldBeside,
-  going?: MovementRequest | null,
-): Spot | null {
-  const place = placeOf(view, window, heading, side, clearance, kept, going);
+export function windowSpot(view: BodyView, window: Window, approach: Approach): Spot | null {
+  const place = placeOf(view, window, approach);
   if (!place) return null;
   const { offset: { x, z, face }, beside } = place;
   const centre = view.legs.centre;
@@ -566,7 +562,7 @@ export function approachSpot(view: BodyView, spot: Spot, ceiling: number, headin
 
 /**
  * **`windowSpot` as the menu asks it** (`SpotFinder`), by the body's own `clearance`: no side held, beside a body lying on the
- * side `going` goes to.
+ * side `going` goes to, its way round all of one.
  */
 export const windowSpotFinder = (clearance: Clearance): SpotFinder =>
-  (view, window, heading, going) => windowSpot(view, window, heading, null, clearance, undefined, going);
+  (view, window, heading, going) => windowSpot(view, window, { heading, side: null, clearance, round: "body", kept: null, going });

@@ -13,6 +13,7 @@ import { validPredictors } from "../../../skills/framework/predictor/predictor.t
 import { choice, optionalChoice } from "../../../parts/fields.ts";
 import type { WalkStart } from "../contract/context.ts";
 import { WALK_STARTS } from "./walk-start.ts";
+import { ROUNDS, type RoundName } from "../../../skills/perception/downed/route.ts";
 import { validWalkArrivalTime, walkArrivalTime } from "./walk-arrival-time.ts";
 import { STRIKE_OUTCOMES, strikeOutcomes, validStrikeOutcome } from "./strike-outcome.ts";
 
@@ -23,7 +24,8 @@ import { STRIKE_OUTCOMES, strikeOutcomes, validStrikeOutcome } from "./strike-ou
  * says (`WALK_STARTS`). A sway leaves the body where its trials ended (`range`, the
  * default) or by its own steps (`own`, `SWAYS`). A strike is priced until its limb is back at
  * its guard (`back`, the default) or until its exit, where its Option ends (`exit`, `STRIKES_TO`).
- * A walk is timed by its gait's reckoning alone (the default) or arrives as the record's walks did
+ * A walk's way past a body lying goes round all of it (the default) or round each of its limbs
+ * (`limbs`, `ROUNDS`). A walk is timed by its gait's reckoning alone (the default) or arrives as the record's walks did
  * (`measured`, `walkArrivalTime`), where they measured its gait for its body and foe. A strike is
  * priced by its skill's predictor (the default), or by one model of all it brought from the stance it started in
  * (`measured`, `strikeOutcomes`), where they are fitted for its skill, body and foe. A second down
@@ -34,6 +36,7 @@ interface MeasuredConfig {
   readonly kind: "measured";
   readonly pressure?: keyof typeof PRESSURES;
   readonly walkStart?: Exclude<WalkStart, "speed">;
+  readonly round?: Exclude<RoundName, "body">;
   readonly sways?: "own";
   readonly strikesTo?: "exit";
   readonly walkArrivalTime?: "measured";
@@ -70,7 +73,7 @@ const STRIKES_TO: Readonly<Record<"back" | NonNullable<MeasuredConfig["strikesTo
 export const MEASURED_PREDICTIONS = deepFreeze<PredictionsPart<MeasuredConfig>>({
   role: "predictions", label: "Measured, by hand where nothing is", slots: [], defaults: { kind: "measured" },
   keys: {
-    kind: true, pressure: true, walkStart: true, sways: true, strikesTo: true, walkArrivalTime: true,
+    kind: true, pressure: true, walkStart: true, round: true, sways: true, strikesTo: true, walkArrivalTime: true,
     strikeOutcomes: true, downCost: true,
   },
   fields: [
@@ -83,6 +86,10 @@ export const MEASURED_PREDICTIONS = deepFreeze<PredictionsPart<MeasuredConfig>>(
       { preset: DEFAULT_PRESSURE },
     ),
     optionalChoice<MeasuredConfig, "walkStart">("walkStart", "A walk starts at", WALK_STARTS.speed.label, () => STARTED),
+    optionalChoice<MeasuredConfig, "round">(
+      "round", "A way past a fallen body goes round", ROUNDS.body.label,
+      () => [["limbs", ROUNDS.limbs.label]],
+    ),
     optionalChoice<MeasuredConfig, "sways">(
       "sways", "A sway leaves the body", "Where its trials ended",
       () => [["own", "By its own steps"]],
@@ -122,6 +129,7 @@ export const MEASURED_PREDICTIONS = deepFreeze<PredictionsPart<MeasuredConfig>>(
         pressure: measuredPressure(config.pressure, data), down: config.downCost ?? "posture", guesses: UNFAMILIAR,
       }),
       walkStart: config.walkStart ?? "speed",
+      round: config.round ?? "body",
       walkArrivalTime: config.walkArrivalTime === "measured"
         ? measured("walk-arrival-time", validWalkArrivalTime, walkArrivalTime, body, data) : null,
       strikeOutcomes: config.strikeOutcomes === "measured" ? strikeOutcomes(strikeFits(body, data), body) : null,
@@ -168,7 +176,7 @@ export const PRIOR_PREDICTIONS = deepFreeze<PredictionsPart<{ readonly kind: "pr
   make: () => ({
     outcomes: predicted({}),
     exchange: new ProfileExchange({ pressure: null, down: "posture", guesses: BY_HAND }),
-    walkStart: "speed", walkArrivalTime: null, strikeOutcomes: null,
+    walkStart: "speed", round: "body", walkArrivalTime: null, strikeOutcomes: null,
     guesses: BY_HAND,
   }),
 });

@@ -9,6 +9,7 @@ import type { WalkStart } from "./context.ts";
 import type { Coming, DownCost, Pressure, Seen, Situation } from "./situation.ts";
 import type { Leaves } from "./terms.ts";
 import type { Source } from "../../../skills/framework/profile/source.ts";
+import type { RoundName } from "../../../skills/perception/downed/route.ts";
 import type { GroundPoint } from "../../../skills/framework/movement.ts";
 
 /**
@@ -46,6 +47,8 @@ export interface Predictors {
   readonly exchange: ExchangePredictor;
   /** The speed a walk is priced as starting at. */
   readonly walkStart: WalkStart;
+  /** What a walk's way past a body lying goes round. */
+  readonly round: RoundName;
   /**
    * When the body's walks arrive, found by its numbers (`nearestBody`), where a walk is timed by
    * what walks measured (`walkArrivalTime`); null where its gait's reckoning times it, or none of the

@@ -91,6 +91,6 @@ export interface TeamLevel {
   doorway(from: GroundPoint, to: GroundPoint, radius: number): { readonly door: number; readonly point: GroundPoint } | null;
   /** Whether door `door` is open. */
   open(door: number): boolean;
-  /** Where to walk toward an open exit from here, or null until the way out is known. */
-  exit(from: GroundPoint, radius: number): GroundPoint | null;
+  /** The way out, or null until it is known. */
+  exit(): GroundPoint | null;
 }
