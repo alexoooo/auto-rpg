@@ -15,7 +15,7 @@ Blender Studio's Human Base Meshes bundle, v1.4.1 (`human_base_meshes_bundle.ble
 <https://download.blender.org/demo/asset-bundles/human-base-meshes/>), released under CC0 1.0
 (<https://creativecommons.org/publicdomain/zero/1.0/>).
 The adaptation groups the bones by part, fits them onto the parts' joints, closes the hands into
-fists, and bakes occlusion and grime into vertex colours. There is no texture. The GLB is compiled
+fists, and bakes occlusion and grime into vertex colours. The bone's texture is made here too (below). The GLB is compiled
 losslessly to web delivery from this repository and makes no third-party request; Blender Studio
 does not endorse the game.
 
@@ -37,7 +37,9 @@ the same for `secondary`. `primary` is the body's right (+X), `secondary` its le
 - **Hands.** `*.wrist` is the whole closed hand. `*.wrist.bare` (the palm) and `*.fist` (the
   fingers) split that same hand. The game shows the split pair and not the whole hand.
 - **Eyes.** `head.head` carries `extras.eyes`, the eye sockets' centres in the head's frame.
-- **Colour.** Occlusion and grime are baked into `COLOR_0`.
+- **Colour.** `COLOR_0` holds the bone's own colour: dark and stained where it is sheltered, bleached where it stands
+  out, and grimy in slow patches. The game multiplies it by `bone-color.png`, the stains, pores and cracks of old bone,
+  and lays `bone-normal.png` over it for their depth. Both maps repeat.
 
 ## Rebuilding the GLB
 
@@ -60,6 +62,12 @@ from the original download:
 
 ```powershell
 blender --background --disable-autoexec human_base_meshes_bundle.blend --python scripts/skeleton/prepare-source.py -- assets/skeleton/skeleton-source.blend
+```
+
+The two maps are made by a second script, the same each time from the same seeds:
+
+```powershell
+blender --background --factory-startup --python-exit-code 1 --python scripts/skeleton/build-maps.py
 ```
 
 After a rebuild, run `node scripts/skeleton/bone-fit.mjs --write` and look at the skeleton in the

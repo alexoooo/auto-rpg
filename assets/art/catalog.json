@@ -232,6 +232,16 @@
       "source": "assets/art/environment/reptile/grass_lizard_nor_gl_1k.jpg",
       "kind": "normal",
       "licence": "docs/art/reptile.md"
+    },
+    "skeleton/bone-color.png": {
+      "source": "assets/art/environment/skeleton/bone-color.png",
+      "kind": "colour",
+      "licence": "docs/art/skeleton.md"
+    },
+    "skeleton/bone-normal.png": {
+      "source": "assets/art/environment/skeleton/bone-normal.png",
+      "kind": "normal",
+      "licence": "docs/art/skeleton.md"
     }
   },
   "retained": [

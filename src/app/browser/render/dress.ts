@@ -6,6 +6,7 @@ import type { BodyModel } from "../../../core/bodies/models.ts";
 import { drawBody } from "./body-shapes.ts";
 import { dressSkeleton, loadSkeletonArt } from "./skeleton-skin.ts";
 import { dressBody, loadSkin } from "./skin.ts";
+import { loadArtAssets } from "./art-assets.ts";
 import type { HumanModel } from "../../../core/bodies/human/rig.ts";
 import { appearanceFor, type Appearance } from "../../../game/appearance/appearance.ts";
 import { dressRobot } from "./robot-skin.ts";
@@ -32,8 +33,8 @@ const skinned = (model: keyof typeof SKINNED_LOOKS): Art => (_model, scene) => l
 /** **Every model's own art**: the one list a body family is added to here. */
 const ART: Readonly<Record<BodyModel, Art>> = Object.freeze({
   man: humanSkin, woman: humanSkin,
-  skeleton: (_model, scene, options) => (options.skeletonArt ?? loadSkeletonArt)()
-    .then(art => (built: DrawnBody) => dressSkeleton(built, art, scene)),
+  skeleton: (_model, scene, options) => Promise.all([(options.skeletonArt ?? loadSkeletonArt)(), loadArtAssets()])
+    .then(([pieces, art]) => (built: DrawnBody) => dressSkeleton(built, { pieces, art }, scene)),
   reptile: skinned("reptile"), rat: skinned("rat"),
 });
 

@@ -15,6 +15,7 @@ import numpy as np  # noqa: E402
 from bake import bake  # noqa: E402
 from deliver import export, save  # noqa: E402
 from floor import floor  # noqa: E402
+from maps import halved, smooth, tiled  # noqa: E402
 from materials import ROOT, scan  # noqa: E402
 from scene import cycles, lit_room  # noqa: E402
 
@@ -29,18 +30,6 @@ def pixels(image):
     image.pixels.foreach_get(a)
     a = a.reshape(h, w, 4)[:, :, :3]
     return halved(a)
-
-
-def halved(a):
-    """A map of half as many texels a side."""
-    return (a[0::2, 0::2] + a[1::2, 0::2] + a[0::2, 1::2] + a[1::2, 1::2]) / 4
-
-
-def smooth(a, times):
-    """A map that repeats, each texel evened with its neighbours, `times` over."""
-    for _ in range(times):
-        a = (a + np.roll(a, 1, 0) + np.roll(a, -1, 0) + np.roll(a, 1, 1) + np.roll(a, -1, 1)) / 5
-    return a
 
 
 def ridges(normal, reach):
@@ -96,18 +85,6 @@ def slab_maps():
     # Where feet have been it shines; between those places it is dull.
     rough = np.clip(.42 - .18 * patch + .1 * (tiled(9, 27) - .5), .22, 1)
     save(OUT, 'slab-orm', np.stack([np.ones_like(rough), rough, np.zeros_like(rough)], axis=2), False)
-
-
-def tiled(cells, seed):
-    """Value noise that repeats over the map, `cells` to a side."""
-    t = np.arange(SIDE) * cells / SIDE
-    i, f = np.floor(t).astype(int), t % 1
-    f = f * f * (3 - 2 * f)
-    grid = np.random.default_rng(seed).random((cells, cells))
-    a, b = grid[i][:, i], grid[i][:, (i + 1) % cells]
-    c, d = grid[(i + 1) % cells][:, i], grid[(i + 1) % cells][:, (i + 1) % cells]
-    x, y = f[None, :], f[:, None]
-    return (a * (1 - x) + b * x) * (1 - y) + (c * (1 - x) + d * x) * y
 
 
 def moss_map():

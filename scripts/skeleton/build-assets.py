@@ -268,11 +268,19 @@ hl = hosts['head.head']
 extras['head.head'] = {'eyes': [(np.array(hl['rot'].inverted().to_matrix()) @ (e - v(hl['pos']))).round(5).tolist() for e in eyes]}
 
 # ----------------------------------------------------------------------------- shading
-IVORY, AGED = np.array((.80, .73, .58)), np.array((.40, .31, .20))
-def shade(geos, rays=20, reach=.05):
-    """Aged bone: occlusion within the piece, darkened crevices, and a slow grime noise."""
+IVORY, AGED = np.array((.86, .79, .63)), np.array((.44, .31, .17))
+def bulge(g):
+    """How far each corner stands out from its neighbours, along its normal and over the distance to them."""
+    total, count, far = np.zeros_like(g.P), np.zeros(len(g.P)), np.zeros(len(g.P))
+    for a, b in [(0, 1), (1, 2), (2, 0), (1, 0), (2, 1), (0, 2)]:
+        way = g.P[g.T[:, b]] - g.P[g.T[:, a]]
+        np.add.at(total, g.T[:, a], way); np.add.at(count, g.T[:, a], 1); np.add.at(far, g.T[:, a], np.linalg.norm(way, axis=1))
+    return -(total * g.N).sum(axis=1) / np.maximum(far, 1e-9)
+def shade(geos, rays=40, reach=.05):
+    """Aged bone: dark and stained where it is sheltered, bleached where it stands out, and grimy in slow patches."""
     P = np.concatenate([g.P for g in geos]); N = np.concatenate([g.N for g in geos])
     T = np.concatenate([g.T + off for g, off in zip(geos, np.cumsum([0] + [len(g.P) for g in geos[:-1]]))])
+    stands = np.clip(np.concatenate([bulge(g) for g in geos]) * 3, -1, 1)
     tree = BVHTree.FromPolygons([Vector(p) for p in P], T.tolist())
     rng = np.random.default_rng(7)
     dirs = rng.normal(size=(rays, 3)); dirs /= np.linalg.norm(dirs, axis=1, keepdims=True)
@@ -282,10 +290,9 @@ def shade(geos, rays=20, reach=.05):
         origin = Vector(p + n * .0008)
         blocked = sum(1 for d in hemi if tree.ray_cast(origin, Vector(d), reach)[0] is not None)
         ao = 1 - blocked / rays
-        q = Vector(p * 9)
-        grime = .5 + .5 * noise.fractal(q, .6, 2.2, 4)
-        base = IVORY + (AGED - IVORY) * np.clip(.15 + .55 * grime + .35 * (1 - ao), 0, 1)
-        C[i, :3] = base * (.35 + .65 * ao ** 1.4); C[i, 3] = 1
+        grime = .5 + .5 * noise.fractal(Vector(p * 14), .6, 2.2, 4)
+        base = IVORY + (AGED - IVORY) * np.clip(-.15 + .6 * grime + .7 * (1 - ao) - .35 * stands[i], 0, 1)
+        C[i, :3] = base * (.16 + .84 * ao ** 1.6) * (1 + .22 * stands[i]); C[i, 3] = 1
     out, at_ = [], 0
     for g in geos: out.append(C[at_:at_ + len(g.P)]); at_ += len(g.P)
     return out
