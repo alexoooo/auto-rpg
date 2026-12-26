@@ -9,6 +9,9 @@
  */
 export const FAKES = ["upright", "up", "pace", "kick"];
 
+/** How upright his root is, 1 straight up, as he is taken to be falling: of his kicks that lean past .75 two in three end well, past this two in five. */
+const LEANS = .6;
+
 /** `v` as `q` turns it. */
 const turned = (q, [x, y, z]) => {
   const a = 2 * (q.y * z - q.z * y), b = 2 * (q.z * x - q.x * z), c = 2 * (q.x * y - q.y * x);
@@ -25,7 +28,7 @@ export function fakes(names, played) {
   let holding = false, fell = null, feet = null, going = null, asked = false, stopping = null;
   return { did, step() {
     const run = played(), { body, minded } = run.hero.fighter, time = run.clock;
-    for (const id of Object.keys(did.killed)) did.killed[id] ??= run.enemies.find((foe) => foe.id === id).fighter.body.level;
+    for (const foe of run.enemies) if (did.killed[foe.id] === null && foe.outAt !== null) did.killed[foe.id] = foe.fighter.body.level;
     if (body.level !== "full") return;
     const { view } = body.commanded, parts = [...body.built.segments.values()].map((part) => {
       const { position: { x, y, z } } = part.pose, off = turned(part.pose.rotation, part.body.massProperties.centre);
@@ -56,7 +59,7 @@ export function fakes(names, played) {
     } else {
       fell = null;
       feet ??= time;
-      if (on.upright && !holding && (low - .2 * v[1] > .25 || up[1] < .75)) hold();
+      if (on.upright && !holding && (low - .2 * v[1] > .25 || up[1] < LEANS)) hold();
       if (holding && time - feet > .3 && low < .08 && up[1] > .9) holding = false;
     }
     if (holding) {
@@ -94,7 +97,7 @@ export function fakes(names, played) {
     const { life } = foe.pool.wound({ part: foe.built.spec.marks.base, damage: side.wound.life, mechanism: "blunt" });
     did.kicks += 1;
     did.life += life;
-    // What its body is let do from the next step on: nothing, once it is out.
+    // Its body's level is read once the run has it out.
     if (foe.pool.ending()) did.killed[side.fighter] = null;
   } };
 }
