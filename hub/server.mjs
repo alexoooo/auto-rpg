@@ -805,7 +805,7 @@ createServer(async (request, response) => {
         steps: ["POST /tasks/rootbound { by, set, tree?, mind?, skills?, party?, changes?, places?, swings? }",
           "Optionally choose a worktree on a commit of main, a Warrior Mind config and, in the Crypt, all the skills he has and his party's Commander config.",
           "changes: [{ name, mind?, skills?, party? }] reads many changes from one set of listed seeds: each is what it sets of the mind, skills or party the request gives whole,",
-          "is on in half the starts, and is read at the log's end as wins, time to clear (180 s where not won) and falls with it and without. Play those that win together once after.",
+          "is on in half the starts, and is read at the log's end as wins, time to clear (180 s where not won), falls and wins with no gap over 10 s, with it and without. Play those that win together once after.",
           "In the Crypt, places: true keeps, by decision, his places beside a body lying, the ways there and how each body lies: more log.",
           "In the Crypt, swings: true keeps every step his feet take, how far its path bends round the foot that bears and what it asks: more log.",
           "A start a kept log holds, the same fighter on the same code, is read from it; one asked to keep more than it did is played.",

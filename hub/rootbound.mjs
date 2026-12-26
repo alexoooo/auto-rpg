@@ -510,7 +510,8 @@ if (isMainThread) {
   const tell = ({ result, observations }, job) => {
     for (const row of observations) console.log(JSON.stringify({ ...job, ...row }));
     console.log(JSON.stringify({ result, ...job }));
-    if (mixed) rows.push({ on: job.on, won: Number(result.status === "won"), seconds: result.exit ?? WATCHED, falls: result.falls.length });
+    const won = result.status === "won";
+    if (mixed) rows.push({ on: job.on, won: Number(won), seconds: result.exit ?? WATCHED, falls: result.falls.length, unbroken: Number(won && !result.gaps.length) });
   };
   const kept = folder ? await keptStarts(folder, asked, jobs) : new Map();
   if (kept.size) console.log(JSON.stringify({ kept: [...kept].map(([job, { log }]) => ({ log, ...job })) }));
