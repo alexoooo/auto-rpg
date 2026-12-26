@@ -132,3 +132,15 @@ measured**: without that table the Rogues stood two minutes without a strike.
 - **The Warrior's walk and run envelopes under sword and buckler**, whose rows were read with the club alone.
 - **Balance's eight step rules made one.**
 - **Why the walks back and to the side stub** ten times as often as the walk up to a run.
+
+## The way past the fallen
+
+A walk goes round one box drawn about all of a fallen body. `round: "limbs"` in the predictions
+(`ed7537e8c`) lets it go round each limb apart.
+
+**Not decided**
+
+- **Round each limb he kills sooner and wins no surer** in the Rootbound Crypt, on two sets of 144 starts, off and on. The
+  first set chose it: wins 126 and 134, with no gap over 10 s between damage 18 and 38. The second had not been seen: 120 and
+  131 (p .08), no gap over 10 s 27 and 30 (p .76), which was the measure named before it was played, and is missed. The longest gap
+  fell in both, 18.4 to 14.6 s in the second. There he walks 32 s to his kicks for 38 and 1.3 m a kick for 1.7. *Shown.*

@@ -15,9 +15,9 @@ have total control of the entire codebase?"
   stalled fight or a foe who stays down, and keeps together, because its forecast says so and not by a rule for each.
   The owner says whether the old one goes.
 
-`leaving()`, which let a walk to the exit pass over one fallen body near him, is out of `Team`, and goes back if on seeds 1201 to 1344 he stays standing with
-a way open. **Read 2026-12-25** on 48 starts (seeds 1201 to 1248) played again without it: it had a hand in 6, and 5 of them got out from .8 s sooner to 2.4 s later.
-Seed 1245 never did: he was sent to a fixed place before the open gate, a dead skeleton lay on it, and a clear way of two legs led from
+`leaving()`, which let a walk to the exit pass over one fallen body near him, is out of `Team`. **Read 2026-12-26** on seeds 1201 to 1344, with it and without:
+126 won and 130 with all three killed both ways, the same four not got out of (1212, 1216, 1236, 1336), 14.1 and 14.3 s to the door.
+Seed 1245 at first never got out without it: he was sent to a fixed place before the open gate, a dead skeleton lay on it, and a clear way of two legs led from
 where he stood to the exit. He is now asked for the exit itself. A closed door is still opened from a fixed place 2 m before it
 (`doorApproach`, `src/game/dungeon/door-approach.ts`), which a body may lie on; the crypt has no such door.
 
