@@ -27,7 +27,7 @@ it lives, [the traps](../traps.md) what has bitten in Rapier, Babylon, a browser
 - **A muscle's strength and speed come from a source where one pins them**, else are tuned for a named
   result, never raised for feel.
 - **Cosmetics never carry authority**: the visible room is not the collision arena
-  (`validateRoomPlacements`).
+  (`validateSolidVisuals`).
 - **A controller cannot require the state it exists to bring about.**
 
 ## Code

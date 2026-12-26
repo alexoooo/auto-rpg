@@ -425,7 +425,7 @@ change to it is a change to every one of them; a screen fills it and adds only w
 - **Links are recipes.** An Arena address is its bout's recipe (`recipeOf`); a reel (`#reel=`)
   plays a result's trials again from their subject and conditions.
 - **The arena's solids are colliders** (`arenaSolids`), the same on the page and the stand; the
-  visible room is checked against them (`validateRoomPlacements`). The Arena and the crowd fight
+  visible room is checked against them (`validateSolidVisuals`). The Arena and the crowd fight
   stand in that one room: its walls carry their firelight baked in, its floor and the fighters are
   lit by the fires as the page runs ([the forge kit](../assets/forge/README.md)).
 - **Drawing** (`src/app/browser/render/`): a skin reads only segment poses; art comes through the
