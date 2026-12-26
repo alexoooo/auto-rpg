@@ -5,25 +5,10 @@
 import { createReadStream, existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
-import { mixes } from "./mixed.mjs";
+import { mixes } from "./crypt-play.mjs";
 
-/** The modules of a checkout's own a run plays (`hub/rootbound.mjs`): what they read is the code a start is kept by. */
-export const GAME = [
-  "src/app/catalog.ts", "src/app/node/game.ts", "src/app/node/evaluation.ts", "src/core/physics/engines.ts", "src/core/bodies/items/carried.ts",
-  "src/game/dungeon/reference.ts", "src/game/dungeon/map.ts", "src/skills/locomotion/shared/navigation/clear-step.ts",
-  "src/skills/intent/action-window.ts", "src/skills/locomotion/shared/navigation/crowd.ts",
-  "src/skills/locomotion/shared/navigation/sensed-bounds.ts", "src/skills/locomotion/shared/navigation/route-search.ts",
-  "hub/lapses.mjs", "src/control/support.ts", "src/control/swing-path.ts", "src/control/balance/tuning.ts",
-];
-
-/** What makes the data ready before the game loads. */
-export const PRELOAD = "tests/harness/preload-data.mjs";
-
-/** Every module of the checkout's a run loads. */
-export const LOADS = [PRELOAD, ...GAME];
-
-/** The hub's own that a start's play goes by: its driver, the fakes in it, and what its changes make of him, which a log names and does not hold. */
-export const DRIVER = ["hub/rootbound.mjs", "hub/fakes.mjs", "hub/mixed.mjs"];
+/** The hub's own that a start's play goes by: what it plays and records, with what its changes make of him, and the fakes. */
+export const DRIVER = ["hub/crypt-play.mjs", "hub/fakes.mjs"];
 
 /** The lines of the log `file`, in order. */
 const linesOf = file => createInterface({ input: createReadStream(file), crlfDelay: Infinity });

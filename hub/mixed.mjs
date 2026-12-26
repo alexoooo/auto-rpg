@@ -6,26 +6,8 @@
  * Each is read averaged over the others being on or off, so one that helps only beside another shows
  * weakly: those that win are played together once, against today's.
  */
+import { blockOf, changed, isRecord, mixes, PARTS, skillOf } from "./crypt-play.mjs";
 import { FAKES } from "./fakes.mjs";
-
-/** A change is a name and what it sets of these, each merged into the one the request gives whole. */
-const PARTS = ["mind", "skills", "party", "fakes"];
-const isRecord = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
-const skillOf = (choice) => choice.split("/")[0];
-
-/** `base` with `change` over it: a record setting by setting, anything else whole. */
-const over = (base, change) => !isRecord(base) || !isRecord(change) ? change
-  : { ...base, ...Object.fromEntries(Object.entries(change).map(([key, value]) => [key, over(base[key], value)])) };
-
-/** The fighter `{ mind, skills, party }` with each of `changes` made: a skill named has the change's variations in place of its own. */
-export const changed = (fighter, changes) => changes.reduce((made, change) => Object.fromEntries(PARTS.map((part) => {
-  const own = made[part], set = change[part];
-  if (set === undefined) return [part, own];
-  if (part === "fakes") return [part, [...own ?? [], ...set]];
-  if (part !== "skills") return [part, over(own, set)];
-  const skills = new Set(set.map(skillOf));
-  return [part, [...own.filter((choice) => !skills.has(skillOf(choice))), ...set]];
-})), fighter);
 
 /** A fighter as text, alike for any order of his skills. */
 const told = ({ mind, skills, party, fakes }) => JSON.stringify([mind, skills && [...skills].sort(), party, fakes]);
@@ -34,28 +16,6 @@ const told = ({ mind, skills, party, fakes }) => JSON.stringify([mind, skills &&
 const settingsOf = (change) => PARTS.flatMap((part) => {
   const leaves = (value, path) => isRecord(value) ? Object.entries(value).flatMap(([key, one]) => leaves(one, `${path}.${key}`)) : [path];
   return change[part] === undefined ? [] : part === "fakes" ? change.fakes : part === "skills" ? [...new Set(change.skills.map(skillOf))].map((skill) => `skills.${skill}`) : leaves(change[part], part);
-});
-
-/** The number of `mask`'s bits that are set, odd or not. */
-const odd = (mask) => { let bits = 0; for (let rest = mask; rest; rest &= rest - 1) bits ^= 1; return bits === 1; };
-
-/** How many starts hold `count` changes balanced once: the least power of two with a mask of odd bits for each (`onAt`). */
-export const blockOf = (count) => { let size = 2; while (size / 2 < count) size *= 2; return size; };
-
-/**
- * **Which of `count` changes are on at `place` in a set**: a change is on where its mask, a number with an odd
- * count of bits, shares an odd count of them with the place. Over a block every change is on in half the starts, every
- * two are on together in a quarter, and no change is on just where some two others are alike.
- */
-export function onAt(count, place) {
-  const masks = Array.from({ length: blockOf(count) }, (_, mask) => mask).filter(odd).slice(0, count);
-  return masks.map((mask) => odd(mask & place));
-}
-
-/** The fighters a set of `changes` to `fighter` plays, one a place of its block: the names on, and the fighter with them. */
-export const mixes = (fighter, changes) => Array.from({ length: blockOf(changes.length) }, (_, place) => {
-  const on = onAt(changes.length, place), made = changes.filter((_, k) => on[k]);
-  return { on: made.map(({ name }) => name), ...changed(fighter, made) };
 });
 
 /** Why `changes` to `fighter` cannot be read from `starts` starts, or null: `refused` says what is wrong with a fighter. */
