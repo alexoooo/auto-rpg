@@ -24,7 +24,7 @@ was baked beside, and what was buried in the bake is black. The arcade's courses
 
 Two scans from [Poly Haven](https://polyhaven.com/license), CC0:
 [Rock Face 03](https://polyhaven.com/a/rock_face_03) for the walls and [Rock Face](https://polyhaven.com/a/rock_face) for
-the slabs, the metal's dents and the furniture of a level, whose material shares the slabs' maps.
+the slabs and the metal's dents. The furniture of a level is the Crypt kit's, and of its stone.
 `scripts/forge/materials.py` fetches them at 2k into `.cache/art/scans/`, each held to its hash there. The shapes, the
 brass, the moss, the cloth and its emblem are original generated work.
 

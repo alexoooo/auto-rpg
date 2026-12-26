@@ -81,9 +81,9 @@ void main(){
     float heat=clamp(field*1.05+tongue*.6+.34-height*.75,0.0,1.0);
     // What has cooled is smoke, too thin to see: no dark scrap of flame hangs loose over the rest.
     density*=smoothstep(.08,.3,heat);
-    vec3 emission=mix(vec3(1.25,.15,.008),vec3(2.4,.6,.035),smoothstep(0.0,.4,heat))*tint;
-    emission=mix(emission,vec3(5.2,2.6,.5),smoothstep(.5,1.1,heat));
-    emission=mix(emission,vec3(7.0,5.0,1.7),smoothstep(.75,1.0,heat));
+    vec3 emission=mix(vec3(1.25,.15,.008),vec3(2.4,.6,.035),smoothstep(.05,.55,heat))*tint;
+    emission=mix(emission,vec3(5.2,2.6,.5),smoothstep(.55,1.05,heat));
+    emission=mix(emission,vec3(7.0,5.0,1.7),smoothstep(.72,.97,heat));
     float absorb=1.0-exp(-density*stepLength*20.0);
     radiance+=(1.0-opacity)*absorb*emission;
     opacity+=(1.0-opacity)*absorb;

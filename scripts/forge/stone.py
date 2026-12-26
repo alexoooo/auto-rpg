@@ -255,34 +255,51 @@ def wedge(piece, panel, centre, inner, outer, a0, a1, d0, d1, rng, *, step=.07, 
     piece.add(panel.world(bent), [ring for _, _, ring in kept], rng.uniform(.68, 1), wear, how.get('mat', 'stone'), flat)
 
 
-def lathe(piece, centre, profile, sides, turn, rng, *, step=.05, chip=.02, rough=.01, mat='stone', shade=.85, round_edge=.12, knocks=0, joints=(), fine=12):
+def lathe(piece, centre, profile, sides, turn, rng, *, step=.05, chip=.02, rough=.01, mat='stone', shade=.85, round_edge=.12, knocks=0, joints=(), fine=12, bevel=0):
     """A turned stone of `sides` flat sides about the upright at `centre` (x, z): `profile` is (radius to a corner, y) from the foot up.
 
-    `knocks` is how deep the pieces are that are gone from its corners and ledges, m, and `fine` into how many each side is cut."""
-    rows, ledges = [], {}
+    `knocks` is how deep the pieces are that are gone from its corners and ledges, m, `fine` into how many each side is cut, and
+    `bevel` how wide the face is that is cut along each corner, as a share of the radius; a ledge's own is a short piece of the profile."""
+    rows, ledges, bevelled = [], {}, []
     for i, ((r0, y0), (r1, y1)) in enumerate(zip(profile, profile[1:])):
         n = max(1, int(round(math.hypot(r1 - r0, y1 - y0) / step)))
         # Where the profile turns outward it has an edge that hands and iron have rubbed, the more the sharper it turns.
         before = profile[i - 1] if i else (r0, y0 - 1)
         turned = (r0 - before[0]) * (y1 - y0) - (y0 - before[1]) * (r1 - r0)
         ledges[len(rows)] = ramp(turned / math.hypot(r0 - before[0], y0 - before[1]) / math.hypot(r1 - r0, y1 - y0), .3, .8)
+        sloped = min(abs(r1 - r0), abs(y1 - y0)) > .4 * max(abs(r1 - r0), abs(y1 - y0))
+        if bevel and r1 < r0 and sloped and math.hypot(r1 - r0, y1 - y0) < .06:
+            bevelled += range(len(rows), len(rows) + n + 1)
         rows += [(r0 + (r1 - r0) * k / n, y0 + (y1 - y0) * k / n) for k in range(n)]
     rows.append(profile[-1])
-    around = sides * fine
+    half = math.pi / sides
+    across = [-half + 2 * half * k / fine for k in range(fine)]
+    if bevel:
+        # How far from a corner its bevel begins along a side, and how far round from the side's middle that is.
+        cut = bevel / 2 / math.cos(half)
+        begins = math.atan2(math.sin(half) - cut, math.cos(half))
+        between = (begins + half) / 2
+        across = [-half, -between, *np.linspace(-begins, begins, fine - 2), between]
+    around = len(across) * sides
     verts, wear, corner = [], [], []
     seed = rng.randrange(1, 9999)
     for r, y in rows:
         for k in range(around):
-            a = turn + k * math.tau / around
-            local = (a - turn) % (math.tau / sides) - math.pi / sides
-            flat = r * math.cos(math.pi / sides) / math.cos(local)
+            local = across[k % len(across)]
+            a = turn + (k // len(across)) * 2 * half + local + half
+            flat = r * math.cos(half) / math.cos(local)
+            if bevel:
+                flat = min(flat, r * (1 - cut * math.sin(half)) / math.cos(half - abs(local)))
             verts.append((centre[0] + math.sin(a) * flat, y, centre[1] + math.cos(a) * flat))
-            wear.append(.15 * ramp(abs(local) / (math.pi / sides), 1 - round_edge * 2, 1))
+            wear.append(.6 if bevel and abs(local) >= begins - 1e-6 else .15 * ramp(abs(local) / (math.pi / sides), 1 - round_edge * 2, 1))
             corner.append(ramp(abs(local) / (math.pi / sides), .72, 1))
     verts, wear, corner = np.array(verts), np.array(wear, dtype=float), np.array(corner, dtype=float)
     for row, rubbed in ledges.items():
         at = slice(row * around, (row + 1) * around)
-        wear[at], corner[at] = np.maximum(wear[at], rubbed), np.maximum(corner[at], rubbed)
+        wear[at], corner[at] = np.maximum(wear[at], 0 if bevel else rubbed), np.maximum(corner[at], rubbed)
+    # A ledge is rubbed more than an upright corner.
+    for row in bevelled:
+        wear[row * around:(row + 1) * around] = 1
     # No edge is rubbed all along.
     wear *= ramp(noise(verts, 7, seed + 3), .3, .52)
     away = verts - np.array([centre[0], 0, centre[1]])

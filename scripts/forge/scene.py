@@ -99,7 +99,7 @@ def lit_room(fire=60, spill=150, rake=165, key=190, fill=.06):
         # The flame leans and leaps past the bowl's rim, and lights its own stand from over the floor to one side: a side
         # of it is bright and the other dark, and its every face shows.
         light(f'lip.{k}', 'POINT', (11.2 * math.sin(a + .1), 11.2 * math.cos(a + .1), 1.7), 70, FLAME['colour'], shadow_soft_size=.06)
-        light(f'lip.{k}.far', 'POINT', (11.2 * math.sin(a - .14), 11.2 * math.cos(a - .14), 1.5), 22, FLAME['colour'], shadow_soft_size=.06)
+        light(f'lip.{k}.far', 'POINT', (11.2 * math.sin(a - .14), 11.2 * math.cos(a - .14), 1.5), 42, FLAME['colour'], shadow_soft_size=.06)
         # From either side, so that the wall beside the stand is lit too.
         for side in (-1, 1):
             c = a + side * .1

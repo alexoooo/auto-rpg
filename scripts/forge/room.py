@@ -227,12 +227,12 @@ def brazier(piece, turn, rng):
     """A fire's pedestal within its post: a stepped foot, an eight-sided shaft and a wide bowl whose lip slopes to the fire, coals heaped in it."""
     a = math.radians(turn)
     at = (POST['ring'] * math.sin(a), POST['ring'] * math.cos(a))
-    foot = [(.53, 0), (.53, .14), (.515, .16), (.47, .165), (.47, .27), (.455, .295), (.4, .335), (.385, .345)]
+    foot = [(.53, 0), (.53, .12), (.5, .15), (.465, .155), (.465, .25), (.435, .285), (.385, .345)]
     shaft = [(.375, .35), (.345, .945)]
-    collar = [(.35, .95), (.4, .96), (.41, .975), (.41, 1.06), (.395, 1.075), (.375, 1.08)]
-    bowl = [(.375, 1.095), (.425, 1.1), (.43, 1.13), (.435, 1.16), (.445, 1.2), (.465, 1.24), (.49, 1.27), (.5, 1.285), (.54, 1.295), (.549, 1.31), (.549, 1.46), (.535, 1.475), (.47, 1.485),
+    collar = [(.35, .95), (.41, .96), (.41, 1.045), (.38, 1.075)]
+    bowl = [(.375, 1.095), (.425, 1.1), (.43, 1.13), (.435, 1.16), (.445, 1.2), (.465, 1.24), (.49, 1.27), (.5, 1.285), (.54, 1.295), (.549, 1.31), (.549, 1.445), (.525, 1.472), (.47, 1.485),
             (.45, 1.41)]
-    lathe(piece, at, foot + shaft + collar + bowl, 8, math.pi / 2, rng, step=.012, fine=20, chip=.02, rough=.004, knocks=.03,
+    lathe(piece, at, foot + shaft + collar + bowl, 8, math.pi / 2, rng, step=.012, fine=20, chip=.02, rough=.002, knocks=.018, bevel=.055,
           joints=(1.085,), round_edge=.05, shade=1.7, mat='brazier')
     n, rings = 32, 7
     bed = [(at[0], 0, at[1])] + [(at[0] + math.sin(k * math.tau / n) * .45 * r / rings, 0, at[1] + math.cos(k * math.tau / n) * .45 * r / rings)
