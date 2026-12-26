@@ -100,7 +100,8 @@
  * right, gap, about, from, to, every, scale }`, `hub/strip.mjs`; `left` and `right` fighters as
  * above; `scale` closer than a whole body for its feet) is
  * drawn about a moment for whoever is asked what it looks like: it answers at once with the
- * files it will write, under `.tmp/strips/`, there once drawn.
+ * files it will write, under `.tmp/strips/`, there once drawn. `{ by, trial, along, from, to, every, scale }` draws a trial of a lone
+ * body instead (`trial`: `{ evaluation, protocol, subject, condition }`, `hub/lone.mjs`; `along`, degrees from its forward, 0 unless given).
  *
  * **Strike opportunities** (`POST /opportunities { by, entrants, variation, limb, compare, count, split, bank }`).
  * Absent a bank, keep six starts each way. Pass the bank commit printed in the log to reuse those starts.
@@ -201,6 +202,7 @@ import { besideParted, decidedRead, drillRead, drillsBeside, KINDS, NUDGE, repla
 import { besidePlays, DITHERS, lapsesRead } from "./lapses.mjs";
 import { repeatsOf } from "./repeats.mjs";
 import { gapsOf } from "./bout.mjs";
+import { loneTrial } from "./lone.mjs";
 import { rowNames, sized, sizeFaults } from "./sizes.mjs";
 import { COPY_EVERY, openRecord, RECORD } from "./record.mjs";
 import { LoggedRuns } from "./logged-runs.mjs";
@@ -720,7 +722,7 @@ async function drawStrip(asked, out) {
   const child = spawn(process.execPath, ["hub/strip.mjs"], { cwd: ROOT, stdio: ["pipe", "ignore", "inherit"] });
   child.stdin.end(JSON.stringify({ ...asked, out }));
   const code = await new Promise((done) => child.on("close", done));
-  if (code !== 0) console.error(`a strip was not drawn (exit ${code}): ${JSON.stringify({ ...asked, left: fighterId(asked.left), right: fighterId(asked.right) })}`);
+  if (code !== 0) console.error(`a strip was not drawn (exit ${code}): ${JSON.stringify(asked.trial ? asked : { ...asked, left: fighterId(asked.left), right: fighterId(asked.right) })}`);
 }
 
 /** The fits the measuring command fits (`research/minds/fits.mjs`), and an entrant as it names one. */
@@ -1136,12 +1138,21 @@ createServer(async (request, response) => {
           said: `its baseline's three plays on the main tree's code: ${plays.filter(Boolean).length} kept, ${coming.length} coming, ${missing.length} played first (${count} bouts${!count ? "" : minutesFor(count, count / missing.length) === null ? ", how long not known until a reading of a play's size says how long it took" : `, about ${minutesFor(count, count / missing.length)} minutes`})${itself ? "; the set is the first of them" : ""}` },
           then: `GET /lapses/${fighter}` });
       }
+      const drawn = (asked) => {
+        const out = resolve(STRIPS, createHash("sha1").update(JSON.stringify([head(), asked])).digest("hex").slice(0, 12));
+        drill(() => drawStrip(asked, out));
+        return send(response, 202, { strip: relative(ROOT, resolve(out, "strip.png")), facts: relative(ROOT, resolve(out, "strip.json")) });
+      };
+      if (body.trial) {
+        const { trial, along = 0, from, to, every = 0.25, scale } = body, { refused } = loneTrial(trial);
+        const drawable = [along, from, to, every].every(Number.isFinite) && (scale === undefined || Number.isFinite(scale) && scale > 0);
+        if (refused || !drawable) return send(response, 400, { error: `{ by, trial: { evaluation, protocol, subject, condition }, along, from, to, every, scale }: ${refused ?? "degrees, the seconds drawn, and px a metre where closer than a whole body"}` });
+        return drawn({ trial, along, from, to, every, ...(scale === undefined ? {} : { scale }) });
+      }
       const { gap, about = "both", from, to, every = 0.25, scale } = body, left = asConfiguration(body.left), right = asConfiguration(body.right);
       if (!left || !right || ![gap, from, to, every].every(Number.isFinite) || scale !== undefined && !(Number.isFinite(scale) && scale > 0)) return send(response, 400, { error: "{ by, left, right, gap, about, from, to, every, scale }: two fighters, each a fighter of the record's id or a configuration, the bout's gap, m, the seconds drawn, and px a metre where closer than a whole body" });
       const asked = { left, right, gap, about, from, to, every, ...(scale === undefined ? {} : { scale }) };
-      const out = resolve(STRIPS, createHash("sha1").update(JSON.stringify([head(), asked])).digest("hex").slice(0, 12));
-      drill(() => drawStrip(asked, out));
-      return send(response, 202, { strip: relative(ROOT, resolve(out, "strip.png")), facts: relative(ROOT, resolve(out, "strip.json")) });
+      return drawn(asked);
     }
     if (first !== "tasks" || (id !== undefined && id !== task.id && !skills.has(id))) return send(response, 404, { error: "not found" });
     if (request.method === "GET" && ["regression", "rises", "entangled"].includes(action) && id && id !== task.id) {

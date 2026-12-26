@@ -25,6 +25,10 @@
  * since the panel before (`blows`: when, which side was struck, on what segment, whether it was
  * down, by what of the other's, what the other's Mind was running, the share of its full life it
  * took, and an impact's energy, J, and closing speed, m/s). It prints `{ strip, facts, panels }`.
+ *
+ * **Or of a trial of a lone body** (`{ trial, along, from, to, every, scale, out }`; `trial` as `loneTrial` reads it, `hub/lone.mjs`):
+ * drawn about that body, blue, what lies by it red, along `along` degrees from forward (+z) toward +x,
+ * its times s into the trial. Each panel's facts are that body's, and where its centre stood (`at`).
  */
 import "../tests/harness/preload-data.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -34,6 +38,7 @@ import { CONTEXT } from "../src/app/node/context.ts";
 import { lifeTaken } from "../src/combat/blows.ts";
 import { bodyShape, drawBodies, stripPng } from "../research/look-image.mjs";
 import { builtBout } from "./bout.mjs";
+import { builtLone, loneTrial } from "./lone.mjs";
 
 /** The most panels a strip has: more are too small to read. */
 export const PANELS = 16;
@@ -88,41 +93,89 @@ const groundOf = one => {
     action: action?.action ?? null, stage: action?.stage ?? null };
 };
 
+/** What a strip's facts say of `one` in a panel. */
+const factsOf = (one) => ({ down: one.body.commanded.view.down, ...carriageOf(one), ground: groundOf(one), doing: one.minded?.report?.engagement?.phase ?? null, offers: offersOf(one) });
+
+/** A body in its colour, as a panel draws it. */
+const drawnOf = (built, colour) => ({ built, shape: feetMarked(bodyShape(built.spec), built.spec), colour });
+
+/** A bout's scene: its two bodies, seen along the line between them as the first panel stands. */
+async function boutScene({ left, right, gap, about }) {
+  if (!["left", "right", "both"].includes(about)) throw new Error(`about: left, right or both, not ${about}`);
+  const { world, duel, dispose } = await builtBout(left, right, gap);
+  const cast = SIDES.map((side) => duel.duelists[side]);
+  let read = 0, wounds = [];
+  return {
+    shapes: cast.map((one, k) => drawnOf(one.built, COLOURS[k])),
+    header: { gap, about, colours: { left: "blue", right: "red" } },
+    dispose,
+    clock: () => duel.clock,
+    over: () => duel.verdict !== null,
+    ended: () => duel.verdict ? { time: duel.verdict.time, ending: duel.verdict.ending } : null,
+    /** A step of the bout, the blows that wounded in it kept: each side wounded its own line. */
+    step() {
+      world.step();
+      for (; read < duel.blows.length; read++) { const blow = duel.blows[read]; blow.sides.forEach((struck, k) => {
+        const by = blow.sides[1 - k], s = cast.findIndex((one) => one.id === struck.fighter);
+        if (lifeTaken(struck) > 0) wounds.push({ time: +blow.time.toFixed(2), struck: SIDES[s], on: struck.segment, down: cast[s].body.commanded.view.down, by: by.item ?? by.segment,
+          doing: cast[1 - s].minded?.report?.engagement?.phase ?? null, life: r(lifeTaken(struck) / cast[s].pool.total), ...(blow.kind === "impact" ? { joules: +blow.energy.toFixed(1), closing: +blow.closing.toFixed(2) } : {}) });
+      }); }
+    },
+    panel() {
+      const [a, b] = cast.map((one) => one.body.commanded.view.balance.centre), apart = Math.hypot(b.x - a.x, b.z - a.z);
+      const blows = wounds;
+      wounds = [];
+      return {
+        along: apart > 1e-6 ? [(b.x - a.x) / apart, (b.z - a.z) / apart] : [1, 0],
+        origin: about === "left" ? [a.x, a.z] : about === "right" ? [b.x, b.z] : [(a.x + b.x) / 2, (a.z + b.z) / 2],
+        facts: { apart: +apart.toFixed(2), blows, ...Object.fromEntries(SIDES.map((side, s) => [side, factsOf(cast[s])])) },
+      };
+    },
+  };
+}
+
+/** A lone trial's scene: its body and what lies by it, about its body, seen along `along` degrees from its trial's forward. */
+async function loneScene({ trial, along }) {
+  const { world, seconds, refused } = loneTrial(trial);
+  if (refused) throw new Error(refused);
+  const built = await builtLone(world), { body, lying } = built, clock = () => built.world.time;
+  const way = along * Math.PI / 180;
+  return {
+    shapes: [drawnOf(body.built, COLOURS[0]), ...(lying ? [drawnOf(lying, COLOURS[1])] : [])],
+    header: { trial, along, colours: { body: "blue", ...(lying ? { lying: "red" } : {}) } },
+    dispose: () => built.dispose(),
+    clock,
+    over: () => clock() >= seconds,
+    ended: () => null,
+    step: () => built.world.step(),
+    panel() {
+      const { centre } = body.body.commanded.view.balance;
+      return { along: [Math.sin(way), Math.cos(way)], origin: [centre.x, centre.z], facts: { at: [r(centre.x), r(centre.z)], body: factsOf(body) } };
+    },
+  };
+}
+
 const chunks = [];
 for await (const chunk of process.stdin) chunks.push(chunk);
-const { left, right, gap, about, from, to, every, scale, out } = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+const asked = JSON.parse(Buffer.concat(chunks).toString("utf8")), { from, to, every, scale, out } = asked;
 if (scale !== undefined && !(scale > 0)) throw new Error(`scale: px a metre, more than 0, not ${scale}`);
 const count = Math.floor((to - from) / every + 1e-9) + 1;
 if (!(from >= 0 && to > from && every > 0) || count > PANELS) throw new Error(`a strip is from, to and every, s, of at most ${PANELS} panels: ${from}, ${to}, ${every} is ${count}`);
-if (!["left", "right", "both"].includes(about)) throw new Error(`about: left, right or both, not ${about}`);
 
-const { world, duel, dispose } = await builtBout(left, right, gap);
+const scene = asked.trial ? await loneScene(asked) : await boutScene(asked);
 try {
-  const cast = SIDES.map((side) => duel.duelists[side]), shapes = cast.map((one, k) => ({ built: one.built, shape: feetMarked(bodyShape(one.built.spec), one.built.spec), colour: COLOURS[k] }));
   const panels = [], frames = [];
-  let heading = null, read = 0, wounds = [];
-  /** A step of the bout, the blows that wounded in it kept: each side wounded its own line. */
-  const step = () => {
-    world.step();
-    for (; read < duel.blows.length; read++) { const blow = duel.blows[read]; blow.sides.forEach((struck, k) => {
-      const by = blow.sides[1 - k], s = cast.findIndex((one) => one.id === struck.fighter);
-      if (lifeTaken(struck) > 0) wounds.push({ time: +blow.time.toFixed(2), struck: SIDES[s], on: struck.segment, down: cast[s].body.commanded.view.down, by: by.item ?? by.segment,
-        doing: cast[1 - s].minded?.report?.engagement?.phase ?? null, life: r(lifeTaken(struck) / cast[s].pool.total), ...(blow.kind === "impact" ? { joules: +blow.energy.toFixed(1), closing: +blow.closing.toFixed(2) } : {}) });
-    }); }
-  };
-  for (let k = 0; k < count && !duel.verdict; k++) {
-    while (!duel.verdict && duel.clock < from + k * every) step();
-    const [a, b] = cast.map((one) => one.body.commanded.view.balance.centre), apart = Math.hypot(b.x - a.x, b.z - a.z);
-    heading ??= apart > 1e-6 ? [(b.x - a.x) / apart, (b.z - a.z) / apart] : [1, 0];
-    const origin = about === "left" ? [a.x, a.z] : about === "right" ? [b.x, b.z] : [(a.x + b.x) / 2, (a.z + b.z) / 2];
-    panels.push([...ticks(origin, heading), ...drawBodies(shapes, { origin, heading })]);
-    frames.push({ time: +duel.clock.toFixed(2), apart: +apart.toFixed(2), blows: wounds,
-      ...Object.fromEntries(SIDES.map((side, s) => [side, { down: cast[s].body.commanded.view.down, ...carriageOf(cast[s]), ground: groundOf(cast[s]), doing: cast[s].minded?.report?.engagement?.phase ?? null, offers: offersOf(cast[s]) }])) });
-    wounds = [];
+  let heading = null;
+  for (let k = 0; k < count && !scene.over(); k++) {
+    while (!scene.over() && scene.clock() < from + k * every) scene.step();
+    const { along, origin, facts } = scene.panel();
+    heading ??= along;
+    panels.push([...ticks(origin, heading), ...drawBodies(scene.shapes, { origin, heading })]);
+    frames.push({ time: +scene.clock().toFixed(2), ...facts });
   }
   mkdirSync(out, { recursive: true });
   const strip = join(out, "strip.png"), facts = join(out, "strip.json");
   writeFileSync(strip, stripPng(panels, scale));
-  writeFileSync(facts, JSON.stringify({ gap, about, colours: { left: "blue", right: "red" }, ended: duel.verdict ? { time: duel.verdict.time, ending: duel.verdict.ending } : null, frames }, null, 1) + "\n");
+  writeFileSync(facts, JSON.stringify({ ...scene.header, ended: scene.ended(), frames }, null, 1) + "\n");
   console.log(JSON.stringify({ strip, facts, panels: panels.length }));
-} finally { dispose(); }
+} finally { scene.dispose(); }
