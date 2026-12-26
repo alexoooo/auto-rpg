@@ -9,7 +9,8 @@ const game = async paths => Object.assign({}, ...await Promise.all(paths.map(pat
 if (!isMainThread) await game(["tests/harness/preload-data.mjs"]);
 const {
   createDungeonRun, buildBout, DEFAULT_ENGINE, loadEngine, EMPTY_LOADOUT, referenceChamber, clearSegment, clearanceExit, footprints, windowMiss,
-  fallenSolids, bodyClearance, navigationPath, defaultMind, UP, footStatesOf, readSupport, clearAcross, clearAlong, swingBowToRef, BALANCE_STEP,
+  fallenSolids, bodyClearance, navigationPath, defaultMind, UP, footStatesOf, readSupport, clearAcross, clearAlong, swingBowToRef,
+  makeSwingBow, BALANCE_STEP,
 } = isMainThread ? {} : await game([
   "src/app/catalog.ts", "src/app/node/game.ts", "src/app/node/evaluation.ts", "src/core/physics/engines.ts", "src/core/bodies/items/carried.ts",
   "src/game/dungeon/reference.ts", "src/game/dungeon/map.ts", "src/skills/locomotion/shared/navigation/clear-step.ts",
@@ -316,12 +317,12 @@ function placesBeside() {
  * Every step his feet take, for how far its path is bent aside round the foot that bears (`swingBowToRef`): when it began, whose it is
  * and which foot, what he was at; where the foot left the ground and where it was to land, each across the bearing sole toward the
  * foot's own side and along it, m, with how far from that sole's middle the path keeps, across and along; and each world step of it:
- * the bend asked, m, the acceleration asked of the foot, m/s², the most a leg is asked to press, N, how far the foot is off its path,
+ * the bend by its way, m, whatever his balance goes round by (`BalanceTuning.roundly`), the acceleration asked of the foot, m/s², the most a leg is asked to press, N, how far the foot is off its path,
  * m, whether another body touches him, and how far out his weight is (`BalanceReading.unheld`). Beside them, each spell on his feet and each that another body touches him, from and to.
  * It reads what the last command left and works the bend out on feet of its own, so it changes no play.
  */
 export function swingSteps(built) {
-  const feet = footStatesOf(built), spare = feet[0].middle.clone(), bow = { aside: [0, 0], at: 0 };
+  const feet = footStatesOf(built), spare = feet[0].middle.clone(), bow = makeSwingBow(), work = spare.clone();
   const steps = [], up = [], touched = [];
   let on = null, of = null;
   const spell = (kept, time, dt) => {
@@ -343,7 +344,7 @@ export function swingSteps(built) {
     // The way the bearing sole points, and across it to the foot's own side.
     const ax = front.middle.x - heel.middle.x, az = front.middle.z - heel.middle.z, long = Math.hypot(ax, az), sign = foot.side === "right" ? 1 : -1;
     const side = [sign * az / long, -sign * ax / long];
-    swingBowToRef(left, swing.to, bearer.middle, front.middle, heel.middle, reach, clear, side, bow);
+    swingBowToRef(left, swing.to, bearer.middle, front.middle, heel.middle, reach, clear, side, null, work, bow);
     const about = (x, z) => {
       const dx = x - bearer.middle.x, dz = z - bearer.middle.z;
       return [dx * side[0] + dz * side[1], (dx * ax + dz * az) / long].map(seconds);

@@ -242,6 +242,8 @@ export interface BalanceReading extends LegsState {
   readonly swingPath: Vector3;
   /** The acceleration the swing under way asks of its sole (`swingFoot`'s task), world, m/s²: the last it asked where no foot swings. */
   readonly swingAsk: Vector3;
+  /** The most the swing under way goes aside round the bearing sole (`SwingBow.aside`), m: the last did, where no foot swings. */
+  readonly swingBow: number;
 }
 
 /** **Balance's foot as its reading finds it** (`BalanceReading.ends`). */

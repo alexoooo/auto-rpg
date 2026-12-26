@@ -82,6 +82,7 @@ function pawMotor(body: MotorBody, options: MotorOptions): Carrying<"effectors" 
     shortfall: supported.state.shortfall,
     swingPath: new Vector3(),
     swingAsk: new Vector3(),
+    swingBow: 0,
   };
   const drives = freedomDrives(channels.length);
   const servo = servoOf(drives);

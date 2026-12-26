@@ -124,6 +124,7 @@ function publish(s: Balance): void {
   if (underway.phase === "swing") {
     reading.swingPath.copyFrom(s.scratch.path);
     reading.swingAsk.copyFrom(s.work.tasks[s.feet.findIndex((foot) => foot.name === underway.swing.foot)]!.linear);
+    reading.swingBow = hypot(...s.scratch.bow.aside);
   }
 }
 

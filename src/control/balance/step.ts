@@ -12,9 +12,10 @@ import {
 import { BALANCE_KNEE_BEND, RUN_BRAKE, type StepTuning, type RecoveryTuning } from "./tuning.ts";
 import {
   DOWN, bearingOf, clearAcross, clearAlong, landingHeading, legLength, pivotWithin, plantedHeading,
-  pressureRegions, soleHeight, turnedOver, turnedToward, withinSupport,
+  outwardOf, pressureRegions, soleHeight, turnedOver, turnedToward, withinSupport,
   type FootState,
 } from "../support.ts";
+import { askedWay, swingBowToRef } from "../swing-path.ts";
 import { swingSeconds, swingWaySeconds, withinReach, reachableSole, landingLean, reachAt } from "../swing-leg.ts";
 import { sin, cos, cosh, exp, hypot, sinh } from "../../core/math/real.ts";
 import { wrap } from "../../core/math/turn.ts";
@@ -306,11 +307,22 @@ function recoveryStep(s: StepPiece, { recovery: tuning, holding, under, facing }
   }
   // The step of `foot` from `bearer`, about the point of the bearing sole nearest the capture
   // point: over the recovery's time, or longer if the swing hip needs it for the way
-  // (`swingWaySeconds`), the landing then where the capture point will be by then. It ends as the
+  // (`swingWaySeconds`, `wayTo`), the landing then where the capture point will be by then. It ends as the
   // sole meets the ground: a foot that steps from the air comes down to it.
   const planned = (bearer: FootState, foot: FootState, seconds: number): [number, number] => {
     const [px, pz] = withinSupport([bearingOf(bearer)], xi, zi, 0);
     return landing(bearer, foot, px, pz, seconds, stepping.reserve);
+  };
+  // The way a step of `foot` over `seconds` is reckoned to go, m: straight, or round `bearer` as its swing will
+  // (`BalanceTuning.roundly`).
+  const wayTo = (bearer: FootState, foot: FootState, x: number, z: number, seconds: number): number => {
+    if (!s.tuning.roundly) return hypot(x - foot.middle.x, z - foot.middle.z);
+    const { bow, progress, path, along, accel } = s.scratch;
+    swingBowToRef(
+      foot.middle, [x, z], bearer.middle, bearer.ends.front.middle, bearer.ends.heel.middle,
+      clearAlong(bearer, foot, clearance), clearAcross(foot, clearance), outwardOf(foot, facing(bearer)), { seconds }, along, bow,
+    );
+    return askedWay(foot.middle, [x, z], bow, progress, path, along, accel);
   };
   const stepOf = (bearer: FootState, foot: FootState): SwingGoal => {
     short = false;
@@ -321,7 +333,7 @@ function recoveryStep(s: StepPiece, { recovery: tuning, holding, under, facing }
       seconds = tuning.fast;
       [tx, tz] = planned(bearer, foot, seconds);
     }
-    const need = swingWaySeconds(foot.leg, hypot(tx - foot.middle.x, tz - foot.middle.z), effort);
+    const need = swingWaySeconds(foot.leg, wayTo(bearer, foot, tx, tz, seconds), effort);
     if (need > seconds) {
       seconds = need;
       [tx, tz] = planned(bearer, foot, seconds);

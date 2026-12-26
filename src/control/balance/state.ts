@@ -10,7 +10,7 @@ import type { AssistReading } from "../../core/bodies/assist.ts";
 import type { Limb, LimbTask } from "../bearing.ts";
 import type { WholeBodyAsk } from "../solve.ts";
 import { makeSwingShiftWork, type SwingShift, type SwingShiftWork } from "../swing-leg.ts";
-import type { SwingBow } from "../swing-path.ts";
+import { makeSwingBow, type SwingBow } from "../swing-path.ts";
 import { resolveBalance, type StepTuning, type ResolvedBalance, type BalanceTuning } from "./tuning.ts";
 import { footStatesOf, restWidth, soleRefusal, type FootMemory, type FootState } from "../support.ts";
 import { massOf, partsOn, type Parts } from "../../core/bodies/read-motion.ts";
@@ -392,6 +392,7 @@ export function makeBalance(built: ReadBody, tuning: BalanceTuning, assist: Assi
       shortfall: { force: new Vector3(), moment: new Vector3() },
       swingPath: new Vector3(),
       swingAsk: new Vector3(),
+      swingBow: 0,
       ends: Object.fromEntries(feet.map((foot) => {
         const asked = { at: new Vector3(), force: new Vector3(), moment: new Vector3() };
         return [foot.name, { middle: foot.middle, touching: false, asked, load: 0 }];
@@ -438,7 +439,7 @@ export function makeBalance(built: ReadBody, tuning: BalanceTuning, assist: Assi
       pastWalk: new Vector3(),
       swingTurn: new Quaternion(),
       shiftWork: makeSwingShiftWork(),
-      bow: { aside: [0, 0], at: 0.5 },
+      bow: makeSwingBow(),
       accel: new Vector3(),
     },
   };

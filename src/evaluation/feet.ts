@@ -195,7 +195,8 @@ export type FastLanding = readonly [time: number, foot: string, knee: number | n
  * as it began from upright, deg (null, a swing with no middle); and whether it was launched, the foot
  * turned up about its front edge in the double support before it (`TransferSwing.peak`); and how far
  * the heading asked lay from the way the pelvis faced as it began, deg, to the right above 0 (null,
- * none asked). A joint's bend is read from straight:
+ * none asked); and how far its path went aside round the other foot as it began, m
+ * (`BalanceReading.swingBow`), and whether the two feet pushed on each other before it ended. A joint's bend is read from straight:
  * its angle from the reference pose, which stands with each knee and hip a little bent, and that
  * pose's own (`DofSpec.bind`).
  */
@@ -213,6 +214,7 @@ export type Lift = readonly [
   unheld: number | null, reached: boolean | null,
   rise: number, missAhead: number | null, missAside: number | null, stanceMost: number,
   stanceHip: number | null, lean: number | null, launched: boolean, turn: number | null,
+  bowed: number, met: boolean,
 ];
 /**
  * A start: when, the pace asked as it ended, m/s, the seconds to it (null, never reached), the
@@ -423,6 +425,9 @@ interface Swing {
   readonly launched: boolean;
   /** How far the heading asked lay from its facing as it began, deg; null, none asked. */
   readonly turn: number | null;
+  /** How far its path went aside round the other foot as it began, m, and whether the two have pushed on each other in it. */
+  readonly round: number;
+  met: boolean;
   /** As it began, how far its capture point lay past where a catch steps, m, and whether a walk's pace reached (`BalanceReading`). */
   readonly unheld: number | null;
   readonly reached: boolean | null;
@@ -835,7 +840,8 @@ export class FeetReader {
       const launched = "peak" in swinging && swinging.peak !== undefined;
       const turn = seen.goal ? round(off(seen.goal.heading, balance.facing) * 180 / PI) : null;
       const aims = [] as [number, number, number][];
-      const aiming = { whose: balance.whose, start: sole, aims, unheld, reached: balance.reached, launched, turn };
+      const gone = { round: Math.round(balance.swingBow * 1000) / 1000, met: false };
+      const aiming = { whose: balance.whose, start: sole, aims, unheld, reached: balance.reached, launched, turn, ...gone };
       const planned = swinging.capture ?? null;
       const wanted = swinging.wanted ?? null;
       const frame = { bearer: [bearer.x, bearer.z, right, facing] as const, aimed: swinging.to, sole, foreseen: ahead, planned, wanted,
@@ -874,6 +880,7 @@ export class FeetReader {
         swing.kneeCeiling = Math.max(swing.kneeCeiling ?? 0, ceiling);
       }
     }
+    swing.met ||= this.meets(body, swing.foot);
     swing.last = [end.middle.y - swing.base[0], lowest - swing.base[1]];
     swing.highest = Math.max(swing.highest, swing.last[1]);
     if (swing.at === null && now >= swing.middle) {
@@ -900,6 +907,14 @@ export class FeetReader {
       }
     }
     return weight > 0 ? up * PHYSICS_HZ.value / weight : 0;
+  }
+
+  /** Whether foot `name` and the other pushed on each other over the last physics step. */
+  private meets(body: ReadBody, name: string): boolean {
+    const others = [...this.soles!].filter(([one]) => one !== name).flatMap(([, { contactParts }]) => contactParts);
+    const theirs: ReadonlySet<unknown> = new Set(others.map(({ segment }) => segment.body));
+    return this.soles!.get(name)!.contactParts.some(({ segment }) =>
+      body.physics.contactsOf(segment.body, (other) => other !== null && theirs.has(other)).some(({ pairs }) => pairs.length > 0));
   }
 
   /**
@@ -1021,7 +1036,7 @@ export class FeetReader {
       round(askUp), kneeCeiling === null ? null : round(kneeCeiling),
       pulls && pulls[0].map((one) => round(one)), pulls && round(pulls[2]), caught, aside, ...about, ...landedOf(swing, balance),
       cm(swing.high - swing.low), ...missOf(swing, balance), swing.stanceMost, ...(swing.bowed ?? [null, null]),
-      swing.launched, swing.turn]);
+      swing.launched, swing.turn, swing.round, swing.met]);
   }
 
   /** A spell its capture point lay past where a catch steps (`Unheld`): begun, read on, or ended (a fall ends it unended, `fell`). */
@@ -1248,6 +1263,8 @@ const FALL_LEAD = 3;
  *   were untouched falls. Kept a second before its lift and nudged there 0.27 of its moments fell,
  *   0.5 s before 0.54, 0.25 s 0.61, as it lifted 0.66 and as it landed 0.69, against 0.68 played
  *   exactly: its falls are decided within half a second of its lift;
+ * - `round`: a recovery whose path goes round the other foot as it lifts (`BalanceReading.swingBow`), whatever came of it: kept
+ *   just before the lift, as its time and its landing are settled, for a change to how a foot goes round;
  * - `fall`: a fall of the body's own with nothing touching, kept `FALL_LEAD` before it. Each kind of
  *   step above turned out to follow something earlier, each found by how often a fall came after
  *   it; a fall kept for itself says by its nulls when it was decided, and what came before then.
@@ -1256,6 +1273,7 @@ export const MOMENT_KINDS: Readonly<Record<string, MomentKind>> = {
   outside: { of: "lift", is: outsideStep, lead: 0.25 },
   toward: { of: "lift", is: towardStep, lead: 0.5 },
   caught: { of: "lift", is: (lift) => !!lift[33] && lift[40] !== null && lift[40] < -OUTSIDE, lead: 0.25 },
+  round: { of: "lift", is: (lift) => lift[46] === "recovery" && lift[62] > 0, lead: 0.1 },
   fall: { of: "fall", is: (fall) => !fall[1], lead: FALL_LEAD },
 };
 

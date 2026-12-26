@@ -104,6 +104,12 @@ export interface BalanceTuning {
    * goal's heading, and a catch holds the facing it began at. Who gives the goal then asks the heading at once (`Body.stepwise`).
    */
   readonly stepwise?: boolean;
+  /**
+   * Whether a swing goes round the bearing sole by its time (`swingBowToRef`, `timed`), and a recovery's time is reckoned on the way
+   * it goes, round it and not straight (`askedWay`); none, it bends by its way and the straight way is reckoned on. A walk's
+   * step keeps its time: its foot is already moving as it lifts, and the steps planned after it go by its beat.
+   */
+  readonly roundly?: boolean;
 }
 
 /** A walk's steady steps' launch (`BalanceTuning.launch`). */
@@ -487,6 +493,7 @@ export interface ResolvedBalance {
   readonly landings: number;
   readonly launch: Launch | null;
   readonly stepwise: boolean;
+  readonly roundly: boolean;
 }
 
 export function resolveBalance(tuning: BalanceTuning): ResolvedBalance {
@@ -504,6 +511,7 @@ export function resolveBalance(tuning: BalanceTuning): ResolvedBalance {
     landings: tuning.landings ?? 0,
     launch: tuning.launch ?? null,
     stepwise: tuning.stepwise ?? false,
+    roundly: tuning.roundly ?? false,
   };
 }
 
