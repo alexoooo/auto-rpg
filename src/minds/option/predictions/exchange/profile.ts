@@ -20,25 +20,17 @@ import { given, notPriced } from "../../../../skills/framework/profile/source.ts
 /** **What a second down is priced by**: the body's posture alone, or the focus's pressure where it lies, as a body standing there. */
 export type DownBy = "posture" | "pressure";
 
-/**
- * **What a foe turns to bring to 0** as it turns toward a body: that body's bearing around it (`around`, `bearingAround`), or how
- * far off the way it faces that body is (`facing`, `offFacing`).
- */
-export type TurningBy = "around" | "facing";
-const TURNING: Readonly<Record<TurningBy, (foe: BodySense, x: number, z: number) => number>> = { around: bearingAround, facing: offFacing };
-
 /** The turn that brings `angle` to 0, or as near as `most` rad go. */
 const toZero = (angle: number, most: number): number => angle < 0 ? Math.min(-angle, most) : -Math.min(angle, most);
 
 /**
  * **What the profile predictor is built with** (`ProfileExchange`): what bouts measured a foe's fighting
- * took from a body (`PressureModel`), null to read the rate of its limbs' strikes alone; what a second
- * down is priced by; and what a foe turns by.
+ * took from a body (`PressureModel`), null to read the rate of its limbs' strikes alone; and what a second
+ * down is priced by.
  */
 interface ProfileTables {
   readonly pressure: PressureModel | ObservedPressure | null;
   readonly down: DownBy;
-  readonly turning: TurningBy;
 }
 
 /**
@@ -139,17 +131,13 @@ export class ProfileExchange implements ExchangePredictor {
     };
   }
 
-  /**
-   * The foe turns at its measured rate (`turnOf`) until it faces the point, and the bearing by what `turning` reads until that is 0
-   * (`TURNING`). Turned as far as half a turn, where a bearing jumps from one side to the other, it is held there on the side it came from.
-   */
+  /** The foe turns at its measured rate (`turnOf`), and each reading with it until it is 0. */
   turned(): Predictions["turned"] {
-    const off = TURNING[this.tables.turning];
     return (foe, x, z, seconds) => {
       const most = turnOf(foe.spec) * seconds;
-      const around = bearingAround(foe, x, z) + toZero(off(foe, x, z), most);
+      const around = bearingAround(foe, x, z);
       const facing = offFacing(foe, x, z);
-      return { around: Math.max(-Math.PI, Math.min(Math.PI, around)), facing: facing + toZero(facing, most) };
+      return { around: around + toZero(around, most), facing: facing + toZero(facing, most) };
     };
   }
 
