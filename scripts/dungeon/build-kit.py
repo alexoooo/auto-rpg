@@ -25,8 +25,6 @@ OUT = ROOT / 'assets/art/environment/crypt-kit'
 # A wall's face, toward the floor, its back and what stands free. The model is built with z turned the other way, as Blender's
 # right-handed axes want it.
 FRONT, BACK, FREE = Panel(0, -.5), Panel(180, -.5), Panel(0, 0)
-# The stones no one sees but where a wall ends, larger and plainer.
-PLAIN = {'long': (.7, 1.1), 'step': .3, 'rim': None, 'push': .02, 'cuts': 1, 'thick': .1, 'shade': (.42, .7)}
 FURNITURE = {**m.CUTSTONE, 'keep': 'flrtbk', 'mat': 'tomb'}
 TIMBER = {'step': .3, 'edge': .008, 'chip': .012, 'rough': .004, 'cuts': 1, 'rim': .012, 'keep': 'flrtbk', 'mat': 'wood', 'shade': (.6, .95)}
 IRON = {'step': .3, 'edge': .005, 'chip': .004, 'rough': .002, 'cuts': 0, 'rim': .006, 'keep': 'flrtbk', 'mat': 'iron', 'shade': (.7, .9)}
@@ -61,14 +59,12 @@ def rock(kit, half, rng, ends=None):
     earth(kit, a - .1, b + .1, -.55, .55)
     m.plinth(stone, FRONT, a, b, rng)
     m.coping(stone, FRONT, -half, half, rng)
-    # Over its foot its back stands as far in as its face does. Its ends fill what is between the two, a little in from its cell:
-    # where the wall beside it is cut away, the cut reaches that far (`CUTAWAY.through`).
-    m.courses(stone, BACK, -half, half, 0, m.LEDGE, 0, rng, **PLAIN)
-    m.courses(stone, BACK, -half, half, m.LEDGE, m.COPING, m.FACE - .03, rng, **PLAIN)
+    m.outside(stone, BACK, -half, half, rng)
+    # Its ends stand a little in from its cell: where the wall beside it is cut away, the cut reaches that far (`CUTAWAY.through`).
     for turn in (-90, 90):
-        end = Panel(turn, -half)
-        m.courses(stone, end, -.5, .5, 0, m.LEDGE, 0, rng, **PLAIN)
-        m.courses(stone, end, m.FACE - .52, .52 - m.FACE, m.LEDGE, m.TOP - .02, .06, rng, **PLAIN)
+        side = Panel(turn, -half)
+        m.courses(stone, side, -.5, .5, 0, m.LEDGE, 0, rng, **m.PLAIN)
+        m.end(stone, side, m.FACE - .52, .52 - m.FACE, .06, rng)
 
 
 def wall(kit, rng):
@@ -85,7 +81,7 @@ def corner(side):
         if side < 0:
             m.coping(kit['wall'], FRONT, -1.5, -.5, rng)
             m.cut(kit['wall'], FRONT, -1.5, -.5, 0, rng)
-            m.outside(kit['wall'], BACK, .5, 1.5, m.CUT, rng)
+            m.outside(kit['wall'], BACK, .5, 1.5, rng)
     return build
 
 

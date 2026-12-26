@@ -46,7 +46,7 @@ class Wall:
         build(piece, self.panel, *sorted((self.sign * a, self.sign * b)), *rest)
 
     def behind(self, piece, a, b, rng):
-        m.outside(piece, self.back, *sorted((-self.sign * a, -self.sign * b)), m.CUT, rng)
+        m.outside(piece, self.back, *sorted((-self.sign * a, -self.sign * b)), rng)
 
 
 def arcade(piece, wall, a, b, arches, rng, broken=None):
@@ -84,6 +84,15 @@ def shell(piece, root, rng):
             wall.behind(piece, a, b, rng)
         for a, b in [(WEST - 1, WEST), (EAST, EAST + 1)]:
             m.cut(piece, wall.panel, *sorted((wall.sign * a, wall.sign * b)), 0, rng)
+    # Each wall ends at the corner, a little into the room, so that the cut that takes the wall beside it (`REFERENCE_CHAMBER` in
+    # `reference-look.ts`) leaves it whole.
+    inset = .08
+    for low in (SOUTH - .98, NORTH + m.FACE - .02):
+        Wall('east', WEST + inset).lay(m.end, piece, low, low + 1 - m.FACE, 0, rng)
+        Wall('west', EAST - inset).lay(m.end, piece, low, low + 1 - m.FACE, 0, rng)
+    for low in (WEST - .98, EAST + m.FACE - .02):
+        Wall('north', SOUTH + inset).lay(m.end, piece, low, low + 1 - m.FACE, 0, rng)
+        Wall('south', NORTH - inset).lay(m.end, piece, low, low + 1 - m.FACE, 0, rng)
     # The doorway's stones, and an open arch of the same over the way in.
     north.lay(m.lintel, piece, *DOOR, 2.5, rng)
     for near, far, end in [(NORTH, END, 'north'), (SOUTH, BEGIN, 'south')]:

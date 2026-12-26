@@ -54,12 +54,12 @@ const TORCH_SHADOW = Object.freeze({
   range: 12,
   near: .1,
   far: 18,
-  colour: "#ff7a2c",
+  colour: "#ff7224",
 });
 /** The stone of both, the Arena's own maps (`scripts/forge/build-assets.py`), set by eye: cut stone is `paler` than what feet have
  * worn and duller by `dull`; a floor shows `relief` of its maps' relief, and `shine` of a flame's, which is broad where the light
  * that stands for it is a point. */
-const STONE = Object.freeze({ paler: 1.9, dull: .35, relief: .55, shine: .5 });
+const STONE = Object.freeze({ paler: 1.9, dull: .35, relief: .8, shine: .6 });
 /** How the near walls are cut away, set by eye. */
 const CUTAWAY = Object.freeze({
   /** A wall is cut above this height, m: what is left is a low sill. */
@@ -91,11 +91,6 @@ class CryptDamp extends MaterialPluginBase {
     return shaderType === "fragment" ? {
       CUSTOM_FRAGMENT_DEFINITIONS: `
         ${valueNoise("cryptWet", [127.1, 311.7])}
-        // Three scales, each turned its own way, so that no grid shows.
-        float cryptFilm(vec2 p) {
-          return cryptWetNoise(mat2(.8,.6,-.6,.8)*p*7.3)*.4+cryptWetNoise(mat2(.39,.92,-.92,.39)*p*17.9)*.35
-            +cryptWetNoise(mat2(.96,-.28,.28,.96)*p*43.7)*.25;
-        }
         float cryptDamp(vec2 p) {
           float edge = (cryptWetNoise(p*.85)-.5)*.75+(cryptWetNoise(p*4.0)-.5)*.22;
           float wetDistance = 10000.0;
@@ -106,13 +101,9 @@ class CryptDamp extends MaterialPluginBase {
           }).join("\n")}
           return 1.0-smoothstep(0.30,1.05,wetDistance+edge);
         }`,
-      // Water fills the finest pores. Preserve the chipped mesh normal while smoothing the normal map under the film.
-      CUSTOM_FRAGMENT_BEFORE_LIGHTS: `float cryptWet=cryptDamp(vPositionW.xz);
-        surfaceAlbedo *= mix(1.0,0.64,cryptWet);
-        normalW=normalize(mix(normalW,geometricNormalW,cryptWet*.2));`,
-      // The film lies in the stone's low places and leaves its heights dry, so that a fire is seen in it broken.
-      CUSTOM_FRAGMENT_UPDATE_METALLICROUGHNESS: `metallicRoughness.g = mix(metallicRoughness.g,
-        mix(0.36, 0.54, smoothstep(0.3, 0.7, cryptFilm(vPositionW.xz))), cryptDamp(vPositionW.xz));`,
+      CUSTOM_FRAGMENT_BEFORE_LIGHTS: "surfaceAlbedo *= mix(1.0,0.64,cryptDamp(vPositionW.xz));",
+      // A film of water smooths the stone by a share of its own roughness, so that a fire is seen in it broken as the stone is.
+      CUSTOM_FRAGMENT_UPDATE_METALLICROUGHNESS: "metallicRoughness.g *= mix(1.0,0.62,cryptDamp(vPositionW.xz));",
     } : null;
   }
 }
@@ -221,7 +212,7 @@ interface ChamberLook {
 /** The reference chamber: one model placed whole, its two near walls cut by its bounds. */
 export const REFERENCE_LOOK: ChamberLook = Object.freeze({
   model: "dungeon-reference/chamber.glb",
-  fire: 40,
+  fire: 48,
   furnished: false,
   walled: ["wall", "tomb", "root"],
   torches: REFERENCE_TORCHES,
@@ -351,7 +342,7 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
   const ember=flatStone(scene,"crypt.ember","#ffffff");
   ember.unlit=true;
   ember.albedoColor=new Color3(3,3,3);
-  const iron=flatStone(scene,"reference.iron","#5a5046",.72);
+  const iron=flatStone(scene,"reference.iron","#37312c",.78);
   iron.metallic=.85;
   const tomb=textured("crypt.tomb", "#ddd5c3");
   const sharedWood = () => surface(scene,TEXTURED_SURFACES.wood,browserTextures(art));

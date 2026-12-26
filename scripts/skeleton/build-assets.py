@@ -292,7 +292,7 @@ def shade(geos, rays=40, reach=.05):
         ao = 1 - blocked / rays
         grime = .5 + .5 * noise.fractal(Vector(p * 14), .6, 2.2, 4)
         base = IVORY + (AGED - IVORY) * np.clip(-.15 + .6 * grime + .7 * (1 - ao) - .35 * stands[i], 0, 1)
-        C[i, :3] = base * (.16 + .84 * ao ** 1.6) * (1 + .22 * stands[i]); C[i, 3] = 1
+        C[i, :3] = base * (.07 + .93 * ao ** 2.3) * (1 + .22 * stands[i]); C[i, 3] = 1
     out, at_ = [], 0
     for g in geos: out.append(C[at_:at_ + len(g.P)]); at_ += len(g.P)
     return out

@@ -50,10 +50,19 @@ def cut(piece, panel, s0, s1, front, rng):
     course(piece, panel, s0, s1, CUT - .06, CUT, front + .03, THICK, rng, long=(.4, .7), push=0, keep='t', shade=(.4, .7), **ROUGH)
 
 
-def outside(piece, panel, s0, s1, y1, rng):
-    """The wall's far side up to `y1`, which only a camera behind it sees."""
-    course(piece, panel, s0, s1, 0, .45, 0, .3, rng, long=(.7, 1.2), keep='flr', deep=.06, shade=(.4, .65), step=.2, edge=.012, rough=.015)
-    course(piece, panel, s0, s1, .45, y1, 0, .3, rng, long=(.7, 1.2), keep='flrt', deep=.06, shade=(.4, .65), step=.2, edge=.012, rough=.015)
+# The stones of a wall's back and ends, which are seen only from outside the room and where the camera's side is cut away.
+PLAIN = {'long': (.7, 1.1), 'step': .3, 'rim': None, 'push': .02, 'cuts': 1, 'thick': .1, 'shade': (.42, .7)}
+
+
+def outside(piece, panel, s0, s1, rng):
+    """A wall's back, as high as the wall: over its foot it stands in as its face does."""
+    courses(piece, panel, s0, s1, 0, LEDGE, 0, rng, **PLAIN)
+    courses(piece, panel, s0, s1, LEDGE, TOP - .02, FACE - .03, rng, **PLAIN)
+
+
+def end(piece, panel, s0, s1, d, rng):
+    """What closes a wall's end `d` m in from the panel, between its face and its back."""
+    courses(piece, panel, s0, s1, 0, TOP - .02, d, rng, **PLAIN)
 
 
 def courses(piece, panel, s0, s1, y0, y1, d, rng, *, thick=.4, **how):
@@ -282,29 +291,29 @@ def ember(places):
 def basket(iron, coal, foot, rng):
     """A fire basket on a stem that stands `foot` m under its flame."""
     lathe(iron, (0, 0), [(.135, -foot), (.135, .03 - foot), (.115, .045 - foot), (.09, .075 - foot), (.055, .1 - foot), (.04, .16 - foot), (.055, .2 - foot),
-                         (.04, .24 - foot), (.045, -.47), (.09, -.43), (.11, KEEL - .025)], 8, 0, rng, step=.03, fine=2, chip=0, rough=.002, mat='iron', shade=.8)
+                         (.04, .24 - foot), (.045, -.47), (.09, -.43), (.11, KEEL - .025)], 8, 0, rng, step=.03, fine=2, chip=.006, rough=.006, mat='iron', shade=.62)
     bowl(iron, coal, rng)
 
 
 def bracket(iron, coal, back, rng):
     """A fire basket on an arm from a wall whose face is `back` m behind its flame."""
-    lathe(iron, (0, 0), [(.02, -.5), (.05, -.47), (.045, -.45), (.09, -.43), (.11, KEEL - .025)], 8, 0, rng, step=.03, fine=2, chip=0, rough=.002, mat='iron', shade=.8)
+    lathe(iron, (0, 0), [(.02, -.5), (.05, -.47), (.045, -.45), (.09, -.43), (.11, KEEL - .025)], 8, 0, rng, step=.03, fine=2, chip=.006, rough=.006, mat='iron', shade=.62)
     block(iron, Panel(0, 0), (-.075, -.86, back - .03), (.075, -.36, back + .01), rng, step=.08, edge=.008, chip=.006, rough=.003, cuts=0, mat='iron', keep='flrtb', shade=(.7, .8))
     tube(iron, [(0, -.46, 0), (0, -.5, back * .35), (0, -.6, back * .75), (0, -.78, back - .02)], .02, 'iron', 6, .8)
     tube(iron, [(0, -.44, .05), (0, -.43, back * .6), (0, -.44, back - .02)], .016, 'iron', 6, .8)
     bowl(iron, coal, rng)
 
 
-def pave(sheet, moss, outline, rng, shelter, damp, cracked=.4):
+def pave(sheet, moss, outline, rng, shelter, damp, cracked=.3):
     """One paving slab in its `outline`, a hair out of level and now and then cracked across."""
     more = split(outline, rng, .008) if rng.random() < cracked and area(outline) > .5 else None
     level = rng.uniform(-.008, .003)
     for part in more or [outline]:
-        slab(sheet, moss, part, rng, level, shelter=shelter, damp=damp, broken=1.7, joint=.026, rim_light=1.15)
+        slab(sheet, moss, part, rng, level, shelter=shelter, damp=damp, broken=1.7, joint=.03, rim_light=1.45)
 
 
 # Half the joint between two slabs, m.
-GAP = .014
+GAP = .017
 
 
 def lay_floor(sheet, moss, x0, x1, z0, z1, rng, shelter, damp, *, rows=(.95, 1.35), long=(1.0, 1.75)):
@@ -323,7 +332,7 @@ def lay_floor(sheet, moss, x0, x1, z0, z1, rng, shelter, damp, *, rows=(.95, 1.3
             if b - a < .12:
                 continue
             slabs = [[(a, z + gap), (b, z + gap), (b, end - gap), (a, end - gap)]]
-            if area(slabs[0]) > .6 and rng.random() < .3:
+            if area(slabs[0]) > .6 and rng.random() < .16:
                 slabs = split(slabs[0], rng, .014) or slabs
             for one in slabs:
                 pave(sheet, moss, one, rng, shelter, damp)
