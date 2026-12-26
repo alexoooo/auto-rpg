@@ -95,11 +95,11 @@ and equipment from a delayed view, so adding or removing a skill cannot change w
 - **A state worth the mean of its lines, guided by a prior that reads no Option's kind, at 10 runs.** Mean over best line .646
   of 576 bouts (`e5eacbb22`); the prior .619. *Installed.*
 - **A chooser keeps a running walk's target its second** (none .397); no measured charge for switching replaced it, nor
-  keeping it while the walk is on time (`17a97f4d5`). *Shown.*
+  keeping it while the walk is on time (`17a97f4d5`). Two seconds for one halved his swaps of place in 144 crypts and won 119 for 126. *Shown.*
 - **A perfect choice at each state would bring almost nothing**, +.4 ±1.0% of a life over 3 s, over 80 states with every Option
   forked 16 or 32 times. More wins come from what the Options do. *Shown.*
-- **More runs or decisions buy nothing**, on the tail or the leaf (15 for 10, 30 a second for 20, 300 for 50). Nor do priors
-  from each Option's own step, holding an open Option, or playing Options forward. *Repeated.*
+- **More runs or decisions buy nothing**, on the tail or the leaf (15 for 10, 30 a second for 20, 300 for 50; in 144 crypts
+  30 won 121 for 126). Nor do priors from each Option's own step, holding an open Option, or playing Options forward. *Repeated.*
 - **The `valued` chooser, every line two deep with no leaf or prior, is weaker and dearer.** *Shown.*
 
 ## Timings and cost
