@@ -108,6 +108,7 @@ export const BALANCE_PART = deepFreeze<BalancePart<BalanceConfig>>({
   stepwise: (spec, config, experiment) => settled(spec, config, experiment.balance).stepwise ?? false,
   asSkill: { group: "Balance", ends: ["standing"] },
   variations: Object.keys(BALANCE_VARIATIONS),
+  variationsSet: true,
 });
 
 declare module "../../../control/balance-part.ts" {
