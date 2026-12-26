@@ -4,6 +4,7 @@ import { unhookConsole } from "../console-hook.ts";
 import { playerControls, type PlayerControls } from "../ui/player-controls.ts";
 import { isRefused, type Refused } from "../../../core/refusal.ts";
 import type { SkeletonArt } from "../../../core/bodies/human/skeleton-art.ts";
+import { ContactShade } from "../render/contact-shade.ts";
 import { canvasScaling, sceneProfile, visualGroup, type SceneProfile } from "../render/scene-profile.ts";
 import { solidGeometry, type SolidGeometry } from "../render/solid-geometry.ts";
 import { viewControls } from "../ui/view-controls.ts";
@@ -358,7 +359,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     return {
       // A random crypt is followed at the scale of a room, rather than fitted whole.
       zoom: page.cryptPlan ? 5.2 : reference ? REFERENCE_ZOOM : 10,
-      scaling: reference ? page.selectedQuality === "reduced" ? 1.4 : 1 : canvasScaling(),
+      scaling: reference && page.selectedQuality === "reduced" ? 1.4 : canvasScaling(),
     };
   }
 
@@ -413,12 +414,15 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       dressers.set(key, await dresserFor(model, scene, { appearance, skeletonArt: () => page.skeletonArt }));
     }));
     stillShown();
+    const shade = new ContactShade(scene);
+    page.drawn.push(shade);
     const dress = (actor: ViewActor) => {
       const puppet = actor.puppet!;
       const hands = handsOf(puppet.configurations.state);
       page.subjects.set(actor, cameraSubject(puppet, actor.centre));
       const dresser = dressers.get(`${actor.model}:${fielded.appearance(actor)}`)!;
       const skin = dresser(puppet, { clothing: page.clothing, closure: hands.closure });
+      shade.add(puppet, skin.meshes);
       const carried = drawCarried(puppet, scene);
       const shapes = drawBody(puppet, scene, Color3.FromHexString(MODEL_DISPLAY[actor.model].tint));
       bodies.push({ skin, shapes });

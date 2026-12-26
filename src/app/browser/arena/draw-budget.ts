@@ -1,4 +1,5 @@
 import type { Engine } from "@babylonjs/core/Engines/engine.js";
+import { canvasScaling } from "../render/scene-profile.ts";
 
 /** Native drawing first. Under sustained load each level shades fewer pixels and draws fewer
  * frames, leaving the fixed-step world and both fighter workers more of the machine. */
@@ -42,10 +43,10 @@ export function arenaDrawBudget({ engine, signal, mode, effects }: DrawBudgetOpt
   let workMs = 0;
   const resize = () => {
     if (mode === "full") {
-      engine.resize();
+      engine.setHardwareScalingLevel(canvasScaling());
       return;
     }
-    const native = Math.max(1, canvas.clientWidth / 1920, canvas.clientHeight / 1080);
+    const native = Math.max(canvasScaling(), canvas.clientWidth / 1920, canvas.clientHeight / 1080);
     engine.setHardwareScalingLevel(native * LEVELS[level]!.scale);
   };
   resize();
