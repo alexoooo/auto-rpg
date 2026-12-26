@@ -10,6 +10,9 @@ back, shuffles with the feet together and drags its swing foot.
 
 - **Given the run beside his walk the Warrior ends his fights sooner and wins no more**: 90.7% of 300 bouts for 92.0,
   5.0 ±2.1 s shorter, falls .43 a bout for .26, most of them in a run to a kick. *Shown.*
+- **In the Rootbound Crypt `sprint` beside his walk loses him wins**: 57 of 96 starts for 82, 7.4 falls a run for 2.1 and
+  60 s on the ground for 21. Only 1.5 of those falls are at a run, his legs asked for over .8 m/s in the last half
+  second; why the rest come is not known, though a third are 2 to 5 s after he stood up, for 4% without it. *Repeated.*
 - **A run lost to a body change is restored by retraining its actor, not by searching the cycle's settings**
   (`7db04797`), and only once the authored run works alone. *Repeated.*
 - **Without its actor the clip run does not reach its pace** (`9b780db09`), and every change that sped the authored

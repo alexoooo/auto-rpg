@@ -28,7 +28,8 @@ What the skills do wrong in the game as it stands (read 2026-12-24).
 - **The low kick is given up before it swings** in 13% of the Crypt's kicks, his weight not over the standing foot within the second it is
   given: 3.3 s a run. Over all he begins there, these too, a kick takes .09 of a skeleton's life.
 - **Knee spring does not come up off bones**: with a skeleton's body under him it stands him up in .38 of its tries for .62 on bare floor, and
-  .18 with a wall as well. Tried again and again there it has kept him down up to a minute ([standing up](approaches/standing-up.md#standing-up)).
+  .18 with a wall as well. Tried again and again there it has kept him down up to 78 s, going round between its curl and its peel: 10
+  times in 34 s on one start, and 28 peels stalled in 78 s on another ([standing up](approaches/standing-up.md#standing-up)).
 - **The back step** is caught between steps when asked again and again: 13 of 21 of its drill's trials pass. Its worth in fights is unread.
 - **Balance under a push** stops and settles short: 31 of 128 trials pass, none falls.
 - **A Warrior with a sword or a club and the other hand empty only punches**, one bout each against the still opponent. With

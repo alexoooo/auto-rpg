@@ -68,5 +68,8 @@ Order inside the step:
 1. **Read the estimates first**: over the 144 starts, what each `Prospect` said against the life lost in the seconds after it,
    for standing and fallen foes apart. This says how strong the correction must be. Estimates that do not even rank the foes
    rightly are mended in the Mind first.
+   **Read 2026-12-25** on the hub's 5,984 bouts of unlike Minds: from full life, the life each has lost so far tells a strong foe from a weak
+   one .66 of the time after 1 s, .62 after 10 and .76 after 30 (.5 is chance; 4 fighters, 23 pairings). The best strike's price a second tells
+   nothing (.50, .48, .39), and `Prospect` reads only body, phase and weapon, so it cannot. Every bout is Warrior on Warrior: unlike bodies are not covered.
 2. Build it. One test holds each of the five behaviours in a made-up team view, with no rule in the code that names it.
 3. Play it beside the Level-clearer on battle and escape levels, alone and in a party, and give the owner both to pick from.
