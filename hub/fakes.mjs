@@ -29,7 +29,7 @@ const cross = ([a, b, c], [x, y, z]) => [b * z - c * y, c * x - a * z, a * y - b
 const within = (v, most) => { const long = Math.hypot(...v); return long > most ? v.map((one) => one * most / long) : v; };
 
 /** Whether his low kick is in its drive or its fold back. */
-const driving = ({ report }) => report.actions?.some(({ action, stage }) => action === "low-kick" && (stage === "extend" || stage === "retract"));
+export const driving = ({ report }) => report.actions?.some(({ action, stage }) => action === "low-kick" && (stage === "extend" || stage === "retract"));
 
 /** The fakes named, of the run `played` gives once it is made: `step` before each of its steps, `blow` at each blow, and what they did. */
 export function fakes(names, played) {

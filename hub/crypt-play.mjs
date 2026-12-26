@@ -163,19 +163,23 @@ const JUMPS = 12;
 /** How near its spot a walk counts as there, m. */
 const THERE = .15;
 
+/** The walk to a low kick at a foe that is down (`fallen`) that `fighter` is on, or null. */
+export const walkToKick = ({ minded: { report: { engagement } } }, fallen) =>
+  engagement?.kind === "walk" && fallen && engagement.phase.includes("low-kick") ? engagement.phase : null;
+
 /**
  * Each walk to a low kick's spot beside a fallen foe, followed every step to its end: how far it had to go, first and last, straight
  * and by its way (`way`), and four times a second how long the way, how fast he goes and how fast his legs are asked, each of the
  * two along the way's first leg, and how far that leg is off his facing (`paces`), how
  * often and how far its spot moved, how long it was at it and what the kick still missed there, and what was chosen instead for what worth.
  */
-function kickWalks() {
+export function kickWalks() {
   const walks = [], jumps = [];
   let on = null, spot = null, from = null, before = null;
   return { walks, jumps, read(fighter, time, focus, fallen) {
-    const { report, state } = fighter.minded, { phase, kind, offers } = report.engagement ?? {};
+    const { report, state } = fighter.minded, { phase, offers } = report.engagement ?? {};
     const { view } = fighter.body.commanded, { request, failure } = state.mind.skills.navigation, { centre } = view.legs;
-    const name = kind === "walk" && fallen && phase.includes("low-kick") ? phase : null;
+    const name = walkToKick(fighter, fallen);
     if (on && (name !== on.name || focus !== on.focus)) {
       const worth = one => offers?.find(o => o.name === one)?.worth ?? null;
       walks.push({ ...on, to: seconds(time), next: phase, foe: focus, worth: [worth(on.name), worth(phase)], down: fighter.body.down, fallen });

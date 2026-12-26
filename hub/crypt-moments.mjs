@@ -1,15 +1,17 @@
 /**
- * **Moments of the Crypt**: starts played with `moments: true` (`POST /tasks/rootbound`), each saved as it plays, and a save
- * kept from a little before each walk's step that lifts the foot which has just landed, and before a few ordinary ones. It is
- * no part of what a kept start goes by (`DRIVER`, `crypt-starts.mjs`): it plays the same start and reads more of it. The
- * moments a log kept are played again with `moments: <that log>`, by the same fighter or another, on the code as it stands.
+ * **Moments of the Crypt**: starts played with `moments` (`POST /tasks/rootbound`), each saved as it plays, and a save kept from
+ * a little before each moment of the kind asked: `steps`, each walk's step that lifts the foot which has just landed, and a few
+ * ordinary ones; `kicks`, each time he sets out to a low kick at a foe that is down. It is no part of what a kept start goes by
+ * (`DRIVER`, `crypt-starts.mjs`): it plays the same start and reads more of it. The moments a log kept are played again with
+ * `moments: <that log>`, by the same fighter or another, on the code as it stands; kicks with each change beside without.
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { deserialize, serialize } from "node:v8";
 import { gunzipSync, gzipSync } from "node:zlib";
-import { game, seconds, swingSteps, WATCHED } from "./crypt-play.mjs";
+import { changed, game, kickWalks, seconds, swingSteps, walkToKick, WATCHED } from "./crypt-play.mjs";
 import { NUDGE } from "./drills.mjs";
+import { driving, fakes as faked } from "./fakes.mjs";
 import { nudged } from "./nudged.mjs";
 
 const { createDungeonRun, DEFAULT_ENGINE, loadEngine, referenceChamber } = game;
@@ -22,10 +24,14 @@ const EVERY = .25, LEAD = 1.5, NEXT = .25, FELL = 2, ASKED = 2, ORDINARY = [20, 
  * for his stand to be kept as a long one, s; and how long after that what followed is read, s. */
 const WIDE = .35, STOOD = .5, LONG = .75, AFTER = 2;
 
-/** The run of start `seed` with the fighter given, not yet stepped. */
-export async function enter({ seed, mind, skills, party }) {
+/** How long before he sets out to a kick a save is looked for that has no place beside the fallen foe picked yet, how far apart two
+ * such moments of a start are at least, and for how long one is played on, s. */
+const UNPICKED = 3, APART = 4, PLAYED = 8;
+
+/** The run of start `seed` with the fighter given, not yet stepped, `onBlow` told each of its blows. */
+export async function enter({ seed, mind, skills, party, onBlow }) {
   const run = createDungeonRun({ engine: await loadEngine(DEFAULT_ENGINE), layout: referenceChamber(seed), seed,
-    ...mind && { mind: actor => actor.id === "hero" ? mind : null }, ...skills && { skills: actor => actor.id === "hero" ? skills : null }, ...party && { party } });
+    ...mind && { mind: actor => actor.id === "hero" ? mind : null }, ...skills && { skills: actor => actor.id === "hero" ? skills : null }, ...party && { party }, ...onBlow && { onBlow } });
   if (run.refused) throw new Error(run.refused);
   return run;
 }
@@ -138,41 +144,90 @@ function feet(run) {
   } };
 }
 
-/** Start `seed` played whole, the moments it came to kept in `folder`: of each, its file, when it was saved and the step's
- * lift, whether the foot that had just landed stepped `again`, how wide it began, what the turn went by, and when he fell. */
-export async function moments({ folder, ...start }) {
-  const run = await enter(start), moments = [], held = [], ordinary = [...ORDINARY];
+/** Every time he sets out to a low kick at a foe that is down, `APART` s after the last kept: when, the foe, the kick, and since when
+ * the places he had for it were picked (`HeldBeside`), so a save from before that leaves the place to be found. */
+function setsOut(run) {
+  const { hero } = run, falls = [];
+  let was = null, last = -Infinity, down = false;
+  return { falls, read() {
+    const { fighter, target } = hero, time = run.clock, name = walkToKick(fighter, target?.fighter?.body.down), began = name && !was;
+    if (fighter.body.down && !down) falls.push(seconds(time));
+    down = fighter.body.down;
+    was = name;
+    if (!began || time - last < APART) return null;
+    last = time;
+    const picked = fighter.minded.state.mind.decision.options.flatMap(option => option?.sides ?? [])
+      .filter(({ focus, beside }) => focus === target.id && beside.place.length).map(({ beside }) => beside.held.made);
+    return { at: seconds(time), before: Math.max(time - UNPICKED, Math.min(time - EVERY, ...picked)), foe: target.id, kick: name, picked: picked.length ? seconds(Math.min(...picked)) : null };
+  } };
+}
+
+/** What is kept of each kind of moment, `watch` of a run: how long its saves are held, s, what each step's `read` finds or null,
+ * from `before` when its save is, and what is added to each and to the start once it is played. */
+const KINDS = {
+  steps(run) {
+    const his = feet(run), ordinary = [...ORDINARY];
+    return { lead: LEAD, read() {
+      const step = his.read();
+      if (!step || !step.again && !(step.lift >= ordinary[0])) return null;
+      if (!step.again) ordinary.shift();
+      return { ...step, before: step.lift - LEAD };
+    }, end(moments) {
+      for (const moment of moments) moment.fell = his.falls.find(at => at > moment.lift && at <= moment.lift + FELL) ?? null;
+      return { steps: his.all, down: his.falls };
+    } };
+  },
+  kicks(run) {
+    const his = setsOut(run);
+    return { lead: UNPICKED, read: his.read, end: () => ({ down: his.falls }) };
+  },
+};
+/** The kinds of moment kept. */
+export const KEPT = Object.keys(KINDS);
+
+/** Start `seed` played whole, the moments of `kind` it came to kept in `folder`: of each, its file, when it was saved, and what it is. */
+export async function moments({ folder, kind, ...start }) {
+  const run = await enter(start), moments = [], held = [];
   try {
-    const his = feet(run);
+    const watch = KINDS[kind](run);
     mkdirSync(folder, { recursive: true });
     while (run.status === "playing" && run.clock < WATCHED) {
       if (!held.length || run.clock - held.at(-1).at >= EVERY - 1e-9) {
         held.push({ at: run.clock, saved: run.save() });
-        while (held[1]?.at < run.clock - LEAD) held.shift();
+        while (held[1]?.at < run.clock - watch.lead) held.shift();
       }
       run.step();
-      const step = his.read();
-      if (!step || !step.again && !(step.lift >= ordinary[0])) continue;
-      if (!step.again) ordinary.shift();
-      const file = `${start.seed}-${step.lift}.moment`;
-      writeFileSync(join(folder, file), gzipSync(serialize(held[0].saved)));
-      moments.push({ file, from: seconds(held[0].at), ...step });
+      const found = watch.read();
+      if (!found) continue;
+      const { before, ...moment } = found, { at, saved } = held.findLast(({ at }) => at < before) ?? held[0];
+      const file = `${start.seed}-${moment.lift ?? moment.at}.moment`;
+      writeFileSync(join(folder, file), gzipSync(serialize(saved)));
+      moments.push({ file, from: seconds(at), ...moment });
     }
-    for (const moment of moments) moment.fell = his.falls.find(at => at > moment.lift && at <= moment.lift + FELL) ?? null;
-    return { observations: [], result: { status: run.status, observed: seconds(run.clock), hero: run.hero.vitality, steps: his.all, down: his.falls, moments } };
+    const ended = watch.end(moments);
+    return { observations: [], result: { status: run.status, observed: seconds(run.clock), hero: run.hero.vitality, ...ended, moments } };
   } finally { run.dispose(); }
 }
 
-/** The moments that log `log` in `folder` kept of the starts `seeds`, each to be played once as it was or, of more `draws`, nudged as many ways round. */
-export function momentsIn(folder, log, seeds, draws) {
+/** The kind of moment that log `log` in `folder` kept. */
+export const kindIn = (folder, log) => JSON.parse(readFileSync(join(folder, `${log}.log`), "utf8").split("\n", 1)[0]).moments.kind ?? "steps";
+
+/** The moments that log `log` in `folder` kept of the starts `seeds`, each to be played once as it was or, of more `draws`, nudged as many
+ * ways round; and, a kick, with each fighter of `sides` (`sidesOf`). */
+export function momentsIn(folder, log, seeds, draws, sides) {
   const lines = readFileSync(join(folder, `${log}.log`), "utf8").split("\n"), answered = lines.find(line => line.startsWith("{\"kept\":"));
   // A start the set was answered from another log has its saves in that one's folder.
   const from = new Map((answered ? JSON.parse(answered).kept : []).map(({ seed, log }) => [seed, log.replace(/\.log$/, "")]));
   return lines.filter(line => line.startsWith("{\"result\":")).flatMap(line => {
     const { result, seed } = JSON.parse(line);
-    return (seeds.includes(seed) ? result.moments : []).flatMap(({ file, lift, again, wide }) => Array.from({ length: draws }, (_, draw) => ({ seed, moment: `${from.get(seed) ?? log}/${file}`, lift, before: !again ? "ordinary" : wide < WIDE ? "narrow" : "wide", ...draws > 1 && { angle: seconds(2 * Math.PI * draw / draws) } })));
+    return (seeds.includes(seed) ? result.moments : []).flatMap(({ file, at, lift, again, wide }) => Array.from({ length: draws }, (_, draw) => (
+      { seed, moment: `${from.get(seed) ?? log}/${file}`, ...draws > 1 && { angle: seconds(2 * Math.PI * draw / draws) }, ...lift === undefined ? { out: at } : { lift, before: !again ? "ordinary" : wide < WIDE ? "narrow" : "wide" } }))
+      .flatMap(job => lift === undefined ? sides.map(({ on }) => ({ ...job, on })) : [job]));
   });
 }
+
+/** The fighters each kick is played with: as asked, and with each of `changes` alone. */
+export const sidesOf = (fighter, changes) => [{ on: [], ...fighter }, ...changes.map(change => ({ on: [change.name], ...changed(fighter, [change]) }))];
 
 /** What moments played on came to, by the step each was kept `before`: how many were played, how many came to a step of the foot that
  * had just landed, and to one from `WIDE`, how many fell, and in how many he stood `STOOD` s or more with a walk asked; and
@@ -208,4 +263,61 @@ export async function moment({ folder, moment, lift, angle, ...start }) {
     }
     return { observations: [], result };
   } finally { run.dispose(); }
+}
+
+/**
+ * One kick played on from its save in `folder` to `PLAYED` s past his setting out to it, nudged as it loads where it has an `angle`: the
+ * life he took of his foes and lost, in lives; his falls and kicks begun, and the part of a foe each kick met first; the walks to a kick,
+ * how often a walk's place `moved`, and the walks' steps that lifted the foot which had just landed.
+ */
+export async function kick({ folder, moment, out, angle, fakes, ...start }) {
+  const fake = fakes && faked(fakes, () => run), met = [];
+  let driven = false;
+  const run = await enter({ ...start, onBlow(blow) {
+    fake?.blow(blow);
+    const { hero } = run, side = blow.sides.find(({ fighter }) => fighter !== hero.id);
+    if (driven || !side || !driving(hero.fighter.minded) || !blow.sides.some(({ fighter }) => fighter === hero.id)) return;
+    driven = true;
+    met.push(side.segment);
+  } }), { hero, enemies } = run;
+  try {
+    run.load(deserialize(gunzipSync(readFileSync(join(folder, moment)))));
+    if (angle !== undefined) nudged(hero.fighter.body.built, { speed: NUDGE, angle });
+    const his = feet(run), walks = kickWalks(), life = () => enemies.reduce((sum, foe) => sum + foe.vitality, 0), left = life(), own = hero.vitality;
+    let begun = 0, kicking = !!hero.fighter.minded.report.actions?.some(({ action }) => action === "low-kick");
+    while (run.status === "playing" && run.clock < out + PLAYED) {
+      fake?.step();
+      run.step();
+      his.read();
+      walks.read(hero.fighter, run.clock, hero.target?.id, hero.target?.fighter?.body.down);
+      const now = !!hero.fighter.minded.report.actions?.some(({ action }) => action === "low-kick");
+      if (now && !kicking) begun++;
+      if (!now) driven = false;
+      kicking = now;
+    }
+    walks.read(hero.fighter, run.clock, null, false);
+    const moved = walks.walks.reduce((sum, { moves }) => sum + moves, 0);
+    return { observations: [], result: { status: run.status, seconds: seconds(run.clock - out), took: seconds(left - life()), lost: seconds(own - hero.vitality), fell: his.falls.length, kicks: begun, met, walks: walks.walks.length, moved, again: his.all.again } };
+  } finally { run.dispose(); }
+}
+
+/**
+ * What kicks played on came to with each change of `names` beside without: of each measure, its mean a moment, with, without and the
+ * difference, `from` and `to` its 95 in 100 interval, moments of one start taken as one draw; and of the kicks that met a foe, how many
+ * met its trunk first.
+ */
+export function readKicks(names, rows) {
+  const keyed = row => `${row.moment} ${row.angle ?? 0}`, plain = new Map(rows.filter(({ on }) => !on.length).map(row => [keyed(row), row]));
+  const trunk = of => [of.flatMap(({ met }) => met).filter(part => /Trunk$/.test(part)).length, of.flatMap(({ met }) => met).length];
+  return names.map(name => {
+    const pairs = rows.filter(({ on }) => on[0] === name).map(row => [row, plain.get(keyed(row))]), n = pairs.length;
+    const read = key => {
+      const mean = k => pairs.reduce((sum, pair) => sum + pair[k][key], 0) / n, by = mean(0) - mean(1), starts = new Map();
+      for (const [one, other] of pairs) starts.set(one.seed, (starts.get(one.seed) ?? 0) + one[key] - other[key] - by);
+      const wide = 1.96 * Math.sqrt([...starts.values()].reduce((sum, off) => sum + off * off, 0) * starts.size / Math.max(1, starts.size - 1)) / n;
+      return { on: seconds(mean(0)), off: seconds(mean(1)), by: seconds(by), from: seconds(by - wide), to: seconds(by + wide) };
+    };
+    return { name, played: n, starts: new Set(pairs.map(([{ seed }]) => seed)).size, ...Object.fromEntries(["took", "lost", "fell", "kicks", "walks", "moved", "again"].map(key => [key, read(key)])),
+      trunk: { on: trunk(pairs.map(([one]) => one)), off: trunk(pairs.map(([, one]) => one)) } };
+  });
 }

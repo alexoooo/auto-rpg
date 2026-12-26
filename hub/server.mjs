@@ -207,6 +207,7 @@ import { rowNames, sized, sizeFaults } from "./sizes.mjs";
 import { COPY_EVERY, openRecord, RECORD } from "./record.mjs";
 import { LoggedRuns } from "./logged-runs.mjs";
 import { mixFault } from "./mixed.mjs";
+import { KEPT, kindIn } from "./crypt-moments.mjs";
 import { LOADS } from "./crypt-play.mjs";
 import { cryptRead, DRIVER } from "./crypt-starts.mjs";
 import { argumentOf } from "../research/minds/entrants.mjs";
@@ -819,8 +820,9 @@ createServer(async (request, response) => {
           "is on in half the starts, and is read at the log's end as wins, time to clear (180 s where not won), falls and wins with no gap over 10 s, with it and without. Play those that win together once after.",
           "In the Crypt, places: true keeps, by decision, his places beside a body lying, the ways there and how each body lies: more log.",
           "In the Crypt, swings: true keeps every step his feet take, how far its path bends round the foot that bears and what it asks: more log.",
-          "In the Crypt, moments: true keeps a save from before each walk's step that lifts the foot just landed, and before a few ordinary ones, and says whose turn it was and why.",
-          "moments: <the log of such a set> plays those kept of the starts listed on for some seconds and says whether he fell; draws: 2 to 8 plays each as often, his body nudged another way round each time.",
+          "In the Crypt, moments: \"steps\" keeps a save from before each walk's step that lifts the foot just landed, and before a few ordinary ones, and says whose turn it was and why;",
+          "moments: \"kicks\" keeps one from before each time he sets out to a low kick at a foe that is down.",
+          "moments: <the log of such a set> plays those kept of the starts listed on for some seconds and says whether he fell, or, of kicks, with one of changes beside without, the life he took too; draws: 2 to 8 plays each as often, his body nudged another way round each time.",
           "The set saves plays two starts beside runs loaded from saves of them, and says whether and where the two part.",
           "A start a kept log holds, the same fighter on the same code, is read from it; one asked to keep more than it did is played.",
           "Read the returned log for each case's observations and result. What a set came to is in the record as it ends, named by its log: a task's worth and cause name it.",
@@ -834,12 +836,14 @@ createServer(async (request, response) => {
         if (!sets.includes(set) && !/^\d+(,\d+)*$/.test(set)) return send(response, 400, { error: "Neither a Rootbound set nor seeds, 1112,1147", sets });
         if (skills && set === "arena") return send(response, 400, { error: "The Arena pairs are played with the Warrior's own skills" });
         if (party && set === "arena") return send(response, 400, { error: "The Arena pairs have no Commander" });
-        const of = typeof moments === "string" ? moments : null;
-        if (of !== null && !(/^[0-9a-f]{12}$/.test(of) && existsSync(join(ROOT, CRYPT_MOMENTS, of)))) return send(response, 400, { error: `moments: true, or a log that kept some, not ${of}` });
+        const kind = moments === true ? "steps" : KEPT.find((one) => one === moments), of = typeof moments === "string" && !kind ? moments : null;
+        if (of !== null && !(/^[0-9a-f]{12}$/.test(of) && existsSync(join(ROOT, CRYPT_MOMENTS, of)))) return send(response, 400, { error: `moments: ${KEPT.join(", ")}, or a log that kept some, not ${of}` });
         if (draws !== undefined && !(of && Number.isInteger(draws) && draws >= 2 && draws <= 8)) return send(response, 400, { error: "draws: 2 to 8, and only of moments kept" });
-        if ([places, swings, of ? true : moments].some(asked => asked !== undefined && (typeof asked !== "boolean" || set === "arena")))
+        if ([places, swings, of || kind ? true : moments].some(asked => asked !== undefined && (typeof asked !== "boolean" || set === "arena")))
           return send(response, 400, { error: "places, swings, moments: true or false, and only in the Crypt" });
-        if (moments && (sets.includes(set) || changes || places || swings)) return send(response, 400, { error: "moments: of listed seeds, one fighter, and no other recording" });
+        const beside = of !== null && kindIn(join(ROOT, ".tmp/rootbound"), of) === "kicks";
+        if (moments && (sets.includes(set) || places || swings || (beside ? !(Array.isArray(changes) && changes.length === 1) : changes)))
+          return send(response, 400, { error: "moments: of listed seeds and no other recording; kicks kept are played with one change beside without, any other with none" });
         const refused = cryptRefusal({ skills, party });
         if (refused) return send(response, 400, { error: refused });
         if (changes) {
@@ -858,7 +862,7 @@ createServer(async (request, response) => {
           if (checkout.commit() !== commit || checkout.refusal()) return log.say("Stopped: the checkout changed while waiting.");
           // The game the checkout plays, this hub's own driver, which says what a start keeps, and the Node that runs both.
           const code = [repository(checkout.path, LOADS).codeKey(), ...played.git(["hash-object", ...DRIVER, ...moments ? ["hub/crypt-moments.mjs"] : []]).split(/\s+/), process.version].join(" ");
-          const asked = { code, mind, skills, party, changes, places, swings, moments: moments && { of, folder: join(ROOT, CRYPT_MOMENTS, of ? "" : basename(log.file, ".log")) }, draws };
+          const asked = { code, mind, skills, party, changes, places, swings, moments: moments && { of, kind, folder: join(ROOT, CRYPT_MOMENTS, of ? "" : basename(log.file, ".log")) }, draws };
           log.say(JSON.stringify({ commit, set, ...asked }));
           await log.play(["hub/rootbound.mjs", set, pathToFileURL(join(checkout.path, "/")).href, JSON.stringify(asked), join(ROOT, ".tmp/rootbound")], ROOT);
           await log.written();
