@@ -6,8 +6,15 @@
  * - `up`: down for 1 s, he is lifted, to be on his feet within 2.
  * - `pace`: from a stand he is pushed up to the walk's pace in .5 s, and to a stand again as fast.
  * - `kick`: a low kick's blow on a foe that is down takes its life again.
+ * - `trunk`: a low kick that meets a foe that is down takes at least what one that meets his trunk first takes (`TRUNK`).
  */
-export const FAKES = ["upright", "up", "pace", "kick"];
+export const FAKES = ["upright", "up", "pace", "kick", "trunk"];
+
+/**
+ * The share of a life each tenth of the low kicks took that met a fallen foe's trunk first, in 288 kept starts: of the 213 at a foe
+ * with over .6 of his life left, so that what he had to lose cuts it once, as it is taken, and not twice.
+ */
+const TRUNK = [.011, .057, .122, .192, .305, .411, .595, .695, .841, .96];
 
 /** How upright his root is, 1 straight up, as he is taken to be falling: of his kicks that lean past .75 two in three end well, past this two in five. */
 const LEANS = .6;
@@ -21,14 +28,25 @@ const cross = ([a, b, c], [x, y, z]) => [b * z - c * y, c * x - a * z, a * y - b
 /** `v` no longer than `most`. */
 const within = (v, most) => { const long = Math.hypot(...v); return long > most ? v.map((one) => one * most / long) : v; };
 
+/** Whether his low kick is in its drive or its fold back. */
+const driving = ({ report }) => report.actions?.some(({ action, stage }) => action === "low-kick" && (stage === "extend" || stage === "retract"));
+
 /** The fakes named, of the run `played` gives once it is made: `step` before each of its steps, `blow` at each blow, and what they did. */
 export function fakes(names, played) {
   const on = Object.fromEntries(FAKES.map((name) => [name, names.includes(name)]));
-  const did = { holds: [], starts: [], stops: 0, kicks: 0, life: 0, killed: {} };
-  let holding = false, fell = null, feet = null, going = null, asked = false, stopping = null;
+  const did = { holds: [], starts: [], stops: 0, kicks: 0, life: 0, killed: {}, trunk: [] };
+  let met = null, holding = false, fell = null, feet = null, going = null, asked = false, stopping = null;
   return { did, step() {
     const run = played(), { body, minded } = run.hero.fighter, time = run.clock;
     for (const foe of run.enemies) if (did.killed[foe.id] === null && foe.outAt !== null) did.killed[foe.id] = foe.fighter.body.level;
+    // The kick's drive and fold back over, what it took is brought up to its draw.
+    if (met && !driving(minded)) {
+      const { foe, id, draw, part } = met, took = met.life / foe.pool.total;
+      const { life } = foe.pool.wound({ part: foe.built.spec.marks.base, damage: Math.max(0, draw - took) * foe.pool.total, mechanism: "blunt" });
+      did.trunk.push([+time.toFixed(3), part, ...[draw, took, life / foe.pool.total].map((one) => +one.toFixed(4))]);
+      if (life > 0 && foe.pool.ending()) did.killed[id] = null;
+      met = null;
+    }
     if (body.level !== "full") return;
     const { view } = body.commanded, parts = [...body.built.segments.values()].map((part) => {
       const { position: { x, y, z } } = part.pose, off = turned(part.pose.rotation, part.body.massProperties.centre);
@@ -89,7 +107,15 @@ export function fakes(names, played) {
     if (stopping !== null && (standing?.swing || time - stopping > .5)) stopping = null;
     if (stopping !== null) push(within([-10 * v[0], 0, -10 * v[2]], 2));
   }, blow({ kind, sides }) {
-    const { hero, enemies } = played();
+    const { hero, enemies, clock } = played();
+    if (on.trunk && driving(hero.fighter.minded) && sides.some(({ fighter }) => fighter === hero.id)) {
+      const side = sides.find(({ fighter }) => fighter !== hero.id), foe = enemies.find(({ id }) => id === side?.fighter)?.fighter;
+      // The first part met settles it: the trunk's own blow stands as it is; any other's is drawn for, by the step it lands on.
+      if (!met && foe?.body.down) {
+        met = { foe, id: side.fighter, part: side.segment, life: 0, draw: /Trunk$/.test(side.segment) ? 0 : TRUNK[Math.round(clock * 120) % TRUNK.length] };
+      }
+      if (met && met.foe === foe) met.life += side.wound?.life ?? 0;
+    }
     if (!on.kick || kind !== "impact" || !hero.fighter.minded.report.actions?.some(({ action }) => action === "low-kick")) return;
     const side = sides.find(({ fighter }) => fighter !== hero.id), foe = enemies.find(({ id }) => id === side?.fighter)?.fighter;
     if (!foe?.body.down || !sides.some(({ fighter }) => fighter === hero.id) || !(side.wound?.life > 0)) return;

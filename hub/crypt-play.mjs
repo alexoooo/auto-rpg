@@ -97,7 +97,8 @@ function footing({ body, minded }, time) {
  * asked are over the ground, that place's height, how far out he is (`BalanceReading.unheld`), each of his parts against
  * another body's; and his facing, where each sole is asked to bear and the force asked there, the force the soles cannot give, and
  * each leg's hip, knee and ankle, bent forward, with the place and turn of his root, for the swing as it goes against its forecast;
- * and the life `foes` have left between them, and each part of his that something fixed pushes on, with how far up it pushes.
+ * and the life `foes` have left between them, and each part of his that something fixed pushes on, with how far up it pushes; and,
+ * in its drive, where his kicking foot is and each part of every foe that is down, as they are, not as he senses them (`lies`).
  */
 function stroke({ body, minded }, time, foes) {
   const { balance, effectors, root } = body.commanded.view, kick = minded.report.actions?.find(({ action }) => action === "low-kick");
@@ -116,8 +117,13 @@ function stroke({ body, minded }, time, foes) {
     [balance.shortfall.force.x, balance.shortfall.force.z].map(seconds),
     ["left", "right"].map(side => ["hip", "knee", "ankle"].map(joint => seconds(body.commanded.view.angles[`${joint}.${side} flexion`] ?? 0))),
     [root.position.x, root.position.y, root.position.z, root.rotation.x, root.rotation.y, root.rotation.z, root.rotation.w].map(seconds),
-    foes.reduce((sum, foe) => sum + foe.vitality, 0), propped(body.built)];
+    foes.reduce((sum, foe) => sum + foe.vitality, 0), propped(body.built),
+    kick.stage !== "extend" ? null : [lies(body.built.segments.get(kick.limb)),
+      Object.fromEntries(foes.flatMap(({ id, fighter }) => fighter?.body.down ? [[id, Object.fromEntries([...fighter.body.built.segments].map(([part, one]) => [part, lies(one)]))]] : []))]];
 }
+
+/** Where a part is and how it is turned. */
+const lies = ({ pose: { position: { x, y, z }, rotation: q } }) => [x, y, z, q.x, q.y, q.z, q.w].map(seconds);
 
 /** How a kick was begun: what he chose and every strike and walk on offer, each its worth and what its model said; how he stood and all lay. */
 function launch({ body, minded }) {
