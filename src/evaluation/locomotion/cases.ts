@@ -208,7 +208,7 @@ const LEAVE = 2;
  * a brisk one, from a stand and from a walk, told `draws` times each at a moment drawn over a step or more (`moment`, s).
  */
 const ABOUT = deepFreeze({ model: "man" as BodyModel, ways: [90, 180, 270], within: 10, paces: [.7, 1.2], walking: [false, true],
-  moment: 1, draws: 24, seed: 2 });
+  moment: 1, draws: 48, seed: 3 });
 
 /** How long a body told to go about goes that way, s: a half turn at a walk's own rate and two more. */
 export const ABOUT_SECONDS = 8;

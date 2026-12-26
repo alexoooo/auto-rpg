@@ -10,7 +10,7 @@ import { hypot } from "../../core/math/real.ts";
 import { strideWithin, type BalanceTuning } from "./tuning.ts";
 import { makeBalance, ownOf, recovering, type Balance, type Swinging } from "./state.ts";
 import { sense, soleOnGround } from "./sense.ts";
-import { bearerOf, facingOf, fliesOn, landStep, named, otherFoot, shiftWeight, standStill, takeStep } from "./step.ts";
+import { bearerOf, facingOf, fliesOn, headingOf, landStep, named, otherFoot, shiftWeight, standStill, takeStep } from "./step.ts";
 import { foldFoot, swingFoot } from "./swing.ts";
 import { aimLimb, carryAims, carryPlan, flightAims, holdPose, leverOf, RUN_MOMENTUM } from "./carry.ts";
 
@@ -21,8 +21,9 @@ import { aimLimb, carryAims, carryPlan, flightAims, holdPose, leverOf, RUN_MOMEN
  * knees bent (`BALANCE_KNEE_BEND`) and no lower than they reach within their ankles' range
  * (`BALANCE_ANKLE_SPARE`) -- and each step asks for accelerations: the centre of mass's, the plan's
  * with its errors from the plan taken up at `BALANCE_TRACK`; the pelvis's turn toward upright at the
- * goal's heading, or through a recovery the facing it began at (`step.facing`); and each bearing
- * foot's, none, what motion it has damped out.
+ * goal's heading, through a recovery the facing it began at (`step.facing`), or where the walk turns
+ * by its steps the one its step under way turns it to (`facingOf`); and each bearing foot's, none, what
+ * motion it has damped out.
  *
  * **The legs give those by torque, through the whole body's floating-base dynamics**
  * (`BodyDynamics.root`): the whole-body solve (`solve.ts`, given the asks by `ask`), with the
@@ -231,23 +232,27 @@ function trailingSwing(s: Balance, under: Swinging): Swinging {
 }
 
 /** One command of balance (`BalanceControl.command`), its step under way left to be published. */
-function commandStep(s: Balance, muscles: MuscleReading, goal: BalanceGoal | null, dt: number): void {
+function commandStep(s: Balance, muscles: MuscleReading, asked: BalanceGoal | null, dt: number): void {
   const { feet, work } = s;
   work.dt = dt;
   bindChannels(s, muscles);
   askNothing(s);
   // Following ahead (`BalanceTuning.ahead`), the stride keeps its own acceleration and the pace follows by both (`towardWalk`).
-  work.stepTuning = strideWithin(goal?.step ?? s.tuning.step, s.tuning.least, s.tuning.ahead ? Infinity : s.tuning.follow, s.tuning.launch);
+  const follow = s.tuning.ahead ? Infinity : s.tuning.follow;
+  work.stepTuning = strideWithin(asked?.step ?? s.tuning.step, s.tuning.least, follow, s.tuning.launch);
   const { flies, heightAtPace } = work.stepTuning;
   const raised = flies && heightAtPace !== undefined ? heightAtPace * hypot(s.state.pace[0], s.state.pace[1]) : 0;
-  work.height = goal ? goal.height + raised : 0;
-  work.pose = goal?.pose ?? null;
-  if (goal?.pose) {
-    holdPose(s, goal, goal.pose);
+  work.height = asked ? asked.height + raised : 0;
+  work.pose = asked?.pose ?? null;
+  if (asked?.pose) {
+    holdPose(s, asked, asked.pose);
     standStill(s);
     return;
   }
-  const underway = takeStep(s, goal, dt);
+  const underway = takeStep(s, asked, dt);
+  // From here on the body goes by the heading its step turns it to (`headingOf`).
+  const heading = asked ? headingOf(s, asked) : 0;
+  const goal = asked && asked.heading !== heading ? { ...asked, heading } : asked;
   // A stride that pushes (`StepTuning.push`) flies once the foot swinging has lifted and the one behind has left the ground
   // too. A flying step's (`flyingStep`) behind has left it once it has borne and its sole is up off it (`DOWN`), not only
   // pressing it for a step no more, as a sole landing flat does, or once its stance has launched it.
@@ -270,9 +275,9 @@ function commandStep(s: Balance, muscles: MuscleReading, goal: BalanceGoal | nul
   }
   if (!goal || !carried && !flying) return;
   if (carried) shiftWeight(s, underway, carried.height, dt);
-  const heading = facingOf(s, goal.heading);
-  if (carried) carryAims(s, heading, carried);
-  else flightAims(s, heading);
+  const facing = facingOf(s, goal.heading);
+  if (carried) carryAims(s, facing, carried);
+  else flightAims(s, facing);
   // A step lands facing the heading as far as the bearing foot's hip lets the pelvis turn over it
   // (`landingHeading`): a turn past that is taken step by step.
   const swinging = s.state.step.underway;
@@ -281,7 +286,8 @@ function commandStep(s: Balance, muscles: MuscleReading, goal: BalanceGoal | nul
     const aloft = s.state.step.aloft ??= trailingSwing(s, swinging);
     foldFoot(s, s.state, aloft, work, dt);
   }
-  if (swingFoot(s, s.state, swinging, work, landingHeading(otherFoot(feet, swinging.swing.foot), heading), dt)) {
+  const lands = landingHeading(otherFoot(feet, swinging.swing.foot), swinging.swing.facing ?? facing);
+  if (swingFoot(s, s.state, swinging, work, lands, dt)) {
     s.state.step.underway = { phase: "stand", whose: swinging.whose, swing: swinging.swing };
     landStep(s, swinging);
   }

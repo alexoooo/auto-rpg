@@ -71,6 +71,10 @@ export const DEFAULT_BALANCE = "push";
 export const balanceOf = (spec: Pick<BodySpec, "skills">): string =>
   chosenVariation(spec, "balance", { kind: "balance" }) ?? DEFAULT_BALANCE;
 
+/** The balance variations not measured themselves that read another's measurements: one that walks as it does but for how it turns. */
+const MEASURED_AS: Readonly<Record<string, string>> = Object.freeze({ stepwise: "thrown" });
+const measuredAs = (balance: string): string => MEASURED_AS[balance] ?? balance;
+
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 const finite = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
@@ -264,7 +268,8 @@ function envelopes(table: EnvelopeTable, source: SourceKey, what: string): (spec
     [walk, lookup(variations, `/walks/${walk.replaceAll("~", "~0").replaceAll("/", "~1")}`, `walking ${walk} `)]));
   return (spec, variation = balanceOf(spec)) => {
     const walk = walkOf(spec);
-    const measured = (walk === undefined ? undefined : byWalk.get(walk)?.get(variation)) ?? own.get(variation);
+    const as = measuredAs(variation);
+    const measured = (walk === undefined ? undefined : byWalk.get(walk)?.get(as)) ?? own.get(as);
     if (measured === undefined) return null;
     const found = nearest(measured.bodies, spec);
     return found ? envelopeIn(table, source, measured.root, found.key, found.row, spec, what) : null;
@@ -363,7 +368,7 @@ const stopOf = ({ lag, past, fell }: Curve): GaitStop => ({ below: Infinity, lag
  */
 export function measuredStops(spec: BodySpec, key: string): readonly GaitStop[] | null {
   const carried = carriedIn(spec, "right");
-  const one = carried === null ? undefined : nearest(STOPPED.get(balanceOf(spec)) ?? [], spec)?.row[carried]?.[key];
+  const one = carried === null ? undefined : nearest(STOPPED.get(measuredAs(balanceOf(spec))) ?? [], spec)?.row[carried]?.[key];
   return one ? deepFreeze([stopOf(one)]) : null;
 }
 

@@ -85,13 +85,15 @@ export function aboutReader(
     held = balance.whose === "recovery" || balance.whose === "catch" ? held ?? balance.facing : null;
     const { own, phase } = balance;
     if (phase !== "swing" || !own) return null;
-    const heading = held ?? goal.heading;
+    // A step that turns the body (`SwingGoal.facing`) lands as it says, a catch among them: what is left of the way is its hip's.
+    const turns = own.facing;
+    const heading = turns === undefined ? held ?? goal.heading : goal.heading;
     const wanted = "wanted" in own ? own.wanted : undefined;
     return {
       foot: feet.find((one) => one.name === own.foot)!,
       given: goal.heading,
       held: heading,
-      planned: landingHeading(feet.find((one) => one.name !== own.foot)!, heading),
+      planned: turns ?? landingHeading(feet.find((one) => one.name !== own.foot)!, heading),
       short: wanted ? hundredth(hypot(own.to[0] - wanted[0], own.to[1] - wanted[1])) : null,
     };
   };

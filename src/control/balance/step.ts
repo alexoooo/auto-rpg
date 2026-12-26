@@ -11,7 +11,8 @@ import {
 } from "./state.ts";
 import { BALANCE_KNEE_BEND, RUN_BRAKE, type StepTuning, type RecoveryTuning } from "./tuning.ts";
 import {
-  DOWN, bearingOf, clearAcross, clearAlong, landingHeading, legLength, pivotWithin, pressureRegions, soleHeight, withinSupport,
+  DOWN, bearingOf, clearAcross, clearAlong, landingHeading, legLength, pivotWithin, plantedHeading,
+  pressureRegions, soleHeight, turnedOver, turnedToward, withinSupport,
   type FootState,
 } from "../support.ts";
 import { swingSeconds, swingWaySeconds, withinReach, reachableSole, landingLean, reachAt } from "../swing-leg.ts";
@@ -94,7 +95,16 @@ interface WalkAsk {
    * it is planned at (`walk`) bent toward what the legs reach.
    */
   readonly start: readonly [number, number];
+  /**
+   * Where the walk turns by its steps (`BalanceTuning.stepwise`): the heading the step under way was last turned to, which it
+   * turns on from, null as it begins (`turnedToward`). Null where the walk does not.
+   */
+  readonly stepwise: { readonly from: number | null } | null;
 }
+
+/** The heading `ask`'s step lands facing over `bearer`, no further than its hip lets it. */
+const landsFacing = (bearer: FootState, { heading, stepwise }: WalkAsk): number =>
+  stepwise ? turnedOver(bearer, heading, stepwise.from) : landingHeading(bearer, heading);
 
 /** How finely, s, a walk's step under way finds the time left it lands sooner by, and the least it is left (`ownStep`). */
 const LANDS_SOONER = 0.01;
@@ -157,16 +167,17 @@ function settleStep(feet: readonly FootState[], last: Side, heading: number, wid
  * then short of the capture point by the lag, grown by the swing's end: the next step lands shorter
  * still, and the body is not caught. Each landing is kept off the bearing sole (`clearOfBearer`)
  * and within the leg's reach from its hip where the body carries it as the foot lands
- * (`reachableStep`, the body facing as its pelvis does, its hips over the soles as read less the walk's crouch): the leg lands as far
- * as it can, and the step after goes on.
+ * (`reachableStep`, the body facing `facing` over its bearer, its hips over the soles as read less the walk's crouch): the leg lands
+ * as far as it can, and the step after goes on.
  * A landing the leg cannot reach over the recovery's time is planned over its `fast` time instead:
  * a quicker step lands nearer where the capture point will be.
  * `holding` are the feet that hold the body (`holding`): the one nearer the capture point bears
  * the step; with one, that one, and the other steps, wherever it is: the body has tipped off that
  * foot, and the leg left hanging would land as a strut that throws the body on.
  */
-function recoveryStep(s: StepPiece, { recovery: tuning, holding, under }: {
+function recoveryStep(s: StepPiece, { recovery: tuning, holding, under, facing }: {
   readonly recovery: RecoveryTuning; readonly holding: readonly FootState[]; readonly under: Underway | null;
+  readonly facing: (bearer: FootState) => number;
 }): SwingGoal {
   const { feet } = s;
   const { reading } = s.state;
@@ -174,7 +185,6 @@ function recoveryStep(s: StepPiece, { recovery: tuning, holding, under }: {
   const centre = reading.centre;
   const velocity = carriedVelocity(s);
   const g = gravityOf(s);
-  const facing = reading.facing;
   const hip = hipHeight(s) - walking.crouch;
   const own = walking.catch;
   const longest = own?.longest ?? tuning.longest;
@@ -183,8 +193,6 @@ function recoveryStep(s: StepPiece, { recovery: tuning, holding, under }: {
   };
   const past = own?.reach ?? tuning.reach;
   const { clearance, effort } = stepping;
-  const rx = cos(facing);
-  const rz = -sin(facing);
   const w = pendulumRate(g, overSoles(feet, centre));
   const xi = centre.x + velocity.x / w;
   const zi = centre.z + velocity.z / w;
@@ -198,6 +206,9 @@ function recoveryStep(s: StepPiece, { recovery: tuning, holding, under }: {
   let short = false;
   const landing = (bearer: FootState, foot: FootState, px: number, pz: number, seconds: number, reserve: number): [number, number] => {
     const b = bearer.middle;
+    const heading = facing(bearer);
+    const rx = cos(heading);
+    const rz = -sin(heading);
     const grow = exp(w * seconds);
     const ex = px + (xi - px) * grow;
     const ez = pz + (zi - pz) * grow;
@@ -262,7 +273,8 @@ function recoveryStep(s: StepPiece, { recovery: tuning, holding, under }: {
       seconds = need;
       [tx, tz] = planned(bearer, foot, seconds);
     }
-    return { foot: foot.name, to: [tx, tz], seconds, lift: tuning.lift, shift: false, early: true };
+    const turned = s.tuning.stepwise ? { facing: facing(bearer) } : {};
+    return { foot: foot.name, to: [tx, tz], seconds, lift: tuning.lift, shift: false, early: true, ...turned };
   };
   // How far a step's landing is from where the capture point will be as it lands, run about the
   // point of its bearer's sole nearest it, m.
@@ -285,6 +297,13 @@ function recoveryStep(s: StepPiece, { recovery: tuning, holding, under }: {
   const out = stepOf(far, near);
   return missed(far, out) < missed(near, step) ? out : step;
 }
+
+/**
+ * The way a catch lands facing over the foot that bears it: as the pelvis faces, or where the walk turns by its steps
+ * (`BalanceTuning.stepwise`), as the step in its place would, toward `heading`.
+ */
+const catchFacing = (s: StepPiece, heading: number) => (bearer: FootState): number =>
+  s.tuning.stepwise ? turnedOver(bearer, heading, null) : s.state.reading.facing;
 
 /**
  * Where a landing (x, z) of `foot` lies about `bearer`'s sole: the sole's way along (`ax`, `az`) and
@@ -782,14 +801,15 @@ const STRAIGHT = 1e-9;
  * lands leaning from `hipPlan`, the height the plan holds them at (`landingLeanOf`).
  */
 function walkStep(ask: WalkAsk): Planned<WalkSwing> {
-  const { feet, centre, velocity, g, walk, heading, tuning, hip, hipPlan, bend, last, under, start, reserve = 1 } = ask;
-  const side: Side = under ? named(feet, under.foot).side : last ? otherSide(last) : startingSide(feet, start, heading);
+  const { feet, centre, velocity, g, walk, heading, tuning, hip, hipPlan, bend, last, under, start, stepwise, reserve = 1 } = ask;
+  const side: Side = under ? named(feet, under.foot).side : last ? otherSide(last)
+    : startingSide(feet, start, stepwise ? plantedHeading(feet, heading) : heading);
   const foot = feet.find((f) => f.side === side)!;
   const bearer = feet.find((f) => f !== foot)!;
   const b = bearer.middle;
   const sign = side === "right" ? 1 : -1;
   // The pelvis's right across the ground at the heading the step lands facing: +x at heading 0.
-  const facing = landingHeading(bearer, heading);
+  const facing = landsFacing(bearer, ask);
   const rx = cos(facing);
   const rz = -sin(facing);
   const T = stepTimes(foot, hypot(walk[0], walk[1]), tuning).swing;
@@ -863,6 +883,7 @@ function walkStep(ask: WalkAsk): Planned<WalkSwing> {
       ...(steady || !fallsToStart(ask) ? {} : {
         handover: [b.x + (capture[0] - b.x) / grow, b.z + (capture[1] - b.z) / grow] as [number, number],
       }),
+      ...(stepwise ? { facing } : {}),
       lean: landingLeanOf(foot, tx - b.x, tz - b.z, lx, lz, rx, rz, sign, hipPlan),
     },
     within,
@@ -883,8 +904,9 @@ const PREVIEW_STEPS = 8;
  * Its landing and the capture point's reference are planned with the steps after it (Englsberger
  * et al. 2015, "Three-dimensional bipedal walking control based on Divergent Component of Motion",
  * IEEE T-RO): the footsteps go along the walk by its distance over a step's whole time and alternate
- * across by the width; the capture point comes to rest over the last of `PREVIEW_STEPS` and is run
- * back from there, on one sole about its middle, on both about a point going from the trailing
+ * across by the width, each across the heading it lands facing: as the step under way does, or where the walk turns by its steps
+ * (`BalanceTuning.stepwise`), turned on over the foot landed before it (`turnedToward`). The capture point comes to rest over the
+ * last of `PREVIEW_STEPS` and is run back from there, on one sole about its middle, on both about a point going from the trailing
  * sole's middle to the leading one's. `capture` is where it is as the foot lands and `handover`
  * where it is as the foot lifts. The landing moves by what the body's measured capture point,
  * run as the balance will run it (`planAcross`: through the double support about the point of both
@@ -894,15 +916,14 @@ const PREVIEW_STEPS = 8;
  * moves with. A body on its plan moves nothing; a step planned as if it were, when it is not,
  * lands short of catching it, and the steps after cannot. `hip` and `hipPlan` are as `walkStep`'s.
  */
-function transferStep(
-  { feet, centre, velocity, g, walk, heading, tuning, hip, hipPlan, bend, last, under, reserve = 1 }: WalkAsk,
-): Planned<TransferSwing> {
+function transferStep(ask: WalkAsk): Planned<TransferSwing> {
+  const { feet, centre, velocity, g, walk, heading, tuning, hip, hipPlan, bend, last, under, stepwise, reserve = 1 } = ask;
   const side: Side = under ? named(feet, under.foot).side : last === "left" ? "right" : "left";
   const foot = feet.find((f) => f.side === side)!;
   const bearer = feet.find((f) => f !== foot)!;
   const b = bearer.middle;
   const sign = side === "right" ? 1 : -1;
-  const facing = landingHeading(bearer, heading);
+  const facing = landsFacing(bearer, ask);
   const rx = cos(facing);
   const rz = -sin(facing);
   const toes = foot.ends.front.middle;
@@ -913,6 +934,24 @@ function transferStep(
   const T = Tss + Tds;
   const w = pendulumRate(g, centre.y - b.y);
   const W = stepWidth(foot, Math.abs(walk[0] * rx + walk[1] * rz), T, tuning);
+  // How far to its own side each step after this one lands, across the heading it lands facing.
+  const asides: [number, number][] = [];
+  let faces = facing;
+  let ax = W * rx;
+  let az = W * rz;
+  for (let k = 1; k < PREVIEW_STEPS; k++) {
+    const own = k % 2 === 1 ? -sign : sign;
+    const next = stepwise ? turnedToward(faces, (k % 2 === 1 ? foot : bearer).turns, heading, faces) : faces;
+    if (next !== faces) {
+      faces = next;
+      const x = cos(faces);
+      const z = -sin(faces);
+      const width = stepWidth(foot, Math.abs(walk[0] * x + walk[1] * z), T, tuning);
+      ax = width * x;
+      az = width * z;
+    }
+    asides.push([own * ax, own * az]);
+  }
   const E = exp(-w * Tss);
   const F = exp(-w * Tds);
   const G = (1 - F) / (w * Tds) - F;
@@ -921,9 +960,8 @@ function transferStep(
     const fx = [x];
     const fz = [z];
     for (let k = 1; k < PREVIEW_STEPS; k++) {
-      const across = (k % 2 === 1 ? -sign : sign) * W;
-      fx.push(fx[k - 1]! + walk[0] * T + across * rx);
-      fz.push(fz[k - 1]! + walk[1] * T + across * rz);
+      fx.push(fx[k - 1]! + walk[0] * T + asides[k - 1]![0]);
+      fz.push(fz[k - 1]! + walk[1] * T + asides[k - 1]![1]);
     }
     // At rest over the last footstep; back through each double support and single support.
     let xi = fx[PREVIEW_STEPS - 1]!;
@@ -996,6 +1034,7 @@ function transferStep(
       capture,
       wanted,
       handover: [b.x + E * (capture[0] - b.x), b.z + E * (capture[1] - b.z)],
+      ...(stepwise ? { facing } : {}),
       lean: landingLeanOf(foot, tx - b.x, tz - b.z, lx, lz, rx, rz, sign, hipPlan),
     },
     within,
@@ -1061,7 +1100,7 @@ function flyingStep(ask: WalkAsk): Planned<WalkSwing> {
   const bearer = feet.find((f) => f !== foot)!;
   const b = bearer.middle;
   const sign = side === "right" ? 1 : -1;
-  const facing = landingHeading(bearer, heading);
+  const facing = landsFacing(bearer, ask);
   const rx = cos(facing);
   const rz = -sin(facing);
   const p = hypot(walk[0], walk[1]);
@@ -1145,6 +1184,7 @@ function flyingStep(ask: WalkAsk): Planned<WalkSwing> {
       flight: swing - leaves,
       capture,
       wanted,
+      ...(ask.stepwise ? { facing } : {}),
       lean: landingLeanOf(foot, tx - b.x, tz - b.z, lx - b.x, lz - b.z, rx, rz, sign, hipPlan),
     },
     within,
@@ -1259,7 +1299,7 @@ export function paceToward(
  * carries it out of both soles by its plan, not by a push; a step from a stand's shift carries it
  * toward its handover (`SwingGoal.handover`), and is pushed when it goes on away from that.
  */
-export function catchStep(s: StepPiece): SwingGoal | null {
+export function catchStep(s: StepPiece, heading: number): SwingGoal | null {
   const { feet, state } = s;
   const { reading, step } = state;
   const { underway } = step;
@@ -1274,7 +1314,7 @@ export function catchStep(s: StepPiece): SwingGoal | null {
   const hold = holding(s);
   const carried = carriedVelocity(s);
   if (!away || outside(s, carried, hold) <= recovery.margin + assistMargin) return null;
-  const caught = recoveryStep(s, { recovery, holding: hold, under: null });
+  const caught = recoveryStep(s, { recovery, holding: hold, under: null, facing: catchFacing(s, heading) });
   step.stride = step.striding ? named(feet, caught.foot).side : null;
   reading.recoveries += 1;
   return caught;
@@ -1297,7 +1337,8 @@ export function aimRecovery(s: StepPiece): void {
     remaining: underway.swing.seconds - underway.time,
     shift: step.shift.capture,
   };
-  const aimed = recoveryStep(s, { recovery, holding: feet, under });
+  const { facing = reading.facing } = underway.swing;
+  const aimed = recoveryStep(s, { recovery, holding: feet, under, facing: () => facing });
   underway.swing = { ...underway.swing, to: aimed.to };
 }
 
@@ -1355,12 +1396,13 @@ function heldOff({ state: { plan, reading } }: StepPiece, { swing, off }: Shifti
 }
 
 /**
- * **What `ownStep` is asked**: the `heading` the balance faces, its hips' height `hip` over the
- * soles by the goal's, whether the walk is `halted` (`BalanceGoal.halt`) and the `walk` asked
+ * **What `ownStep` is asked**: the `heading` the balance is to face and the one it goes by now (`facing`, `headingOf`), its
+ * hips' height `hip` over the soles by the goal's, whether the walk is `halted` (`BalanceGoal.halt`) and the `walk` asked
  * (`BalanceGoal.walk`).
  */
 interface OwnStepAsk {
   readonly heading: number;
+  readonly facing: number;
   readonly hip: number;
   readonly halted: boolean;
   readonly walk: BalanceGoal["walk"];
@@ -1378,12 +1420,13 @@ interface OwnStepAsk {
  * re-aimed each step. Each step runs to its landing unless the goal asks for one of its own. A
  * walk's step not yet lifted is not taken where the walk asked has turned from the one it was
  * planned at, none of it along that one: it is planned again, so a step from a stand is not fallen
- * into for a walk asked one instant. Nor is one whose weight shift something beside the body stops (`heldOff`):
+ * into for a walk asked one instant. One that turns the body on toward the heading is taken: put off, it was the other foot's
+ * each time, and he stood. Nor is one whose weight shift something beside the body stops (`heldOff`):
  * the walk's next is the other foot's. `halted` (`BalanceGoal.halt`), a walk's step not yet lifted is
  * not taken, and no step settles the walk's end: it steps only to catch the body. Returns the step
  * to take, or null: none, or one a goal asked under way, which a goal that asks none drops.
  */
-export function ownStep(s: StepPiece, { heading, hip, halted, walk }: OwnStepAsk): Taken | null {
+export function ownStep(s: StepPiece, { heading, facing, hip, halted, walk }: OwnStepAsk): Taken | null {
   const { feet, rest, state } = s;
   const { reading, pace, step } = state;
   const { stepTuning } = s.work;
@@ -1391,8 +1434,10 @@ export function ownStep(s: StepPiece, { heading, hip, halted, walk }: OwnStepAsk
   const bend = BALANCE_KNEE_BEND;
   const hips = hip - state.plan.crouch;
   reading.unheld = recovery ? outside(s, carriedVelocity(s), holding(s)) - recovery.margin - assistReach(s) : null;
-  const turned = !!walk && !!step.striding && walk[0] * step.striding[0] + walk[1] * step.striding[1] <= 0;
   const was = step.underway;
+  // A step that turns the body toward `heading` is taken all the same: the walk it is planned at comes round as the body does.
+  const turning = was.phase === "shift" && was.swing.facing !== undefined && was.swing.facing !== heading;
+  const turned = !turning && !!walk && !!step.striding && walk[0] * step.striding[0] + walk[1] * step.striding[1] <= 0;
   if (was.phase === "shift" && was.whose !== "asked" && !recovering(was) && (halted || turned || heldOff(s, was))) {
     step.underway = { phase: "stand", whose: was.whose, swing: was.swing };
   }
@@ -1409,6 +1454,7 @@ export function ownStep(s: StepPiece, { heading, hip, halted, walk }: OwnStepAsk
     hip: hips,
     bend,
     start: walk ?? [pace[0], pace[1]] as const,
+    stepwise: s.tuning.stepwise ? { from: null } : null,
   };
   const underway = step.underway;
   if (underway.phase === "stand") {
@@ -1425,7 +1471,7 @@ export function ownStep(s: StepPiece, { heading, hip, halted, walk }: OwnStepAsk
       // (`StepTuning.fallsToStart`): planned at its first instant's, it lands where it stood. The
       // walk's pace still goes toward the one asked at that acceleration, the step planned ahead of it.
       const fromStand = walk !== null && walk !== undefined && !step.stride;
-      const lead = fromStand ? towardWalk(s, pace, walk, heading, stepTuning.seconds) : pace;
+      const lead = fromStand ? towardWalk(s, pace, walk, facing, stepTuning.seconds) : pace;
       const reach = reachablePace({ ...asked, last: step.stride }, lead);
       // A stride that flies (`StepTuning.flies`) runs (`StepState.running`), each step a flying one (`flyingStep`), from its
       // second step while a pace past what the walk's steps can take is asked, as a runner drives from the start, and while the
@@ -1435,7 +1481,7 @@ export function ownStep(s: StepPiece, { heading, hip, halted, walk }: OwnStepAsk
       const speed = hypot(v.x, v.z);
       const [wx, wz] = wanted > 0 ? [walk![0] / wanted, walk![1] / wanted] : speed > 0 ? [v.x / speed, v.z / speed] : [0, 0];
       const along = v.x * wx + v.z * wz;
-      const top = wx === 0 && wz === 0 ? Infinity : fastestPace(feet, wx, wz, heading, stepTuning, hips, bend);
+      const top = wx === 0 && wz === 0 ? Infinity : fastestPace(feet, wx, wz, facing, stepTuning, hips, bend);
       step.running = stepTuning.flies === true && stepTuning.push !== undefined && !fromStand && step.stride !== null
         && (along > top + RUN_BRAKE.past || wanted > top);
       const flies = step.running;
@@ -1462,6 +1508,7 @@ export function ownStep(s: StepPiece, { heading, hip, halted, walk }: OwnStepAsk
           recovery,
           holding: thrown ? standing(s) : going || flies ? hold : feet.filter((f) => f.side === step.stride),
           under: null,
+          facing: catchFacing(s, heading),
         });
       if (caught) {
         // No pace between the walk's and the body's own has a step the legs reach, or the walk's pace is spent and the
@@ -1487,7 +1534,8 @@ export function ownStep(s: StepPiece, { heading, hip, halted, walk }: OwnStepAsk
     } else if (outside(s, carried, feet) > recovery.margin + assistMargin) {
       step.striding = null;
       step.running = false;
-      planned = { whose: "recovery", swing: recoveryStep(s, { recovery, holding: hold, under: null }) };
+      const facesAs = catchFacing(s, heading);
+      planned = { whose: "recovery", swing: recoveryStep(s, { recovery, holding: hold, under: null, facing: facesAs }) };
       reading.recoveries += 1;
     }
     step.stride = step.striding && planned ? named(feet, planned.swing.foot).side : null;
@@ -1515,7 +1563,8 @@ export function ownStep(s: StepPiece, { heading, hip, halted, walk }: OwnStepAsk
       seconds: own.seconds,
     };
     const aimAt = (remaining: number): Planned<WalkSwing | TransferSwing> => {
-      const ask: WalkAsk = { ...asked, walk: striding, hipPlan, last: null, under: { ...under, remaining } };
+      const ask: WalkAsk = { ...asked, walk: striding, hipPlan, last: null, under: { ...under, remaining },
+        stepwise: asked.stepwise && { from: own.facing ?? null } };
       if (fliesOn(own)) return flyingStep({ ...ask, velocity: carriedVelocity(s) });
       return own.transfer !== undefined && own.transfer ? transferStep(ask) : walkStep(ask);
     };
@@ -1542,16 +1591,17 @@ export function ownStep(s: StepPiece, { heading, hip, halted, walk }: OwnStepAsk
         [remaining, aimed] = [low, aimAt(low)];
       }
     }
-    const { to, capture, wanted, lean } = aimed.step;
+    const { to, capture, wanted, lean, facing: turned } = aimed.step;
     // A flying step flown lands its flight after it took off (`flyingStep`), if sooner than planned: taken off early, its
     // foot would come down after the body has fallen past the leg's length.
     const planned = remaining === under.remaining ? own.seconds : underway.time + remaining;
     const seconds = flying && underway.flown ? Math.min(planned, underway.time + FLIGHT_SECONDS) : planned;
     const launch = "launch" in aimed.step && aimed.step.launch !== undefined
       ? { launch: aimed.step.launch, flight: aimed.step.flight } : {};
+    const turns = turned === undefined ? {} : { facing: turned };
     underway.swing = own.transfer !== undefined && own.transfer
-      ? { ...own, to, capture, wanted, lean, seconds }
-      : { ...own, to, wanted, lean, seconds, ...launch };
+      ? { ...own, to, capture, wanted, lean, seconds, ...turns }
+      : { ...own, to, wanted, lean, seconds, ...launch, ...turns };
   }
   return { whose: underway.whose, swing: underway.swing };
 }
@@ -1566,7 +1616,7 @@ export function takeStep(s: StepPiece, goal: BalanceGoal | null, dt: number): St
   for (const foot of feet) foot.memory.lifted = reading.ends[foot.name]!.touching ? 0 : foot.memory.lifted + dt;
   // Halted, the pace is nought within the step, whatever walk is asked, as if the step tuning's acceleration had no bound.
   const ownWalk = stepsOfItself(s, goal) && !goal!.halt ? goal!.walk : null;
-  paceToward(s, ownWalk, goal?.heading ?? 0, s.work.height - s.rise, goal?.halt ? Infinity : dt);
+  paceToward(s, ownWalk, goal ? headingOf(s, goal) : 0, s.work.height - s.rise, goal?.halt ? Infinity : dt);
   return chooseStep(s, goal);
 }
 
@@ -1609,14 +1659,34 @@ export function standStill(s: StepPiece): void {
   pace.fill(0);
 }
 
+/** The heading the step under way turns the body to (`SwingGoal.facing`); undefined with none under way, or one that turns it to none. */
+const turningTo = ({ underway }: StepPiece["state"]["step"]): number | undefined =>
+  underway.phase === "stand" ? undefined : underway.swing.facing;
+
+/**
+ * The heading the body goes by now: `goal`'s, or where a walk turns by its steps (`BalanceTuning.stepwise`), the one its step under
+ * way turns it to, and with none, the nearest to the goal's its feet let it face.
+ */
+export function headingOf(s: StepPiece, goal: BalanceGoal): number {
+  if (!s.tuning.stepwise) return goal.heading;
+  return turningTo(s.state.step) ?? (goal.walk ? plantedHeading(s.feet, goal.heading) : goal.heading);
+}
+
 /**
  * The way the pelvis faces, toward `heading`: a recovery is aimed facing the way the pelvis faces as
  * it begins (`recoveryStep`), or the heading where its step tuning holds it (`StepTuning.holdsHeading`),
  * and the pelvis holds that facing until a walk's step follows: a pelvis that turns on toward the
- * heading under a catch turns the landing it chose out from under the body, and the feet cross.
+ * heading under a catch turns the landing it chose out from under the body, and the feet cross. A step that turns the body
+ * (`SwingGoal.facing`), a catch among them, has the pelvis at its own heading once its foot has lifted, and until then the nearest to
+ * it that both hips allow over their planted feet: past that, the foot that trails would turn on its sole.
  */
 export function facingOf(s: StepPiece, heading: number): number {
   const { step, reading } = s.state;
+  const { underway } = step;
+  if (turningTo(step) !== undefined) {
+    step.facing = null;
+    return underway.phase === "swing" && underway.lifted ? heading : plantedHeading(s.feet, heading);
+  }
   if (recovering(step.underway)) step.facing ??= s.work.stepTuning.holdsHeading ? heading : reading.facing;
   else step.facing = null;
   return step.facing ?? heading;
@@ -1683,7 +1753,7 @@ function chooseStep(s: StepPiece, goal: BalanceGoal | null): StepUnderway {
   const { step } = s.state;
   const underway = step.underway;
   const catching = underway.phase !== "stand" && underway.whose === "catch";
-  const caught = goal && !catching ? catchStep(s) : null;
+  const caught = goal && !catching ? catchStep(s, goal.heading) : null;
   const asked = goal?.swing ?? null;
   const waits = asked !== null && underway.phase === "swing" && underway.lifted && underway.whose !== "asked"
     && underway.swing.foot !== asked.foot;
@@ -1696,7 +1766,8 @@ function chooseStep(s: StepPiece, goal: BalanceGoal | null): StepUnderway {
     taken = { whose: underway.whose, swing: underway.swing };
   } else if (caught) taken = { whose: "catch", swing: caught };
   else if (goal && (stepsOfItself(s, goal) || waits)) {
-    taken = ownStep(s, { heading: goal.heading, hip: s.work.height - s.rise, halted: goal.halt === true, walk: goal.walk });
+    const facing = headingOf(s, goal);
+    taken = ownStep(s, { heading: goal.heading, facing, hip: s.work.height - s.rise, halted: goal.halt === true, walk: goal.walk });
     stands = step.underway.whose;
   } else {
     // A requested step uses its goal's heading, independent of the last catch's facing.

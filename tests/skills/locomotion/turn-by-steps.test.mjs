@@ -1,0 +1,88 @@
+import "../../harness/preload-data.mjs";
+import test from "node:test";
+import assert from "node:assert/strict";
+import { CONTEXT } from "../../../src/app/node/context.ts";
+import { plantedHeading, turnedToward } from "../../../src/control/support.ts";
+import { characterSkills } from "../../../src/core/bodies/models.ts";
+import { Quaternion } from "../../../src/core/math/vector.ts";
+import { DEFAULT_ENGINE } from "../../../src/core/physics/engines.ts";
+import { loneWorld } from "../../../src/evaluation/lone.ts";
+
+const DEGREE = Math.PI / 180;
+const toward = (degrees) => ({ x: Math.sin(degrees * DEGREE), z: Math.cos(degrees * DEGREE) });
+/** `angle`, rad, by its shorter way round. */
+const around = (angle) => Math.atan2(Math.sin(angle), Math.cos(angle));
+const ordered = (degrees, pace, face) => ({ move: { kind: "direct", direction: toward(degrees) }, pace, face });
+
+/** The empty-handed Warrior on `balance/<variation>` under `script`, `each` told of every step until it returns false. */
+async function walked(variation, script, seconds, each) {
+  const built = await loneWorld(CONTEXT).build({ kind: "lone", engine: DEFAULT_ENGINE, lone: {
+    floorSize: 400, model: "man", skills: characterSkills("man", [`balance/${variation}`]), mind: CONTEXT.catalog.minds["option-tuned"].config, script,
+  } });
+  assert.equal(built.refused, undefined);
+  try {
+    for (let step = 0; step < seconds * built.world.hz; step++) {
+      built.world.step(1);
+      each(built.body.body.commanded.view.balance, built, step);
+    }
+  } finally { built.dispose(); }
+}
+
+/**
+ * Told a way a tenth of a degree past a half turn, the Warrior on `balance/stepwise` put each step off for the other foot's and stood
+ * swapping them, each aimed round by its own side, his heading winding up ten whole turns; and two feet side by side read as facing
+ * opposite ways from a heading a half turn off, so his pelvis was asked round at once. The drill draws its half turns up to 10
+ * degrees off and reads only how long they take.
+ */
+test("a half turn keeps its foot and its side until the step lands", async () => {
+  const turns = [-47 * DEGREE, 37 * DEGREE];
+  const foot = (degrees) => {
+    const half = degrees * DEGREE / 2;
+    return { turns, segment: { rest: new Quaternion(), pose: { rotation: new Quaternion(0, Math.sin(half), 0, Math.cos(half)) } } };
+  };
+  for (const way of [179.9, 180, 180.1]) {
+    const planted = around(plantedHeading([foot(1), foot(-1)], way * DEGREE));
+    assert.ok(Math.abs(planted) <= 48 * DEGREE, `${way}: over feet facing forward the pelvis is asked ${planted / DEGREE}`);
+    for (const from of [30, -30]) {
+      const aimed = turnedToward(0, turns, way * DEGREE, from * DEGREE);
+      assert.equal(Math.sign(around(aimed)), Math.sign(from), `${way}: aimed again from ${from}, the step changed its side`);
+    }
+    let last = null, swapped = 0, reversed = 0, steps = 0, faced = 0;
+    await walked("stepwise", [{ at: .5, orders: ordered(0, .7, null) }, { at: 3, orders: ordered(way, .7, null) }], 6.5, ({ own, phase, facing }, _, step) => {
+      if (step < 3.1 * 120) return;
+      faced = facing;
+      if (own?.facing === undefined) { last = null; return; }
+      if (last === null) steps++;
+      else {
+        if (last.phase === "shift" && own.foot !== last.foot) swapped++;
+        if (Math.sign(own.facing - last.facing) * last.side < 0 && Math.abs(own.facing - last.facing) > 90 * DEGREE) reversed++;
+      }
+      last = { phase, foot: own.foot, facing: own.facing, side: last?.side ?? Math.sign(own.facing) };
+    });
+    assert.ok(steps >= 5, `the case: ${steps} steps after the order`);
+    assert.deepEqual({ way, swapped, reversed }, { way, swapped: 0, reversed: 0 });
+    assert.ok(Math.cos(faced - way * DEGREE) > Math.cos(15 * DEGREE), `${way}: he came round, facing ${faced / DEGREE}`);
+  }
+});
+
+/**
+ * Taking every step that points against its walk, `balance/stepwise` also took those of a man who only walks back or aside, where
+ * `balance/thrown` plans them again: a paired reading would lay that on his turns. No drill compares two balances step by step.
+ */
+test("a way he already faces is walked alike whether or not he turns by his steps", async () => {
+  let putOff = 0;
+  for (const [first, then, pace] of [[0, 180, .5], [0, 90, .6], [180, 90, .6]]) {
+    const script = [[.5, first], [2.5, then]].map(([at, way]) => ({ at, orders: ordered(way, pace, toward(0)) }));
+    const [thrown, stepwise] = [[], []];
+    for (const [variation, rows] of [["thrown", thrown], ["stepwise", stepwise]]) {
+      await walked(variation, script, 4.5, ({ whose, phase, own }, built) => rows.push({
+        whose, phase, foot: own?.foot, parts: [...built.body.built.segments.values()]
+          .map(({ pose: { position: p, rotation: q } }) => [p.x, p.y, p.z, q.x, q.y, q.z, q.w]),
+      }));
+    }
+    assert.ok(thrown.every(({ whose }) => whose !== "recovery" && whose !== "catch"), `the case: ${first} then ${then} is walked with no catch`);
+    putOff += thrown.filter(({ phase, foot }, k) => k > 0 && thrown[k - 1].phase === "shift" && phase === "shift" && foot !== thrown[k - 1].foot).length;
+    assert.deepEqual(stepwise, thrown, `${first} then ${then}`);
+  }
+  assert.ok(putOff > 0, "the case: a step was planned again");
+});

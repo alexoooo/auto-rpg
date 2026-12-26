@@ -554,6 +554,44 @@ export function landingHeading(bearer: FootState, heading: number): number {
 }
 
 /**
+ * The heading a pelvis turns to over a foot planted facing `facing`, as far toward `heading` as the hip's `turns` let it: round by
+ * the side it goes on to `heading` from `from`, a heading it was turned to already, or where that is null, by the one that leaves
+ * least to turn. Turned on from where it was, a turn of about a half does not change its side.
+ */
+export function turnedToward(facing: number, turns: FootState["turns"], heading: number, from: number | null): number {
+  const off = wrap(facing - heading);
+  const lo = off + turns[0];
+  const hi = off + turns[1];
+  if (lo <= 0 && hi >= 0) return heading;
+  // Each end by the shorter way from `heading`, so a heading turned on step after step winds up no whole turns.
+  const low = wrap(lo);
+  const high = wrap(hi);
+  const right = from === null ? Math.abs(high) < Math.abs(low) : wrap(heading - from) > 0;
+  return heading + (right ? high : low);
+}
+
+/** `turnedToward` over `bearer` planted where it is. */
+export const turnedOver = (bearer: FootState, heading: number, from: number | null): number =>
+  turnedToward(facingOf(bearer), bearer.turns, heading, from);
+
+/**
+ * The nearest heading to `heading` the pelvis can face over all of `feet` planted where they are, each hip within its `turns`;
+ * where none serves them all, midway between what they allow.
+ */
+export function plantedHeading(feet: readonly FootState[], heading: number): number {
+  // Counted from the first foot's facing: from a heading about a half turn off, two feet side by side count opposite ways.
+  const facing = facingOf(feet[0]!);
+  let lo = -Infinity;
+  let hi = Infinity;
+  for (const foot of feet) {
+    const off = wrap(facingOf(foot) - facing);
+    lo = Math.max(lo, off + foot.turns[0]);
+    hi = Math.min(hi, off + foot.turns[1]);
+  }
+  return lo > hi ? facing + (lo + hi) / 2 : turnedToward(facing, [lo, hi], heading, null);
+}
+
+/**
  * The centre of mass's height over the middle of `built`'s soles in the reference pose, m: the
  * height a body stands at whatever posture it was built in, from which the balance's height is
  * asked (`BALANCE_LOWER`). Its soles are those of the ends it stands on (`BodySpec.ends`): a

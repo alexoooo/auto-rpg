@@ -27,6 +27,8 @@ export interface BalancePart<C extends PartConfig = PartConfig> extends Part<C> 
   make(config: C): BalanceMaker;
   /** The calibration belonging to this balance, or null when these settings have no reading. */
   envelope(spec: BodySpec, config: C, experiment: Experiment): WalkEnvelope | null;
+  /** Whether its walk turns by its steps (`Body.stepwise`). */
+  stepwise(spec: BodySpec, config: C, experiment: Experiment): boolean;
 }
 
 /** **A balance's config**, by registered kind. */

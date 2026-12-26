@@ -13,6 +13,7 @@ import { stockClearance } from "../skills/locomotion/shared/navigation/clear-ste
 export const standingSkills = (body: Body): Skills => skillSet(body, {
   legs: locomotion(feetOf(body.built.spec), body.envelope, {
     builtFooting: standingFooting(body.built),
+    stepwise: body.stepwise,
   }),
   navigation: null,
   clearance: stockClearance(body.built.spec),

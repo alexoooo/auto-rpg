@@ -87,6 +87,8 @@ interface SwingOf {
   readonly seconds: number;
   /** How high the sole's middle is lifted at the swing's middle, m. */
   readonly lift: number;
+  /** Turning the body (`BalanceTuning.stepwise`), the heading the step turns it to and lands facing, rad; none, it turns it to none. */
+  readonly facing?: number;
 }
 
 /**
