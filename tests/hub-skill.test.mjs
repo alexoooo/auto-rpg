@@ -30,22 +30,23 @@ import { frontierOf, ratingHistory, strongest } from "../src/app/hub/ratings.ts"
 import { FIRST_RUNS, foretold, judge, saidOf, skillTasks } from "../src/app/hub/skill-task.ts";
 
 // The turn by steps, the hands' balance and its rounds were played in fights, bouts or the Crypt with no task open, their moments never read.
+// The walk's mend was refused the moments its own cause was counted in, its fights having to be read first.
 test("a variation that has not landed waits for the reading before the one asked, and a landed one does not", () => {
   const holding = (...skills) => ({ body: "man", physique: {}, attributes: {}, loadout: ["empty", "empty"], skills, mind: "option" });
   const rated = { type: "tried", at: "2026-01-01", by: "a", commit: "c", fighter: "f", configuration: holding("walk/square"), games: { g: [1, 0, 1] } };
-  const own = characterNamed(modelCharacter("man")).skills, turn = holding("balance/stepwise"), kinds = ["moments", "bouts", "crypt"];
+  const own = characterNamed(modelCharacter("man")).skills, turn = holding("balance/stepwise"), kinds = ["kept", "moments", "bouts", "crypt"];
   const said = (facts) => kinds.map((kind) => orderRefusal([rated, ...facts], [turn], kind));
   for (const kind of kinds) assert.equal(orderRefusal([rated], [holding(...own), holding("walk/square")], kind), null);
   assert.ok(said([]).every((why) => /no open task/.test(why)));
   const facts = [{ type: "skill-task", at: "2026-01-02", by: "a", task: "t", hub: HUB, body: "man", variation: "balance/stepwise", cell: "balance", panel: ["f"] }];
-  assert.ok(said(facts).every((why) => /its look passed comes before/.test(why)));
+  assert.deepEqual(said(facts).map((why) => why && /its look passed comes before/.test(why)), [null, true, true, true]);
   facts.push({ type: "measured", at: "2026-01-03", task: "t", of: "baseline", commit: "c", code: "k", look: "l", trials: 1, passed: 1, down: 0, value: 1 },
     { type: "verdict", at: "2026-01-04", by: "b", task: "t", look: "l", looks: true, note: "" });
-  assert.deepEqual(said(facts).map((why) => why && /its moments of fights read comes before/.test(why)), [null, true, true]);
+  assert.deepEqual(said(facts).map((why) => why && /its moments of fights read comes before/.test(why)), [null, null, true, true]);
   facts.push({ type: "drilled", at: "2026-01-05", by: "a", fighter: "h", configuration: turn });
-  assert.deepEqual(said(facts).map((why) => why && /whole bouts read comes before/.test(why)), [null, null, true]);
+  assert.deepEqual(said(facts).map((why) => why && /whole bouts read comes before/.test(why)), [null, null, null, true]);
   facts.push({ type: "lapses", at: "2026-01-06", by: "a", fighter: "h", configurations: { h: turn } });
-  assert.deepEqual(said(facts), [null, null, null]);
+  assert.deepEqual(said(facts), [null, null, null, null]);
 });
 
 // The run's balance had its last change on its first day, was measured for a week and 18 machine hours more, and nothing asked whether to go on.

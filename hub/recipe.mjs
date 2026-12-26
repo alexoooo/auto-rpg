@@ -232,9 +232,11 @@ const playedOf = (events, s, type) => events.some((f) => f.type === type && f.at
 
 /**
  * **What a skill being developed is played on, the cheapest first**: `needs`, what is recorded of its task `s` before a request
- * may play it so (`has`), and how that is asked for (`by`).
+ * may play it so (`has`), and how that is asked for (`by`). `kept`, kept moments of the Crypt played again, takes minutes: only an
+ * open task comes before that.
  */
 const ORDER = Object.freeze({
+  kept: { needs: "its open task", by: (id) => `GET /tasks/${id}`, has: () => true },
   moments: { needs: "its drill measured and its look passed", by: (id) => `GET /tasks/${id} says its next step`,
     has: (s) => { const seen = s.verdicts.get(s.baseline?.look); return !!seen && (seen.looks || !!seen.motion); } },
   bouts: { needs: "its moments of fights read", by: (id) => `its measure (GET /tasks/${id}), or POST /drills`,

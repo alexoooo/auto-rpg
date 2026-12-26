@@ -848,7 +848,7 @@ createServer(async (request, response) => {
           if (fault) return send(response, 400, { error: `changes: ${fault}` });
         }
         const early = orderRefusal(facts(), [skills, ...Array.isArray(changes) ? changes.map((change) => change?.skills) : []]
-          .filter(Array.isArray).map((held) => ({ ...WARRIOR, skills: held })), "crypt");
+          .filter(Array.isArray).map((held) => ({ ...WARRIOR, skills: held })), of ? "kept" : "crypt");
         if (early) return send(response, 409, { error: early });
         const checkout = logged.checkout(tree);
         const refusal = checkout ? checkout.refusal() : `no checkout ${tree}`;
