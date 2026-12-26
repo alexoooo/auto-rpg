@@ -54,12 +54,12 @@ const TORCH_SHADOW = Object.freeze({
   range: 12,
   near: .1,
   far: 18,
-  colour: "#ff6a1c",
+  colour: "#ff5e12",
 });
 /** The stone of both, the Arena's own maps (`scripts/forge/build-assets.py`), set by eye: cut stone is `paler` than what feet have
  * worn and duller by `dull`; a floor shows `relief` of its maps' relief, and `shine` of a flame's, which is broad where the light
  * that stands for it is a point, and `sky` of the sky's reflection: enough to show its grain, short of a grey sheen. */
-const STONE = Object.freeze({ paler: 1.5, dull: .35, relief: 1.6, shine: 1.15, sky: .5 });
+const STONE = Object.freeze({ paler: 1.25, dull: .5, relief: 1.6, shine: 1.3, sky: .7 });
 /** How the near walls are cut away, set by eye. */
 const CUTAWAY = Object.freeze({
   /** A wall is cut above this height, m: what is left is its plinth (`LEDGE` in `scripts/dungeon/masonry.py`). */
@@ -212,7 +212,7 @@ interface ChamberLook {
 /** The reference chamber: one model placed whole, its two near walls cut by its bounds. */
 export const REFERENCE_LOOK: ChamberLook = Object.freeze({
   model: "dungeon-reference/chamber.glb",
-  fire: 90,
+  fire: 104,
   furnished: false,
   walled: ["wall", "tomb", "root"],
   torches: REFERENCE_TORCHES,
@@ -327,7 +327,7 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
   const wall=textured("crypt.wall", "#dbd7ca");
   wall.albedoColor.scaleInPlace(STONE.paler);
   wall.specularIntensity=STONE.dull;
-  const floor=textured("crypt.floor", "#9a9fa6", paving);
+  const floor=textured("crypt.floor", "#8d98a9", paving);
   floor.specularIntensity=STONE.shine;
   floor.environmentIntensity=STONE.sky;
   const worn=(floor.bumpTexture as Texture).clone();

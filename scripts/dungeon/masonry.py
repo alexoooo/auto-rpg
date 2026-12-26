@@ -344,7 +344,7 @@ def flag(sheet, moss, ring, rng, top, shelter, damp):
     A thick paving stone: sides that go down into the joint, a shoulder that wheels and feet have rounded and knocked pieces out
     of, and a face a hair out of level. Its sides lie on the stone's map as if folded out flat.
     """
-    p = np.array(densify(ring, .045))
+    p = np.array(densify(ring, .034))
     ahead, behind = np.roll(p, -1, axis=0) - p, p - np.roll(p, 1, axis=0)
     along = ahead + behind
     # Evened, so that a corner is rounded and no two of its insets cross.
@@ -358,7 +358,8 @@ def flag(sheet, moss, ring, rng, top, shelter, damp):
     at = np.stack([p[:, 0], np.zeros(len(p)), p[:, 1]], axis=1)
     knocked = .6 * ramp(noise(at, 7, seed), .56, .8) + ramp(noise(at, 19, seed + 1), .6, .85)
     half = area(ring) / np.linalg.norm(ahead, axis=1).sum()
-    worn = np.minimum(.007 + .006 * noise(at, 30, seed + 2) + .026 * knocked, .3 * half)
+    nibbled = ramp(noise(at, 24, seed + 2), .4, .75)
+    worn = np.minimum(.006 + .014 * nibbled + .026 * knocked, .3 * half)
     slope = np.array([rng.gauss(0, .006), rng.gauss(0, .006)])
     middle = p.mean(axis=0)
     light = rng.uniform(.5, .74)
@@ -374,7 +375,7 @@ def flag(sheet, moss, ring, rng, top, shelter, damp):
     for inset, down, out, up, paint, spread in [
         (0 * worn, 0 * worn + SLAB, 1, .12, foot * .45, SLAB),
         (.35 * worn, worn, 1, .45, colour * (.8 - .3 * grown), .02),
-        (worn, .25 * worn, .7, 1, colour * (1.3 + .25 * knocked[:, None]), .006),
+        (worn, .25 * worn, .7, 1, colour * (1.1 + .5 * nibbled[:, None] + .25 * knocked[:, None]), .006),
         (worn + .01, 0 * worn, .1, 1, colour * 1.12, 0),
         (np.minimum(worn + .07 + .05 * noise(at, 5, seed + 3), .7 * half), 0 * worn, 0, 1, np.broadcast_to(colour, (count, 3)), 0),
     ]:
@@ -391,7 +392,7 @@ def flag(sheet, moss, ring, rng, top, shelter, damp):
     sheet.add(places, normals, colours, maps, [*faces, tuple(range(4 * count, 5 * count))])
     thick = grown[:, 0] * ramp(noise(at, 2.3, 78), .42, .62)
     for i in np.flatnonzero(thick > .3):
-        if rng.random() < .2 * thick[i]:
+        if rng.random() < .26 * thick[i]:
             place = p[i] + inward[i] * abs(rng.gauss(0, .02))
             clump(moss, place, along[i], rng.uniform(.1, .28), top - .004, rng, shelter(np.array([place]))[0])
 

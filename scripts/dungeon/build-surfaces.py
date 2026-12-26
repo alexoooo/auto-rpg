@@ -84,8 +84,8 @@ def paving(side=1024):
     # Above what lies about it, an edge is rubbed pale; below it, dirt has settled.
     edge = height - smooth(height, 14)
     hollow = height - smooth(height, 90)
-    tone = .5 + .16 * (cloud(3, 101) - .5) + .12 * (cloud(9, 105) - .5) + .12 * (tiled(256, 107, side) - .5)
-    tone = tone + .95 * np.clip(edge, -.3, .25) + .34 * np.clip(hollow, -.5, .3) - .3 * smooth(crack, 2)
+    tone = .47 + .2 * (cloud(3, 101) - .5) + .34 * (cloud(11, 105) - .5) + .12 * (tiled(256, 107, side) - .5)
+    tone = tone + 1.2 * np.clip(edge, -.3, .25) + .5 * np.clip(hollow, -.5, .3) - .3 * smooth(crack, 2)
     warm = .07 * (cloud(4, 111) - .5) + .05 * np.clip(-hollow, 0, .5)
     save(OUT, 'paving-albedo', np.clip(tone, .04, 1)[:, :, None] * np.stack([1 + warm, np.ones_like(warm), 1 - warm], axis=-1), True)
     save(OUT, 'paving-normal', relief(height, 2.4), False)
