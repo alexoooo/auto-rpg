@@ -81,7 +81,7 @@ void main(){
     float field=body-length(across)+tongue*(.2+.2*height);
     float density=smoothstep(0.0,.2,field)*smoothstep(-.45,.35,tongue)*smoothstep(0.0,.03,height)*(1.0-smoothstep(.6,.9,height));
     // Hottest at its heart, and the cooler the higher.
-    float heat=clamp(field*1.05+tongue*.6+.3+.4*exp(-9.0*dot(across,across))-height*1.05,0.0,1.0);
+    float heat=clamp(field*1.05+tongue*.6+.18+.5*exp(-9.0*dot(across,across))-height*1.05,0.0,1.0);
     // What has cooled is smoke, too thin to see: no dark scrap of flame hangs loose over the rest.
     density*=smoothstep(.08,.3,heat);
     vec3 emission=mix(vec3(1.25,.15,.008),vec3(2.4,.6,.035),smoothstep(.05,.55,heat))*tint;

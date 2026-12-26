@@ -100,19 +100,19 @@ def paving(side=1024):
     crisp = np.clip(crisp / crisp.std(), -3, 2)
     flakes, cracks = flaking(side), smooth(cracked(side, 7), 1)
     # What feet have polished shines, in patches a hand to a pace across.
-    polished = ramp(cloud(9, 131), .5, .62)
+    polished = ramp(cloud(9, 131), .3, .74)
     tone = .47 + .055 * crisp + .2 * (cloud(3, 101) - .5) + .16 * (cloud(14, 105) - .5)
     tone = tone * (1 - .75 * cracks) * (1 - .12 * ramp(smooth(cracks, 40), .01, .06))
     warm = .05 * (cloud(4, 111) - .5) + .01 * crisp
     save(OUT, 'paving-albedo', np.clip(tone, .04, 1)[:, :, None] * np.stack([1 + warm, np.ones_like(warm), 1 - warm], axis=-1), True)
     face = scanned('worn_rock_natural_01', 'nor_gl', side) * 2 - 1
-    slope = .26 * face[:, :, :2] / np.maximum(face[:, :, 2:], .2)
+    slope = .36 * face[:, :, :2] / np.maximum(face[:, :, 2:], .2)
     for height, steep in [(smooth(flakes, 3), 6), (-cracks, 1.2), (smooth(cloud(10, 141), 16), 3)]:
         step = relief(height, steep) * 2 - 1
         slope = slope + step[:, :, :2] / step[:, :, 2:]
     normal = np.concatenate([slope, np.ones((side, side, 1))], axis=-1)
     save(OUT, 'paving-normal', normal / np.linalg.norm(normal, axis=-1, keepdims=True) * .5 + .5, False)
-    rough = .8 - .38 * polished + .15 * cracks
+    rough = .8 - .36 * polished + .15 * cracks
     save(OUT, 'paving-orm', reduced(np.stack([np.ones_like(rough), np.clip(rough, .3, 1), np.zeros_like(rough)], axis=-1), 512), False)
 
 
