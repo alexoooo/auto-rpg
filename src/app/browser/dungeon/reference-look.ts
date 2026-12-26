@@ -61,7 +61,7 @@ const FOOT_SHADE = .4;
  * worn and, as timber is, duller by `dull`; a floor shows `relief` of its maps' relief, `shine` of a flame's and `damp` of its
  * maps' roughness, so that a flame is seen in it as a tight glint, and `sky` of the sky's reflection: enough to show its grain,
  * short of a grey sheen. */
-const STONE = Object.freeze({ paler: .82, dull: .12, relief: 1.1, shine: .9, damp: .9, sky: .5 });
+const STONE = Object.freeze({ paler: .82, dull: .12, relief: 1.1, shine: 1.2, damp: .9, sky: .5 });
 /** How the near walls are cut away, set by eye. */
 const CUTAWAY = Object.freeze({
   /** A wall is cut above this height, m: what is left is its plinth (`LEDGE` in `scripts/dungeon/masonry.py`). */
@@ -345,10 +345,10 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
     material.invertNormalMapY = false;
     return material;
   };
-  const wall=textured("crypt.wall", "#dcc6a6");
+  const wall=textured("crypt.wall", "#d2c3aa");
   wall.albedoColor.scaleInPlace(STONE.paler);
   wall.specularIntensity=STONE.dull;
-  const floor=textured("crypt.floor", "#74787d", paving);
+  const floor=textured("crypt.floor", "#696b6e", paving);
   floor.specularIntensity=STONE.shine;
   floor.environmentIntensity=STONE.sky;
   floor.roughness=STONE.damp;
@@ -379,6 +379,8 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
   const iron=forged("reference.iron");
   // A fire's own is whole whether or not the wall behind it is cut.
   const brazier=forged("reference.brazier");
+  // Its bars stand dark before the flame they hold, a hand from its light.
+  brazier.specularIntensity=.35;
   const tomb=textured("crypt.tomb", "#ddd5c3");
   const wood=textured("crypt.wood","#ded1be",timber);
   // The built doors are of the same oak without its relief: their tangent basis is not the imported timbers'.

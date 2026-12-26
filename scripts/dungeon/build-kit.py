@@ -52,7 +52,7 @@ class Module:
 def earth(kit, x0, x1, z0, z1):
     """What is seen between stones that lie on the ground: dark earth."""
     ring = [(x0, z0), (x1, z0), (x1, z1), (x0, z1)]
-    kit.sheet('earth').add([(x, m.BED, z) for x, z in ring], [(0, 1, 0)] * 4, [(.17, .155, .135)] * 4, ring, [(0, 1, 2, 3)])
+    kit.sheet('earth').add([(x, m.BED, z) for x, z in ring], [(0, 1, 0)] * 4, [(.1, .092, .082)] * 4, ring, [(0, 1, 2, 3)])
 
 
 def rock(kit, half, rng, ends=None):
@@ -166,14 +166,17 @@ def slabs(width, depth, joints, *, broken=0, cracked=0):
         for z0, z1, *cuts in joints:
             line = [-width / 2, *cuts, width / 2]
             outlines += [[(a + m.GAP, z0 + m.GAP), (b - m.GAP, z0 + m.GAP), (b - m.GAP, z1 - m.GAP), (a + m.GAP, z1 - m.GAP)] for a, b in zip(line, line[1:])]
+        # Each with the slab it was before it broke.
+        outlines = [(one, one) for one in outlines]
         for _ in range(broken):
-            outlines.sort(key=area)
+            outlines.sort(key=lambda pair: area(pair[0]))
+            one, whole = outlines[-1]
             halves = None
             while not halves:
-                halves = split(outlines[-1], rng, .02)
-            outlines[-1:] = halves
-        for outline in outlines:
-            m.pave(sheet, moss, outline, rng, lambda p: np.ones(len(p)), lambda p: np.full(len(p), -.1), cracked)
+                halves = split(one, rng, .02)
+            outlines[-1:] = [(half, whole) for half in halves]
+        for outline, whole in outlines:
+            m.pave(sheet, moss, outline, rng, lambda p: np.ones(len(p)), lambda p: np.full(len(p), -.1), cracked, whole)
         earth(kit, -width / 2, width / 2, -depth / 2, depth / 2)
     return build
 

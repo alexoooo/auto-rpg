@@ -50,12 +50,12 @@ cell of its own, as a mesh `<piece>__<material>` to a material.
 
 `scripts/dungeon/build-surfaces.py` makes the maps of the paving, the walls, the timber and the cloth, which both
 Crypts wear. The paving comes from Poly Haven's scan `worn_rock_natural_01`
-(<https://polyhaven.com/a/worn_rock_natural_01>) and the walls from its `rock_08` (<https://polyhaven.com/a/rock_08>), both
-released under CC0 1.0 and greyed; both lie on relief made there of stone that has come away in shallow flakes (`flaking`), level
-but for the flakes' edges, so that a flame is seen in the floor, where feet have polished it, as a few glints. The floor's
-cracks are drawn there too (`cracked`). The build downloads the scans and checks each SHA-256 (`SCANS` in
-`scripts/forge/materials.py`). The timber comes from `wood-source.png`, an image model's;
-[its prompt](../../assets/crypt-kit/wood-source.json) is recorded.
+(<https://polyhaven.com/a/worn_rock_natural_01>) and the walls from its `rock_face_03`, which the Arena's stone comes from too
+(<https://polyhaven.com/a/rock_face_03>), both released under CC0 1.0 and greyed. The paving lies on relief made there of stone
+that has come away in shallow flakes (`flaking`), level but for the flakes' edges, so that a flame is seen in it, where feet have
+polished it, as a few glints; the walls' relief is their scan's own heights. The cracks are drawn there too (`cracked`). The
+build downloads the scans and checks each SHA-256 (`SCANS` in `scripts/forge/materials.py`). The timber comes from
+`wood-source.png`, an image model's; [its prompt](../../assets/crypt-kit/wood-source.json) is recorded.
 
 ## Textures
 

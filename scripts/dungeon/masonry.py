@@ -31,12 +31,12 @@ DADO, PIER, RINGED, FACE = .08, .05, .11, .18
 BEHIND = .05
 
 # Half the joint between two slabs, how thick a slab is, and how deep the earth between them lies, m: under the lowest slab's face.
-GAP, SLAB, BED = .012, .06, -.04
+GAP, SLAB, BED = .013, .1, -.075
 
 ROUGH = {'edge': .012, 'chip': .035, 'rough': .02, 'cuts': 3, 'rim': .016, 'step': .14}
 CUTSTONE = {'edge': .012, 'chip': .036, 'rough': .012, 'cuts': 3, 'rim': .016, 'step': .15}
 # An arch's stones, whose courses run true.
-SQUARE = {'edge': .02, 'chip': .045, 'rough': .009, 'cuts': 4, 'rim': .022, 'step': .075}
+SQUARE = {'edge': .008, 'chip': .03, 'rough': .008, 'cuts': 3, 'rim': .011, 'step': .075}
 
 
 def plinth(piece, panel, s0, s1, rng):
@@ -157,7 +157,7 @@ def arch(piece, panel, centre, rng):
     for i in range(count):
         key = i == count // 2
         wedge(piece, panel, (centre, SPRING), inner - (.02 if key else 0), outer + (.045 if key else rng.uniform(-.01, .02)),
-              math.pi * i / count - (.014 if i == 0 else 0), math.pi * (i + 1) / count + (.014 if i == count - 1 else 0), RINGED - (.05 if key else rng.uniform(0, .02)), NICHE, rng, **{**SQUARE, 'step': .1})
+              math.pi * i / count - (.03 if i == 0 else 0), math.pi * (i + 1) / count + (.03 if i == count - 1 else 0), RINGED - (.05 if key else rng.uniform(0, .02)), NICHE, rng, **{**SQUARE, 'step': .1, 'cuts': 1, 'chip': .02})
     # Behind the ring, for what is seen through its joints.
     ring = [(centre + (inner + .06) * math.cos(a), SPRING + (inner + .06) * math.sin(a)) for a in np.linspace(0, math.pi, 19)]
     piece.add(panel.world([(s, y, d) for s, y in ring for d in (RINGED + .03, NICHE + .1)]), [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(18)], .6, 0, 'stone',
@@ -170,9 +170,6 @@ def arch(piece, panel, centre, rng):
         course(piece, panel, s0, s1, a, b, FACE, FACE + .3, rng, long=(.35, .6), push=.03, deep=.09, hole=(centre, SPRING, outer - .05), keep='flrtb', shade=(.42, .8), **ROUGH)
     courses(piece, panel, centre - inner - .05, centre + inner + .05, LEDGE - .05, SPRING + inner + .08, NICHE, rng, shade=(.4, .7))
     core(piece, panel, centre - outer, centre + outer, CUT, TOP - .04, NICHE + .09, .6)
-    # Its joint with the pier on either side is a hand wide.
-    for side in (centre - outer, centre + outer):
-        core(piece, panel, side - .08, side + .08, CUT, TOP - .04, .15, .6)
 
 
 def stones(piece, panel, places, rng, shade=(.8, 1.1), tall=(.4, .75), lean=.3):
@@ -241,7 +238,7 @@ def breach(piece, panel, s0, s1, rng):
                        **{**ROUGH, 'cuts': 7, 'chip': .06, 'step': .08})
         y += high
     courses(piece, panel, s0, s1, y, COPING, FACE - .03, rng)
-    courses(piece, panel, s0 - .02, s1 + .02, 0, COPING, BROKEN - .06, rng, high=.17, long=(.14, .36), push=.08, deep=.2, shade=(.35, .66), **{**ROUGH, 'cuts': 5})
+    courses(piece, panel, s0 - .02, s1 + .02, 0, COPING, BROKEN - .03, rng, high=.21, long=(.22, .46), push=.035, deep=.2, shade=(.35, .6), **{**ROUGH, 'cuts': 6})
     core(piece, panel, s0 - .02, s1 + .02, BED, TOP - .04, BROKEN + .12)
     heap = []
     for i in range(90):
@@ -342,13 +339,13 @@ def bowl(iron, coal, rng):
     """An iron basket of hoops and bars, and the coals heaped in it."""
     def wide(y):
         return .11 + .115 * math.sin(min(1, (y - KEEL + .03) / .28) * math.pi / 2)
-    for y, r in [(KEEL, .011), (-.26, .012), (-.175, .011), (RIM, .019)]:
-        tube(iron, [(wide(y) * math.cos(a), y, wide(y) * math.sin(a)) for a in np.linspace(0, math.tau, 24, endpoint=False)], r, 'iron', 6, .4, True)
+    for y, r in [(KEEL, .016), (-.255, .015), (RIM, .027)]:
+        tube(iron, [(wide(y) * math.cos(a), y, wide(y) * math.sin(a)) for a in np.linspace(0, math.tau, 24, endpoint=False)], r, 'iron', 8, .16, True)
     for k in range(10):
         a = math.tau * k / 10
         line = [(wide(y) * math.cos(a), y, wide(y) * math.sin(a)) for y in np.linspace(KEEL - .03, RIM, 7)]
         line.append(((wide(RIM) + .02) * math.cos(a), RIM + .065, (wide(RIM) + .02) * math.sin(a)))
-        tube(iron, line, [.0135] * 7 + [.008], 'iron', 5, .35)
+        tube(iron, line, [.017] * 7 + [.012], 'iron', 6, .14)
     count = 40
     for i in range(count):
         out, way = .185 * math.sqrt((i + .5) / count), i * 2.399963
@@ -401,11 +398,20 @@ def cast(ring, rng):
             np.array([[math.cos(a), -math.sin(a)], [math.sin(a), math.cos(a)]]), np.array([rng.uniform(0, 7), rng.uniform(0, 7)]))
 
 
-def flag(sheet, moss, ring, rng, top, shelter, damp, stone):
+def apart(p, ring):
+    """How far each of the places `p` is from the outline `ring`, m."""
+    a = np.array(ring)
+    along = np.roll(a, -1, axis=0) - a
+    share = np.clip(np.einsum('pes,es->pe', p[:, None] - a[None], along) / np.maximum((along ** 2).sum(axis=1), 1e-9), 0, 1)
+    return np.linalg.norm(p[:, None] - a[None] - share[:, :, None] * along[None], axis=2).min(axis=1)
+
+
+def flag(sheet, moss, ring, rng, top, shelter, damp, stone, whole):
     """
     A thick paving stone: its sides, the broken edge that wheels and feet have knocked pieces out of, paler than its face, and the
     face, a hair out of level. Each meets the next in a hard line. Its sides lie on the stone's map as if folded out flat. `stone` is
-    what it was cut as (`cast`), which the two sides of a crack share.
+    what it was cut as (`cast`), which the two sides of a crack share, and `whole` the outline it had before it cracked: a crack's own
+    edges are little worn.
     """
     p = np.array(densify(ring, .026))
     # Its corners are worn round.
@@ -423,19 +429,24 @@ def flag(sheet, moss, ring, rng, top, shelter, damp, stone):
     seed = rng.randrange(1, 9999)
     at = np.stack([p[:, 0], np.zeros(len(p)), p[:, 1]], axis=1)
     half = area(ring) / np.linalg.norm(ahead, axis=1).sum()
-    # A few large pieces are gone from it, and many small.
-    gone = ramp(noise(at, 5, seed), .6, .68) * (.5 + noise(at, 21, seed + 4))
-    nibbled = ramp(noise(at, 15, seed + 1), .5, .6) * noise(at, 40, seed + 2)
-    broken = np.minimum(.018 + .024 * noise(at, 40, seed + 3) + .024 * nibbled + .034 * gone, .3 * half)
-    fallen = .012 + .55 * broken
-    # It broke in two facets that meet anywhere between.
-    ridge, sunk = broken * (.25 + .45 * noise(at, 31, seed + 8)), fallen * (.25 + .5 * noise(at, 35, seed + 9))
+    # Its rim has come off in pieces, each as long as a hand and as deep as it will, and here and there a large one.
+    run = np.cumsum(np.linalg.norm(ahead, axis=1))
+    ends = np.cumsum([rng.uniform(.04, .17) for _ in range(int(run[-1] / .04) + 2)])
+    chunk = np.searchsorted(ends, run)
+    deep = np.array([rng.random() for _ in ends])[chunk]
+    notch = chunk != np.roll(chunk, 1)
+    gone = ramp(noise(at, 5, seed), .6, .68)
+    worn = 1 - .72 * ramp(apart(p, whole), .025, .07)
+    broken = np.minimum(worn * (.018 + .022 * deep + .012 * noise(at, 40, seed + 3) + .03 * gone + .008 * notch), .3 * half)
+    fallen = worn * (.034 + .014 * deep + .012 * notch)
+    # It broke in two facets, the lower one steep.
+    ridge, sunk = broken * (.3 + .25 * noise(at, 31, seed + 8)), fallen * (.3 + .3 * noise(at, 35, seed + 9))
     middle, slope, colour, turn, shift = stone
     light = colour[1]
     grown = ramp(noise(at, .8, 77) + .35 * damp(p), .34, .68)[:, None]
     dirt, green = np.array([.34, .3, .26]), np.array([.36, .46, .13])
     foot = light * (dirt * (1 - grown) + green * grown)
-    fresh = colour * (.9 + .5 * noise(at, 34, seed + 5)[:, None])
+    fresh = colour * ((.5 + .55 * noise(at, 34, seed + 5) + .15 * deep) * (1 - .55 * notch))[:, None]
     count = len(p)
     places, normals, colours, maps = [], [], [], []
 
@@ -450,14 +461,11 @@ def flag(sheet, moss, ring, rng, top, shelter, damp, stone):
             colours.append(c)
             maps.append(tuple(turn @ f + shift))
     none = np.zeros(count)
-    steep = np.hypot(broken, fallen)
-    # Its break is lit as if it leaned less than it does: at its own slope a low fire would be drawn along it as a bright wire.
-    lean = .2
     line(none, SLAB, 1, .05, foot * .6, SLAB)
-    line(none, fallen, 1, .05, colour * (.75 - .25 * grown), .01)
-    line(none, fallen, lean * fallen / steep, 1, fresh * .7, .01)
-    line(ridge, sunk, lean * (2 * noise(at, 37, seed + 10) - .4), 1, fresh * 1.1)
-    line(broken, 0, lean * fallen / steep, 1, fresh)
+    line(none, fallen, 1, .05, foot, .03)
+    line(none, fallen, .9, .6, fresh * .45, .03)
+    line(ridge, sunk, .7 + .3 * noise(at, 37, seed + 10), .8, fresh * .95, .01)
+    line(broken, 0, .35, 1, fresh * 1.1)
     line(broken, 0, 0, 1, colour * (.8 + .3 * noise(at, 9, seed + 6)[:, None]))
     inner = p + inward * np.minimum(broken + .05 + .06 * noise(at, 5, seed + 7), .75 * half)[:, None]
     line(np.sum((inner - p) * inward, axis=1), 0, 0, 1, colour)
@@ -481,15 +489,15 @@ def flag(sheet, moss, ring, rng, top, shelter, damp, stone):
     for i in np.flatnonzero(mossy > .3):
         if rng.random() < .85 * mossy[i]:
             place = p[i] + inward[i] * rng.gauss(-.006, .012)
-            clump(moss, place, along[i], rng.uniform(.08, .24), top - .004, rng, shelter(np.array([place]))[0])
+            clump(moss, place, along[i], rng.uniform(.08, .24), BED + .04, rng, shelter(np.array([place]))[0])
 
 
-def pave(sheet, moss, outline, rng, shelter, damp, cracked=.3):
-    """One paving slab in its `outline`, a hair out of level and now and then cracked across."""
+def pave(sheet, moss, outline, rng, shelter, damp, cracked=.3, whole=None):
+    """One paving slab in its `outline`, a hair out of level and now and then cracked across: part of a `whole` one where that is given."""
     more = split(outline, rng, .02) if rng.random() < cracked and area(outline) > .5 else None
     level, stone = rng.uniform(-.018, .003), cast(outline, rng)
     for part in more or [outline]:
-        flag(sheet, moss, part, rng, level, shelter, damp, stone)
+        flag(sheet, moss, part, rng, level, shelter, damp, stone, whole or outline)
 
 
 def lay_floor(sheet, moss, x0, x1, z0, z1, rng, shelter, damp, *, rows=(.95, 1.35), long=(1.0, 1.75)):
@@ -507,9 +515,8 @@ def lay_floor(sheet, moss, x0, x1, z0, z1, rng, shelter, damp, *, rows=(.95, 1.3
             x = stop
             if b - a < .12:
                 continue
-            slabs = [[(a, z + gap), (b, z + gap), (b, end - gap), (a, end - gap)]]
-            if area(slabs[0]) > .6 and rng.random() < .16:
-                slabs = split(slabs[0], rng, .03) or slabs
-            for one in slabs:
-                pave(sheet, moss, one, rng, shelter, damp)
+            whole = [(a, z + gap), (b, z + gap), (b, end - gap), (a, end - gap)]
+            halves = split(whole, rng, .03) if area(whole) > .6 and rng.random() < .16 else None
+            for one in halves or [whole]:
+                pave(sheet, moss, one, rng, shelter, damp, whole=whole)
         z = end

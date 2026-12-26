@@ -79,15 +79,15 @@ void main(){
     float tongue=fireNoise(flow)*.5+fireNoise(flow*vec3(2.6,2.2,2.6)+7.3)*.3+fireNoise(flow*vec3(5.7,4.6,5.7)+3.1)*.2;
     tongue=(tongue-.5)*2.4;
     float field=body-length(across)+tongue*(.2+.2*height);
-    float density=smoothstep(0.0,.2,field)*smoothstep(-.45,.35,tongue)*smoothstep(0.0,.03,height)*(1.0-smoothstep(.6,.9,height));
+    float density=smoothstep(0.0,.3,field)*smoothstep(-.45,.35,tongue)*smoothstep(0.0,.03,height)*(1.0-smoothstep(.6,.9,height));
     // Hottest at its heart, and the cooler the higher.
-    float heat=clamp(field*1.05+tongue*.6+.04+.62*exp(-9.0*dot(across,across))-height*1.05,0.0,1.0);
+    float heat=clamp(field*.9+tongue*.3+.12+.8*exp(-13.0*dot(across,across))*(1.0-height)-height*.75,0.0,1.0);
     // What has cooled is smoke, too thin to see: no dark scrap of flame hangs loose over the rest.
     density*=smoothstep(.08,.3,heat);
     vec3 emission=mix(vec3(1.25,.15,.008),vec3(2.4,.6,.035),smoothstep(.05,.55,heat))*tint;
     emission=mix(emission,vec3(5.2,2.6,.5),smoothstep(.55,1.05,heat));
     emission=mix(emission,vec3(9.0,7.2,3.6),smoothstep(.78,1.0,heat));
-    float absorb=1.0-exp(-density*stepLength*20.0);
+    float absorb=1.0-exp(-density*stepLength*15.0);
     radiance+=(1.0-opacity)*absorb*emission;
     opacity+=(1.0-opacity)*absorb;
     if(opacity>.985)break;
@@ -96,7 +96,7 @@ void main(){
   vec3 middle=vec3(0.0,-.15,0.0)*bounds-flamePosition;
   float past=dot(middle,ray);
   float beside=length((middle-ray*past)/bounds);
-  float glow=past<solidDistance?.34*pow(max(0.0,1.0-beside/.85),2.0):0.0;
+  float glow=past<solidDistance?.42*pow(max(0.0,1.0-beside/.85),2.0):0.0;
   radiance+=(1.0-opacity)*glow*vec3(2.0,.62,.12)*tint;
   opacity+=(1.0-opacity)*glow;
   // Sparks fly up out of it, each a moving point: how near the ray passes one is how much of it shows.
@@ -107,7 +107,7 @@ void main(){
     vec3 spark=vec3(cos(turn)*away+.12*sin(clock*2.3+i*2.0)*age,age*1.7-.7,sin(turn)*away)*bounds-flamePosition;
     float along=dot(spark,ray);
     if(along<0.0||along>solidDistance)continue;
-    float shown=(1.0-smoothstep(.003,.008,length(spark-ray*along)))*(1.0-age*age);
+    float shown=(1.0-smoothstep(.004,.01,length(spark-ray*along)))*(1.0-age*age);
     radiance+=vec3(5.0,1.7,.25)*tint*shown;
     opacity=max(opacity,shown);
   }

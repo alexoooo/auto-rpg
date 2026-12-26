@@ -148,7 +148,7 @@ def fallen(rng):
     for side, way in [(-NORTH, 1), (-SOUTH, -1)]:
         for size in [.5, .42, .36, .3, .24, .2, .2, .17, .15, .15, *(rng.uniform(.05, .14) for _ in range(18)), *(rng.uniform(.02, .04) for _ in range(40))]:
             for _ in range(40):
-                x, z = rng.gauss(14.5, .55), side + way * (.08 + size / 2 + rng.random() ** 1.5 * (1.5 - 2 * size))
+                x, z = rng.gauss(14.5, .55), side + way * (.03 + size / 2 + rng.random() ** 2.4 * (1.5 - 2 * size))
                 if WEST + size < x < EAST - size and all(math.hypot(x - a, z - b) > .62 * (size + c) for a, b, c in found):
                     found.append((x, z, size))
                     break
@@ -181,7 +181,7 @@ def ground(rng, stones):
         xs, zs = np.arange(x0 - .3, x1 + .4, .14), np.arange(-z1 - .3, -z0 + .4, .14)
         at = np.array([(x, 0, z) for z in zs for x in xs])
         wide = len(xs)
-        light = .1 + .17 * noise(at, 5, 81)
+        light = .06 + .1 * noise(at, 5, 81)
         earth.add([(x, m.BED - .014 * n, z) for (x, _, z), n in zip(at, noise(at, 2.2, 80))], [(0, 1, 0)] * len(at),
                   [(v, .92 * v, .78 * v) for v in light], [(x, -z) for x, _, z in at],
                   [(i, i + 1, i + 1 + wide, i + wide) for i in range(len(at) - wide) if (i + 1) % wide])
@@ -198,7 +198,7 @@ def main():
     m.tomb(pieces['reference.tomb'], (TOMB[0], -TOMB[1]), rng)
     m.basket(pieces['basket__iron'], pieces['basket__ember'], FIRE - m.LEDGE, rng)
     loose = fallen(rng)
-    m.stones(pieces['fallen'], Panel(0, 0), [(x, -.006, z, size) for x, z, size in loose], rng, shade=(.85, 1.2), tall=(.09, .16), lean=.12)
+    m.stones(pieces['fallen'], Panel(0, 0), [(x, -.006, z, size) for x, z, size in loose], rng, shade=(.7, 1), tall=(.14, .24), lean=.1)
     names = ('stone', 'tomb', 'root', 'iron', 'ember')
     materials = {name: bpy.data.materials.new(name) for name in names}
     made = {name: piece.build(materials) for name, piece in pieces.items()}

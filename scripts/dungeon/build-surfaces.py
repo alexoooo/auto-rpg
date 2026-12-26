@@ -107,7 +107,7 @@ def paving(side=1024):
     save(OUT, 'paving-albedo', np.clip(tone, .04, 1)[:, :, None] * np.stack([1 + warm, np.ones_like(warm), 1 - warm], axis=-1), True)
     face = scanned('worn_rock_natural_01', 'nor_gl', side) * 2 - 1
     slope = .36 * face[:, :, :2] / np.maximum(face[:, :, 2:], .2)
-    for height, steep in [(smooth(flakes, 3), 6), (-cracks, 1.2), (smooth(cloud(10, 141), 16), 3)]:
+    for height, steep in [(smooth(flakes, 2), 6), (-cracks, 1.2), (smooth(cloud(10, 141), 16), 1.4)]:
         step = relief(height, steep) * 2 - 1
         slope = slope + step[:, :, :2] / step[:, :, 2:]
     normal = np.concatenate([slope, np.ones((side, side, 1))], axis=-1)
@@ -118,24 +118,21 @@ def paving(side=1024):
 
 def masonry(side=1024):
     """
-    The cut stone of the walls: the colour of a scan of weathered rock, greyed, without its finest grain and evened from one side of
-    the map to the other, on stone that `flaking` has worn.
+    The cut stone of the walls: a scan of rock, its colour greyed and evened from one side of the map to the other, its breaks and
+    pits from its own heights, cracked here and there.
     """
-    rock = scanned('rock_08', 'diff', side)
+    rock = scanned('rock_face_03', 'diff', side)
     light = rock @ np.array([.2126, .7152, .0722])
     even = light - .7 * (smooth(light, 90) - light.mean())
-    even = .35 * even + .65 * smooth(even, 6)
-    flakes = np.roll(flaking(side), side // 3, axis=0)
-    under = smooth(flakes, 12) - flakes
-    under = np.clip(under / under.std(), -2, 2.5)
-    tone = .5 + (even - even.mean()) * .04 / even.std() - .03 * under
+    high = scanned('rock_face_03', 'disp', side)[:, :, 0]
+    high = high - smooth(high, 60)
+    high, cracks = np.clip(high / high.std(), -3, 3), smooth(np.roll(cracked(side, 9), side // 3, axis=0), 1)
+    # A hollow holds dirt.
+    tone = .5 + (even - even.mean()) * .045 / even.std() + .05 * np.clip(high, -2, 1)
+    tone = tone * (1 - .6 * cracks)
     hue = rock / light[:, :, None]
     save(OUT, 'masonry-albedo', np.clip(tone, .05, 1)[:, :, None] * (1 + .35 * (hue - 1)), True)
-    face = scanned('rock_08', 'nor_gl', side) * 2 - 1
-    step = relief(smooth(flakes, 2), 6) * 2 - 1
-    slope = .6 * face[:, :, :2] / np.maximum(face[:, :, 2:], .2) + step[:, :, :2] / step[:, :, 2:]
-    normal = np.concatenate([slope, np.ones((side, side, 1))], axis=-1)
-    save(OUT, 'masonry-normal', normal / np.linalg.norm(normal, axis=-1, keepdims=True) * .5 + .5, False)
+    save(OUT, 'masonry-normal', relief(smooth(high, 1) - 3 * cracks, .85), False)
     rough = np.clip(.78 - .5 * (even - even.mean()), .5, 1)
     save(OUT, 'masonry-orm', reduced(np.stack([np.ones_like(rough), rough, np.zeros_like(rough)], axis=-1), 512), False)
 
