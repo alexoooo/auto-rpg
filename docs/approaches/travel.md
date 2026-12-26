@@ -13,6 +13,9 @@ back, shuffles with the feet together and drags its swing foot.
 - **In the Rootbound Crypt `sprint` beside his walk loses him wins**: 57 of 96 starts for 82, 7.4 falls a run for 2.1 and
   60 s on the ground for 21. Only 1.5 of those falls are at a run, his legs asked for over .8 m/s in the last half
   second; why the rest come is not known, though a third are 2 to 5 s after he stood up, for 4% without it. *Repeated.*
+- **His rolls gain him nothing in the Rootbound Crypt**: `roll/roll` with `roll-back/roll-back` won 126 of 144 starts for 126
+  without, 14 gained and 14 lost, 20.4 s down a run for 20.6. He rolls in 12 starts, lying down each time: 1221, 1234, 1255, 1265,
+  1269, 1271, 1275, 1287, 1290, 1293, 1317 and 1338, 5 of them won for 10 without (p .06). *Shown.*
 - **A run lost to a body change is restored by retraining its actor, not by searching the cycle's settings**
   (`7db04797`), and only once the authored run works alone. *Repeated.*
 - **Without its actor the clip run does not reach its pace** (`9b780db09`), and every change that sped the authored
