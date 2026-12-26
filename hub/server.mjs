@@ -553,7 +553,7 @@ const reading = [];
 const stoppers = new Map();
 
 /** Where the moments the hub keeps are (`POST /moments`), a folder a set; and the code a drill of them plays (`worktreeKey`). */
-const MOMENTS = ".cache/hub/moments", drilled = repository(ROOT, ["hub/moments.mjs"]);
+const MOMENTS = ".cache/hub/moments", CRYPT_MOMENTS = ".cache/hub/crypt-moments", drilled = repository(ROOT, ["hub/moments.mjs"]);
 /** The moments being kept or drilled now, or asked for and waiting their turn: who asked, what, since when. */
 const drilling = [];
 
@@ -813,27 +813,33 @@ createServer(async (request, response) => {
       const sets = ["diagnosis", "development", "wide", "reserved", "additional", "fresh", "arena", "cover", "single", "saves"];
       if (request.method === "GET") return send(response, 200, {
         id: "rootbound", sets, running: logged.running("rootbound"),
-        steps: ["POST /tasks/rootbound { by, set, tree?, mind?, skills?, party?, changes?, places?, swings? }",
+        steps: ["POST /tasks/rootbound { by, set, tree?, mind?, skills?, party?, changes?, places?, swings?, moments?, draws? }",
           "Optionally choose a worktree on a commit of main, a Warrior Mind config and, in the Crypt, all the skills he has and his party's Commander config.",
           "changes: [{ name, mind?, skills?, party? }] reads many changes from one set of listed seeds: each is what it sets of the mind, skills or party the request gives whole,",
           "is on in half the starts, and is read at the log's end as wins, time to clear (180 s where not won), falls and wins with no gap over 10 s, with it and without. Play those that win together once after.",
           "In the Crypt, places: true keeps, by decision, his places beside a body lying, the ways there and how each body lies: more log.",
           "In the Crypt, swings: true keeps every step his feet take, how far its path bends round the foot that bears and what it asks: more log.",
+          "In the Crypt, moments: true keeps a save from before each walk's step that lifts the foot just landed, and before a few ordinary ones, and says whose turn it was and why.",
+          "moments: <the log of such a set> plays those kept of the starts listed on for some seconds and says whether he fell; draws: 2 to 8 plays each as often, his body nudged another way round each time.",
           "The set saves plays two starts beside runs loaded from saves of them, and says whether and where the two part.",
           "A start a kept log holds, the same fighter on the same code, is read from it; one asked to keep more than it did is played.",
           "Read the returned log for each case's observations and result. What a set came to is in the record as it ends, named by its log: a task's worth and cause name it.",
           "POST /tasks/rootbound { by, record: <a log's name> } records what a set played before came to."],
       });
       if (request.method === "POST") {
-        const { by, set, mind, skills, party, changes, places, swings, record: past, tree = "." } = await bodyOf(request);
+        const { by, set, mind, skills, party, changes, places, swings, moments, draws, record: past, tree = "." } = await bodyOf(request);
         if (!named(by)) return send(response, 400, WHO);
         if (past !== undefined) return /^[0-9a-f]{12}$/.test(past) && await recordCrypt(past, by) ? send(response, 200, facts().find((e) => e.type === "crypt" && e.set === past))
           : send(response, 400, { error: `record: a log of a set played to its end with its reading, not ${past}` });
         if (!sets.includes(set) && !/^\d+(,\d+)*$/.test(set)) return send(response, 400, { error: "Neither a Rootbound set nor seeds, 1112,1147", sets });
         if (skills && set === "arena") return send(response, 400, { error: "The Arena pairs are played with the Warrior's own skills" });
         if (party && set === "arena") return send(response, 400, { error: "The Arena pairs have no Commander" });
-        if ([places, swings].some(asked => asked !== undefined && (typeof asked !== "boolean" || set === "arena")))
-          return send(response, 400, { error: "places, swings: true or false, and only in the Crypt" });
+        const of = typeof moments === "string" ? moments : null;
+        if (of !== null && !(/^[0-9a-f]{12}$/.test(of) && existsSync(join(ROOT, CRYPT_MOMENTS, of)))) return send(response, 400, { error: `moments: true, or a log that kept some, not ${of}` });
+        if (draws !== undefined && !(of && Number.isInteger(draws) && draws >= 2 && draws <= 8)) return send(response, 400, { error: "draws: 2 to 8, and only of moments kept" });
+        if ([places, swings, of ? true : moments].some(asked => asked !== undefined && (typeof asked !== "boolean" || set === "arena")))
+          return send(response, 400, { error: "places, swings, moments: true or false, and only in the Crypt" });
+        if (moments && (sets.includes(set) || changes || places || swings)) return send(response, 400, { error: "moments: of listed seeds, one fighter, and no other recording" });
         const refused = cryptRefusal({ skills, party });
         if (refused) return send(response, 400, { error: refused });
         if (changes) {
@@ -851,8 +857,8 @@ createServer(async (request, response) => {
         const job = logged.start("rootbound", { by, set, tree, commit }, BUDGET_HOURS, async log => {
           if (checkout.commit() !== commit || checkout.refusal()) return log.say("Stopped: the checkout changed while waiting.");
           // The game the checkout plays, this hub's own driver, which says what a start keeps, and the Node that runs both.
-          const code = [repository(checkout.path, LOADS).codeKey(), ...played.git(["hash-object", ...DRIVER]).split(/\s+/), process.version].join(" ");
-          const asked = { code, mind, skills, party, changes, places, swings };
+          const code = [repository(checkout.path, LOADS).codeKey(), ...played.git(["hash-object", ...DRIVER, ...moments ? ["hub/crypt-moments.mjs"] : []]).split(/\s+/), process.version].join(" ");
+          const asked = { code, mind, skills, party, changes, places, swings, moments: moments && { of, folder: join(ROOT, CRYPT_MOMENTS, of ? "" : basename(log.file, ".log")) }, draws };
           log.say(JSON.stringify({ commit, set, ...asked }));
           await log.play(["hub/rootbound.mjs", set, pathToFileURL(join(checkout.path, "/")).href, JSON.stringify(asked), join(ROOT, ".tmp/rootbound")], ROOT);
           await log.written();

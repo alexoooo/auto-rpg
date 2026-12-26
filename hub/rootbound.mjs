@@ -5,11 +5,12 @@ import { isMainThread, parentPort } from "node:worker_threads";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { workerJobs } from "../research/worker-jobs.mjs";
 import { defaultLanes, simulationWorker } from "../scripts/lanes.mjs";
+import { enter, moment, moments, momentsIn } from "./crypt-moments.mjs";
 import { dungeon, game, mixes, observation, seconds, WATCHED } from "./crypt-play.mjs";
 import { keptStarts } from "./crypt-starts.mjs";
 import { readMixed } from "./mixed.mjs";
 
-const { createDungeonRun, buildBout, DEFAULT_ENGINE, loadEngine, EMPTY_LOADOUT, referenceChamber, defaultMind } = game;
+const { buildBout, EMPTY_LOADOUT, defaultMind } = game;
 
 /** The three previously read panels, the development comparison, a wider one that tells a smaller change, and the fresh starts
  * held for final validation. */
@@ -44,21 +45,15 @@ function differing(one, two, most = 8) {
  * that, and the two are stepped side by side. Of each save: what stood and lay in it, its size, what the new run took to build and
  * load, and the first moment the two differ, how long after the save and where, or null.
  */
-async function resumed({ seed, mind, skills, party }) {
-  const enter = async () => {
-    const run = createDungeonRun({ engine: await loadEngine(DEFAULT_ENGINE), layout: referenceChamber(seed), seed,
-      ...mind && { mind: actor => actor.id === "hero" ? mind : null }, ...skills && { skills: actor => actor.id === "hero" ? skills : null }, ...party && { party } });
-    if (run.refused) throw new Error(run.refused);
-    return run;
-  };
-  const run = await enter(), saves = [], steps = s => Math.round(s / run.world.dt);
+async function resumed(start) {
+  const run = await enter(start), saves = [], steps = s => Math.round(s / run.world.dt);
   try {
     while (run.status === "playing" && run.clock < WATCHED) {
       run.step(steps(SAVED.every) - (saves.length ? steps(SAVED.on) : 0));
       if (run.status !== "playing") break;
       const from = run.clock, bytes = gzipSync(serialize(run.save()));
       const held = run.actors.map(({ id, fighter, outAt }) => [id, fighter?.body.level ?? null, fighter?.body.down ?? null, outAt !== null]);
-      const began = performance.now(), again = await enter();
+      const began = performance.now(), again = await enter(start);
       try {
         again.load(deserialize(gunzipSync(bytes)));
         const took = performance.now() - began;
@@ -100,15 +95,16 @@ async function arena({ right, gap, command, mind }) {
 
 if (isMainThread) {
   const [, , set, tree, said, folder] = process.argv, asked = JSON.parse(said ?? "{}");
-  const { mind = null, skills = null, party = null, changes = null, places = false, swings = false } = asked;
+  const { mind = null, skills = null, party = null, changes = null, places = false, swings = false, moments: keeps = null, draws = 1 } = asked;
   // What each place of the set plays, by the names of the changes on there (`mixes`).
   const mixed = changes && mixes({ mind, skills, party }, changes), played = new Map(mixed?.map(({ on, ...made }) => [on, made])), rows = [];
   const jobs = set === "saves" ? [1201, 1202].map(seed => ({ seed, resumed: true })) : set === "arena" ? ["skeleton", "man"].flatMap(right => [3, 5].flatMap(gap =>
     [false, true].map(command => ({ right, gap, command }))))
     : set === "cover" ? [{ seed: STARTS.diagnosis[0], cover: true }]
     : set === "single" ? STARTS.diagnosis.map(seed => ({ seed, single: true }))
+    : keeps?.of ? momentsIn(folder, keeps.of, set.split(",").map(Number), draws)
     // A set is one of the named ones, or the seeds of some starts to look into, `1112,1147`.
-    : (STARTS[set] ?? set.split(",").map(Number)).map((seed, place) => ({ seed, ...mixed && { on: mixed[place % mixed.length].on } }));
+    : (STARTS[set] ?? set.split(",").map(Number)).map((seed, place) => ({ seed, ...keeps && { moments: true }, ...mixed && { on: mixed[place % mixed.length].on } }));
   /** What `job` came to, said to the log. */
   const tell = ({ result, observations }, job) => {
     for (const row of observations) console.log(JSON.stringify({ ...job, ...row }));
@@ -121,7 +117,7 @@ if (isMainThread) {
   for (const [job, answer] of kept) tell(answer, job);
   await workerJobs(jobs.filter(job => !kept.has(job)), {
     lanes: defaultLanes(), create: signal => simulationWorker(new URL(import.meta.url), { signal, workerData: { tree } }),
-    message: (job, id) => ({ job: { ...job, mind, skills, party, ...played.get(job.on), places, swings }, id }),
+    message: (job, id) => ({ job: { ...job, mind, skills, party, ...played.get(job.on), places, swings, ...keeps && { folder: keeps.folder } }, id }),
     result: (answer, job) => {
       if (answer.error) throw new Error(answer.error);
       tell(answer, job);
@@ -130,7 +126,7 @@ if (isMainThread) {
   if (rows.length) console.log(JSON.stringify({ read: readMixed((changes ?? []).map(({ name }) => name), rows) }));
 } else {
   parentPort.on("message", async ({ job, id }) => {
-    try { parentPort.postMessage({ id, ...await (job.right ? arena : job.resumed ? resumed : dungeon)(job) }); }
+    try { parentPort.postMessage({ id, ...await (job.right ? arena : job.resumed ? resumed : job.moments ? moments : job.moment ? moment : dungeon)(job) }); }
     catch (error) { parentPort.postMessage({ id, error: error.stack }); }
   });
 }
