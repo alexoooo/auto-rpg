@@ -5,7 +5,7 @@ import { isMainThread, parentPort } from "node:worker_threads";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { workerJobs } from "../research/worker-jobs.mjs";
 import { defaultLanes, simulationWorker } from "../scripts/lanes.mjs";
-import { enter, moment, moments, momentsIn } from "./crypt-moments.mjs";
+import { enter, moment, moments, momentsIn, readMoments } from "./crypt-moments.mjs";
 import { dungeon, game, mixes, observation, seconds, WATCHED } from "./crypt-play.mjs";
 import { keptStarts } from "./crypt-starts.mjs";
 import { readMixed } from "./mixed.mjs";
@@ -109,6 +109,7 @@ if (isMainThread) {
   const tell = ({ result, observations }, job) => {
     for (const row of observations) console.log(JSON.stringify({ ...job, ...row }));
     console.log(JSON.stringify({ result, ...job }));
+    if (job.moment) rows.push({ ...job, ...result });
     const won = result.status === "won";
     if (result.falls) rows.push({ on: job.on ?? [], won: Number(won), seconds: result.exit ?? WATCHED, falls: result.falls.length, unbroken: Number(won && !result.gaps.length) });
   };
@@ -123,7 +124,7 @@ if (isMainThread) {
       tell(answer, job);
     },
   });
-  if (rows.length) console.log(JSON.stringify({ read: readMixed((changes ?? []).map(({ name }) => name), rows) }));
+  if (rows.length) console.log(JSON.stringify({ read: keeps ? readMoments(rows) : readMixed((changes ?? []).map(({ name }) => name), rows) }));
 } else {
   parentPort.on("message", async ({ job, id }) => {
     try { parentPort.postMessage({ id, ...await (job.right ? arena : job.resumed ? resumed : job.moments ? moments : job.moment ? moment : dungeon)(job) }); }
