@@ -37,9 +37,11 @@ function spot(scene: Scene): StandardMaterial {
   return material;
 }
 
-/** The shade under what stands at (`x`, `y`, `z`) and does not move, `radius` m about it. The Tactical view must hide it. */
-export function standingShade(scene: Scene, { x, y, z }: Readonly<Record<"x" | "y" | "z", number>>, radius: number): Mesh {
-  const mesh = MeshBuilder.CreateGround("standing-shade", { width: 2 * radius, height: 2 * radius }, scene);
+/** A place on the floor, m. */
+type Place = Readonly<Record<"x" | "y" | "z", number>>;
+/** The shade under what stands at a place and does not move, `width` by `height` m with its soft rim. The Tactical view must hide it. */
+export function standingShade(scene: Scene, { x, y, z }: Place, size: { width: number; height: number }): Mesh {
+  const mesh = MeshBuilder.CreateGround("standing-shade", size, scene);
   mesh.material = spot(scene);
   mesh.isPickable = false;
   mesh.position.set(x, y, z);

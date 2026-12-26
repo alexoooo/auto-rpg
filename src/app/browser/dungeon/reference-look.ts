@@ -55,13 +55,15 @@ const TORCH_SHADOW = Object.freeze({
   far: 18,
   every: 8,
 });
-/** How far the shade reaches at the foot of a fire that stands on a ledge, m, set by eye. */
-const FOOT_SHADE = .4;
+/** The shade at the foot of a fire that stands on a ledge, m, and how much wider than what stands on the floor its own is and how
+ * dark, set by eye. */
+const FOOT_SHADE = Object.freeze({ width: .8, height: .8 });
+const FURNITURE_SHADE = Object.freeze({ wider: 1.5, dark: .75 });
 /** The stone of both, set by eye: cut stone is `paler` than what feet have
  * worn and, as timber is, duller by `dull`; a floor shows `relief` of its maps' relief, `shine` of a flame's and `damp` of its
  * maps' roughness, so that a flame is seen in it as a tight glint, and `sky` of the sky's reflection: enough to show its grain,
  * short of a grey sheen. */
-const STONE = Object.freeze({ paler: .82, dull: .12, relief: 1.1, shine: .55, damp: .62, sky: .5 });
+const STONE = Object.freeze({ paler: 1, dull: .12, relief: .8, shine: .5, damp: .62, sky: .5 });
 /** How the near walls are cut away, set by eye. */
 const CUTAWAY = Object.freeze({
   /** A wall is cut above this height, m: what is left is its plinth (`LEDGE` in `scripts/dungeon/masonry.py`). */
@@ -236,7 +238,7 @@ interface ChamberLook {
 /** The reference chamber: one model placed whole, its two near walls cut by its bounds. */
 export const REFERENCE_LOOK: ChamberLook = Object.freeze({
   model: "dungeon-reference/chamber.glb",
-  fire: 108,
+  fire: 132,
   furnished: false,
   walled: ["wall", "tomb", "root"],
   torches: REFERENCE_TORCHES,
@@ -261,7 +263,7 @@ export function cryptLook(plan: CryptRoomPlan): ChamberLook {
   return {
     model: "crypt-kit/kit.glb",
     // Its rooms are wider than the chamber, and most of its fires hang higher.
-    fire: 128,
+    fire: 150,
     furnished: true,
     walled: ["wall", "root", "earth", "wood"],
     torches: plan.torches,
@@ -425,6 +427,12 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
     // The ground and what stands free on it is not cut, and the timber's cut is made above.
     if (!["floor", "tomb", "wood", "brazier", "ember"].includes(name)) new CryptCutaway(material, look.cutaway, toward);
   }
+  for(const { part, centre: [x,,z], size } of level.solids) {
+    if(part !== "obstacle") continue;
+    const shade=standingShade(scene,{x,y:.012,z},{width:size[0]*FURNITURE_SHADE.wider,height:size[2]*FURNITURE_SHADE.wider});
+    shade.visibility=FURNITURE_SHADE.dark;
+    shades.push(shade);
+  }
   // Retain working doors and exit; replace only the generated architectural skin.
   for(const mesh of level.surfaces)if(mesh.name.startsWith("wall.")||mesh.name.startsWith("floor."))mesh.setEnabled(false);
   for(const mesh of container.meshes)if(mesh instanceof Mesh && mesh.getTotalVertices() && mesh.isEnabled()) {
@@ -468,7 +476,7 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
     shadow.getShadowMap()!.refreshRate=TORCH_SHADOW.every;
     // The ground throws no shadow, and neither does a flame.
     for(const mesh of scene.meshes)if(mesh instanceof Mesh && mesh.getTotalVertices() && mesh.isEnabled() && mesh.isVisible
-      && !/^reference\.(floor|earth|moss)$|flame|contact-shade/.test(mesh.name))shadow.addShadowCaster(mesh);
+      && !/^reference\.(floor|earth|moss)$|flame|-shade/.test(mesh.name))shadow.addShadowCaster(mesh);
     shadows.push(shadow);
     return light;
   });

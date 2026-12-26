@@ -73,6 +73,8 @@ export function dressSkeleton(built: DrawnBody, { pieces, art }: SkeletonDress, 
   bone.albedoColor = BONE;
   bone.metallic = 0;
   bone.roughness = 0.62;
+  // Ribs are finer than a pixel from across a room, and would glitter.
+  bone.enableSpecularAntiAliasing = true;
   // Its stains, pores and cracks (`scripts/skeleton/build-maps.py`); how dark its hollows are is in its corners' colours.
   bone.albedoTexture = new Texture(art.texture("skeleton/bone-color.png"), scene, false, false);
   const relief = new Texture(art.texture("skeleton/bone-normal.png"), scene, false, false);

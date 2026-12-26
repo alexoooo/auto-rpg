@@ -42,7 +42,7 @@ SQUARE = {'edge': .008, 'chip': .018, 'rough': .008, 'cuts': 2, 'rim': .011, 'st
 def plinth(piece, panel, s0, s1, rng):
     """The stepped foot of a wall: a footing, a course set back and a heavy ledge."""
     course(piece, panel, s0, s1, 0, FOOT, 0, .4, rng, long=(.55, 1), push=.02, deep=.14, ledge=.2, keep='flrt', shade=(.5, .75), **ROUGH)
-    joints = course(piece, panel, s0, s1, FOOT, .45, DADO, .4, rng, long=(.4, .75), push=.03, deep=.1, keep='flrt', shade=(.45, .8), **ROUGH)
+    joints = course(piece, panel, s0, s1, FOOT, .45, DADO, .4, rng, long=(.4, .75), push=.03, deep=.1, keep='flrt', shade=(.45, .8), **{**ROUGH, 'cuts': 1, 'chip': .015})
     ledge(piece, panel, s0, s1, 0, rng, joints)
     core(piece, panel, s0 + .08, s1 - .08, BED, LEDGE - .03, DADO + .09)
 
@@ -430,7 +430,7 @@ def flag(sheet, moss, ring, rng, top, shelter, damp, stone, whole):
     notch = chunk != np.roll(chunk, 1)
     gone = ramp(noise(at, 5, seed), .6, .68)
     worn = 1 - .72 * ramp(apart(p, whole), .025, .07)
-    broken = np.minimum(worn * (.006 + .022 * deep + .009 * noise(at, 40, seed + 3) + .03 * gone + .006 * notch), .3 * half)
+    broken = np.minimum(worn * (.01 + .026 * deep + .009 * noise(at, 40, seed + 3) + .03 * gone + .006 * notch), .3 * half)
     fallen = worn * (.022 + .008 * deep + .008 * notch)
     # It broke in two facets, the lower one steep.
     ridge, sunk = broken * (.3 + .25 * noise(at, 31, seed + 8)), fallen * (.3 + .3 * noise(at, 35, seed + 9))
@@ -439,7 +439,7 @@ def flag(sheet, moss, ring, rng, top, shelter, damp, stone, whole):
     grown = ramp(noise(at, .8, 77) + .35 * damp(p), .34, .68)[:, None]
     dirt, green = np.array([.5, .43, .35]), np.array([.42, .52, .15])
     foot = light * (dirt * (1 - grown) + green * grown)
-    fresh = colour * ((.7 + .7 * noise(at, 34, seed + 5) + .15 * deep) * (1 - .55 * notch))[:, None]
+    fresh = colour * ((.9 + .8 * noise(at, 34, seed + 5) + .15 * deep) * (1 - .55 * notch))[:, None]
     count = len(p)
     places, normals, colours, maps = [], [], [], []
 

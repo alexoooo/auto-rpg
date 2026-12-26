@@ -52,7 +52,7 @@ class Module:
 def earth(kit, x0, x1, z0, z1):
     """What is seen between stones that lie on the ground: dark earth."""
     ring = [(x0, z0), (x1, z0), (x1, z1), (x0, z1)]
-    kit.sheet('earth').add([(x, m.BED, z) for x, z in ring], [(0, 1, 0)] * 4, [(.34, .31, .27)] * 4, ring, [(0, 1, 2, 3)])
+    kit.sheet('earth').add([(x, m.BED, z) for x, z in ring], [(0, 1, 0)] * 4, [(.25, .24, .22)] * 4, ring, [(0, 1, 2, 3)])
 
 
 def rock(kit, half, rng, ends=None):
@@ -62,7 +62,7 @@ def rock(kit, half, rng, ends=None):
     # Under its foot and its ends, whose stones are round, and banked up against its foot, where the paving's edge is broken.
     earth(kit, a - .1, b + .1, -.55, .42)
     bank = [(a, m.BED, .62), (b, m.BED, .62), (b, -.004, .49), (a, -.004, .49)]
-    kit.sheet('earth').add(bank, [(0, 1, 0)] * 4, [(.34, .31, .27)] * 4, [(x, z) for x, _, z in bank], [(0, 1, 2, 3)])
+    kit.sheet('earth').add(bank, [(0, 1, 0)] * 4, [(.25, .24, .22)] * 4, [(x, z) for x, _, z in bank], [(0, 1, 2, 3)])
     m.plinth(stone, FRONT, a - EDGE + .5, b + EDGE - .5, rng)
     m.coping(stone, FRONT, -half, half, rng)
     m.outside(stone, BACK, -half, half, rng)
@@ -154,7 +154,7 @@ def roots(kit, rng):
     """Roots that have come through under the coping and hang."""
     for i in range(3):
         s, low = (i - 1) * .16, rng.uniform(.9, 1.7)
-        line = [(s + rng.uniform(-.06, .06) * k, 2.84 - (2.84 - low) * k / 5, .03 if k else .1) for k in range(6)]
+        line = [(s + rng.uniform(-.06, .06) * k, 2.58 - (2.58 - low) * k / 5, .03 if k else .2) for k in range(6)]
         m.root(kit['root'], FRONT, line, .05 - .006 * i, rng)
         fork = line[2 + i % 2]
         m.root(kit['root'], FRONT, [fork, (fork[0] + .16 * (i - 1) + .05, fork[1] - .3, .03), (fork[0] + .2 * (i - 1) + .09, fork[1] - .7, .03)], .026, rng)
@@ -305,7 +305,7 @@ MODULES = {
     'basket': standing, 'bracket': hung,
 }
 # How each material is dressed (`dress`), and the ones no shade is baked into: what glows, and cloth, whose stitches would lie in its shade.
-DRESSED = {'wall': {'worn': .9}, 'tomb': {'worn': .25}, 'ember': {'worn': 0, 'hue': (1, .3, .06), 'tone': m.ember},
+DRESSED = {'wall': {'worn': 1.7, 'tone': lambda _: .74}, 'tomb': {'worn': .25}, 'ember': {'worn': 0, 'hue': (1, .3, .06), 'tone': m.ember},
            'wood': {'worn': 0, 'place': sawn}, 'cloth': {'worn': 0, 'place': lambda flat, _: flat}}
 OPEN = ('ember', 'cloth', 'thread')
 

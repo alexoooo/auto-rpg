@@ -73,7 +73,7 @@ def cracked(side, count):
         x, y, way, length, wide = runs.pop()
         bend = 0
         for step in range(int(length)):
-            bend = .9 * bend + rng.normal(0, .06)
+            bend = np.clip(.9 * bend + rng.normal(0, .06), -.4, .4)
             if rng.random() < .03:
                 way += rng.normal(0, .45)
             x, y = x + np.cos(way + bend), y + np.sin(way + bend)
@@ -100,19 +100,19 @@ def paving(side=1024):
     crisp = np.clip(crisp / crisp.std(), -3, 2)
     flakes, cracks = flaking(side), smooth(cracked(side, 7), 1)
     # What feet have polished shines, in patches a hand to a pace across.
-    polished = ramp(cloud(11, 131), .42, .78)
+    polished = ramp(cloud(9, 131), .5, .64)
     tone = .47 + .095 * crisp + .03 * np.clip((light - smooth(light, 3)) / light.std() * 4, -2, 2) + .2 * (cloud(3, 101) - .5) + .2 * (cloud(14, 105) - .5)
     tone = tone * (1 - .75 * cracks) * (1 - .12 * ramp(smooth(cracks, 40), .01, .06))
     warm = .05 * (cloud(4, 111) - .5) + .01 * crisp
     save(OUT, 'paving-albedo', np.clip(tone, .04, 1)[:, :, None] * np.stack([1 + warm, np.ones_like(warm), 1 - warm], axis=-1), True)
     face = scanned('worn_rock_natural_01', 'nor_gl', side) * 2 - 1
-    slope = .36 * face[:, :, :2] / np.maximum(face[:, :, 2:], .2)
-    for height, steep in [(smooth(flakes, 2), 6), (-cracks, 1.2), (smooth(cloud(10, 141), 16), 1.4)]:
+    slope = .5 * face[:, :, :2] / np.maximum(face[:, :, 2:], .2)
+    for height, steep in [(smooth(flakes, 3), 3.5), (-cracks, 1.2), (smooth(cloud(10, 141), 16), 1.4)]:
         step = relief(height, steep) * 2 - 1
         slope = slope + step[:, :, :2] / step[:, :, 2:]
     normal = np.concatenate([slope, np.ones((side, side, 1))], axis=-1)
     save(OUT, 'paving-normal', normal / np.linalg.norm(normal, axis=-1, keepdims=True) * .5 + .5, False)
-    rough = .84 - .42 * polished + .15 * cracks
+    rough = .88 - .44 * polished + .15 * cracks
     save(OUT, 'paving-orm', reduced(np.stack([np.ones_like(rough), np.clip(rough, .3, 1), np.zeros_like(rough)], axis=-1), 512), False)
 
 
