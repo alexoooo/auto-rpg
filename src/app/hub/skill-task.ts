@@ -393,18 +393,18 @@ export const accompaniedNow = (state: Pick<SkillTaskState, "accompanied">, at: s
   state.accompanied === null || at >= state.accompanied;
 
 /**
- * Where `state` is, the code checked out now being `code` (`codeKey`, the hub's): a code the task
- * has not read is measured first, and a code whose look played is looked at before it is changed.
+ * Where `state` is: a task never measured, or with a change reported, is measured first, and a code whose look
+ * played is looked at before it is changed. The code moving under it with no change of its own reported leaves it where it is.
  * A code whose look played and whose fights were not read as they are read now (`fightsNow`), or
  * against the panel it has now (`readNow`), is measured again, its look reused; one looked at before
  * the variations its bodies have beside its own were set (`accompaniedNow`) is looked at again.
  */
-export function skillStep(state: SkillTaskState, code: string): SkillStep {
+export function skillStep(state: SkillTaskState): SkillStep {
   if (state.closed) return "closed";
   if (state.pending) return "measure";
   if (state.tuning || (state.candidate && state.approved !== null)) return "tune";
   const fights = state.baseline?.fights;
-  if (state.baseline?.code !== code || !accompaniedNow(state, state.baseline.at)) return "measure";
+  if (!state.baseline || !accompaniedNow(state, state.baseline.at)) return "measure";
   const readAgain = fights === undefined || !readNow(state, state.baseline.at)
     || (!("failed" in fights) && !("waits" in fights) && !fightsNow(fights));
   if (!pairedTask(state.task) && state.baseline.look !== null && readAgain) return "measure";

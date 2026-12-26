@@ -16,8 +16,7 @@ import { FIGHT_GATE, FIGHTS } from "./fights.mjs";
  * change touches none (`result` refuses one that does): a session developing a skill that changes
  * how it is judged judges itself (the head punch's: five changes to the punch, more than forty to
  * the hub and its reading). A defect it finds there it reports on the task (`report`). A code move
- * of these alone is the measuring changed, measured again and not judged; one that moves the
- * skill's code with them is judged as any other. Among them is what the hub's own modules read
+ * of these alone is the measuring changed: its holder has the task measured again on it. Among them is what the hub's own modules read
  * their rules from: the record (`src/app/hub/`: `judge`), the look gate, the trials a look plays
  * and where their feet went (`research/drill-trials.mjs`, `src/evaluation/feet.ts`, which a bout's
  * lapses read too), the fight record, and the walk the code's key is made by.
@@ -341,14 +340,14 @@ export function stagesOf(s, step, code, { doing = null, queued = () => false, wi
  * its method, path and body, `by` the caller), preceded by a take (`then` the call after it) where
  * no one holds it. The instruction says why; this says what, so an agent reads one line a turn.
  */
-export function nextOf(id, step, stages, { holder = null, fights, trade, paired, error = null, probing = false, best = null, unready = null, asked = true, measuring = null, stopped = null } = {}) {
+export function nextOf(id, step, stages, { holder = null, fights, trade, paired, error = null, probing = false, best = null, unready = null, asked = true, measuring = null, stopped = null, moved = null } = {}) {
   const post = (action, body = {}) => ({ method: "POST", path: `/tasks/${id}/${action}`, body: { by: "<you>", ...body } });
   const hub = (say) => ({ who: "hub", say: `${say}: GET /tasks/${id}?wait=${WAIT} returns once it moves`, call: null });
   // The hub reverts nothing, so a run of changes short of the best is said here, where the next one is chosen.
   const back = best ? `. The code as it stands made no progress on the task's best, ${best.commit.slice(0, 9)}${best.fights?.gap === undefined ? "" : ` (${best.fights.gap >= 0 ? "+" : ""}${best.fights.gap} ± ${best.fights.se} in fights)`}: `
     + "go back to that code first (git revert, reported as a change; a code measured before is not measured again), unless the change you make next needs this one under it, and then say in its note why" : "";
   const change = (why) => stopped ? { who: "you", say: `stop: ${stopped}, and ${why}. It takes no more changes: close it, its note what was learnt. A new count of the cause opens a task that takes over its changes and its best code`,
-    call: post("close", { note: "<what was learnt, and why it ends here>" }) } : ({ who: "you", say: `${why}${back}. Make one change you can say in a sentence, commit it on main when no task is being measured or a measure has just begun (GET /tasks: a commit moves every task's code, and a measure under way is begun again), and report it`,
+    call: post("close", { note: "<what was learnt, and why it ends here>" }) } : ({ who: "you", say: `${why}${back}. Make one change you can say in a sentence, commit it on main when no task is being measured or a measure has just begun (GET /tasks: a measure under way is begun again), and report it${moved ? `. Main's code has moved since ${moved.slice(0, 9)}, which this was measured on: where that may tell on the skill, have it measured first (POST /tasks/${id}/measure { "by" }), or it is read with your change` : ""}`,
     call: post("result", { commit: "<its hash>", note: "<what it changes and why>" }) });
   const yours = (next) => holder ? next : { ...next, say: `take it, then: ${next.say}`, call: post("take"), then: next.call };
   if (step === "closed") return { who: "none", say: "it is closed", call: null };
@@ -360,7 +359,7 @@ export function nextOf(id, step, stages, { holder = null, fights, trade, paired,
   if (step === "measure" && error) return { who: "you", say: `the hub's measure of the code as it stands stopped: ${error}. Mend what it names where that is yours (a file changed and not committed: the hub then measures as the task is read), `
     + "report it where it is the hub's, then take the task: its answer says the hub is measuring it, which it then is", call: post("take") };
   // A measure no one has asked for is not under way: the hub measures a task for whoever works it, not for being started or its tasks listed.
-  if (step === "measure" && !asked) return { who: "you", say: `its code has moved since the hub measured it, and no one has worked it since: GET /tasks/${id}?wait=${WAIT} has the hub measure it: its look, minutes, and once its motion has been ready to tune its fights too, about an hour where they are not read yet`, call: null };
+  if (step === "measure" && !asked) return { who: "you", say: `it waits on a measure, and no one has worked it since: GET /tasks/${id}?wait=${WAIT} has the hub measure it: its look, minutes, and once its motion has been ready to tune its fights too, about an hour where they are not read yet`, call: null };
   // A measure under way says what of it plays and since when, and one asked says it waits its turn: a reviewer read a task the hub was measuring as one waiting on its agent, and its agent read one waiting as measured, and committed into it.
   if (step === "measure" && measuring) return hub(`the hub is measuring the code as it stands, its ${measuring.on} since ${measuring.since}${measuring.on === "look" ? " (minutes; then its fights, about an hour where they are not read yet, once its motion has been ready to tune)" : " (about an hour)"}. A commit that moves its code now ends it, and it is measured again from the start`);
   if (step === "measure") return hub("the hub is to measure the code as it stands once its queue comes to it: its look, minutes, and once its motion has been ready to tune its fights too, about an hour where they are not read yet");
@@ -378,10 +377,11 @@ export function nextOf(id, step, stages, { holder = null, fights, trade, paired,
   const at = open.find((one) => one.state !== "again" && one.phase !== "close") ?? open[0];
   if (!at || at.state === "ahead") return yours(change(unready ?? lost ?? "its look said no to the code as it stands"));
   if (at.state === "failed" && !at.broke && RUNS.find((one) => one.run === at.name)?.rates) return yours(change(`its ${at.name} says ${at.said}`));
+  const first = { who: "you", say: `have it measured on main's code, which has moved since ${moved?.slice(0, 9)}, before its ${at.name}`, call: post("measure") };
   // Its search waits on an authored motion that works and is recognisably the motion (`unready`, why not): until then the next is a change to it by hand.
-  if (at.name === "tune") return yours(unready ? change(unready) : { who: "you", say: "tune it, its search run by the hub", call: post("tune") });
+  if (at.name === "tune") return yours(unready ? change(unready) : moved ? first : { who: "you", say: "tune it, its search run by the hub", call: post("tune") });
   if (at.name === "close") return yours({ who: "you", say: "installed, its finish met: close it, done", call: post("close") });
-  return yours({ who: "you", say: `${at.state === "failed" ? `its ${at.name} failed (${at.said}); fix what it needs and run it again` : `run its ${at.name}`}`, call: post("run", { run: at.name }) });
+  return yours(moved ? first : { who: "you", say: `${at.state === "failed" ? `its ${at.name} failed (${at.said}); fix what it needs and run it again` : `run its ${at.name}`}`, call: post("run", { run: at.name }) });
 }
 
 /** What whoever takes skill task `id` is asked to do, held to `bar` where it was opened with one (`Bar`), judged on its `feet` where it was opened to be (`SkillTask.feet`), tuned by `search` where its variation has one (its name). */
@@ -410,7 +410,7 @@ export const instruction = (id, { bar = null, maxUntouched, feet = null, search 
     + "how far ahead its side's bar was a few seconds on with the Mind holding it, at fight states where it is on offer against its panel (its \"input.panel\": the frontier's strongest fighters as it opened, none holding it: a fighter holding a skill being developed is not rated until its task closes done, the same until it closes unless the owner has it drawn again; it is read on the strongest of its body, without the skill), against with the Mind not holding it, whole and against each opponent, and how a change moved it from the code it changed, state by state). "
     + "The hub judges each change (\"judged\": \"did\", against the code it changed: in fights first, worse or better by more than twice the error, and where they do not tell, on their first runs the same way, else not told apart; and \"progress\", against the task's best code, in fights) and reverts nothing: "
     + "you decide whether to keep it, revert it (git revert, reported as a change like any other) or change it on. "
-    + "Every commit is judged, one you did not report too (\"moved\", yours where you held the task as it moved). "
+    + `A change is measured with whatever else has landed on main since your last measure, its note naming each commit: POST /tasks/${id}/measure { "by" } reads that apart first, where it may tell on the skill, and a search or a run asks for it. `
     + `Then make the change its state asks for, one you can say in a sentence, committed on main alone: nothing that measures or judges the skill (${REFEREE.join(", ")}), no look, nothing left uncommitted. `
     + `What is wrong with the hub, its reading or its look is not yours to change: POST /tasks/${id}/report { "by", "note" } says it on the task, and you go on with the skill.`,
   "   - Not written yet (its look failed): the first change writes it, enough for its look to play: the variation, its Option, its table cell (the recipe's step 1).",
