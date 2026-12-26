@@ -12,7 +12,7 @@ import type { Vec3 } from "../core/quantity.ts";
 import { turnOfToRef, partsOn, type Parts } from "../core/bodies/read-motion.ts";
 import { SUPPORT_INSET } from "./balance/tuning.ts";
 import { CONTACT_FRICTION, STANDARD_GRAVITY } from "../core/constants.ts";
-import { acos, asin, atan2, cos, hypot, sin } from "../core/math/real.ts";
+import { acos, asin, atan2, cos, hypot } from "../core/math/real.ts";
 import { wrap } from "../core/math/turn.ts";
 import {
   segmentOf, type BearingEnd, type BodySpec, type FootLimb, type JointSpec, type MuscleSpec, type SegmentSpec,
@@ -803,12 +803,6 @@ function outline(points: [number, number][]): [number, number][] {
 }
 
 const scratch = { b: new Quaternion(), forward: new Vector3() };
-
-/** The way to `foot`'s own side, unit, world x and z, facing `heading`. */
-export function outwardOf(foot: FootState, heading: number): readonly [number, number] {
-  const sign = foot.side === "right" ? 1 : -1;
-  return [sign * cos(heading), -sign * sin(heading)];
-}
 
 /**
  * How far a swinging `foot`'s sole's middle keeps from the bearing sole's middle across the bearing

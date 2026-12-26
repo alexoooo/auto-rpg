@@ -9,12 +9,13 @@ import type { MuscleReading } from "../../core/bodies/muscle/driver.ts";
 import type { Limb } from "../bearing.ts";
 import { rotationAtToRef } from "../kinematics.ts";
 import { SOLE_MARGIN, BALANCE_ANKLE_SPARE, BALANCE_KNEE_BEND, RUN_BRAKE, RUN_SPRING, STAND_HELD } from "./tuning.ts";
+import { sideOf } from "./swing.ts";
 import { fliesOn, LEAST_HEIGHT, named, otherFoot } from "./step.ts";
 import { gravityOf, type BalanceBody, type BalanceState, type BalanceWork, type PlanState, type StepUnderway } from "./state.ts";
 import {
   type FootState, type SoleEnd,
   bearingEdge, bearingEnd, bearingOf, bearingSole, clearAcross, clearAlong, endPast, landingHeight,
-  legLength, outwardOf, pivotWithin, pressureRegions, readSupport, rolledRows, soleFlatTurn, soleHeight, soleMiddleToRef, withinSupport,
+  legLength, pivotWithin, pressureRegions, readSupport, rolledRows, soleFlatTurn, soleHeight, soleMiddleToRef, withinSupport,
 } from "../support.ts";
 import { motionAtToRef, pointOfToRef, turnOfToRef } from "../../core/bodies/read-motion.ts";
 import { exp, sinh, cosh, hypot, acos, atan2, cos, sin } from "../../core/math/real.ts";
@@ -245,8 +246,7 @@ function planAcross(s: CarryPiece, goal: BalanceGoal, balance: readonly FootStat
     pointOfToRef(hip.parent, hip.spec.centre.value, hipAt);
     swingBowToRef(
       from, swing.to, bearer.middle, bearer.ends.front.middle, bearer.ends.heel.middle,
-      clearAlong(bearer, foot, stepTuning.clearance), clearAcross(foot, stepTuning.clearance), outwardOf(foot, goal.heading),
-      s.tuning.roundly ? swing : null, along, bow,
+      clearAlong(bearer, foot, stepTuning.clearance), clearAcross(foot, stepTuning.clearance), sideOf(foot, goal.heading), bow,
     );
     const since = underway.lifted ? underway.time : 0;
     swingShiftToRef(foot.leg, foot.ankle, foot.back, goal.heading, hipAt, reading.centre, swing, bow, from, since,

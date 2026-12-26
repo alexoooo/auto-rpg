@@ -10,7 +10,7 @@ import { sin, cos } from "../../core/math/real.ts";
 import { spinBetweenToRef, turnAboutToRef, turnBetweenToRef } from "../../core/math/turn.ts";
 import { motionAtToRef } from "../../core/bodies/read-motion.ts";
 import { damping } from "../approach.ts";
-import { clearAcross, clearAlong, outwardOf, soleMiddleToRef, type FootState } from "../support.ts";
+import { clearAcross, clearAlong, soleMiddleToRef, type FootState } from "../support.ts";
 import { swingBowToRef, swingPathToRef, sinceLifted, swingWayToRef, wholeSeconds } from "../swing-path.ts";
 import { soleOnGround } from "./sense.ts";
 import { FLIGHT_SECONDS, fliesOn, named, otherFoot, raibertGain, runGoes } from "./step.ts";
@@ -38,6 +38,12 @@ const LATE_MOST = 1;
  * least, m, so that the leg is still led onto the ground as the step ends: flying's own aim lies some 12 cm under it.
  */
 const LANDING_LEAD = 0.05;
+
+/** The way to `foot`'s own side, unit, world x and z, facing `heading`. */
+export function sideOf(foot: FootState, heading: number): readonly [number, number] {
+  const sign = foot.side === "right" ? 1 : -1;
+  return [sign * cos(heading), -sign * sin(heading)];
+}
 
 /**
  * The turn `foot` lands with, world, into `out`: its reference-pose turn, turned about up by
@@ -225,8 +231,7 @@ export function swingFoot(
   const dds = landing ? quick * quick * progress.z : progress.z;
   swingBowToRef(
     from, swing.to, bearer.middle, bearer.ends.front.middle, bearer.ends.heel.middle,
-    clearAlong(bearer, foot, stepTuning.clearance), clearAcross(foot, stepTuning.clearance), outwardOf(foot, heading),
-    body.tuning.roundly ? swing : null, along, bow,
+    clearAlong(bearer, foot, stepTuning.clearance), clearAcross(foot, stepTuning.clearance), sideOf(foot, heading), bow,
   );
   swingPathToRef(from, swing.to, swing.lift, bow, lifting, placed, eased, ds, dds, path, along, accel, progress);
   path.y -= LATE_DESCENT * late;

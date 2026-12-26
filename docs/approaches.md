@@ -31,6 +31,8 @@ What the skills do wrong in the game as it stands (read 2026-12-24).
   .18 with a wall as well. Tried again and again there it has kept him down up to 78 s, going round between its curl and its peel: 10
   times in 34 s on one start, and 28 peels stalled in 78 s on another ([standing up](approaches/standing-up.md#standing-up)).
 - **The back step** is caught between steps when asked again and again: 13 of 21 of its drill's trials pass. Its worth in fights is unread.
+- **A step going round the standing foot is asked metres aside** early in its swing, 226 of 27051 steps by .5 m or more. Mended (`4e69e6d6c`) it
+  saved no falls that show: at most 3 in 100 such steps, 6 in 100 of the falls after them. So it is not worth taking up again for the falls.
 - **Balance under a push** stops and settles short: 31 of 128 trials pass, none falls.
 - **A Warrior with a sword or a club and the other hand empty only punches**, one bout each against the still opponent. With
   a sword and shield he uses the sword.

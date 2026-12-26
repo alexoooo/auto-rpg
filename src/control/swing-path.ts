@@ -94,16 +94,12 @@ export function launchToRef(swing: Timed, held: number, out: Vector3): Vector3 {
 
 /**
  * How a swing's path bows clear of the bearing sole (`swingBowToRef`): `aside` how far, m, as the
- * world's (x, z), at `at` of the way, or `timed`, of the swing's time, rising from nothing at either end as minimum jerk does.
+ * world's (x, z), at `at` of the way, rising from nothing at either end as minimum jerk does.
  */
 export interface SwingBow {
   readonly aside: [number, number];
   at: number;
-  timed: boolean;
 }
-
-/** A `SwingBow` that bends nothing. */
-export const makeSwingBow = (): SwingBow => ({ aside: [0, 0], at: 0.5, timed: false });
 
 /** How near either end of the way a bow's peak may be: nearer, the way to it is too short to bend smoothly. */
 const BOW_END = 0.1;
@@ -140,14 +136,10 @@ function wayOut(across: number, along: number, clear: number, reach: number, end
  * them (`wayOut`). A foot that stands in the box, or lands on the sole's face, is in it by right,
  * where the bend is nothing: the bow owes only what the way between the ends adds, or a hair of
  * the landing's in the box asks a bend of metres.
- *
- * With `timed`, the swing whose path it is, the bend rises and falls by the swing's time, and the way is read where the foot is at
- * even times (`swingWayToRef`), between the same ends. By the way, itself minimum jerk of the time, the bend is eased twice: early
- * in a swing next to none of it is there, and a little owed asks it metres high. `work` carries nothing between calls.
  */
 export function swingBowToRef(
   from: Vector3, to: readonly [number, number], bearer: Vector3, front: Vector3, heel: Vector3, reach: number, clear: number,
-  side: readonly [number, number], timed: Timed | null, work: Vector3, out: SwingBow,
+  side: readonly [number, number], out: SwingBow,
 ): void {
   const dx = to[0] - from.x;
   const dz = to[1] - from.z;
@@ -157,7 +149,6 @@ export function swingBowToRef(
   out.aside[0] = 0;
   out.aside[1] = 0;
   out.at = 0.5;
-  out.timed = timed !== null;
   if (long < 1e-6) return;
   const ax = lx / long;
   const az = lz / long;
@@ -177,16 +168,10 @@ export function swingBowToRef(
   const lent = wayOut(fx * cx + fz * cz, fx * ax + fz * az, clear, reach, end, nc, na);
   const lands = wayOut(tx * cx + tz * cz, tx * ax + tz * az, clear, reach, end, nc, na);
   const step = (1 - 2 * BOW_END) / (BOW_SAMPLES - 1);
-  // The share of the way the foot has gone at `v`, a share of it or of the time; none, which owes nothing, nearer an end than is read.
-  const goneAt = (v: number): number => {
-    if (!timed) return v;
-    const u = swingWayToRef(timed, v * wholeSeconds(timed) - (timed.aloft ?? 0), work).x;
-    return u < BOW_END || u > 1 - BOW_END ? 0 : u;
-  };
   let first = -1;
   let last = -1;
   for (let k = 0; k < BOW_SAMPLES; k++) {
-    const u = goneAt(BOW_END + step * k);
+    const u = BOW_END + step * k;
     const px = fx + dx * u;
     const pz = fz + dz * u;
     if (wayOut(px * cx + pz * cz, px * ax + pz * az, clear, reach, end, nc, na) <= lent * (1 - u) + lands * u) continue;
@@ -197,13 +182,12 @@ export function swingBowToRef(
   const at = BOW_END + step * (first + last) / 2;
   let most = 0;
   for (let k = first; k <= last; k++) {
-    const v = BOW_END + step * k;
-    const u = goneAt(v);
+    const u = BOW_END + step * k;
     const px = fx + dx * u;
     const pz = fz + dz * u;
     const owed = wayOut(px * cx + pz * cz, px * ax + pz * az, clear, reach, end, nc, na) - lent * (1 - u) - lands * u;
     if (owed <= 0) continue;
-    const bend = owed / eased(v <= at ? v / at : (1 - v) / (1 - at));
+    const bend = owed / eased(u <= at ? u / at : (1 - u) / (1 - at));
     if (bend > most) most = bend;
   }
   out.at = at;
@@ -214,7 +198,7 @@ export function swingBowToRef(
 /**
  * **A swing's path**: the sole's middle from `from` to `to` by `u` of the way (`swingProgressToRef`),
  * lifted `lift` m by the quartic 16 tau^2 (1 - tau)^2 of `tau`, its share of the swing's `T` s, and
- * bowed `bow` aside, by minimum jerk of the way, or of the time (`SwingBow.timed`), to the bow's peak and from it: into `point`, with
+ * bowed `bow` aside, by minimum jerk of the way to the bow's peak and from it: into `point`, with
  * its velocity into `velocity` and its acceleration into `accel` from the way's rates `du` and
  * `ddu`, per second. `work` carries nothing between calls. The path keeps the height the foot left
  * at; the swing carries its sole's lowest corner from there to the ground (`swingFoot`).
@@ -228,43 +212,17 @@ export function swingPathToRef(
   const bump = 16 * tau * tau * (1 - tau) * (1 - tau);
   const dbump = 32 * tau * (1 - tau) * (1 - 2 * tau) / T;
   const ddbump = tau < 1 ? 32 * (1 - 6 * tau + 6 * tau * tau) / (T * T) : 0;
-  // The bow's share of its height, by the share gone, of the way or the time, to its peak or from it, and that share's rates by it.
-  const gone = bow.timed ? tau : u;
-  const rate = bow.timed ? 1 / T : du;
-  const gain = bow.timed ? 0 : ddu;
-  const rising = gone <= bow.at;
+  // The bow's share of its height, by the way's share of the way to its peak or from it, and that share's rates by u.
+  const rising = u <= bow.at;
   const span = rising ? bow.at : 1 - bow.at;
-  const s = rising ? gone / span : (1 - gone) / span;
+  const s = rising ? u / span : (1 - u) / span;
   swingProgressToRef(s, work);
   const q = work.x;
   const dq = (rising ? 1 : -1) * work.y / span;
   const ddq = work.z / (span * span);
   const [bx, bz] = bow.aside;
-  const ddb = ddq * rate * rate + dq * gain;
+  const ddb = ddq * du * du + dq * ddu;
   point.set(from.x + dx * u + bx * q, from.y + lift * bump, from.z + dz * u + bz * q);
-  velocity.set(dx * du + bx * dq * rate, lift * dbump, dz * du + bz * dq * rate);
+  velocity.set(dx * du + bx * dq * du, lift * dbump, dz * du + bz * dq * du);
   accel.set(dx * ddu + bx * ddb, lift * ddbump, dz * ddu + bz * ddb);
-}
-
-/** How many even parts of a swing's time its path's acceleration is read at (`askedWay`). */
-const ASK_PARTS = 32;
-
-/**
- * **The straight way that asks as much** of a swinging foot as its path from `from` to `to`, m, begun at rest and bowed `bow` aside
- * by its time: what a swing's least time is reckoned on (`swingWaySeconds`). The way itself where the path is straight, and never
- * less. The scratches carry nothing between calls.
- */
-export function askedWay(
-  from: Vector3, to: readonly [number, number], bow: SwingBow, progress: Vector3, point: Vector3, velocity: Vector3, accel: Vector3,
-): number {
-  const way = hypot(to[0] - from.x, to[1] - from.z);
-  if (bow.aside[0] === 0 && bow.aside[1] === 0) return way;
-  let most = 0;
-  for (let k = 0; k <= ASK_PARTS; k++) {
-    const tau = k / ASK_PARTS;
-    swingProgressToRef(tau, progress);
-    swingPathToRef(from, to, 0, bow, tau, 1, progress.x, progress.y, progress.z, point, velocity, accel, progress);
-    most = Math.max(most, hypot(accel.x, accel.z));
-  }
-  return Math.max(way, most / SWING_PEAK);
 }
