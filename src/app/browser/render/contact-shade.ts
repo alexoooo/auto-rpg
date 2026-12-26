@@ -11,11 +11,11 @@ import { boundsCorners, type DrawnBody, type DrawnSegment } from "./drawn-body.t
 import { isTactical } from "./scene-profile.ts";
 
 /**
- * The shade on the floor, set by eye: `reach` is how high over the floor a part still darkens it, m, `strength` how dark a
- * part that touches it makes it, `spread` how far past the part the shade runs, `margin` that too, m, and `over` is how high
+ * The shade on the floor, set by eye: `reach` is how high over the floor a part still darkens it, m, ever less, `strength` how dark
+ * a part that touches it makes it, `spread` how far past the part the shade runs, `margin` that too, m, and `over` is how high
  * over the floor it is drawn, m.
  */
-const SHADE = Object.freeze({ reach: .2, strength: .95, spread: 1.7, margin: .07, over: .012 });
+const SHADE = Object.freeze({ reach: .55, strength: .95, spread: 1.7, margin: .07, over: .012 });
 
 /** A soft round spot, black in its middle and clear at its rim. */
 function spot(scene: Scene): StandardMaterial {
@@ -36,6 +36,15 @@ function spot(scene: Scene): StandardMaterial {
   material.opacityTexture = texture;
   material.zOffset = -1;
   return material;
+}
+
+/** The shade under what stands at (`x`, `y`, `z`) and does not move, `radius` m about it. The Tactical view must hide it. */
+export function standingShade(scene: Scene, { x, y, z }: Readonly<Record<"x" | "y" | "z", number>>, radius: number): Mesh {
+  const mesh = MeshBuilder.CreateGround("standing-shade", { width: 2 * radius, height: 2 * radius }, scene);
+  mesh.material = spot(scene);
+  mesh.isPickable = false;
+  mesh.position.set(x, y, z);
+  return mesh;
 }
 
 /**
@@ -118,7 +127,7 @@ export class ContactShade {
       this.places[at + 14] = z;
       const near = Math.min(1, Math.max(0, 1 - low / SHADE.reach));
       const shaded = low > -SHADE.reach && skin.some(mesh => mesh.isVisible && mesh.isEnabled());
-      this.colours.set([1, 1, 1, shaded ? SHADE.strength * near : 0], 4 * i);
+      this.colours.set([1, 1, 1, shaded ? SHADE.strength * near * near : 0], 4 * i);
     });
     this.mesh.thinInstanceBufferUpdated("matrix");
     this.mesh.thinInstanceBufferUpdated("color");

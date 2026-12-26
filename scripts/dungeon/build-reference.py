@@ -19,7 +19,7 @@ from floor import Sheet  # noqa: E402
 import masonry as m  # noqa: E402
 from scene import cycles  # noqa: E402
 from stone import Panel, Piece, noise, ramp  # noqa: E402
-from surface import dress, sheltered  # noqa: E402
+from surface import SPAN, cut, dress, sheltered  # noqa: E402
 
 OUT = ROOT / 'assets/art/environment/dungeon-reference'
 WEST, EAST, SOUTH, NORTH = 3.5, 15.5, 4.5, 13.5
@@ -145,7 +145,7 @@ def fallen(rng):
     """What rolled out of the breaches (`shell`) onto the paving, and what broke off it, the less the farther: (x, z turned, size) of each."""
     found = []
     for side, way in [(-NORTH, 1), (-SOUTH, -1)]:
-        for size in [.36, .3, .26, .2, .2, .17, .15, .15, *(rng.uniform(.05, .11) for _ in range(12)), *(rng.uniform(.02, .04) for _ in range(40))]:
+        for size in [.62, .54, .48, .42, .34, .3, .26, .2, .2, .17, .15, .15, *(rng.uniform(.05, .11) for _ in range(12)), *(rng.uniform(.02, .04) for _ in range(40))]:
             for _ in range(40):
                 x, z = rng.gauss(14.3, .62), side + way * (.08 + size / 2 + rng.random() ** 1.5 * (1.5 - 2 * size))
                 if WEST + size < x < EAST - size and all(math.hypot(x - a, z - b) > .62 * (size + c) for a, b, c in found):
@@ -197,7 +197,7 @@ def main():
     m.tomb(pieces['reference.tomb'], (TOMB[0], -TOMB[1]), rng)
     m.basket(pieces['basket__iron'], pieces['basket__ember'], FIRE - m.LEDGE, rng)
     loose = fallen(rng)
-    m.stones(pieces['fallen'], Panel(0, 0), [(x, -.006, z, size) for x, z, size in loose], rng, shade=(.5, .8), tall=(.18, .34), lean=.05)
+    m.stones(pieces['fallen'], Panel(0, 0), [(x, -.006, z, size) for x, z, size in loose], rng, shade=(.5, .8), tall=(.12, .22), lean=.05)
     names = ('stone', 'tomb', 'root', 'iron', 'ember')
     materials = {name: bpy.data.materials.new(name) for name in names}
     made = {name: piece.build(materials) for name, piece in pieces.items()}
@@ -218,7 +218,7 @@ def main():
     bpy.ops.object.join()
     # Of the floor's stone.
     broken = made.pop('fallen')
-    dress(broken, openness['fallen'], worn=.3)
+    dress(broken, openness['fallen'], worn=.3, place=lambda flat, patch: cut(flat, patch) * SPAN)
     broken.data.materials.clear()
     bpy.ops.object.select_all(action='DESELECT')
     broken.select_set(True)

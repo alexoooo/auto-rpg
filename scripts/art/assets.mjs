@@ -113,7 +113,7 @@ async function standaloneTexture(asset, folder, ktx, profile) {
 }
 
 /** A normal turned right round counts, in a thinned mesh, as a surface moved this far, m: it changes how the surface shines. */
-const TURNED = .04;
+const TURNED = .12;
 /** So does a colour that went from black to white, this far: a bright rim painted along flat metal is not surface to spare. */
 const REPAINTED = .012;
 

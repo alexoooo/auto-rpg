@@ -19,6 +19,8 @@ FOOT, LEDGE, SPRING, COPING, TOP = .2, .62, 1.56, 2.62, 2.86
 # deeper for the rock beyond (`FOG_SAMPLE`, `src/game/dungeon/fog.ts`).
 ARCH, RING = .82, .28
 THICK, NICHE = 1.0, .7
+# How deep the rough core lies that is seen where a wall's facing has fallen.
+BROKEN = .36
 # Where a near wall is cut away (`CUTAWAY` in `reference-look.ts`), just over the ledge: nothing behind the stones begins lower.
 CUT = LEDGE + .01
 # How far behind the wall's front its parts stand: the plinth's shaft, a pier, an arch's ring and the wall between.
@@ -42,7 +44,7 @@ def plinth(piece, panel, s0, s1, rng):
 def ledge(piece, panel, s0, s1, front, rng, below=()):
     """The plinth's heavy stones, from `front` through to the wall's back: a niche's floor, and the top of a wall that is cut away."""
     course(piece, panel, s0, s1, .45, LEDGE, front, THICK - .015, rng, long=(.6, 1.1), push=.02, keep='flrtbk', deep=THICK, ledge=THICK, below=below,
-           shade=(.65, .95), **CUTSTONE)
+           shade=(.65, .95), **{**CUTSTONE, 'cuts': 0, 'chip': .02, 'rough': .007})
     bed(piece, panel, s0, s1, LEDGE - .045, front)
 
 
@@ -59,7 +61,7 @@ def bed(piece, panel, s0, s1, y, front):
 
 def coping(piece, panel, s0, s1, rng):
     """The heavy stones along the wall's top, as deep as the wall."""
-    course(piece, panel, s0, s1, COPING, TOP, 0, THICK, rng, long=(.8, 1.4), push=.02, keep='flrtbk', deep=THICK, ledge=THICK, fall=.02, shade=(.55, .85), **{**ROUGH, 'cuts': 0, 'chip': .05})
+    course(piece, panel, s0, s1, COPING, TOP, 0, THICK, rng, long=(.8, 1.4), push=.02, keep='flrtbk', deep=THICK, ledge=THICK, fall=.02, shade=(.55, .85), **{**ROUGH, 'cuts': 0, 'chip': .014, 'edge': .016, 'rough': .007})
     bed(piece, panel, s0, s1, TOP - .1, 0)
 
 
@@ -83,13 +85,13 @@ def end(piece, panel, s0, s1, d, rng):
     """What closes a wall's end `d` m in from the panel, between its face and its back, from the ledge up: nothing is cut lower.
 
     Its stones lie flush, so that none of what the cut leaves beside them stands out of it."""
-    courses(piece, panel, s0, s1, LEDGE - .02, TOP - .02, d, rng, **{**PLAIN, 'push': 0, 'cuts': 0, 'rough': 0, 'edge': .003, 'chip': 0})
-    core(piece, panel, s0 + .01, s1 - .01, LEDGE - .03, TOP - .04, d + .03, .7)
+    courses(piece, panel, s0, s1, LEDGE - .02, TOP - .02, d, rng, **{**PLAIN, 'push': 0, 'cuts': 0, 'rough': 0, 'edge': .004, 'chip': 0, 'joint': .012})
+    core(piece, panel, s0 + .01, s1 - .01, LEDGE - .03, TOP - .04, d + .03, .3)
 
 
-def courses(piece, panel, s0, s1, y0, y1, d, rng, *, thick=.4, **how):
-    """A wall face of coursed stone `thick` m deep, no joint over another."""
-    rows = max(1, round((y1 - y0) / .32))
+def courses(piece, panel, s0, s1, y0, y1, d, rng, *, thick=.4, high=.32, **how):
+    """A wall face of coursed stone `thick` m deep, each course about `high`, no joint over another."""
+    rows = max(1, round((y1 - y0) / high))
     joints = ()
     for row in range(rows):
         a, b = y0 + (y1 - y0) * row / rows, y0 + (y1 - y0) * (row + 1) / rows
@@ -181,7 +183,7 @@ def shard(piece, at, size, high, shade, lean, rng):
     spot = np.stack([foot[:, 0], np.zeros(len(foot)), foot[:, 1]], axis=1) + rng.uniform(0, 50)
     foot = foot * (1 + .16 * (noise(spot, 3.5 / size, seed)[:, None] - .5) + .1 * (noise(spot, 9 / size, seed + 1)[:, None] - .5))
     # Its top is a little smaller and lies to one side.
-    drawn, aside = rng.uniform(.74, .92), np.array([rng.uniform(-.06, .06), rng.uniform(-.06, .06)]) * size
+    drawn, aside = rng.uniform(.86, .97), np.array([rng.uniform(-.06, .06), rng.uniform(-.06, .06)]) * size
     top = foot * drawn + aside
     edge = min(.3 * high, .05 * size) * (.5 + 1.4 * noise(spot, 6 / size, seed + 2))
     inset = 1 - edge / np.maximum(np.linalg.norm(foot, axis=1), 1e-6)
@@ -204,7 +206,7 @@ def shard(piece, at, size, high, shade, lean, rng):
 
 
 def breach(piece, panel, s0, s1, rng):
-    """A stretch where the wall's facing has fallen: ragged stones round a hollow, and the heap of them at its foot."""
+    """A stretch where the wall's facing has fallen: ragged stones round the rough core behind it, and the heap of them at its foot."""
     half = (s1 - s0) / 2 - .24
     middle = (s0 + s1) / 2
     y = 0
@@ -217,22 +219,25 @@ def breach(piece, panel, s0, s1, rng):
             tooth = rng.uniform(.05, .1) * (1 if (row + side) % 2 else -1)
             a, b = sorted((middle + side * max(0, ragged + tooth), s1 if side > 0 else s0))
             if b - a > .09:
-                course(piece, panel, a, b, y, y + high, FACE - .06, .75, rng, long=(.3, .6), push=.05, keep='flrtb', deep=.6, shade=(.42, .85), **{**ROUGH, 'cuts': 5})
+                course(piece, panel, a, b, y, y + high, FACE - .06, .6, rng, long=(.3, .6), push=.05, keep='flrtb', deep=.3, shade=(.42, .85), **{**ROUGH, 'cuts': 5})
         y += high
     courses(piece, panel, s0, s1, y, COPING, FACE - .03, rng)
-    courses(piece, panel, s0 - .3, s1 + .3, 0, 2.3, NICHE, rng, shade=(.35, .6))
-    core(piece, panel, s0 - .3, s1 + .3, BED, TOP - .04, NICHE + .09)
-    course(piece, panel, s0 - .3, s1 + .3, -.05, 0, -.03, .97, rng, long=(.4, .8), push=0, keep='t', shade=(.3, .5), **ROUGH)
+    courses(piece, panel, s0 - .02, s1 + .02, 0, COPING, BROKEN - .1, rng, high=.17, long=(.14, .36), push=.12, deep=.2, shade=(.3, .62), **{**ROUGH, 'cuts': 5})
+    core(piece, panel, s0 - .02, s1 + .02, BED, TOP - .04, BROKEN + .12)
+    bed(piece, panel, s0 - .02, s1 + .02, BED + .004, -.12)
     heap = []
-    for i in range(46):
-        s, d = middle + rng.gauss(0, .42) * half, rng.uniform(.12, .66)
-        size = rng.uniform(.3, .42) if i < 5 else rng.uniform(.18, .28) if i < 14 else rng.uniform(.06, .15)
+    for i in range(150):
+        s, d = middle + rng.gauss(0, .5) * half, rng.uniform(.03, BROKEN)
+        size = rng.uniform(.28, .42) if i < 9 else rng.uniform(.15, .26) if i < 34 else rng.uniform(.04, .12)
         off = abs(s - middle) / half
+        if size < .12:
+            # Crumbs lie all along it.
+            s, off = rng.uniform(s0 + .06, s1 - .06), 1
         if off > 1 or d - size * .55 < .015:
             continue
-        heap.append((s, max(0, .34 * (1 - off) * ramp(d, .1, .6) * rng.uniform(.6, 1) - size * .3), d, size))
-    stones(piece, panel, heap, rng, tall=(.28, .55), lean=.45)
-    ledge(piece, panel, s0, s1, NICHE - .06, rng)
+        heap.append((s, max(0, .3 * (1 - off ** 2) * ramp(d, 0, .3) * rng.uniform(.4, 1) - size * .15), d, size))
+    stones(piece, panel, heap, rng, tall=(.25, .45), lean=.3)
+    ledge(piece, panel, s0, s1, BROKEN - .04, rng)
 
 
 def lintel(piece, panel, s0, s1, y0, rng):
@@ -345,7 +350,7 @@ def ember(places):
 def basket(iron, coal, foot, rng):
     """A fire basket on a stem that stands `foot` m under its flame."""
     lathe(iron, (0, 0), [(.2, -foot), (.2, .035 - foot), (.17, .05 - foot), (.115, .12 - foot), (.08, .21 - foot), (.072, .28 - foot), (.1, .295 - foot),
-                         (.1, .325 - foot), (.066, .34 - foot), (.075, -.43), (.13, KEEL - .02)], 12, .4, rng, step=.03, fine=2, chip=.01, rough=.006, mat='iron', shade=.8)
+                         (.1, .325 - foot), (.066, .34 - foot), (.075, -.43), (.13, KEEL - .02)], 24, .4, rng, step=.03, fine=2, chip=.01, rough=.006, mat='iron', shade=.8)
     # Hoops forged round its foot and its neck.
     for y, r, wide in [(.05, .176, .014), (.31, .104, .013), (.2, .086, .008)]:
         tube(iron, [(r * math.cos(a), y - foot, r * math.sin(a)) for a in np.linspace(0, math.tau, 24, endpoint=False)], wide, 'iron', 6, .9, True)
@@ -394,14 +399,14 @@ def flag(sheet, moss, ring, rng, top, shelter, damp, stone):
     # A few large pieces are gone from it, and many small.
     gone = ramp(noise(at, 5, seed), .6, .68) * (.5 + noise(at, 21, seed + 4))
     nibbled = ramp(noise(at, 15, seed + 1), .5, .6) * noise(at, 40, seed + 2)
-    broken = np.minimum(.009 + .01 * noise(at, 40, seed + 3) + .014 * nibbled + .02 * gone, .3 * half)
+    broken = np.minimum(.009 + .01 * noise(at, 40, seed + 3) + .022 * nibbled + .034 * gone, .3 * half)
     fallen = .004 + .6 * broken
     middle, slope, colour, turn, shift = stone
     light = colour[1]
     grown = ramp(noise(at, .8, 77) + .35 * damp(p), .34, .68)[:, None]
     dirt, green = np.array([.34, .3, .26]), np.array([.36, .46, .13])
     foot = light * (dirt * (1 - grown) + green * grown)
-    fresh = colour * (.85 + .6 * noise(at, 34, seed + 5)[:, None])
+    fresh = colour * (.72 + .36 * noise(at, 34, seed + 5)[:, None])
     count = len(p)
     places, normals, colours, maps = [], [], [], []
 

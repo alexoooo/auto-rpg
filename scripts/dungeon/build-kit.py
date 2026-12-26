@@ -66,7 +66,7 @@ def rock(kit, half, rng, ends=None):
         m.courses(stone, side, -.5, .5, 0, m.LEDGE, 0, rng, **m.PLAIN)
         # Behind the wall's own stones, so that no edge of it shows in the joint between two pieces.
         way = math.copysign(1, -turn)
-        m.end(stone, side, *sorted((way * (m.FACE - .47), way * (.52 - m.FACE))), .012, rng)
+        m.end(stone, side, *sorted((way * (m.FACE - .495), way * (.52 - m.FACE))), .012, rng)
         # What is seen between its stones and those of the back, and between that and a wall that meets it.
         m.core(stone, side, *sorted((way * .2, way * .5)), m.CUT, m.TOP - .04, .26, .6)
 

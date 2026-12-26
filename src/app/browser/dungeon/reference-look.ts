@@ -15,6 +15,7 @@ import type { Scene } from "@babylonjs/core/scene.js";
 import type { AssetContainer } from "@babylonjs/core/assetContainer.js";
 import type { UniformBuffer } from "@babylonjs/core/Materials/uniformBuffer.js";
 import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
+import { standingShade } from "../render/contact-shade.ts";
 import { mossMaterial } from "../render/moss.ts";
 import { loadArtAssets } from "../render/art-assets.ts";
 import { flatStone } from "./stone.ts";
@@ -54,7 +55,9 @@ const TORCH_SHADOW = Object.freeze({
   far: 18,
   every: 8,
 });
-/** The stone of both, the Arena's own maps (`scripts/forge/build-assets.py`), set by eye: cut stone is `paler` than what feet have
+/** How far the shade reaches at the foot of a fire that stands on a ledge, m, set by eye. */
+const FOOT_SHADE = .4;
+/** The stone of both, set by eye: cut stone is `paler` than what feet have
  * worn and, as timber is, duller by `dull`; a floor shows `relief` of its maps' relief, and `shine` of a flame's, which is broad
  * where the light that stands for it is a point, and `sky` of the sky's reflection: enough to show its grain, short of a grey sheen. */
 const STONE = Object.freeze({ paler: 1.25, dull: .12, relief: .75, shine: .62, sky: .35 });
@@ -317,7 +320,7 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
   const family = (name: string, colour: string) => Promise.all([
     loaded(`${name}-${colour}.png`, true), loaded(`${name}-normal.png`, false), loaded(`${name}-orm.png`, false)]);
   const [stone, paving, timber, weave, mossMap] = await Promise.all([
-    family("forge/slab", "color"),
+    family("crypt-kit/masonry", "albedo"),
     family("crypt-kit/paving", "albedo"),
     family("crypt-kit/wood", "albedo"),
     look.furnished ? family("crypt-kit/cloth", "albedo") : null,
@@ -344,7 +347,7 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
   const wall=textured("crypt.wall", "#dbd7ca");
   wall.albedoColor.scaleInPlace(STONE.paler);
   wall.specularIntensity=STONE.dull;
-  const floor=textured("crypt.floor", "#8299b2", paving);
+  const floor=textured("crypt.floor", "#8c96a2", paving);
   floor.specularIntensity=STONE.shine;
   floor.environmentIntensity=STONE.sky;
   const worn=(floor.bumpTexture as Texture).clone();
@@ -393,6 +396,7 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
     door.wood.receiveShadows=door.iron.receiveShadows=true;
   }
   // The model's fittings hold the fires, in place of the ones the level was built with.
+  const shades: Mesh[]=[];
   const fittings=torches.map((torch,i)=>{
     scene.getMeshByName(`torch.sconce.${i}`)?.setEnabled(false);
     const fitting=`${look.fitting(torch)}__`;
@@ -404,7 +408,9 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
       mesh.setEnabled(true);
       return mesh;
     });
-    return {torch,meshes:[scene.getMeshByName(`torch.flame.${i}`),...placed].filter(mesh=>mesh!==null)};
+    const shade=look.fitting(torch) === "basket" ? [standingShade(scene,{...torch.flame,y:CUTAWAY.sill},FOOT_SHADE)] : [];
+    shades.push(...shade);
+    return {torch,meshes:[scene.getMeshByName(`torch.flame.${i}`),...placed,...shade].filter(mesh=>mesh!==null)};
   });
   for(const mesh of container.meshes)if(/^(basket|bracket)__/.test(mesh.name))mesh.setEnabled(false);
   container.meshes.push(...fittings.flatMap(({meshes})=>meshes.filter(mesh=>mesh.name.includes("__"))));
@@ -463,6 +469,7 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
   });
   // Lighting follows the viewed room.
   const observer=scene.onBeforeRenderObservable.add(()=>{
+    for (const shade of shades) shade.isVisible = !isTactical(scene);
     if (isTactical(scene)) return;
     const target=(scene.activeCamera as import("@babylonjs/core/Cameras/targetCamera.js").TargetCamera | null)?.getTarget();
     if(!target)return;
@@ -480,6 +487,7 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
       scene.onBeforeRenderObservable.remove(observer);
       shadows.forEach(shadow=>shadow.dispose());
       lights.forEach(light=>light.dispose());
+      shades.forEach(shade=>shade.dispose(false,true));
       container.dispose();
       [...Object.values(materials), doorWood].forEach(material=>material.dispose(false,false));
       maps.forEach(texture=>texture.dispose());

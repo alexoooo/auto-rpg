@@ -2,8 +2,7 @@
 Blender 4.5 LTS: --background --factory-startup --python-exit-code 1 --python scripts/dungeon/build-surfaces.py
 
 The Crypt kit's paving, timber and cloth, as maps that repeat, beside `kit.glb`: the timber's from `wood-source.png`, whose fine
-relief is read from how light it is, the paving's stone from a scan (Poly Haven, CC0), and the cloth's weave from a seed. The stone
-of its walls is the Arena's (`scripts/forge/build-assets.py`).
+relief is read from how light it is, the paving's and the walls' stone from scans (Poly Haven, CC0), and the cloth's weave from a seed.
 """
 import sys
 from pathlib import Path
@@ -61,13 +60,14 @@ def paving(side=1024):
     grain = light - smooth(light, 70)
     grain = np.clip(grain / grain.std(), -3, 3)
     stain, wet = cloud(3, 101) - .5, cloud(7, 131) - .5
+    # What a camera ten metres off still tells apart: the scan's flakes and scratches of a centimetre and more.
+    flaked = smooth(light, 2) - smooth(light, 14)
+    flaked = np.clip(flaked / flaked.std(), -2.5, 2.5)
     crisp = light - smooth(light, 5)
     crisp = np.clip(crisp / crisp.std(), -3, 3)
-    tone = .47 + .06 * grain + .04 * crisp + .14 * stain + .1 * (cloud(12, 105) - .5)
-    # Pits, and here and there a hairline crack or a scratch.
+    tone = .47 + .045 * grain + .085 * flaked + .03 * crisp + .05 * stain + .05 * (cloud(12, 105) - .5)
     pits = ramp(tiled(150, 151, side) * (.5 + .8 * cloud(5, 152)), .8, .95)
-    hair = sum((1 - ramp(np.abs(tiled(cells, seed, side) + .12 * tiled(cells * 9, seed + 1, side) - .56), .002, .007)) * ramp(cloud(4, seed + 9), .54, .62) for cells, seed in [(3, 160), (4, 180)])
-    tone = tone * (1 - .4 * pits) * (1 - .5 * np.minimum(hair, 1))
+    tone = tone * (1 - .4 * pits)
     warm = .05 * (cloud(4, 111) - .5) + .012 * grain
     save(OUT, 'paving-albedo', np.clip(tone, .04, 1)[:, :, None] * np.stack([1 + warm, np.ones_like(warm), 1 - warm], axis=-1), True)
     face = scanned('worn_rock_natural_01', 'nor_gl', side) * 2 - 1
@@ -80,6 +80,19 @@ def paving(side=1024):
     save(OUT, 'paving-normal', normal / np.linalg.norm(normal, axis=-1, keepdims=True) * .5 + .5, False)
     rough = .6 - np.clip(wet * 2.2, -.12, .3) - .02 * grain
     save(OUT, 'paving-orm', reduced(np.stack([np.ones_like(rough), np.clip(rough, .3, 1), np.zeros_like(rough)], axis=-1), 512), False)
+
+
+def masonry(side=1024):
+    """The cut stone of the walls, from a scan of weathered rock: greyed, and evened from one side of the map to the other."""
+    rock = scanned('rock_08', 'diff', side)
+    light = rock @ np.array([.2126, .7152, .0722])
+    even = light - .7 * (smooth(light, 90) - light.mean())
+    tone = .5 + (even - even.mean()) * .11 / even.std()
+    hue = rock / light[:, :, None]
+    save(OUT, 'masonry-albedo', np.clip(tone, .05, 1)[:, :, None] * (1 + .35 * (hue - 1)), True)
+    save(OUT, 'masonry-normal', scanned('rock_08', 'nor_gl', side), False)
+    rough = np.clip(.78 - .5 * (even - even.mean()), .5, 1)
+    save(OUT, 'masonry-orm', reduced(np.stack([np.ones_like(rough), rough, np.zeros_like(rough)], axis=-1), 512), False)
 
 
 def timber():
@@ -102,5 +115,6 @@ def cloth():
 
 
 paving()
+masonry()
 timber()
 cloth()

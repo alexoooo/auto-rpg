@@ -48,13 +48,13 @@
     },
     "dungeon-reference/chamber.glb": {
       "source": "assets/art/environment/dungeon-reference/chamber.glb",
-      "tolerance": 0.004,
+      "tolerance": 0.009,
       "licence": "docs/art/crypt.md"
     },
     "crypt-kit/kit.glb": {
       "source": "assets/art/environment/crypt-kit/kit.glb",
       "licence": "docs/art/crypt.md",
-      "tolerance": 0.004
+      "tolerance": 0.006
     },
     "skeleton/skeleton.glb": {
       "source": "assets/art/environment/skeleton/skeleton.glb",
@@ -179,9 +179,25 @@
       "kind": "data",
       "licence": "docs/art/crypt.md"
     },
+    "crypt-kit/masonry-albedo.png": {
+      "source": "assets/art/environment/crypt-kit/masonry-albedo.png",
+      "kind": "fine",
+      "licence": "docs/art/crypt.md"
+    },
+    "crypt-kit/masonry-normal.png": {
+      "source": "assets/art/environment/crypt-kit/masonry-normal.png",
+      "kind": "normal",
+      "dimension": 512,
+      "licence": "docs/art/crypt.md"
+    },
+    "crypt-kit/masonry-orm.png": {
+      "source": "assets/art/environment/crypt-kit/masonry-orm.png",
+      "kind": "data",
+      "licence": "docs/art/crypt.md"
+    },
     "crypt-kit/paving-albedo.png": {
       "source": "assets/art/environment/crypt-kit/paving-albedo.png",
-      "kind": "colour",
+      "kind": "fine",
       "licence": "docs/art/crypt.md"
     },
     "crypt-kit/paving-normal.png": {

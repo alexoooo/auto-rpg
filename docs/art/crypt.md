@@ -3,9 +3,9 @@
 Two models, each built by a script, dress the crypts (`?play=dungeon`, `src/game/dungeon/`): the Rootbound
 Crypt's chamber (`chamber.glb`) and the Random Crypt's kit (`kit.glb`), whose pieces `assembleCryptKit`
 (`src/app/browser/environment/crypt-kit.ts`) sets out as the plan says; the Arena's furniture is the kit's too. Both are
-built with the Arena's masonry tools and wear its stone maps ([the Forge](../../assets/forge/README.md)), and
+built with the Arena's masonry tools ([the Forge](../../assets/forge/README.md)), and
 `dressReference` (`src/app/browser/dungeon/reference-look.ts`) draws both by one set of rules: the fires are the key
-light, and a faint cold fill, the reflection and the hero's lantern keep the rest readable (`CRYPT_LIGHT`,
+light, and a faint warm fill, the reflection and the hero's lantern keep the rest readable (`CRYPT_LIGHT`,
 `src/app/browser/dungeon/lighting.ts`). The art carries no collision; the map's solids do.
 
 ## Rebuilding the chamber
@@ -23,8 +23,9 @@ paving, the basket), each cut from the Arena's worn blocks (`scripts/forge/stone
 gives each stone its own place on the tiled maps and, in its corners' colours, its shade, its worn edges and how
 sheltered it stands, which Cycles measures.
 
-- **Nothing stands out of its solid.** A wall is laid behind the line where the floor ends; rubble lies in a breach
-  or on a niche's ledge. The paving stays within a centimetre of the floor a body stands on.
+- **Nothing stands out of its solid.** A wall is laid behind the line where the floor ends; rubble lies at the foot
+  of a breach, on a niche's ledge, and in low flat pieces on the floor, which are drawn and not solid. The paving stays
+  within three centimetres of the floor a body stands on.
 - **A niche is .7 m deep at most.** The fog reads a face from the cell behind it, and drops what it reads from solid rock.
 - **The model is built with z turned the other way**, since Blender's axes are right-handed and the game's are not.
 
@@ -38,18 +39,19 @@ blender --background --factory-startup --python-exit-code 1 --python scripts/dun
 cell of its own, as a mesh `<piece>__<material>` to a material.
 
 - **A wall is whole all round**: its back and its ends show where a passage opens beside it, or where the camera's
-  side is cut away. The cut reaches 5 cm into the next cell, so what closes an end stands that far in.
+  side is cut away. What closes an end stands a little inside its own cell, clear of the cut.
 - **A joint shows dark stone, never the room behind it**: a sheet lies behind every course and under every ledge
   (`core` and `bed`, `scripts/dungeon/masonry.py`).
 - **A furnishing keeps within its solid** (`CRYPT_FURNITURE`, `src/game/environment/furniture.ts`); the Arena refuses
   one that does not.
 - **A fire's fitting is built about its flame**: `basket` stands on a niche's ledge, `bracket` hangs on a wall.
-- **No two of a piece look alike**: as the pieces are set out, each takes its own place on the maps and its own shade.
+- **No two of a piece look alike**: as the pieces are set out, each takes its own place on the maps and its own shade,
+  and the corners of the paving's squares are shifted, so that no joint runs on straight.
 
-`scripts/dungeon/build-surfaces.py` makes the paving's maps, which the floors of both Crypts wear, the timber's and the
-cloth's. The paving comes from Poly Haven's scan `worn_rock_natural_01`
-(<https://polyhaven.com/a/worn_rock_natural_01>), released under CC0 1.0, greyed and stained; the build downloads it and
-checks its SHA-256 (`SCANS` in `scripts/forge/materials.py`). The timber comes from `wood-source.png`, an
+`scripts/dungeon/build-surfaces.py` makes the maps of the paving, the walls, the timber and the cloth, which both
+Crypts wear. The paving comes from Poly Haven's scan `worn_rock_natural_01`
+(<https://polyhaven.com/a/worn_rock_natural_01>) and the walls from its `rock_08` (<https://polyhaven.com/a/rock_08>), both
+released under CC0 1.0 and greyed; the build downloads them and checks each SHA-256 (`SCANS` in `scripts/forge/materials.py`). The timber comes from `wood-source.png`, an
 image model's; [its prompt](../../assets/crypt-kit/wood-source.json) is recorded.
 
 ## Textures

@@ -4,8 +4,8 @@ import bpy
 import numpy as np
 from stone import noise, ramp
 
-# Metres one repeat of the stone's maps spans, as the Arena lays them (`SPAN` in `src/app/browser/arena/forge-assets.ts`).
-SPAN = 2.6
+# Metres one repeat of the stone's maps spans.
+SPAN = 1.7
 
 
 def sheltered(objects, distance, samples, ledge):

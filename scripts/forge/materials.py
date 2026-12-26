@@ -16,6 +16,8 @@ SCANS = {
     'rock_face_03_disp_2k.jpg': '5d24ec5a7f4f7333bcf9c158f63d0059d9a3ba234eeff7570a5f6cf2f4522cd5',
     'rock_face_diff_2k.jpg': 'b989c832327538a9e546cca359417acb9a657d041f300407e8398daaf743f5bc',
     'rock_face_nor_gl_2k.jpg': '352b87db2502d54487b0ed8abdfb621fae2abf7d360a281b419f567346178cf0',
+    'rock_08_diff_2k.jpg': '1d55cc7c6357ad30b9486c38f280c6da095a0a07246b2659403a3a36006db521',
+    'rock_08_nor_gl_2k.jpg': '5577d9766de427110c43b4d50be021389599421fd3f0249b1ee07e40bf27738e',
     'worn_rock_natural_01_diff_2k.jpg': '084e528a8b63684cf6cd9c9c1d44cef32a8f4c9e8404394a4a1a40c70cbf000d',
     'worn_rock_natural_01_nor_gl_2k.jpg': '51fb7b64eda0d68babd621c43a06d89300d789f27fbe63d917cd7b6ab93365cb',
 }
