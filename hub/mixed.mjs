@@ -6,9 +6,10 @@
  * Each is read averaged over the others being on or off, so one that helps only beside another shows
  * weakly: those that win are played together once, against today's.
  */
+import { FAKES } from "./fakes.mjs";
 
 /** A change is a name and what it sets of these, each merged into the one the request gives whole. */
-const PARTS = ["mind", "skills", "party"];
+const PARTS = ["mind", "skills", "party", "fakes"];
 const isRecord = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 const skillOf = (choice) => choice.split("/")[0];
 
@@ -20,18 +21,19 @@ const over = (base, change) => !isRecord(base) || !isRecord(change) ? change
 export const changed = (fighter, changes) => changes.reduce((made, change) => Object.fromEntries(PARTS.map((part) => {
   const own = made[part], set = change[part];
   if (set === undefined) return [part, own];
+  if (part === "fakes") return [part, [...own ?? [], ...set]];
   if (part !== "skills") return [part, over(own, set)];
   const skills = new Set(set.map(skillOf));
   return [part, [...own.filter((choice) => !skills.has(skillOf(choice))), ...set]];
 })), fighter);
 
 /** A fighter as text, alike for any order of his skills. */
-const told = ({ mind, skills, party }) => JSON.stringify([mind, skills && [...skills].sort(), party]);
+const told = ({ mind, skills, party, fakes }) => JSON.stringify([mind, skills && [...skills].sort(), party, fakes]);
 
 /** Each setting `change` makes, as its path. */
 const settingsOf = (change) => PARTS.flatMap((part) => {
   const leaves = (value, path) => isRecord(value) ? Object.entries(value).flatMap(([key, one]) => leaves(one, `${path}.${key}`)) : [path];
-  return change[part] === undefined ? [] : part === "skills" ? [...new Set(change.skills.map(skillOf))].map((skill) => `skills.${skill}`) : leaves(change[part], part);
+  return change[part] === undefined ? [] : part === "fakes" ? change.fakes : part === "skills" ? [...new Set(change.skills.map(skillOf))].map((skill) => `skills.${skill}`) : leaves(change[part], part);
 });
 
 /** The number of `mask`'s bits that are set, odd or not. */
@@ -62,9 +64,9 @@ export function mixFault(fighter, changes, starts, refused) {
   for (const change of changes) {
     if (!isRecord(change) || typeof change.name !== "string" || !change.name) return "each change has a name";
     const { name, ...set } = change;
-    const strange = Object.keys(set).filter((part) => !PARTS.includes(part) || (part === "skills" ? !Array.isArray(set[part]) || set[part].some((choice) => typeof choice !== "string") : !isRecord(set[part])));
+    const strange = Object.keys(set).filter((part) => !PARTS.includes(part) || (part === "fakes" ? !Array.isArray(set.fakes) || set.fakes.some((one) => !FAKES.includes(one)) : part === "skills" ? !Array.isArray(set[part]) || set[part].some((choice) => typeof choice !== "string") : !isRecord(set[part])));
     if (strange.length) return `${name}: ${strange.join(", ")} is not part of a mind or a party, nor a list of skills`;
-    const missing = Object.keys(set).filter((part) => !fighter[part]);
+    const missing = Object.keys(set).filter((part) => part !== "fakes" && !fighter[part]);
     if (missing.length) return `${name}: it sets part of ${missing.join(", ")}, which the request does not give`;
     if (told(changed(fighter, [change])) === told(fighter)) return `${name}: he is that already`;
   }

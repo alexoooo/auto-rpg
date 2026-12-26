@@ -207,7 +207,7 @@ import { rowNames, sized, sizeFaults } from "./sizes.mjs";
 import { COPY_EVERY, openRecord, RECORD } from "./record.mjs";
 import { LoggedRuns } from "./logged-runs.mjs";
 import { mixFault } from "./mixed.mjs";
-import { LOADS } from "./crypt-starts.mjs";
+import { DRIVER, LOADS } from "./crypt-starts.mjs";
 import { argumentOf } from "../research/minds/entrants.mjs";
 import { HUB, skillWorkflow } from "./skill.mjs";
 import { BUDGET_HOURS, INSTALL } from "./recipe.mjs";
@@ -833,7 +833,7 @@ createServer(async (request, response) => {
         const job = logged.start("rootbound", { by, set, tree, commit }, BUDGET_HOURS, async log => {
           if (checkout.commit() !== commit || checkout.refusal()) return log.say("Stopped: the checkout changed while waiting.");
           // The game the checkout plays, this hub's own driver, which says what a start keeps, and the Node that runs both.
-          const code = `${repository(checkout.path, LOADS).codeKey()} ${played.git(["hash-object", "hub/rootbound.mjs"])} ${process.version}`;
+          const code = [repository(checkout.path, LOADS).codeKey(), ...played.git(["hash-object", ...DRIVER]).split(/\s+/), process.version].join(" ");
           const asked = { code, mind, skills, party, changes, places, swings };
           log.say(JSON.stringify({ commit, set, ...asked }));
           await log.play(["hub/rootbound.mjs", set, pathToFileURL(join(checkout.path, "/")).href, JSON.stringify(asked), join(ROOT, ".tmp/rootbound")], ROOT);

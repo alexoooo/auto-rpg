@@ -22,6 +22,9 @@ export const PRELOAD = "tests/harness/preload-data.mjs";
 /** Every module of the checkout's a run loads. */
 export const LOADS = [PRELOAD, ...GAME];
 
+/** The hub's own that a start's play goes by: its driver, the fakes in it, and what its changes make of him, which a log names and does not hold. */
+export const DRIVER = ["hub/rootbound.mjs", "hub/fakes.mjs", "hub/mixed.mjs"];
+
 /** The lines of the log `file`, in order. */
 const linesOf = file => createInterface({ input: createReadStream(file), crlfDelay: Infinity });
 

@@ -4,6 +4,7 @@ import { isMainThread, parentPort, workerData } from "node:worker_threads";
 import { workerJobs } from "../research/worker-jobs.mjs";
 import { defaultLanes, simulationWorker } from "../scripts/lanes.mjs";
 import { GAME, keptStarts, PRELOAD } from "./crypt-starts.mjs";
+import { fakes as faked } from "./fakes.mjs";
 import { mixes, readMixed } from "./mixed.mjs";
 
 /** The game as the checkout asked for has it, loaded by the workers alone, so one reading reads any commit's play. */
@@ -375,7 +376,7 @@ function observation(fighter, time, target) {
   };
 }
 
-async function dungeon({ seed, cover, single, mind, skills, party, places, swings }) {
+async function dungeon({ seed, cover, single, mind, skills, party, fakes, places, swings }) {
   const layout = referenceChamber(seed);
   if (single) layout.spawns = [layout.spawns[2]];
   // Isolate the sight line across the sarcophagus with a stationary opponent.
@@ -383,10 +384,11 @@ async function dungeon({ seed, cover, single, mind, skills, party, places, swing
     layout.start = { x: 12.8, z: 5.65 };
     layout.spawns = [{ x: 12.8, z: 7.55 }];
   }
+  const fake = fakes && faked(fakes, () => run);
   const run = createDungeonRun({ engine: await loadEngine(DEFAULT_ENGINE), layout, seed,
     ...mind && { mind: actor => actor.id === "hero" ? mind : null },
     ...skills && { skills: actor => actor.id === "hero" ? skills : null },
-    ...cover && { enemies: null, party: TARGET }, ...party && { party } });
+    ...cover && { enemies: null, party: TARGET }, ...party && { party }, ...fake && { onBlow: fake.blow } });
   if (run.refused) throw new Error(run.refused);
   try {
     const { hero, enemies } = run, door = layout.doors[layout.battle.exitDoor];
@@ -409,6 +411,7 @@ async function dungeon({ seed, cover, single, mind, skills, party, places, swing
       if (end - last > 10) gaps.push([seconds(last), seconds(end)]);
     };
     while (run.status === "playing" && run.clock < (cover ? 20 : WATCHED)) {
+      fake?.step();
       run.step();
       const time = run.clock;
       const stepped = hero.fighter.body.down ? null : stroke(hero.fighter, time, enemies);
@@ -470,7 +473,7 @@ async function dungeon({ seed, cover, single, mind, skills, party, places, swing
       kills: enemies.filter(e => !e.alive).length, hero: hero.vitality, enemies: life,
       lastKill: killed === null ? null : seconds(killed), door: opened === null ? null : seconds(opened),
       early, exit: run.status === "won" ? seconds(run.clock) : null, longest: seconds(longest), gaps, falls, strokes, launches, stuck, out, halted, kickWalks: kicks.walks, jumps: kicks.jumps,
-      ...beside && { places: beside.kept }, ...walked && { swings: { steps: walked.steps, up: walked.up, touched: walked.touched } },
+      ...fake && { faked: fake.did }, ...beside && { places: beside.kept }, ...walked && { swings: { steps: walked.steps, up: walked.up, touched: walked.touched } },
     } };
   } finally { run.dispose(); }
 }
