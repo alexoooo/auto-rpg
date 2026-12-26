@@ -36,7 +36,7 @@ GAP, SLAB, BED = .009, .1, -.03
 ROUGH = {'edge': .012, 'chip': .035, 'rough': .02, 'cuts': 3, 'rim': .016, 'step': .14}
 CUTSTONE = {'edge': .012, 'chip': .036, 'rough': .012, 'cuts': 3, 'rim': .016, 'step': .15}
 # An arch's stones, whose courses run true.
-SQUARE = {'edge': .008, 'chip': .03, 'rough': .008, 'cuts': 3, 'rim': .011, 'step': .075}
+SQUARE = {'edge': .008, 'chip': .018, 'rough': .008, 'cuts': 2, 'rim': .011, 'step': .075}
 
 
 def plinth(piece, panel, s0, s1, rng):
@@ -146,7 +146,7 @@ def arch(piece, panel, centre, rng):
         s0, s1 = sorted((centre + side * inner, centre + side * (outer + BEHIND)))
         y = LEDGE
         # Each course is one stone or two from front to back, and every other one reaches past its neighbours.
-        for row, (high, out) in enumerate([(.2, .02), (.19, 0), (.19, 0), (.19, 0), (SPRING - LEDGE - .77, .035)]):
+        for row, (high, out) in enumerate([(.2, .01), (.19, 0), (.19, 0), (.19, 0), (SPRING - LEDGE - .77, .016)]):
             front, back = RINGED - out, NICHE
             middle = front + (back - front) * (.36 if row % 2 else .62)
             for a, b in [(front, middle), (middle, back)] if out == 0 else [(front, back)]:
@@ -157,7 +157,7 @@ def arch(piece, panel, centre, rng):
     for i in range(count):
         key = i == count // 2
         wedge(piece, panel, (centre, SPRING), inner - (.02 if key else 0), outer + (.045 if key else rng.uniform(-.01, .02)),
-              math.pi * i / count - (.03 if i == 0 else 0), math.pi * (i + 1) / count + (.03 if i == count - 1 else 0), RINGED - (.05 if key else rng.uniform(0, .02)), NICHE, rng, **{**SQUARE, 'step': .1, 'cuts': 1, 'chip': .02})
+              math.pi * i / count - (.03 if i == 0 else 0), math.pi * (i + 1) / count + (.03 if i == count - 1 else 0), RINGED - (.024 if key else rng.uniform(0, .02)), NICHE, rng, **{**SQUARE, 'step': .1, 'cuts': 1, 'chip': .02})
     # Behind the ring, for what is seen through its joints.
     ring = [(centre + (inner + .06) * math.cos(a), SPRING + (inner + .06) * math.sin(a)) for a in np.linspace(0, math.pi, 19)]
     piece.add(panel.world([(s, y, d) for s, y in ring for d in (RINGED + .03, NICHE + .1)]), [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(18)], .6, 0, 'stone',
@@ -189,7 +189,7 @@ def shard(piece, at, size, high, shade, lean, rng):
     for i in range(count):
         a = math.tau * (i + rng.uniform(-.3, .3)) / count
         out = size / 2 * rng.uniform(.75, 1.25)
-        for low, wide in [(0, rng.uniform(.85, 1.05)), (rng.uniform(.4, .75), rng.uniform(.85, 1.1)), (1, rng.uniform(.4, .8))]:
+        for low, wide in [(0, rng.uniform(.85, 1.05)), (rng.uniform(.5, .8), rng.uniform(.9, 1.08)), (1, rng.uniform(.72, .98))]:
             made.verts.new((out * wide * math.cos(a), high * (low + rng.uniform(-.12, .04) * low), .75 * out * wide * math.sin(a)))
     hull = bmesh.ops.convex_hull(made, input=made.verts)
     bmesh.ops.delete(made, geom=[v for v in hull['geom_interior'] if isinstance(v, bmesh.types.BMVert)], context='VERTS')
@@ -219,14 +219,11 @@ def shard(piece, at, size, high, shade, lean, rng):
 
 
 def breach(piece, panel, s0, s1, rng):
-    """A stretch where the wall's facing has fallen: ragged stones round the rough core behind it, and the heap of them at its foot."""
+    """A stretch where the wall's facing has fallen from the ledge up: ragged stones round the rough core behind it, and the heap of them on the ledge."""
     half = (s1 - s0) / 2 - .24
     middle = (s0 + s1) / 2
-    # The footing still stands.
-    course(piece, panel, s0 - .02, s1 + .02, 0, FOOT, 0, THICK, rng, long=(.4, .8), push=.03, deep=BROKEN + .1, ledge=BROKEN + .1, keep='flrt', shade=(.5, .75), **{**ROUGH, 'cuts': 5})
-    y = FOOT
-    # A course ends at the ledge's height, where the wall is cut.
-    rows = [.2, LEDGE - FOOT - .2, .3, .28, .3, .32]
+    y = LEDGE
+    rows = [.3, .28, .3, .32]
     for row, high in enumerate(rows):
         ragged = half * math.sqrt(max(0, 1 - (y / 2.05) ** 2.5)) if y < 2.05 else 0
         for side in (-1, 1):
@@ -238,8 +235,8 @@ def breach(piece, panel, s0, s1, rng):
                        **{**ROUGH, 'cuts': 7, 'chip': .06, 'step': .08})
         y += high
     courses(piece, panel, s0, s1, y, COPING, FACE - .03, rng)
-    courses(piece, panel, s0 - .02, s1 + .02, 0, COPING, BROKEN - .03, rng, high=.21, long=(.22, .46), push=.035, deep=.2, shade=(.35, .6), **{**ROUGH, 'cuts': 6})
-    core(piece, panel, s0 - .02, s1 + .02, BED, TOP - .04, BROKEN + .12)
+    courses(piece, panel, s0 - .02, s1 + .02, CUT, COPING, BROKEN - .03, rng, high=.21, long=(.22, .46), push=.035, deep=.2, shade=(.35, .6), **{**ROUGH, 'cuts': 6})
+    core(piece, panel, s0 - .02, s1 + .02, CUT, TOP - .04, BROKEN + .12)
     heap = []
     for i in range(90):
         s, d = middle + rng.gauss(0, .5) * half, rng.uniform(.03, BROKEN)
@@ -250,9 +247,8 @@ def breach(piece, panel, s0, s1, rng):
             s, off = rng.uniform(s0 + .06, s1 - .06), .97
         if off > 1 or d - size * .4 < .015:
             continue
-        heap.append((s, FOOT + max(0, .2 * (1 - off ** 2) * ramp(d, 0, .2) * rng.uniform(0, 1) * (i > 8) - .01), d, size))
+        heap.append((s, LEDGE + max(0, .2 * (1 - off ** 2) * ramp(d, 0, .2) * rng.uniform(0, 1) * (i > 8) - .01), d, size))
     stones(piece, panel, heap, rng, tall=(.25, .45), lean=.3)
-    ledge(piece, panel, s0, s1, BROKEN - .04, rng)
 
 
 def lintel(piece, panel, s0, s1, y0, rng):
@@ -373,11 +369,8 @@ def sooted(places, fires):
 
 def basket(iron, coal, foot, rng):
     """A fire basket on a stem that stands `foot` m under its flame."""
-    lathe(iron, (0, 0), [(.2, -foot), (.2, .035 - foot), (.17, .05 - foot), (.115, .12 - foot), (.08, .21 - foot), (.072, .28 - foot), (.1, .295 - foot),
-                         (.1, .325 - foot), (.066, .34 - foot), (.075, -.43), (.13, KEEL - .02)], 24, .4, rng, step=.03, fine=2, chip=.01, rough=.006, mat='iron', shade=.8)
-    # Hoops forged round its foot and its neck.
-    for y, r, wide in [(.05, .176, .014), (.31, .104, .013), (.2, .086, .008)]:
-        tube(iron, [(r * math.cos(a), y - foot, r * math.sin(a)) for a in np.linspace(0, math.tau, 24, endpoint=False)], wide, 'iron', 6, .9, True)
+    lathe(iron, (0, 0), [(.17, -foot), (.17, .035 - foot), (.14, .045 - foot), (.13, .08 - foot), (.075, .15 - foot), (.055, .27 - foot), (.08, .285 - foot),
+                         (.08, .32 - foot), (.052, .335 - foot), (.06, -.43), (.12, KEEL - .02)], 8, 0, rng, step=.03, fine=2, chip=.008, rough=.004, mat='iron', shade=1)
     bowl(iron, coal, rng)
 
 
@@ -433,11 +426,11 @@ def flag(sheet, moss, ring, rng, top, shelter, damp, stone, whole):
     run = np.cumsum(np.linalg.norm(ahead, axis=1))
     ends = np.cumsum([rng.uniform(.04, .17) for _ in range(int(run[-1] / .04) + 2)])
     chunk = np.searchsorted(ends, run)
-    deep = np.array([rng.random() for _ in ends])[chunk]
+    deep = np.array([max(0, 1.7 * rng.random() - .6) for _ in ends])[chunk]
     notch = chunk != np.roll(chunk, 1)
     gone = ramp(noise(at, 5, seed), .6, .68)
     worn = 1 - .72 * ramp(apart(p, whole), .025, .07)
-    broken = np.minimum(worn * (.01 + .013 * deep + .009 * noise(at, 40, seed + 3) + .03 * gone + .006 * notch), .3 * half)
+    broken = np.minimum(worn * (.006 + .022 * deep + .009 * noise(at, 40, seed + 3) + .03 * gone + .006 * notch), .3 * half)
     fallen = worn * (.022 + .008 * deep + .008 * notch)
     # It broke in two facets, the lower one steep.
     ridge, sunk = broken * (.3 + .25 * noise(at, 31, seed + 8)), fallen * (.3 + .3 * noise(at, 35, seed + 9))
@@ -446,7 +439,7 @@ def flag(sheet, moss, ring, rng, top, shelter, damp, stone, whole):
     grown = ramp(noise(at, .8, 77) + .35 * damp(p), .34, .68)[:, None]
     dirt, green = np.array([.5, .43, .35]), np.array([.42, .52, .15])
     foot = light * (dirt * (1 - grown) + green * grown)
-    fresh = colour * ((.4 + .5 * noise(at, 34, seed + 5) + .15 * deep) * (1 - .55 * notch))[:, None]
+    fresh = colour * ((.7 + .7 * noise(at, 34, seed + 5) + .15 * deep) * (1 - .55 * notch))[:, None]
     count = len(p)
     places, normals, colours, maps = [], [], [], []
 

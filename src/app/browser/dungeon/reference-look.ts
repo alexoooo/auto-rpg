@@ -61,7 +61,7 @@ const FOOT_SHADE = .4;
  * worn and, as timber is, duller by `dull`; a floor shows `relief` of its maps' relief, `shine` of a flame's and `damp` of its
  * maps' roughness, so that a flame is seen in it as a tight glint, and `sky` of the sky's reflection: enough to show its grain,
  * short of a grey sheen. */
-const STONE = Object.freeze({ paler: .82, dull: .12, relief: 1.1, shine: 1.2, damp: .9, sky: .5 });
+const STONE = Object.freeze({ paler: .82, dull: .12, relief: 1.1, shine: .55, damp: .62, sky: .5 });
 /** How the near walls are cut away, set by eye. */
 const CUTAWAY = Object.freeze({
   /** A wall is cut above this height, m: what is left is its plinth (`LEDGE` in `scripts/dungeon/masonry.py`). */
@@ -236,7 +236,7 @@ interface ChamberLook {
 /** The reference chamber: one model placed whole, its two near walls cut by its bounds. */
 export const REFERENCE_LOOK: ChamberLook = Object.freeze({
   model: "dungeon-reference/chamber.glb",
-  fire: 72,
+  fire: 108,
   furnished: false,
   walled: ["wall", "tomb", "root"],
   torches: REFERENCE_TORCHES,
@@ -261,7 +261,7 @@ export function cryptLook(plan: CryptRoomPlan): ChamberLook {
   return {
     model: "crypt-kit/kit.glb",
     // Its rooms are wider than the chamber, and most of its fires hang higher.
-    fire: 90,
+    fire: 128,
     furnished: true,
     walled: ["wall", "root", "earth", "wood"],
     torches: plan.torches,
@@ -348,7 +348,7 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
   const wall=textured("crypt.wall", "#cdc0ab");
   wall.albedoColor.scaleInPlace(STONE.paler);
   wall.specularIntensity=STONE.dull;
-  const floor=textured("crypt.floor", "#757472", paving);
+  const floor=textured("crypt.floor", "#6a6f75", paving);
   floor.specularIntensity=STONE.shine;
   floor.environmentIntensity=STONE.sky;
   floor.roughness=STONE.damp;
@@ -391,7 +391,7 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
   cloth.backFaceCulling=false;
   const thread=flatStone(scene,"crypt.thread","#b98d45",.6);
   const materials={wall,floor,root:rootMat,earth,moss,iron,brazier,ember,tomb,wood,cloth,thread};
-  const fogOf = (name: string) => look.walled.includes(name) ? "wall" : null;
+  const fogOf = (name: string) => look.walled.includes(name) ? "modelled wall" : null;
   for (const material of [wood, doorWood]) new CryptCutaway(material, look.cutaway, toward);
   doorWood.maxSimultaneousLights=6;
   level.fog.attach(doorWood,fogOf("wood"));

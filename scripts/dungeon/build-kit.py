@@ -59,8 +59,10 @@ def rock(kit, half, rng, ends=None):
     """What every stretch of wall `half` m to either side has: its plinth, its top, and its back and ends, plainly laid."""
     stone = kit['wall']
     a, b = ends or (-half, half)
-    # Under its foot and its ends, whose stones are round.
+    # Under its foot and its ends, whose stones are round, and banked up against its foot, where the paving's edge is broken.
     earth(kit, a - .1, b + .1, -.55, .42)
+    bank = [(a, m.BED, .62), (b, m.BED, .62), (b, -.004, .49), (a, -.004, .49)]
+    kit.sheet('earth').add(bank, [(0, 1, 0)] * 4, [(.34, .31, .27)] * 4, [(x, z) for x, _, z in bank], [(0, 1, 2, 3)])
     m.plinth(stone, FRONT, a - EDGE + .5, b + EDGE - .5, rng)
     m.coping(stone, FRONT, -half, half, rng)
     m.outside(stone, BACK, -half, half, rng)

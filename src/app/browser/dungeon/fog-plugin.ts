@@ -56,8 +56,9 @@ const SOLID = 2;
  * toward it, and unseen to all else. */
 const BEHIND = 1;
 
-/** Which stone rules a material's fragments follow: a floor's, a wall's, or none (flat colour, and doors). */
-type StoneRole = "floor" | "wall" | null;
+/** Which stone rules a material's fragments follow: a floor's, a wall's, those of a wall whose stones are modelled, whose edges need no
+ * light painted on them, or none (flat colour, and doors). */
+type StoneRole = "floor" | "wall" | "modelled wall" | null;
 
 interface FogView {
   size: number;
@@ -104,7 +105,9 @@ surfaceAlbedo *= mix(${f(STONE_LOOK.foot)}, 1.0, smoothstep(0.0, ${f(STONE_LOOK.
 float dungeonGrime = (1.0 - smoothstep(0.0, ${f(STONE_LOOK.grimeHeight)} * (0.4 + 0.6 * dungeonVary), vPositionW.y))
   * smoothstep(0.35, 0.75, dungeonNoise(vPositionW.xz / 1.3 + 5.0));
 surfaceAlbedo = mix(surfaceAlbedo, vec3(${STONE_LOOK.grime.map(f).join(", ")}), ${f(STONE_LOOK.grimeStrength)} * dungeonGrime);
-#ifdef NORMAL
+#if defined(NORMAL) && !defined(DUNGEON_COPING)
+surfaceAlbedo *= mix(1.0, ${f(STONE_LOOK.top)}, smoothstep(0.3, 1.0, vNormalW.y));
+#elif defined(NORMAL)
 if (vNormalW.y > ${f(STONE_LOOK.topFacing)}) surfaceAlbedo *= ${f(STONE_LOOK.top)};
 else if (vNormalW.y > 0.3 ? vPositionW.y > ${f(WALL_HEIGHT - MASONRY.copingBevel - 0.005)}
   : max(abs(vNormalW.x), abs(vNormalW.z)) > 0.99 && vPositionW.y > ${f(WALL_HEIGHT - STONE_LOOK.copingDepth)})
@@ -137,7 +140,8 @@ vec4 dungeonNear = vec4((1.0 - dungeonFraction.x) * (1.0 - dungeonFraction.y), d
 #ifdef DUNGEON_WALL
 float dungeonCoverage = dot(dungeonNear, step(vec4(${f(BEHIND / 2 / 255)}), dungeonBeside));
 #else
-float dungeonCoverage = dot(dungeonNear, step(vec4(${f((BEHIND + SOLID) / 2 / 255)}), dungeonBeside));
+// A floor ends sooner than a wall: past a shut door none of it is seen.
+float dungeonCoverage = dot(dungeonNear, step(vec4(${f((BEHIND + SOLID) / 2 / 255)}), dungeonBeside)) * 1.6 - 0.7;
 #endif
 // Its brightness is that of the seen cells it lies among: solid rock and the unseen have none of their own to blend in.
 vec4 dungeonSeen = dungeonNear * step(vec4(${f(FOG_SAMPLE.drawnFrom)}), dungeonBeside);
@@ -173,7 +177,7 @@ class DungeonFogPlugin extends MaterialPluginBase {
   readonly stone: StoneRole;
 
   constructor(material: PBRMaterial, view: FogView, stone: StoneRole = null) {
-    super(material, "DungeonFog", 200, { DUNGEON_FOG: false, DUNGEON_STONE: false, DUNGEON_WALL: false });
+    super(material, "DungeonFog", 200, { DUNGEON_FOG: false, DUNGEON_STONE: false, DUNGEON_WALL: false, DUNGEON_COPING: false });
     this.view = view;
     this.stone = stone;
     this.doNotSerialize = true;
@@ -183,10 +187,11 @@ class DungeonFogPlugin extends MaterialPluginBase {
   override getClassName(): string { return "DungeonFogPlugin"; }
   override isCompatible(shaderLanguage: ShaderLanguage): boolean { return shaderLanguage === ShaderLanguage.GLSL; }
   override prepareDefines(defines: MaterialDefines): void {
-    const own = defines as MaterialDefines & { DUNGEON_FOG: boolean; DUNGEON_STONE: boolean; DUNGEON_WALL: boolean };
+    const own = defines as MaterialDefines & Record<"DUNGEON_FOG" | "DUNGEON_STONE" | "DUNGEON_WALL" | "DUNGEON_COPING", boolean>;
     own.DUNGEON_FOG = true;
     own.DUNGEON_STONE = this.stone !== null;
-    own.DUNGEON_WALL = this.stone === "wall";
+    own.DUNGEON_WALL = this.stone === "wall" || this.stone === "modelled wall";
+    own.DUNGEON_COPING = this.stone === "wall";
   }
   override getSamplers(samplers: string[]): void { samplers.push("fogMaskSampler"); }
   override getActiveTextures(activeTextures: BaseTexture[]): void { activeTextures.push(this.view.texture); }

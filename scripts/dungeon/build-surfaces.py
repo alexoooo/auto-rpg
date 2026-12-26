@@ -126,13 +126,15 @@ def masonry(side=1024):
     even = light - .7 * (smooth(light, 90) - light.mean())
     high = scanned('rock_face_03', 'disp', side)[:, :, 0]
     high = high - smooth(high, 60)
-    high, cracks = np.clip(high / high.std(), -3, 3), smooth(np.roll(cracked(side, 9), side // 3, axis=0), 1)
+    high, cracks = np.clip(high / high.std(), -3, 3), smooth(np.roll(cracked(side, 4), side // 3, axis=0), 1)
+    # Its faces are cut flat: what is left of its shape is pits and breaks a finger across.
+    pits = np.clip(high - smooth(high, 9), -1.6, .35)
     # A hollow holds dirt.
-    tone = .5 + (even - even.mean()) * .045 / even.std() + .05 * np.clip(high, -2, 1)
+    tone = .5 + (even - even.mean()) * .045 / even.std() + .03 * np.clip(high, -2, 1) + .09 * pits
     tone = tone * (1 - .6 * cracks)
     hue = rock / light[:, :, None]
     save(OUT, 'masonry-albedo', np.clip(tone, .05, 1)[:, :, None] * (1 + .35 * (hue - 1)), True)
-    save(OUT, 'masonry-normal', relief(smooth(high, 2) - 2.5 * cracks, .6), False)
+    save(OUT, 'masonry-normal', relief(smooth(pits, 1) + .25 * smooth(high, 4) - 2.5 * cracks, .8), False)
     rough = np.clip(.78 - .5 * (even - even.mean()), .5, 1)
     save(OUT, 'masonry-orm', reduced(np.stack([np.ones_like(rough), rough, np.zeros_like(rough)], axis=-1), 512), False)
 

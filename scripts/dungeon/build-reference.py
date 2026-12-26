@@ -19,7 +19,7 @@ from floor import Sheet  # noqa: E402
 import masonry as m  # noqa: E402
 from scene import cycles  # noqa: E402
 from stone import Panel, Piece, noise, ramp  # noqa: E402
-from surface import SPAN, cut, dress, sheltered  # noqa: E402
+from surface import dress, sheltered  # noqa: E402
 
 OUT = ROOT / 'assets/art/environment/dungeon-reference'
 WEST, EAST, SOUTH, NORTH = 3.5, 15.5, 4.5, 13.5
@@ -65,10 +65,7 @@ def arcade(piece, wall, a, b, arches, rng, broken=None):
             wall.lay(m.pier, piece, low, high, rng)
     if broken:
         wall.lay(m.breach, piece, broken[0] - .03, broken[1] + .03, rng)
-        wall.lay(m.plinth, piece, a, broken[0], rng)
-        wall.lay(m.plinth, piece, broken[1], b, rng)
-    else:
-        wall.lay(m.plinth, piece, a, b, rng)
+    wall.lay(m.plinth, piece, a, b, rng)
 
 
 def shell(piece, ends, root, rng):
@@ -148,8 +145,8 @@ def fallen(rng):
     for side, way in [(-NORTH, 1), (-SOUTH, -1)]:
         for size in [.5, .42, .36, .3, .24, .2, .2, .17, .15, .15, *(rng.uniform(.05, .14) for _ in range(18)), *(rng.uniform(.02, .04) for _ in range(40))]:
             for _ in range(40):
-                x, z = rng.gauss(14.5, .55), side + way * (.03 + size / 2 + rng.random() ** 2.4 * (1.5 - 2 * size))
-                if WEST + size < x < EAST - size and all(math.hypot(x - a, z - b) > .62 * (size + c) for a, b, c in found):
+                x, z = rng.gauss(14.5, .5), side + way * (.03 + size / 2 + rng.random() ** 3 * max(.2, 1.5 - 4 * size))
+                if WEST + size < x < EAST - size and all(math.hypot(x - a, z - b) > .5 * (size + c) for a, b, c in found):
                     found.append((x, z, size))
                     break
     return found
@@ -198,7 +195,7 @@ def main():
     m.tomb(pieces['reference.tomb'], (TOMB[0], -TOMB[1]), rng)
     m.basket(pieces['basket__iron'], pieces['basket__ember'], FIRE - m.LEDGE, rng)
     loose = fallen(rng)
-    m.stones(pieces['fallen'], Panel(0, 0), [(x, -.006, z, size) for x, z, size in loose], rng, shade=(.7, 1), tall=(.3, .55), lean=.22)
+    m.stones(pieces['fallen'], Panel(0, 0), [(x, -.006, z, size) for x, z, size in loose], rng, shade=(1, 1.3), tall=(.22, .4), lean=.3)
     names = ('stone', 'tomb', 'root', 'iron', 'ember')
     materials = {name: bpy.data.materials.new(name) for name in names}
     made = {name: piece.build(materials) for name, piece in pieces.items()}
@@ -212,19 +209,12 @@ def main():
     dress(made['reference.wall'], openness['reference.wall'], worn=.9, tone=lambda places: m.sooted(places, FIRES))
     # A wall's end is seen only where the wall that hides it is cut away, and lit as if that one were not there.
     dress(made['ends'], .8, worn=.5)
+    dress(made['fallen'], np.maximum(openness['fallen'], .85), worn=.9)
     bpy.ops.object.select_all(action='DESELECT')
-    made.pop('ends').select_set(True)
+    for name in ('ends', 'fallen'):
+        made.pop(name).select_set(True)
     made['reference.wall'].select_set(True)
     bpy.context.view_layer.objects.active = made['reference.wall']
-    bpy.ops.object.join()
-    # Of the floor's stone.
-    broken = made.pop('fallen')
-    dress(broken, np.maximum(openness['fallen'], .55), worn=.2, place=lambda flat, patch: cut(flat, patch) * SPAN)
-    broken.data.materials.clear()
-    bpy.ops.object.select_all(action='DESELECT')
-    broken.select_set(True)
-    paved[0].select_set(True)
-    bpy.context.view_layer.objects.active = paved[0]
     bpy.ops.object.join()
     dress(made['reference.tomb'], openness['reference.tomb'], worn=.25)
     dress(made['reference.root'], openness['reference.root'], worn=0)
