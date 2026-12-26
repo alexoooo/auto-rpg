@@ -91,7 +91,7 @@ def shell(piece, ends, root, rng):
             wall.lay(m.ledge, piece, a, b, 0, rng)
     # Each wall ends at the corner, a little into the room, so that the cut that takes the wall beside it (`REFERENCE_CHAMBER` in
     # `reference-look.ts`) leaves it whole.
-    inset = .0505
+    inset = .0515
     for low in (SOUTH - .96, NORTH + .06):
         Wall('east', WEST + inset).lay(m.end, ends, low, low + .9, 0, rng)
         Wall('west', EAST - inset).lay(m.end, ends, low, low + .9, 0, rng)
@@ -181,7 +181,7 @@ def ground(rng, stones):
         xs, zs = np.arange(x0 - .3, x1 + .4, .14), np.arange(-z1 - .3, -z0 + .4, .14)
         at = np.array([(x, 0, z) for z in zs for x in xs])
         wide = len(xs)
-        light = .06 + .14 * noise(at, 5, 81)
+        light = .1 + .17 * noise(at, 5, 81)
         earth.add([(x, m.BED - .014 * n, z) for (x, _, z), n in zip(at, noise(at, 2.2, 80))], [(0, 1, 0)] * len(at),
                   [(v, .92 * v, .78 * v) for v in light], [(x, -z) for x, _, z in at],
                   [(i, i + 1, i + 1 + wide, i + wide) for i in range(len(at) - wide) if (i + 1) % wide])
@@ -198,7 +198,7 @@ def main():
     m.tomb(pieces['reference.tomb'], (TOMB[0], -TOMB[1]), rng)
     m.basket(pieces['basket__iron'], pieces['basket__ember'], FIRE - m.LEDGE, rng)
     loose = fallen(rng)
-    m.stones(pieces['fallen'], Panel(0, 0), [(x, -.006, z, size) for x, z, size in loose], rng, shade=(.5, .8), tall=(.09, .16), lean=.05)
+    m.stones(pieces['fallen'], Panel(0, 0), [(x, -.006, z, size) for x, z, size in loose], rng, shade=(.85, 1.2), tall=(.09, .16), lean=.12)
     names = ('stone', 'tomb', 'root', 'iron', 'ember')
     materials = {name: bpy.data.materials.new(name) for name in names}
     made = {name: piece.build(materials) for name, piece in pieces.items()}
@@ -209,7 +209,7 @@ def main():
     for o in fire:
         o.location = (0, 0, 40)
     openness = sheltered(stone + fire, .5, 48, m.LEDGE)
-    dress(made['reference.wall'], openness['reference.wall'], worn=.55, tone=lambda places: m.sooted(places, FIRES))
+    dress(made['reference.wall'], openness['reference.wall'], worn=.9, tone=lambda places: m.sooted(places, FIRES))
     # A wall's end is seen only where the wall that hides it is cut away, and lit as if that one were not there.
     dress(made['ends'], .8, worn=.5)
     bpy.ops.object.select_all(action='DESELECT')

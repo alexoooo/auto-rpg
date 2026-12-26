@@ -345,7 +345,7 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
     material.invertNormalMapY = false;
     return material;
   };
-  const wall=textured("crypt.wall", "#dbd7ca");
+  const wall=textured("crypt.wall", "#dcc6a6");
   wall.albedoColor.scaleInPlace(STONE.paler);
   wall.specularIntensity=STONE.dull;
   const floor=textured("crypt.floor", "#74787d", paving);

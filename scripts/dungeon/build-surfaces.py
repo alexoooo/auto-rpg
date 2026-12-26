@@ -101,7 +101,7 @@ def paving(side=1024):
     flakes, cracks = flaking(side), smooth(cracked(side, 7), 1)
     # What feet have polished shines, in patches a hand to a pace across.
     polished = ramp(cloud(9, 131), .3, .74)
-    tone = .47 + .055 * crisp + .2 * (cloud(3, 101) - .5) + .16 * (cloud(14, 105) - .5)
+    tone = .47 + .055 * crisp + .03 * np.clip((light - smooth(light, 3)) / light.std() * 4, -2, 2) + .2 * (cloud(3, 101) - .5) + .16 * (cloud(14, 105) - .5)
     tone = tone * (1 - .75 * cracks) * (1 - .12 * ramp(smooth(cracks, 40), .01, .06))
     warm = .05 * (cloud(4, 111) - .5) + .01 * crisp
     save(OUT, 'paving-albedo', np.clip(tone, .04, 1)[:, :, None] * np.stack([1 + warm, np.ones_like(warm), 1 - warm], axis=-1), True)
@@ -128,7 +128,7 @@ def masonry(side=1024):
     flakes = np.roll(flaking(side), side // 3, axis=0)
     under = smooth(flakes, 12) - flakes
     under = np.clip(under / under.std(), -2, 2.5)
-    tone = .5 + (even - even.mean()) * .06 / even.std() - .03 * under
+    tone = .5 + (even - even.mean()) * .04 / even.std() - .03 * under
     hue = rock / light[:, :, None]
     save(OUT, 'masonry-albedo', np.clip(tone, .05, 1)[:, :, None] * (1 + .35 * (hue - 1)), True)
     face = scanned('rock_08', 'nor_gl', side) * 2 - 1

@@ -32,6 +32,10 @@ IRON = {'step': .3, 'edge': .005, 'chip': .004, 'rough': .002, 'cuts': 0, 'rim':
 NICHE_FIRE, WALL_FIRE = 1.55, .15
 
 
+# How far to either side a wall's stones run, m: they meet the next piece's.
+EDGE = .503
+
+
 class Module:
     """One piece of the kit: a `Piece` to each material, made as it is asked for."""
 
@@ -48,7 +52,7 @@ class Module:
 def earth(kit, x0, x1, z0, z1):
     """What is seen between stones that lie on the ground: dark earth."""
     ring = [(x0, z0), (x1, z0), (x1, z1), (x0, z1)]
-    kit.sheet('earth').add([(x, m.BED, z) for x, z in ring], [(0, 1, 0)] * 4, [(.13, .12, .1)] * 4, ring, [(0, 1, 2, 3)])
+    kit.sheet('earth').add([(x, m.BED, z) for x, z in ring], [(0, 1, 0)] * 4, [(.17, .155, .135)] * 4, ring, [(0, 1, 2, 3)])
 
 
 def rock(kit, half, rng, ends=None):
@@ -57,24 +61,27 @@ def rock(kit, half, rng, ends=None):
     a, b = ends or (-half, half)
     # Under its foot and its ends, whose stones are round.
     earth(kit, a - .1, b + .1, -.55, .42)
-    m.plinth(stone, FRONT, a, b, rng)
+    m.plinth(stone, FRONT, a - EDGE + .5, b + EDGE - .5, rng)
     m.coping(stone, FRONT, -half, half, rng)
     m.outside(stone, BACK, -half, half, rng)
+    # Mortar behind the joint with the next piece.
+    for s0, s1 in [(a, a + .06), (b - .06, b)]:
+        m.core(stone, FRONT, s0 + .0015, s1 - .0015, m.CUT, m.COPING, m.FACE + .03, .6)
     # Its ends are its cell's own, for where the wall beside it is cut away (`CUTAWAY.through`).
     for turn in (-90, 90):
         side = Panel(turn, -half)
         way = math.copysign(1, -turn)
         # Short of the back's own stones, which stand in from the cell's edge.
-        m.courses(stone, side, *sorted((way * -.5, way * .44)), 0, m.LEDGE, 0, rng, **m.PLAIN)
+        m.courses(stone, side, *sorted((way * (m.DADO - .47), way * .44)), 0, m.LEDGE, 0, rng, **m.PLAIN)
         # Behind the wall's own stones, so that no edge of it shows in the joint between two pieces.
-        m.end(stone, side, *sorted((way * (m.FACE - .495), way * (.52 - m.FACE))), .012, rng)
+        m.end(stone, side, *sorted((way * (m.FACE - .46), way * .44)), .006, rng)
         # What is seen between its stones and those of the back, and between that and a wall that meets it.
         m.core(stone, side, *sorted((way * .2, way * .5)), m.CUT, m.TOP - .04, .26, .6)
 
 
 def wall(kit, rng):
     rock(kit, .5, rng)
-    m.wall(kit['wall'], FRONT, -.5, .5, rng)
+    m.wall(kit['wall'], FRONT, -EDGE, EDGE, rng)
 
 
 def corner(side):
@@ -82,7 +89,7 @@ def corner(side):
     def build(kit, rng):
         ends = sorted((side * .8, -side * .5))
         rock(kit, .5, rng, ends)
-        m.wall(kit['wall'], FRONT, *ends, rng)
+        m.wall(kit['wall'], FRONT, *sorted((side * .8, -side * EDGE)), rng)
         if side < 0:
             m.coping(kit['wall'], FRONT, -1.5, -.5, rng)
             m.ledge(kit['wall'], FRONT, -1.5, -.5, 0, rng)
@@ -94,7 +101,7 @@ def corner(side):
 def pier(kit, rng):
     rock(kit, .5, rng)
     m.pier(kit['wall'], FRONT, -.27, .27, rng)
-    for a, b in [(-.5, -.27), (.27, .5)]:
+    for a, b in [(-EDGE, -.27 + m.BEHIND), (.27 - m.BEHIND, EDGE)]:
         m.wall(kit['wall'], FRONT, a, b, rng)
     # Its shaft is narrower than its base and stands clear of them.
     m.core(kit['wall'], FRONT, -.3, .3, m.CUT, m.TOP - .04, m.FACE + .1, .4)
@@ -122,9 +129,9 @@ def repair(kit, rng):
     m.core(stone, FRONT, -.5, .5, m.LEDGE, m.TOP - .04, m.FACE + .1)
     y = m.LEDGE
     for high in (.17, .24, .15, .3, .2, .16, .28, .19):
-        m.courses(stone, FRONT, -.5, .5, y, y + high, m.FACE - .05, rng, long=(.2, .6), push=.07, cuts=4)
+        m.courses(stone, FRONT, -EDGE, EDGE, y, y + high, m.FACE - .05, rng, long=(.2, .6), push=.07, cuts=4)
         y += high
-    m.courses(stone, FRONT, -.5, .5, y, m.COPING, m.FACE - .03, rng)
+    m.courses(stone, FRONT, -EDGE, EDGE, y, m.COPING, m.FACE - .03, rng)
 
 
 def niche(kit, rng):
@@ -293,7 +300,7 @@ MODULES = {
     'basket': standing, 'bracket': hung,
 }
 # How each material is dressed (`dress`), and the ones no shade is baked into: what glows, and cloth, whose stitches would lie in its shade.
-DRESSED = {'wall': {'worn': .55}, 'tomb': {'worn': .25}, 'ember': {'worn': 0, 'hue': (1, .3, .06), 'tone': m.ember},
+DRESSED = {'wall': {'worn': .9}, 'tomb': {'worn': .25}, 'ember': {'worn': 0, 'hue': (1, .3, .06), 'tone': m.ember},
            'wood': {'worn': 0, 'place': sawn}, 'cloth': {'worn': 0, 'place': lambda flat, _: flat}}
 OPEN = ('ember', 'cloth', 'thread')
 

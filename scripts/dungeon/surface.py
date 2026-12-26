@@ -89,7 +89,7 @@ def dress(o, openness, *, worn, hue=(1, 1, 1), tone=lambda places: 1.0, place=cu
     shade = read(mesh.attributes['shade'].data, None, 'value', 1)
     wear = read(mesh.attributes['wear'].data, None, 'value', 1)
     # No edge is worn all along.
-    wear = wear * ramp(noise(places, 6, 11), .3, .62)
+    wear = wear * ramp(noise(places, 6, 11), .24, .5)
     light = (shade * (1 + worn * wear) * tone(places))[corners] * openness
     warm = (noise(places, 1.1, 5) - .5)[corners] * .12
     colour = np.ones((loops, 4), dtype=np.float32)
