@@ -280,6 +280,40 @@ function strikePrices() {
   };
 }
 
+/**
+ * Each decision with a place beside a body lying to strike his foe from: when, the foe and what was chosen, where he stands, how he moves and faces,
+ * the ground's height; each such place as his strike's option holds it (`HeldBeside`, `Spot`): when it was read and picked, where it is and
+ * faces, how near it counts as there, and the way to it; each walk on offer, its worth, seconds and end; each body lying, its parts'
+ * places and turns, a hand's with its shape; and, on the first, the solids he senses, so the ways there may be worked out again.
+ * It copies what the decision left and asks his Mind nothing, so it changes no play.
+ */
+function placesBeside() {
+  const kept = [];
+  let last = null;
+  return { kept, read({ body, minded }) {
+    const { offers, phase, focus } = minded.report.engagement ?? {};
+    if (!offers || offers === last) return;
+    last = offers;
+    const { legs, senses, time } = body.commanded.view;
+    const places = minded.state.mind.decision.options.flatMap(option => option?.sides ?? [])
+      .filter(side => side.focus === focus && side.spot?.by !== undefined)
+      .map(({ time: read, beside, spot: { x, z, face, near, route, by } }) => ({ by, read: seconds(read), made: seconds(beside.held.made),
+        at: [x, z, face, near].map(seconds), way: route.map(p => [seconds(p.x), seconds(p.z)]) }));
+    if (!places.length) return;
+    const place = ({ x, y, z }) => [x, y, z].map(seconds);
+    kept.push({ at: seconds(time), focus, chosen: phase, centre: place(legs.centre), velocity: place(legs.velocity), facing: seconds(legs.facing),
+      ground: seconds(legs.support.y), places,
+      walks: offers.filter(({ kind, terms }) => kind === "walk" && terms).map(({ name, worth, terms: { duration, outcomes } }) => {
+        const where = outcomes[0]?.leaves.where;
+        return [name, seconds(worth), seconds(duration), where ? [where.x, where.z, where.face].map(seconds) : null];
+      }),
+      lying: senses.others.filter(o => o.down || o.out).map(o => [o.id,
+        Object.fromEntries([...o.segments].map(([part, { position, rotation: r, configuration }]) =>
+          [part, [...place(position), ...[r.x, r.y, r.z, r.w].map(seconds), ...configuration ? [configuration] : []]]))]),
+      ...kept.length ? {} : { solids: structuredClone(senses.solids ?? []) } });
+  } };
+}
+
 /** One observation per simulated second; its `foes`, whether each living one is down and how far off, m. Damage intervals below are read on every step. */
 function observation(fighter, time, target) {
   const report = fighter.minded.report;
@@ -297,7 +331,7 @@ function observation(fighter, time, target) {
   };
 }
 
-async function dungeon({ seed, cover, single, mind, skills, party }) {
+async function dungeon({ seed, cover, single, mind, skills, party, places }) {
   const layout = referenceChamber(seed);
   if (single) layout.spawns = [layout.spawns[2]];
   // Isolate the sight line across the sarcophagus with a stationary opponent.
@@ -313,6 +347,7 @@ async function dungeon({ seed, cover, single, mind, skills, party }) {
   try {
     const { hero, enemies } = run, door = layout.doors[layout.battle.exitDoor];
     const life = enemies.map(e => e.vitality), gaps = [], observations = [], kicks = kickWalks(), prices = strikePrices();
+    const beside = places ? placesBeside() : null;
     let last = 0, longest = 0, killed = null, opened = null, early = false;
     // Each second of his walk out, on his feet once every foe is dead; and how everything lies the first time five of them take him nowhere.
     const out = [];
@@ -352,6 +387,7 @@ async function dungeon({ seed, cover, single, mind, skills, party }) {
       }
       fell = hero.fighter.body.down;
       kicks.read(hero.fighter, time, hero.target?.id, hero.target?.fighter?.body.down);
+      beside?.read(hero.fighter);
       prices.read(hero.fighter, id => enemies.find(e => e.id === id)?.fighter.body.down ?? null);
       if (enemies.some((e, i) => e.vitality < life[i])) {
         interval(time);
@@ -389,6 +425,7 @@ async function dungeon({ seed, cover, single, mind, skills, party }) {
       kills: enemies.filter(e => !e.alive).length, hero: hero.vitality, enemies: life,
       lastKill: killed === null ? null : seconds(killed), door: opened === null ? null : seconds(opened),
       early, exit: run.status === "won" ? seconds(run.clock) : null, longest: seconds(longest), gaps, falls, strokes, launches, stuck, out, halted, kickWalks: kicks.walks, jumps: kicks.jumps,
+      ...beside && { places: beside.kept },
     } };
   } finally { run.dispose(); }
 }
@@ -415,7 +452,7 @@ async function arena({ right, gap, command, mind }) {
 
 if (isMainThread) {
   const [, , set, tree, fighter] = process.argv;
-  const { mind = null, skills = null, party = null } = JSON.parse(fighter ?? "{}");
+  const { mind = null, skills = null, party = null, places = false } = JSON.parse(fighter ?? "{}");
   const jobs = set === "arena" ? ["skeleton", "man"].flatMap(right => [3, 5].flatMap(gap =>
     [false, true].map(command => ({ right, gap, command }))))
     : set === "cover" ? [{ seed: STARTS.diagnosis[0], cover: true }]
@@ -424,7 +461,7 @@ if (isMainThread) {
     : (STARTS[set] ?? set.split(",").map(Number)).map(seed => ({ seed }));
   await workerJobs(jobs, {
     lanes: defaultLanes(), create: signal => simulationWorker(new URL(import.meta.url), { signal, workerData: { tree } }),
-    message: (job, id) => ({ job: { ...job, mind, skills, party }, id }),
+    message: (job, id) => ({ job: { ...job, mind, skills, party, places }, id }),
     result: ({ error, result, observations }, job) => {
       if (error) throw new Error(error);
       for (const row of observations) console.log(JSON.stringify({ ...job, ...row }));

@@ -789,16 +789,19 @@ createServer(async (request, response) => {
       const sets = ["diagnosis", "development", "wide", "reserved", "additional", "fresh", "arena", "cover", "single"];
       if (request.method === "GET") return send(response, 200, {
         id: "rootbound", sets, running: logged.running("rootbound"),
-        steps: ["POST /tasks/rootbound { by, set, tree?, mind?, skills?, party? }",
+        steps: ["POST /tasks/rootbound { by, set, tree?, mind?, skills?, party?, places? }",
           "Optionally choose a worktree on a commit of main, a Warrior Mind config and, in the Crypt, all the skills he has and his party's Commander config.",
+          "In the Crypt, places: true keeps, by decision, his places beside a body lying, the ways there and how each body lies: more log.",
           "Read the returned log for each case's observations and result."],
       });
       if (request.method === "POST") {
-        const { by, set, mind, skills, party, tree = "." } = await bodyOf(request);
+        const { by, set, mind, skills, party, places, tree = "." } = await bodyOf(request);
         if (!named(by)) return send(response, 400, WHO);
         if (!sets.includes(set) && !/^\d+(,\d+)*$/.test(set)) return send(response, 400, { error: "Neither a Rootbound set nor seeds, 1112,1147", sets });
         if (skills && set === "arena") return send(response, 400, { error: "The Arena pairs are played with the Warrior's own skills" });
         if (party && set === "arena") return send(response, 400, { error: "The Arena pairs have no Commander" });
+        if (places !== undefined && (typeof places !== "boolean" || set === "arena"))
+          return send(response, 400, { error: "places: true or false, and only in the Crypt" });
         const faults = party ? commanderFaults(COMMANDERS, party) : [];
         if (faults.length) return send(response, 400, { error: `party: ${faults.join("; ")}` });
         // The game passes over a skill it does not have, so a misspelt one would play another fighter unsaid.
@@ -810,8 +813,8 @@ createServer(async (request, response) => {
         const commit = checkout.commit();
         const job = logged.start("rootbound", { by, set, tree, commit }, BUDGET_HOURS, async log => {
           if (checkout.commit() !== commit || checkout.refusal()) return log.say("Stopped: the checkout changed while waiting.");
-          log.say(JSON.stringify({ commit, set, mind, skills, party }));
-          await log.play(["hub/rootbound.mjs", set, pathToFileURL(join(checkout.path, "/")).href, JSON.stringify({ mind, skills, party })], ROOT);
+          log.say(JSON.stringify({ commit, set, mind, skills, party, places }));
+          await log.play(["hub/rootbound.mjs", set, pathToFileURL(join(checkout.path, "/")).href, JSON.stringify({ mind, skills, party, places })], ROOT);
         });
         return send(response, 202, job);
       }
