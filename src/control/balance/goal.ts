@@ -140,6 +140,11 @@ interface Walked {
    */
   readonly lean: readonly [number, number];
   /**
+   * Turning the body (`SwingOf.facing`), the velocity the step carries it at, world (x, z), m/s: its mean over the step as it was
+   * planned, which its sway from foot to foot is not in. The step turns the body no further than the legs can step at it.
+   */
+  readonly carried?: readonly [number, number];
+  /**
    * A walk's step ends on its time once its sole has met the ground from `LANDS_FROM` of it, so its
    * steps keep their time: a sole that met it rests there at its time, most often with no weight on it yet.
    */

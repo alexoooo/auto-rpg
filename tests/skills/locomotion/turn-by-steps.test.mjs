@@ -86,3 +86,30 @@ test("a way he already faces is walked alike whether or not he turns by his step
   }
   assert.ok(putOff > 0, "the case: a step was planned again");
 });
+
+/**
+ * Turned as far as his hips let him whatever his speed, the Warrior on `balance/stepwise` faced across a walk his legs step only
+ * forward: 15 of 144 turns out of a walk at 1.2 m/s went down, going 1.7 m/s across the facing his second step gave him, and both of
+ * these did. `carried` across the facing is held to the pace his legs keep up aside, which the first walk here reads.
+ */
+test("a turn out of a brisk walk faces no way his legs cannot step at the speed he goes", async () => {
+  let aside = 0;
+  await walked("stepwise", [{ at: .5, orders: ordered(90, 1.2, toward(0)) }], 4, ({ pace }) => { aside = Math.hypot(...pace); });
+  assert.ok(aside > .5 && aside < 1, `the case: walking aside is held to ${aside} m/s of the 1.2 asked`);
+  for (const [at, way] of [[2.7, 90], [2.5, 270]]) {
+    let across = 0, steps = 0, last = null, down = false;
+    const script = [{ at: .5, orders: ordered(0, 1.2, null) }, { at, orders: ordered(way, 1.2, null) }];
+    await walked("stepwise", script, at + 4, ({ own }, built, step) => {
+      down ||= built.body.body.down;
+      if (step < at * built.world.hz || !own?.carried || own.foot === last) return;
+      last = own.foot;
+      steps++;
+      const [x, z] = own.carried;
+      across = Math.max(across, Math.abs(x * Math.cos(own.facing) - z * Math.sin(own.facing)));
+    });
+    assert.ok(!down, `${way}: he went down`);
+    assert.ok(steps >= 5, `the case: ${steps} steps after the order`);
+    // The pace aside is found to .01 m/s and a facing to .01 rad.
+    assert.ok(across <= aside + .02, `${way}: a step faced him across ${across} m/s, his legs step ${aside}`);
+  }
+});

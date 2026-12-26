@@ -555,8 +555,8 @@ export function landingHeading(bearer: FootState, heading: number): number {
 
 /**
  * The heading a pelvis turns to over a foot planted facing `facing`, as far toward `heading` as the hip's `turns` let it: round by
- * the side it goes on to `heading` from `from`, a heading it was turned to already, or where that is null, by the one that leaves
- * least to turn. Turned on from where it was, a turn of about a half does not change its side.
+ * the side it goes on to `heading` from the nearest it can face to `from`, a heading it was turned to already, or where that is null,
+ * by the one that leaves least to turn. Turned on from where it was, a turn of about a half does not change its side.
  */
 export function turnedToward(facing: number, turns: FootState["turns"], heading: number, from: number | null): number {
   const off = wrap(facing - heading);
@@ -566,12 +566,13 @@ export function turnedToward(facing: number, turns: FootState["turns"], heading:
   // Each end by the shorter way from `heading`, so a heading turned on step after step winds up no whole turns.
   const low = wrap(lo);
   const high = wrap(hi);
-  const right = from === null ? Math.abs(high) < Math.abs(low) : wrap(heading - from) > 0;
+  const start = from === null ? null : facing + Math.max(turns[0], Math.min(turns[1], wrap(from - facing)));
+  const right = start === null ? Math.abs(high) < Math.abs(low) : wrap(heading - start) > 0;
   return heading + (right ? high : low);
 }
 
 /** `turnedToward` over `bearer` planted where it is. */
-export const turnedOver = (bearer: FootState, heading: number, from: number | null): number =>
+export const turnedOver = (bearer: FootState, heading: number, from: number): number =>
   turnedToward(facingOf(bearer), bearer.turns, heading, from);
 
 /**
