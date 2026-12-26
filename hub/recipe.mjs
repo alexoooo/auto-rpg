@@ -3,7 +3,8 @@
  * how long a run the hub starts goes on (`STALL`), what whoever takes a task is asked to do
  * (`instruction`), where a task stands in it (`stagesOf`), and what referees it (`REFEREE`).
  */
-import { pairedTask, readNow } from "../src/app/hub/skill-task.ts";
+import { unlanded } from "../src/app/hub/ratings.ts";
+import { pairedTask, readNow, skillTasks } from "../src/app/hub/skill-task.ts";
 import { balanceOf } from "../src/skills/locomotion/shared/measured.ts";
 import { modelSpec } from "../src/core/bodies/models.ts";
 import { withVariations } from "../src/core/bodies/spec/body.ts";
@@ -166,6 +167,40 @@ export const ranOf = (s, name, code = null) => {
 
 /** Whether task state `s`'s last run `name` that rates found the skill fighting no better. */
 export const unmetOf = (s, name) => s.facts.findLast((f) => f.type === "ran" && f.run === name && f.rated && played(s, f))?.rated.met === false;
+
+/** Whether one of `events` of `type`, since task state `s` opened, played its skill. */
+const playedOf = (events, s, type) => events.some((f) => f.type === type && f.at >= s.task.at
+  && [f.configuration, f.configurations?.[f.fighter]].some((c) => c?.body === s.task.body && c.skills.includes(s.task.variation)));
+
+/**
+ * **What a skill being developed is played on, the cheapest first**: `needs`, what is recorded of its task `s` before a request
+ * may play it so (`has`), and how that is asked for (`by`).
+ */
+const ORDER = Object.freeze({
+  moments: { needs: "its drill measured and its look passed", by: (id) => `GET /tasks/${id} says its next step`,
+    has: (s) => { const seen = s.verdicts.get(s.baseline?.look); return !!seen && (seen.looks || !!seen.motion); } },
+  bouts: { needs: "its moments of fights read", by: (id) => `its measure (GET /tasks/${id}), or POST /drills`,
+    has: (s, events) => s.facts.some((f) => f.type === "measured" && f.fights?.read > 0) || playedOf(events, s, "drilled") },
+  crypt: { needs: "whole bouts read", by: (id) => `POST /tasks/${id}/run { by, run: "${MIRROR.run}" }, or POST /lapses`,
+    has: (s, events) => s.facts.some((f) => f.type === "ran" && f.run === MIRROR.run && f.rated) || playedOf(events, s, "lapses") },
+});
+
+/**
+ * Why `configurations` are not played on `kind` (`ORDER`) yet, or null: a variation one holds that has not landed (`unlanded`)
+ * is played as its open task has got to, each cheaper reading recorded before a dearer one. Its task's own runs are ordered by
+ * the task (`stagesOf`).
+ */
+export function orderRefusal(events, configurations, kind) {
+  const steps = Object.keys(ORDER), asked = steps.slice(0, steps.indexOf(kind) + 1);
+  for (const c of configurations) for (const variation of unlanded(events, c)) {
+    const s = skillTasks(events).find((one) => !one.closed && one.task.body === c.body && one.task.variation === variation);
+    const said = `${c.body}'s ${variation} has not landed`;
+    if (!s) return `${said} and has no open task: POST /tasks { by, workflow: "skill", body, variation, cell } opens one`;
+    const missing = asked.find((step) => !ORDER[step].has(s, events));
+    if (missing) return `${said}, and ${ORDER[missing].needs} comes before its ${kind}: ${ORDER[missing].by(s.task.task)}`;
+  }
+  return null;
+}
 
 /**
  * Why a skill is not trialled or installed yet, its fight reading (`fights`, its code's measure's,

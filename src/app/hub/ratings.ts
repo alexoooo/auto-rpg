@@ -120,6 +120,12 @@ export function developing(events: readonly HubEvent[]): Set<string> {
  */
 const ONCE_STOCK: ReadonlySet<string> = new Set(["man balance/push"]);
 
+/** The variations `c` holds that have not landed: neither its body's own character nor a fighter of a rated bout held them. */
+export function unlanded(events: readonly HubEvent[], c: Configuration): string[] {
+  const rated = new Set(played(events).flatMap(({ configuration }) => configuration.body === c.body ? configuration.skills : []));
+  return c.skills.filter((variation) => !rated.has(variation) && !stockHolds(c.body, variation));
+}
+
 /** Whether the game's own character for the body model `body` holds `variation` (`characters.json`); none for a body with no character. */
 function stockHolds(body: string, variation: string): boolean {
   try {

@@ -210,7 +210,7 @@ import { mixFault } from "./mixed.mjs";
 import { DRIVER, LOADS } from "./crypt-starts.mjs";
 import { argumentOf } from "../research/minds/entrants.mjs";
 import { HUB, skillWorkflow } from "./skill.mjs";
-import { BUDGET_HOURS, INSTALL } from "./recipe.mjs";
+import { BUDGET_HOURS, INSTALL, orderRefusal } from "./recipe.mjs";
 import { COMMANDERS } from "../src/app/registration/commanders.ts";
 import { commanderFaults } from "../src/minds/command/commander.ts";
 import { characterNamed, HUMANOID_MODELS, modelCharacter } from "../src/core/bodies/models.ts";
@@ -826,6 +826,9 @@ createServer(async (request, response) => {
             (made) => cryptRefusal(made) ?? (made.mind && boutRefusal({ ...WARRIOR, mind: made.mind, skills: made.skills ?? characterNamed(modelCharacter(WARRIOR.body)).skills })));
           if (fault) return send(response, 400, { error: `changes: ${fault}` });
         }
+        const early = orderRefusal(facts(), [skills, ...Array.isArray(changes) ? changes.map((change) => change?.skills) : []]
+          .filter(Array.isArray).map((held) => ({ ...WARRIOR, skills: held })), "crypt");
+        if (early) return send(response, 409, { error: early });
         const checkout = logged.checkout(tree);
         const refusal = checkout ? checkout.refusal() : `no checkout ${tree}`;
         if (refusal) return send(response, 409, { error: refusal });
@@ -1093,6 +1096,8 @@ createServer(async (request, response) => {
         // Refused as it is asked, as a set of bouts is (`/lapses`).
         const tuned = all.map((c) => tuningRefusal(mindOf(c))).find(Boolean);
         if (tuned) return send(response, 400, { error: `fighter: ${tuned}; a setting of a skill is played as a variation its \`skills\` name` });
+        const early = orderRefusal(facts(), all, "moments");
+        if (early) return send(response, 409, { error: early });
         const [fighter, ...opponents] = all.map(fighterId), set = `${fighter}-${Date.now().toString(36)}`, asked = { by: body.by, keep: set, fighter, opponents, starts: body.starts ?? null, kinds, set, since: now() };
         drilling.push(asked);
         drill(() => keepMoments(asked, Object.fromEntries(all.map((c) => [fighterId(c), c]))));
@@ -1105,6 +1110,8 @@ createServer(async (request, response) => {
         return send(response, 400, { error: "fighter: of the record's id or a configuration, of the same body, physique, attributes and loadout as the fighter its moments were kept of" });
       const tuned = tuningRefusal(mindOf(configuration));
       if (tuned) return send(response, 400, { error: `fighter: ${tuned}; a setting of a skill is played as a variation its \`skills\` name` });
+      const early = orderRefusal(facts(), [configuration], "moments");
+      if (early) return send(response, 409, { error: early });
       if (body.draws !== undefined && !(Number.isInteger(body.draws) && body.draws >= 2 && body.draws <= 8)) return send(response, 400, { error: "draws: a null, each moment played that many times nudged (2 to 8), on the code that kept them" });
       const nudge = [body.nudge ?? NUDGE, body.at ?? "load"];
       if (!(Number.isFinite(nudge[0]) && nudge[0] > 0 && nudge[0] <= 0.1) || !(["load", "landing"].includes(nudge[1]) || Number.isFinite(nudge[1]) && nudge[1] >= 0))
@@ -1149,6 +1156,8 @@ createServer(async (request, response) => {
         // Refused as it is asked: its bouts would refuse it only once its turn came, and nothing but this server's own output said so.
         const mind = mindOf(all[0]), tuned = mind && tuningRefusal(mind);
         if (tuned) return send(response, 400, { error: `fighter: ${tuned}; a setting of a skill is played as a variation its \`skills\` name` });
+        const early = orderRefusal(facts(), base ? [...all, base] : all, "bouts");
+        if (early) return send(response, 409, { error: early });
         const [fighter, ...opponents] = all.map(fighterId), starts = body.starts ?? null, configurations = Object.fromEntries([...all, ...base ? [base] : []].map((c) => [fighterId(c), c]));
         const ask = (one) => {
           reading.push(one);
