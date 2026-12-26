@@ -255,8 +255,10 @@ def wedge(piece, panel, centre, inner, outer, a0, a1, d0, d1, rng, *, step=.07, 
     piece.add(panel.world(bent), [ring for _, _, ring in kept], rng.uniform(.68, 1), wear, how.get('mat', 'stone'), flat)
 
 
-def lathe(piece, centre, profile, sides, turn, rng, *, step=.05, chip=.02, rough=.01, mat='stone', shade=.85, round_edge=.12, knocks=0, joints=()):
-    """A turned stone of `sides` flat sides about the upright at `centre` (x, z): `profile` is (radius to a corner, y) from the foot up."""
+def lathe(piece, centre, profile, sides, turn, rng, *, step=.05, chip=.02, rough=.01, mat='stone', shade=.85, round_edge=.12, knocks=0, joints=(), fine=12):
+    """A turned stone of `sides` flat sides about the upright at `centre` (x, z): `profile` is (radius to a corner, y) from the foot up.
+
+    `knocks` is how deep the pieces are that are gone from its corners and ledges, m, and `fine` into how many each side is cut."""
     rows, ledges = [], {}
     for i, ((r0, y0), (r1, y1)) in enumerate(zip(profile, profile[1:])):
         n = max(1, int(round(math.hypot(r1 - r0, y1 - y0) / step)))
@@ -266,7 +268,7 @@ def lathe(piece, centre, profile, sides, turn, rng, *, step=.05, chip=.02, rough
         ledges[len(rows)] = ramp(turned / math.hypot(r0 - before[0], y0 - before[1]) / math.hypot(r1 - r0, y1 - y0), .3, .8)
         rows += [(r0 + (r1 - r0) * k / n, y0 + (y1 - y0) * k / n) for k in range(n)]
     rows.append(profile[-1])
-    around = sides * 12
+    around = sides * fine
     verts, wear, corner = [], [], []
     seed = rng.randrange(1, 9999)
     for r, y in rows:
