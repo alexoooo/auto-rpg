@@ -25,6 +25,14 @@ export const GRADE: Grade = Object.freeze({
   bloomThreshold: 1.1,
   bloomWeight: .16,
 });
+/** The Arena's room: dark corners about a lit floor, and fires that glow. */
+export const FORGE_GRADE: Grade = Object.freeze({
+  contrast: 1.14,
+  exposure: 1.27,
+  vignetteWeight: 1.9,
+  bloomThreshold: .8,
+  bloomWeight: .32,
+});
 /** The crypt's: warm torch cores bloom against cool stone without darkening the room's edges heavily. */
 export const CRYPT_GRADE: Grade = Object.freeze({
   contrast: 1.18,

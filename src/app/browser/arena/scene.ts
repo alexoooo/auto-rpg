@@ -1,28 +1,25 @@
 import { arenaDrawBudget, type ArenaDrawing, type DrawBudget } from "./draw-budget.ts";
-import { publicAssetUrl } from "../asset-url.ts";
 import { Scene } from "@babylonjs/core/scene.js";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera.js";
-import { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight.js";
 import { DirectionalLight } from "@babylonjs/core/Lights/directionalLight.js";
 import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator.js";
-import { HDRCubeTexture } from "@babylonjs/core/Materials/Textures/hdrCubeTexture.js";
 import { Color3, Color4 } from "@babylonjs/core/Maths/math.color.js";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import type { Engine } from "@babylonjs/core/Engines/engine.js";
 import type { AssetContainer } from "@babylonjs/core/assetContainer.js";
 import type { DefaultRenderingPipeline } from "@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline.js";
 
-import { dressForgeRoom, paintArenaBanners, type ForgeFire } from "./forge-room.ts";
-import { loadForgeStyle, paveForge } from "./forge-style.ts";
-import { GRADE, postPipeline } from "../render/post.ts";
-import { buildArenaWorld, type ArenaRoom, type RoomMaterials, type RoomOcclusionTarget } from "./room.ts";
+import { loadForge } from "./forge-assets.ts";
+import { dressForgeRoom } from "./forge-room.ts";
+import type { BurningLights } from "../render/burning-lights.ts";
+import { FORGE_GRADE, postPipeline } from "../render/post.ts";
+import { arenaRoom, type ArenaRoom, type Place } from "./room.ts";
 import { sceneModel } from "../render/asset-cache.ts";
 import { loadArtAssets } from "../render/art-assets.ts";
 import { levelDefinition, type ArenaLevel } from "../../../game/arena/levels.ts";
 import { visualGroup, type Presentation } from "../render/scene-profile.ts";
 
 // Side effects: the PBR pipeline and shadow support register themselves on import.
-import "@babylonjs/core/Materials/Textures/Loaders/hdrTextureLoader.js";
 import "@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent.js";
 import "@babylonjs/core/Rendering/depthRendererSceneComponent.js";
 import "@babylonjs/core/PostProcesses/RenderPipeline/postProcessRenderPipelineManagerSceneComponent.js";
@@ -36,30 +33,36 @@ export interface Arena {
   drawing: DrawBudget | null;
   setLevel(level: ArenaLevel): Promise<void>;
   setEnabled(on: boolean): void;
-  /** Hide a parapet section only while it crosses the protected combat sight lines. */
-  updateRoomOcclusion(targets: readonly RoomOcclusionTarget[]): void;
+  /** Keeps the room out of the way between the camera and the targets (`ArenaRoom`). */
+  updateRoomOcclusion(targets: readonly Place[]): void;
   /** The posts' fire, which the page burns each frame it is not paused. */
   burn(seconds: number): void;
 }
 
 /**
- * The arena's light and its camera's lens, set by eye: a
- * cool fill from the sky over a warm bounce from the ground, a warm sun with its shadow map, and
- * the image the metal and the stone reflect. Colours are red, green and blue from 0 to 1;
- * directions and places are the world's, m.
+ * The arena's light beside its fires' (`dressForgeRoom`) and its camera's lens, set by eye: one soft key from above, dimmer
+ * than the fires on the floor by them and the only light with a shadow map, and the share of the room's own image that its
+ * metal and its shine reflect, which is also the fill that keeps a dark side readable. Colours are red, green and blue from
+ * 0 to 1; directions and places are the world's, m.
  */
 const ARENA_LIGHT = Object.freeze({
   /** What shows where nothing is drawn, with its alpha, and the ambient colour. */
-  clear: [0.026, 0.017, 0.021, 1],
+  clear: [0.002, 0.0015, 0.002, 1],
   ambient: [0.14, 0.15, 0.18],
   /** Where the camera is made, before the page's orbit places it; its vertical field of view, rad; its near and far planes, m. */
   camera: { start: [0, 2, -4], fov: 0.95, near: 0.05, far: 220 },
-  /** The reflected image: its cube's side, px, and its strength. */
-  environment: { size: 256, intensity: 0.85 },
-  sky: { direction: [0.2, 1, 0.1], intensity: 0.45, diffuse: [0.72, 0.78, 0.92], ground: [0.24, 0.2, 0.16] },
-  sun: { direction: [-0.45, -1, 0.62], position: [9, 16, -12], intensity: 2.6, diffuse: [1, 0.85, 0.66] },
-  /** The sun's shadow map: its side, px, and the two biases that keep a lit face from shadowing itself. */
-  shadow: { size: 2048, bias: 0.0015, normalBias: 0.012 },
+  /** The strength of the reflected image. */
+  environment: { intensity: 7 },
+  /** What keeps the side of a body that the camera sees out of the dark: a dim light from the camera, with no shine. */
+  fill: { intensity: 2, diffuse: [1, 0.9, 0.8] },
+  /** The key, and its shine as a share of its light: a wet floor would throw all of it back. */
+  sun: { direction: [-0.42, -1, 0], intensity: 7.5, diffuse: [1, 0.86, 0.68], specular: 0.05 },
+  /**
+   * The key's shadow map: its side, px, how far about the ring's middle it reaches, m, and the two biases that keep a lit face
+   * from shadowing itself. The second thins what casts, and a club's haft is only 18 mm thick to its middle. The map is not
+   * fitted to what casts: a skin's bounds stay where it was made while its body walks away.
+   */
+  shadow: { size: 2048, reach: 14, bias: 0.0012, normalBias: 0.003 },
 } as const);
 
 /**
@@ -76,15 +79,21 @@ export function buildArena(engine: Engine, signal: AbortSignal, mode: ArenaDrawi
   camera.minZ = ARENA_LIGHT.camera.near;
   camera.maxZ = ARENA_LIGHT.camera.far;
 
-  const sky = new HemisphericLight("sky", new Vector3(...ARENA_LIGHT.sky.direction), scene);
-  sky.intensity = ARENA_LIGHT.sky.intensity;
-  sky.diffuse = new Color3(...ARENA_LIGHT.sky.diffuse);
-  sky.groundColor = new Color3(...ARENA_LIGHT.sky.ground);
-
   const sun = new DirectionalLight("sun", new Vector3(...ARENA_LIGHT.sun.direction), scene);
-  sun.position = new Vector3(...ARENA_LIGHT.sun.position);
+  const { reach } = ARENA_LIGHT.shadow;
+  sun.position = sun.direction.normalizeToNew().scale(-2 * reach);
+  sun.shadowFrustumSize = 2 * reach;
+  sun.shadowMinZ = reach;
+  sun.shadowMaxZ = 3 * reach;
   sun.intensity = ARENA_LIGHT.sun.intensity;
   sun.diffuse = new Color3(...ARENA_LIGHT.sun.diffuse);
+  sun.specular = sun.diffuse.scale(ARENA_LIGHT.sun.specular);
+
+  const fill = new DirectionalLight("fill", Vector3.Forward(), scene);
+  fill.parent = camera;
+  fill.intensity = ARENA_LIGHT.fill.intensity;
+  fill.diffuse = new Color3(...ARENA_LIGHT.fill.diffuse);
+  fill.specular = Color3.Black();
 
   const shadows = new ShadowGenerator(ARENA_LIGHT.shadow.size, sun);
   shadows.usePercentageCloserFiltering = true;
@@ -106,27 +115,22 @@ export function buildArena(engine: Engine, signal: AbortSignal, mode: ArenaDrawi
   } });
 
   let world: ArenaRoom | undefined;
-  let fire: ForgeFire | undefined;
+  let fire: BurningLights | undefined;
   let roomVisuals: Presentation | undefined;
   let props: Presentation | undefined;
   let shown = true;
   const loadRoom = async () => {
-    const { size } = ARENA_LIGHT.environment;
-    scene.environmentTexture = new HDRCubeTexture(publicAssetUrl("/assets/env.hdr"), scene, size, false, true, false, true);
     scene.environmentIntensity = ARENA_LIGHT.environment.intensity;
-    const forge = await loadForgeStyle(scene);
-    signal.throwIfAborted();
-    const materials: RoomMaterials = {
-      ground: forge.materials.basalt, wall: forge.materials.basalt, banner: forge.materials.banner, wood: forge.materials.basalt,
-    };
     const before = new Set(scene.meshes);
-    world = buildArenaWorld(scene, materials, {
+    const forge = await loadForge(scene);
+    signal.throwIfAborted();
+    const { pieces, fires } = await dressForgeRoom(scene, forge);
+    signal.throwIfAborted();
+    fire = fires;
+    world = arenaRoom(pieces, forge.materials.block, {
       add: mesh => shadows.addShadowCaster(mesh), remove: mesh => shadows.removeShadowCaster(mesh),
     });
-    paveForge(scene, forge.materials.pavement, forge.materials.brazierBronze, forge.materials.lava);
-    paintArenaBanners(scene, forge);
-    fire = dressForgeRoom(scene, forge);
-    post = postPipeline(scene, camera, GRADE);
+    post = postPipeline(scene, camera, FORGE_GRADE);
     fullSamples = post.samples;
     roomVisuals = visualGroup(scene.meshes.filter(mesh => !before.has(mesh)));
     roomVisuals.setEnabled(shown);
@@ -159,7 +163,10 @@ export function buildArena(engine: Engine, signal: AbortSignal, mode: ArenaDrawi
       roomVisuals?.setEnabled(on);
       props?.setEnabled(on);
     },
-    burn(seconds) { fire?.burn(seconds); },
+    burn(seconds) {
+      fire?.burn(seconds);
+      fire?.keepNearest(camera.getTarget());
+    },
     updateRoomOcclusion: targets => world?.updateOcclusion(camera.position, targets),
   };
 }

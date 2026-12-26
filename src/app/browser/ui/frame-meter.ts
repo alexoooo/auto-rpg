@@ -2,6 +2,7 @@ import "@babylonjs/core/Engines/AbstractEngine/abstractEngine.timeQuery.js";
 import "@babylonjs/core/Engines/Extensions/engine.query.js";
 import type { AbstractEngine } from "@babylonjs/core/Engines/abstractEngine.js";
 import { floatingPanel } from "./floating-panel.ts";
+import type { PlaybackSpeed } from "./playback-speed.ts";
 import "./frame-meter.css";
 
 /** What one frame took, ms, and the world's steps in it. */
@@ -32,7 +33,8 @@ export interface FrameMeter {
 }
 
 /**
- * A screen's frame counter and its timing panel, which floats by it (`floatingPanel`). They say where a frame goes:
+ * A screen's frame counter and its panel, which floats by it (`floatingPanel`): the world's `speed` to choose, and
+ * the timings. They say where a frame goes:
  * - frames and completed physics steps a second, and the mean frame interval;
  * - `physics`: the world's steps a frame took -- the run's plan, the bodies' control and the solver
  *   (`World.advance`) -- with how many (x2 is 60 fps at 120 Hz; more means it is catching up);
@@ -47,9 +49,10 @@ export interface FrameMeter {
  * A frame whose drawing costs R ms, while physics takes a share p of every real second, lasts about R / (1 - p),
  * so the physics share multiplies the cost of everything drawn.
  */
-export function frameMeter(engine: AbstractEngine, signal: AbortSignal): FrameMeter {
+export function frameMeter(engine: AbstractEngine, speed: Pick<PlaybackSpeed, "element">, signal: AbortSignal): FrameMeter {
   const element = document.createElement("div");
   const summary = document.createElement("button");
+  const panel = document.createElement("div");
   const output = document.createElement("div");
   // The counter's two readings, each in an element of its own, so a screen's style sheet may show one alone.
   const frameRate = Object.assign(document.createElement("span"), { className: "frame-rate", textContent: "FPS …" });
@@ -62,15 +65,15 @@ export function frameMeter(engine: AbstractEngine, signal: AbortSignal): FrameMe
   };
   element.className = "frame-meter";
   summary.type = "button";
-  summary.title = "Rendered frames and physics steps drawn per second; timing details";
-  output.setAttribute("role", "group");
-  output.setAttribute("aria-label", "Frame timing");
+  summary.title = "Speed and timing";
+  panel.setAttribute("role", "group");
+  panel.setAttribute("aria-label", "Playback speed and frame timing");
+  output.className = "timings";
   summary.append(frameRate, stepRate);
-  output.title = "Physics includes world control and simulation. Other includes camera, UI and draw submission. "
-    + "GPU timing depends on browser support.";
-  element.append(summary, output);
+  panel.append(speed.element, output);
+  element.append(summary, panel);
   for (const type of ["pointerdown", "pointermove"]) element.addEventListener(type, event => event.stopPropagation(), { signal });
-  const place = floatingPanel(summary, output, signal);
+  const place = floatingPanel(summary, panel, signal);
   const timed = Boolean(engine.getCaps().timerQuery);
   // Other engine readers share this counter and keep their own deltas.
   if (timed) engine.captureGPUFrameTime(true);
@@ -131,7 +134,7 @@ export function frameMeter(engine: AbstractEngine, signal: AbortSignal): FrameMe
       reset();
       frameRate.textContent = "0 FPS";
       showSteps(0);
-      output.textContent = "Rendering and simulation are idle.";
+      output.textContent = "Idle";
       place();
     },
     physics(steps: () => number): void {

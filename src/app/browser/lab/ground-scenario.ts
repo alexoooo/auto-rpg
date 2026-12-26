@@ -36,7 +36,7 @@ import "@babylonjs/loaders/glTF/2.0/glTFLoader.js";
 const HISTORY_SECONDS = 35;
 
 /** What each way of getting up is called in the menu. */
-const RISES: Readonly<Record<GroundRise, string>> = { mind: "As its mind says", "stand-up": "Stand up, as the game" };
+const RISES: Readonly<Record<GroundRise, string>> = { mind: "Its mind's", "stand-up": "Stand up" };
 
 /** The selected controller publishes its recovery selection and owns rewriting that selection. */
 const recoveryOf = (mind: MindConfig, spec: BodySpec) => describeMind(GAME, spec, mind)?.recovery;

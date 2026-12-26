@@ -88,11 +88,10 @@ const COURSES: Readonly<Record<CourseId, Course>> = {
  */
 type Legs = GaitName | "mind";
 const LEGS: readonly Entry<Legs>[] = [
-  { value: "mind", name: "As its mind says", title: "The locomotion of the mind under Character, its gait chosen by value" },
+  { value: "mind", name: "Its mind's" },
   ...stockGaits(partLookup).map((gait) => ({
     value: gait.name,
     name: gait.label,
-    title: `Legs that go by ${gait.label.toLowerCase()} alone`,
   })),
 ];
 

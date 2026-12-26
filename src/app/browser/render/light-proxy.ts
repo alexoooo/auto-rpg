@@ -11,7 +11,7 @@ const PROXY_ORTHOGRAPHIC =
 /**
  * A `ClusteredLightContainer` finds the screen tiles a light reaches by drawing a rectangle per light, and fits
  * that rectangle for a perspective camera: it takes the sphere's angular size, sin = range / distance, and turns
- * the light's view position by it, which is right only after a divide by w. Under the dungeon's orthographic
+ * the light's view position by it, which is right only after a divide by w. Under an orthographic
  * camera w is 1, so the rectangle comes out short by an amount that depends on the light's depth, and cuts off
  * lights well inside their range. No single margin on `range` repairs a depth-dependent error.
  *
@@ -19,8 +19,8 @@ const PROXY_ORTHOGRAPHIC =
  * and this adds that branch. The depth slices need nothing: the container assigns them from view depth plus and
  * minus the range, and a fragment finds its slice from its linear view depth.
  *
- * Only the GLSL shader is patched; the dungeon runs on WebGL. It must run before the container's proxy material
- * compiles, which `lightDungeon` does by calling it first. If a Babylon upgrade changes the anchor, this throws
+ * Only the GLSL shader is patched; the game runs on WebGL. It must run before the container's proxy material
+ * compiles, which `BurningLights` does by calling it first. If a Babylon upgrade changes the anchor, this throws
  * rather than leaving the proxy unpatched.
  */
 export function orthographicLightProxy(): void {

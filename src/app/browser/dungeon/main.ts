@@ -26,7 +26,8 @@ import { Plane } from "@babylonjs/core/Maths/math.plane.js";
 import "@babylonjs/core/Culling/ray.js";
 import { modelLabel } from "../../../core/bodies/models.ts";
 import { cryptPlayers, type CryptRoster } from "../../crypt-roster.ts";
-import { mindInspector, type MindInspector } from "../ui/mind-inspector.ts";
+import { GameHud, HudColumn, settingsRow } from "../ui/game-hud.ts";
+import { mindInspector } from "../ui/mind-inspector.ts";
 import { MODEL_DISPLAY } from "../../../game/appearance/models.ts";
 import type { Clothing, SkinView } from "../render/skin-view.ts";
 import { loadSkeletonArt } from "../render/skeleton-skin.ts";
@@ -38,7 +39,7 @@ import { EnemyHover } from "./hover.ts";
 import {
   prepareDungeonCharacters, runMap, runParticipants,
 } from "../../../game/dungeon/run.ts";
-import { RunView, type ViewActor } from "./run-view.ts";
+import { RunView, TEAM_COLOURS, type ViewActor } from "./run-view.ts";
 import { openWorld, readPlayback } from "../worker/client.ts";
 import type { CryptCard } from "../../worker/crypt-stage.ts";
 import { cellKey } from "../../../game/dungeon/map.ts";
@@ -63,10 +64,10 @@ import type { CommanderConfig } from "../../../minds/command/commander.ts";
 import { kindOf } from "../../../parts/kinds.ts";
 import { COMMANDERS } from "../../registration/commanders.ts";
 
-/** The pause panel's title for the run's status. */
-function pauseTitle(run: RunView): string {
+/** What came of a run that has ended, or nothing while it plays. */
+function verdictText(run: RunView): string {
   switch (run.status) {
-    case "playing": return "Paused";
+    case "playing": return "";
     case "won": return run.map.battle ? "Crypt cleared" : "Escaped";
     case "dead": return "Defeat";
     default: {
@@ -174,8 +175,12 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     hoverPointer: { clientX: number; clientY: number } | null;
     /** The enemy under the pointer, outlined; null when there is none. */
     hovered: ViewActor | null;
-    /** The body whose mind the HUD's inspector shows, and the inspector; null before one is shown. */
-    inspected: { readonly actor: ViewActor; readonly inspector: MindInspector } | null;
+    /** The HUD, its two columns, a party member's and an enemy's, and the body each shows, if any. */
+    readonly hud: GameHud;
+    readonly columns: Readonly<Record<ViewActor["side"], HudColumn>>;
+    readonly shown: Record<ViewActor["side"], ViewActor | null>;
+    /** The seed, in the settings. */
+    readonly seedLine: HTMLElement;
   }
 
   /** The page before its first run: the engines, the sound, the look's probe and the frame meter. */
@@ -183,13 +188,9 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     const engine = new Engine(canvas, true, { stencil: true, antialias: true });
     engine.setHardwareScalingLevel(canvasScaling());
     const hover = new EnemyHover();
-    const audio = new GameAudio({ dungeon: true, mount: need("dungeon-sound") });
-    const meter = frameMeter(engine, context.signal);
-    const panel = need("dungeon-view");
-    panel.querySelector("summary")!.addEventListener("click", event => (event.currentTarget as HTMLElement).blur());
-    for (const type of ["pointerdown", "pointermove", "wheel"]) {
-      panel.addEventListener(type, event => event.stopPropagation(), { signal: context.signal });
-    }
+    const sound = document.createElement("div");
+    const audio = new GameAudio({ dungeon: true, mount: sound });
+    const meter = frameMeter(engine, speed, context.signal);
     const chooseView = (patch: Partial<ViewSettings>) => {
       view = { ...view, ...patch };
       page.rig?.choose(view);
@@ -199,8 +200,27 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       for (const control of viewFields) control.refresh();
     };
     viewFields.push(...viewControls(() => view, chooseView, cameras));
-    need("dungeon-view-controls").append(...viewFields.map(control => control.element));
-    need("pause-button").before(meter.element, speed.element);
+    const seedLine = document.createElement("span");
+    const column = (side: ViewActor["side"], seat: "left" | "right", label: string) =>
+      new HudColumn(seat, { label, colour: TEAM_COLOURS[side] }, {
+        signal: context.signal,
+        foe: (id) => page.run?.actors.find((actor) => actor.id === id)?.name.replaceAll("-", " ") ?? id,
+        // The party takes its orders by the pointer and the keys: its lists of choices are read only.
+        pick: () => {},
+        // The next frame brings the HUD up to date.
+        toggled: () => { page.lastUi = 0; },
+      });
+    const columns = { party: column("party", "left", "Party"), enemy: column("enemy", "right", "Enemy") };
+    columns.party.element.append(partyList, need("party-orders"));
+    const hud = new GameHud(need("dungeon-hud"), {
+      left: [columns.party.element],
+      right: [columns.enemy.element],
+      meter: meter.element,
+      settings: [...viewFields.map(control => control.element), settingsRow("Audio", sound), settingsRow("Seed", seedLine)],
+      strips: [need("pause-panel")],
+      signal: context.signal,
+    });
+    hud.shown = true;
     const abort = new AbortController();
     const page: DungeonPage = {
       skeletonArt,
@@ -237,7 +257,10 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       controls: null,
       hoverPointer: null,
       hovered: null,
-      inspected: null,
+      hud,
+      columns,
+      shown: { party: null, enemy: null },
+      seedLine,
     };
     return page;
   }
@@ -253,14 +276,15 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     page.controls?.reset();
     run.lead = { keys: null, walk: false };
     need("pause-panel").hidden = !value;
-    need("pause-title").textContent = pauseTitle(run);
-    need("run-time").hidden = run.status === "playing";
-    need("run-time").textContent = `${Math.floor(run.clock)} s`;
-    need("resume").hidden = run.status !== "playing";
-    need("pause-button").hidden = run.status !== "playing";
+    const ended = run.status !== "playing";
+    need("run-end").hidden = !ended;
+    need("run-verdict").textContent = verdictText(run);
+    need("run-time").textContent = `${run.clock.toFixed(1)} s`;
+    need("resume").hidden = ended;
+    page.hud.pauseButton.hidden = ended;
+    page.hud.showPaused(value);
     need<HTMLButtonElement>("hold-order").disabled = value;
     need<HTMLButtonElement>("cancel-order").disabled = value;
-    need("pause-button").textContent = value ? "Resume · Esc" : "Pause · Esc";
   }
 
   /** The common camera follows the party's leader; fog, lighting and movement read its actual pose. */
@@ -303,8 +327,10 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     page.hover.dispose();
     page.hoverPointer = null;
     page.hovered = null;
-    page.inspected = null;
-    need("mind-view").replaceChildren();
+    for (const side of ["party", "enemy"] as const) {
+      page.shown[side] = null;
+      page.columns[side].reset();
+    }
     page.referenceLook?.dispose();
     page.referenceLook = null;
     profile?.dispose();
@@ -337,7 +363,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
   }
 
   /** Replaces the run on show with one of `nextSeed`, in the scenario and with the party the start panel chose. */
-  async function buildRun(page: DungeonPage, nextSeed: number, stage: (label: string) => Promise<void>): Promise<void | Refused> {
+  async function buildRun(page: DungeonPage, nextSeed: number, paint: () => Promise<void>): Promise<void | Refused> {
     const { engine, audio, reference } = page;
     const art = await loadArtAssets();
     page.signal.throwIfAborted();
@@ -401,7 +427,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       page.drawn.push(hands, skin, carried, shapes);
       actor.meshes.push(...skin.meshes, ...carried.meshes, ...shapes.meshes);
     };
-    await stage("Building the dungeon");
+    await paint();
     stillShown();
     // The run's world steps in a worker (`cryptStage`), which hears it (`hearRun`) and says what it heard.
     const lead = { keys: null, walk: false };
@@ -445,7 +471,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     run.level.sconces(torches);
     if (!reference && stone.dressing) run.level.dress(dressingPlacements(run.map, seed, DRESSING, toward));
     if (reference) {
-      await stage("Preparing the chamber");
+      await paint();
       stillShown();
       page.referenceLook = await dressReference(scene, {
         level: run.level,
@@ -459,9 +485,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     if (run.level.solids.length !== solids) {
       throw new Error(`The dungeon's look added ${run.level.solids.length - solids} colliders; cosmetics carry none.`);
     }
-    need("seed-label").textContent = `SEED ${seed}`;
-    need("party-lead").textContent = partyCommander.selectedOptions[0]!.textContent;
-    need("hero-name").textContent = modelLabel(roster.hero);
+    page.seedLine.textContent = String(seed);
     page.party!.partyRows();
     framing(page);
     run.present();
@@ -493,7 +517,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     profile.register("world", { setEnabled(on) { lighting.setPresentationEnabled(on); } });
     if (page.referenceLook) profile.register("world", page.referenceLook);
     applyView();
-    await stage("Preparing lighting");
+    await paint();
     stillShown();
     await warmScene(scene, page.signal);
     stillShown();
@@ -544,7 +568,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       need("setup-error").textContent = `Could not load level: ${message}`;
     };
     try {
-      const result = await context.loading("Preparing your expedition", stage => buildRun(page, nextSeed, stage));
+      const result = await context.loading(paint => buildRun(page, nextSeed, paint));
       if (result && isRefused(result)) {
         showFailure(result.refused);
         return;
@@ -606,7 +630,11 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       void launch(page, Number(seedInput.value));
     };
     seedInput.addEventListener("input", () => seedInput.setCustomValidity(""), { signal });
-    need("pause-button").addEventListener("click", () => setPaused(page, !page.paused), { signal });
+    const { pauseButton } = page.hud;
+    pauseButton.addEventListener("click", () => {
+      pauseButton.blur();
+      setPaused(page, !page.paused);
+    }, { signal });
     need("resume").addEventListener("click", () => setPaused(page, false), { signal });
     need("retry").addEventListener("click", () => void launch(page, page.seed), { signal });
     need("new-run").addEventListener("click", () => void launch(page, randomSeed()), { signal });
@@ -626,6 +654,8 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
   function wireParty(page: DungeonPage): Party {
     const partyRows = () => {
       if (!page.run) return;
+      // A hero alone needs no list: the column shows them.
+      partyList.hidden = page.run.party.length === 1;
       partyList.replaceChildren(...page.run.party.map((member, i) => {
         const row = document.createElement("li");
         const button = document.createElement("button");
@@ -784,46 +814,62 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     if (!run) return;
     run.present();
     page.lighting?.refreshFog(run.explored);
-    if (run.map.battle) {
-      const defeated = run.enemies.filter(enemy => !enemy.alive).length;
-      const goal = defeated < run.enemies.length ? "Defeat all foes" : run.status === "won" ? "Escaped" : "Door open · Walk through";
-      need("seed-label").textContent = `SEED ${page.seed} · ${goal} · ${defeated}/${run.enemies.length}`;
-    }
-    need<HTMLProgressElement>("hero-hp").value = run.hero.vitality;
-    need("hp-label").textContent = `${Math.ceil(run.hero.vitality * 100)}% life`;
+    page.hud.showClock(`${run.clock.toFixed(1)} s`);
+    page.hud.say(run.fault !== null ? `The run stopped: ${run.fault}`
+      : run.status === "playing" ? [goalText(run), run.notice].filter(Boolean).join(" · ") : "");
     party.partyStatus();
-    const target = run.targetOf(run.leader);
-    need("target-panel").hidden = run.status !== "playing" || !target || !target.alive;
-    if (target) {
-      need("target-name").textContent = target.name.replaceAll("-", " ");
-      need<HTMLProgressElement>("target-hp").value = target.vitality;
-    }
-    const notice = run.fault === null ? run.notice : `The run stopped: ${run.fault}`;
-    need("notice").textContent = notice;
-    need("notice").hidden = run.status !== "playing" || !notice;
     drawRoutes(page);
-    inspectMind(page, run);
+    showBodies(page, run);
+  }
+
+  /** What a battle asks of the party, and how many of its foes are down; nothing in an expedition. */
+  function goalText(run: RunView): string {
+    if (!run.map.battle) return "";
+    const defeated = run.enemies.filter(enemy => !enemy.alive).length;
+    const goal = defeated < run.enemies.length ? "Defeat all foes" : "Door open";
+    return `${goal} · ${defeated}/${run.enemies.length}`;
   }
 
   /**
-   * Shows in the HUD the mind of the enemy under the pointer, else of the enemy the party is locked
-   * on, else of the first selected party member, else the hero's (`mindInspector`): who has the
-   * body and which part of the mind holds each part of it, as the start panel chose it.
+   * Shows a party member in the left column, the leader while selected, else the first selected; and
+   * in the right one the enemy under the pointer, else the one the party's leader fights, else the
+   * enemy last shown there: it stays while it stands in sight, so the pointer can go to its column.
    */
-  function inspectMind(page: DungeonPage, run: RunView): void {
-    const leading = run.targetOf(run.leader);
-    const target = leading?.alive ? leading : null;
-    const selected = run.selected;
-    const actor = page.hovered ?? target ?? run.party.find((member) => selected.has(member.id)) ?? run.hero;
-    if (!actor.puppet) return;
-    run.look(actor.id);
-    if (page.inspected?.actor !== actor) {
-      const inspector = mindInspector(actor.mind, actor.spec, () => run.inspected?.id === actor.id ? run.inspected.inspected : null);
-      page.inspected = { actor, inspector };
-      need("mind-who").textContent = `${actor.name.replaceAll("-", " ")} · ${actor.side === "enemy" ? "enemy" : "party"}`;
-      need("mind-view").replaceChildren(inspector.element);
+  function showBodies(page: DungeonPage, run: RunView): void {
+    const { leader, selected } = run;
+    const target = run.targetOf(leader);
+    const member = selected.has(leader.id) ? leader : run.party.find(({ id, alive }) => alive && selected.has(id)) ?? leader;
+    showBody(page, run, "party", member);
+    const last = page.shown.enemy;
+    showBody(page, run, "enemy", page.hovered ?? (target?.alive ? target : last?.alive && run.shown(last) ? last : null));
+    run.look((["party", "enemy"] as const).flatMap((side) => {
+      const actor = page.shown[side];
+      return actor ? [{ id: actor.id, ...page.columns[side].look() }] : [];
+    }));
+  }
+
+  /** Shows `actor` in `side`'s column, as the run last said of it, or hides the column where there is none. */
+  function showBody(page: DungeonPage, run: RunView, side: ViewActor["side"], actor: ViewActor | null): void {
+    const column = page.columns[side];
+    column.element.hidden = actor === null;
+    if (page.shown[side] !== actor) {
+      page.shown[side] = actor;
+      column.reset();
+      if (actor) {
+        column.bind(actor.spec, mindInspector(actor.mind, actor.spec, () => run.looked.get(actor.id)?.inspected ?? null));
+        column.label.textContent = modelLabel(actor.model);
+      }
     }
-    page.inspected.inspector.refresh();
+    if (!actor) return;
+    const open = column.expand();
+    const said = run.looked.get(actor.id);
+    if (said) column.condition.render(said.hud, run.clock);
+    if (!open) return;
+    column.bar.value = actor.vitality;
+    const led = side === "party" ? partyCommander.selectedOptions[0]!.textContent : "";
+    column.status.textContent = actor.alive ? [led, actor.news.task].filter(Boolean).join(" · ") : "Defeated";
+    column.choices.refresh(() => said?.menu ?? null, { picks: false, opens: false });
+    column.refreshMind();
   }
 
   /** Outlines the enemy under the pointer, when the pointer is over the canvas and nothing of the HUD covers it. */

@@ -4,7 +4,7 @@ import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import type { Puppet } from "./puppet.ts";
 import type { ViewSettings } from "../../../game/appearance/view.ts";
 import {
-  CHASE_BETA, clearOf, followCameraAngles, ISO_ALPHA, ISO_BETA, orthoExtents, SIDE_BETA, sideFrame, VIEW_CAMERA,
+  CHASE_BETA, clearOf, followCameraAngles, ISO_ALPHA, ISO_BETA, orthoExtents, SIDE_BETA, sideFrame, tallness, VIEW_CAMERA,
   type CameraFacing, type CameraSpan, type Covered,
 } from "./camera-math.ts";
 
@@ -125,7 +125,7 @@ export function orbitCamera(camera: FreeCamera, initial: ViewSettings, framing: 
         state.shown.distance += (asked.distance - state.shown.distance) * approach;
         state.shown.lift += (asked.lift - state.shown.lift) * approach;
       }
-      followCameraAngles(state.view.camera, state, subject, dt, span);
+      followCameraAngles(state.view.camera, state, subject, dt, span, tallness(aspect));
       look.set(target.x, target.y + state.shown.lift, target.z);
       camera.position.set(...orbitPosition(look, state.azimuth, state.pitch, state.shown.distance));
       camera.setTarget(look);

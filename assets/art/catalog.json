@@ -13,7 +13,9 @@
   "characters": {
     "man": {
       "source": "assets/character-lab/man.blend",
-      "alphaCutoffs": { "Human.short02": 0.5 },
+      "alphaCutoffs": {
+        "Human.short02": 0.5
+      },
       "consumers": [
         "arena",
         "dungeon",
@@ -34,8 +36,14 @@
     }
   },
   "models": {
-    "forge/forge-kit.glb": {
-      "source": "assets/art/environment/forge/forge-kit.glb",
+    "forge/room.glb": {
+      "source": "assets/art/environment/forge/room.glb",
+      "tolerance": 0.01,
+      "licence": "assets/forge/README.md"
+    },
+    "forge/floor.glb": {
+      "source": "assets/art/environment/forge/floor.glb",
+      "tolerance": 0.004,
       "licence": "assets/forge/README.md"
     },
     "dungeon-reference/chamber.glb": {
@@ -60,6 +68,38 @@
     }
   },
   "textures": {
+    "forge/arcade-light.png": {
+      "source": "assets/art/environment/forge/arcade-light.png",
+      "kind": "fine",
+      "licence": "assets/forge/README.md"
+    },
+    "forge/parapet-light.png": {
+      "source": "assets/art/environment/forge/parapet-light.png",
+      "kind": "fine",
+      "licence": "assets/forge/README.md"
+    },
+    "forge/slab-color.png": {
+      "source": "assets/art/environment/forge/slab-color.png",
+      "kind": "fine",
+      "licence": "assets/forge/README.md"
+    },
+    "forge/slab-normal.png": {
+      "source": "assets/art/environment/forge/slab-normal.png",
+      "kind": "normal",
+      "licence": "assets/forge/README.md"
+    },
+    "forge/moss.png": {
+      "source": "assets/art/environment/forge/moss.png",
+      "kind": "colour",
+      "dimension": 512,
+      "licence": "assets/forge/README.md"
+    },
+    "forge/slab-orm.png": {
+      "source": "assets/art/environment/forge/slab-orm.png",
+      "kind": "data",
+      "dimension": 512,
+      "licence": "assets/forge/README.md"
+    },
     "forge/bronze-color.png": {
       "source": "assets/art/environment/forge/bronze-color.png",
       "kind": "colour",
@@ -68,31 +108,13 @@
     "forge/bronze-orm.png": {
       "source": "assets/art/environment/forge/bronze-orm.png",
       "kind": "data",
+      "dimension": 512,
       "licence": "assets/forge/README.md"
     },
-    "forge/carved-normal.png": {
-      "source": "assets/art/environment/forge/carved-normal.png",
+    "forge/bronze-normal.png": {
+      "source": "assets/art/environment/forge/bronze-normal.png",
       "kind": "normal",
-      "licence": "assets/forge/README.md"
-    },
-    "forge/carved-orm.png": {
-      "source": "assets/art/environment/forge/carved-orm.png",
-      "kind": "data",
-      "licence": "assets/forge/README.md"
-    },
-    "forge/stone-color.png": {
-      "source": "assets/art/environment/forge/stone-color.png",
-      "kind": "colour",
-      "licence": "assets/forge/README.md"
-    },
-    "forge/stone-normal.png": {
-      "source": "assets/art/environment/forge/stone-normal.png",
-      "kind": "normal",
-      "licence": "assets/forge/README.md"
-    },
-    "forge/stone-orm.png": {
-      "source": "assets/art/environment/forge/stone-orm.png",
-      "kind": "data",
+      "dimension": 512,
       "licence": "assets/forge/README.md"
     },
     "dungeon-reference/stone-albedo.png": {

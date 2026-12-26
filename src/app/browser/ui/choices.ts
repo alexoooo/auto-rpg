@@ -107,14 +107,14 @@ export function choicePanel(name: (foe: string) => string, pick: (strike: Picked
       previous = signature;
       list.replaceChildren();
       if (!menu) {
-        list.append(line("Its mind reports no choices"));
+        list.append(line("No choices"));
         return;
       }
       const groups = grouped(menu);
       const open = groups.filter((group) => group.foe !== null && !refused(nearest(group)));
       const rest = groups.filter((group) => !open.includes(group));
       if (picks) for (const foe of new Set(open.map((group) => group.foe!)))
-        list.append(button(`Attack ${name(foe)} (its own choice)`, () => pick({ foe }, [])));
+        list.append(button(`Attack ${name(foe)}`, () => pick({ foe }, [])));
       for (const group of open) {
         const row = document.createElement("div");
         row.className = "choice-row";
@@ -149,7 +149,7 @@ export function choicePanel(name: (foe: string) => string, pick: (strike: Picked
         const title = document.createElement("summary");
         folded.className = "choice-rest";
         folded.open = restOpen;
-        title.textContent = `Not to pick now (${rest.length})`;
+        title.textContent = `Unavailable (${rest.length})`;
         title.addEventListener("click", () => title.blur());
         folded.addEventListener("toggle", () => { restOpen = folded.open; });
         folded.append(title, ...rest.map((group) => {

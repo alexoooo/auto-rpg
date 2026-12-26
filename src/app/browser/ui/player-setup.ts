@@ -1,7 +1,7 @@
 import type { AttributeOverrides } from "../../../core/bodies/character-attributes.ts";
 import { CARRIED, carriedName, loadoutKey, withLoadout, type Loadout } from "../../../core/bodies/items/carried.ts";
 import {
-  characterNamed, modelHolding, modelHolds, modelLabel, resolveCharacterChecked, type BodyModel, type CharacterConfig,
+  characterNamed, modelHolding, modelHolds, resolveCharacterChecked, type BodyModel, type CharacterConfig,
 } from "../../../core/bodies/models.ts";
 import type { BodySpec, SkillChoices } from "../../../core/bodies/spec/body.ts";
 import type { StoredKey } from "../../../core/data/store.ts";
@@ -19,25 +19,7 @@ import type { PlayerPanel } from "./player-panel.ts";
 import { CONTROLS, controlCharacter, controlsFor, defaultControl } from "../setup.ts";
 import { attributeEditor } from "./attribute-editor.ts";
 import { mindEditor } from "./mind-editor.ts";
-import { notesOf, type NoteLevel } from "./mind-notes.ts";
 import { skillEditor } from "./skill-editor.ts";
-
-/** What a hand may hold, by name, as the pickers show it. */
-const loadoutName = (loadout: Loadout): string => `Left: ${carriedName(loadout.left)}, right: ${carriedName(loadout.right)}`;
-
-/** A note's level as a person reads it, for a character and loadout. */
-function levelName(level: NoteLevel, model: BodyModel, loadout: Loadout): string {
-  switch (level) {
-    case "body-loadout": return `${modelLabel(model)}, ${loadoutName(loadout).toLowerCase()}`;
-    case "body": return modelLabel(model);
-    case "loadout": return loadoutName(loadout);
-    case "mind": return "Any";
-    default: {
-      const never: never = level;
-      throw new Error(`unknown note level ${never}`);
-    }
-  }
-}
 
 /** A field of the card: a label with `name` and nothing in it yet. */
 function field(name: string): HTMLLabelElement {
@@ -80,7 +62,6 @@ interface Offer {
   readonly control: string;
   readonly fighter?: string;
   readonly name: string;
-  readonly says: string;
   readonly plays: boolean;
 }
 
@@ -99,8 +80,6 @@ export class PlayerSetup {
   /** The controller's field and its picker. */
   private readonly controller = field("Controller");
   private readonly controlPicker = document.createElement("select");
-  /** How the fighter picked decides, in a line under its name (`styleOf`). */
-  private readonly style = document.createElement("p");
   /** What each hand holds, and the row the two pickers stand in. */
   private readonly hands: Record<Side, HTMLSelectElement>;
   private readonly equipment = document.createElement("div");
@@ -109,8 +88,6 @@ export class PlayerSetup {
   private readonly editor;
   /** Said under the pickers where the person leads a side whose mind takes no orders (`treeObeys`): its mind plays it as its own. */
   private readonly warning = document.createElement("p");
-  /** The chosen mind's notes for this side's character and loadout (`notesOf`), the most particular first. */
-  private readonly notes = document.createElement("p");
   private readonly skillPanel;
   /** The attributes' base the panel shows, as text: the chosen mind's character (`controlCharacter`). */
   private shownBase = "{}";
@@ -158,9 +135,7 @@ export class PlayerSetup {
     const summary = document.createElement("summary");
     this.settings.className = "settings";
     summary.textContent = "Mind";
-    this.warning.className = "mind-notes";
-    this.style.className = "mind-notes";
-    this.notes.className = "mind-notes";
+    this.warning.className = "mind-warning";
     // What the body could choose, including variations it has not selected.
     this.skillPanel = skillEditor(select.value, this.skills, () => skillsFor(this.editorSpec()), {
       change: (next) => {
@@ -171,11 +146,10 @@ export class PlayerSetup {
     this.editor = mindEditor(chosen.mind, {
       spec: this.editorSpec(),
       entry: host.entry,
-      onFault: "correct it before starting",
       onChange: () => this.nameControl(),
     });
-    this.settings.append(summary, this.notes, this.editor.element);
-    choices.append(this.style, this.attributePanel.element, this.skillPanel.element, this.warning, this.settings);
+    this.settings.append(summary, this.editor.element);
+    choices.append(this.attributePanel.element, this.skillPanel.element, this.warning, this.settings);
 
     this.controlPicker.addEventListener("change", () => this.controlPicked());
     for (const hand of SIDES) {
@@ -262,19 +236,14 @@ export class PlayerSetup {
 
   /**
    * Lists the side's fighters again as its mind now stands (`offer`): custom once it is changed. With it, the worker is
-   * asked for the mind's data, and the warning and the notes are brought up to date.
+   * asked for the mind's data, and the warning is brought up to date.
    */
   nameControl(): void {
-    const model = this.model();
-    const holds = this.loadout();
     this.host.warm?.(this.editor.faults.length ? [] : treeData(this.editor.config));
     this.offer();
     const takesNone = this.host.leads() && !treeObeys(this.editor.config);
-    this.warning.textContent = takesNone ? "Takes no orders: it fights on its own while you lead its side" : "";
+    this.warning.textContent = takesNone ? "Takes no orders" : "";
     this.warning.hidden = this.warning.textContent === "";
-    const all = notesOf(this.control, model, holds).map(({ level, note }) => `${levelName(level, model, holds)}: ${note}`);
-    this.notes.replaceChildren(...all.map((textContent) => Object.assign(document.createElement("span"), { textContent })));
-    this.notes.hidden = all.length === 0;
   }
 
   /**
@@ -374,34 +343,29 @@ export class PlayerSetup {
     const attributes = key(Object.entries(this.attributes).map(String));
     const preset = (control: string, name: string): Offer => {
       const { config } = MINDS[control]!;
-      return { control, name, says: styleOf(config)?.says ?? "", plays: this.control === control && mindKey(config) === mind };
+      return { control, name, plays: this.control === control && mindKey(config) === mind };
     };
     const rated = frontierFor(this.model(), this.loadout()).map(({ fighter, label, rating, configuration: c }): Offer => {
       const config = mindOf(c)!;
-      const style = styleOf(config);
       return {
         // A fighter of a mind of its own is listed under its body's default control, whose tree its own replaces when it is picked.
         control: typeof c.mind === "string" ? c.mind : fallback,
         fighter,
-        name: `${style?.name ?? label} · ${rating}`,
-        says: style?.says ?? "",
+        name: `${styleOf(config) ?? label} · ${rating}`,
         plays: mindKey(config) === mind && skillsKey(c.skills) === held && key(Object.entries(c.attributes).map(String)) === attributes,
       };
     });
     const list = [...this.dummy ? [preset(DUMMY, CONTROLS[DUMMY]!)] : [], ...rated.length ? rated : [preset(fallback, "Default")]];
     if (!list.some((one) => one.plays)) {
       const linked = preset(this.control, CONTROLS[this.control]!);
-      list.push(linked.plays && this.control !== fallback ? linked : { ...linked, name: "Custom", says: "", plays: true });
+      list.push(linked.plays && this.control !== fallback ? linked : { ...linked, name: "Custom", plays: true });
     }
     this.controlPicker.replaceChildren(...list.map(({ control, name, fighter }) => {
       const element = option(control, name);
       if (fighter) element.dataset.fighter = fighter;
       return element;
     }));
-    const at = list.findIndex((one) => one.plays);
-    this.controlPicker.selectedIndex = at;
-    this.style.textContent = list[at]!.says;
-    this.style.hidden = list[at]!.says === "";
+    this.controlPicker.selectedIndex = list.findIndex((one) => one.plays);
     this.controller.hidden = list.length < 2;
   }
 

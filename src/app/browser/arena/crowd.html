@@ -1,5 +1,9 @@
 <canvas id="stage" tabindex="0" aria-label="Crowd fight"></canvas>
-<!-- A bar for each body and the frame meter; filled by src/app/browser/arena/crowd.ts. -->
-<div id="crowd-hud"></div>
-<p id="crowd-note">Loading&hellip;</p>
-<button id="crowd-menu" class="action quiet" type="button">&larr; Main menu</button>
+<!-- The game's HUD (src/app/browser/ui/game-hud.ts), filled by src/app/browser/arena/crowd.ts with what follows it. -->
+<div id="crowd-hud" hidden></div>
+<span id="crowd-seed"></span>
+<aside id="crowd-strip" class="hud-strip" hidden aria-label="Fight paused or over">
+  <div id="crowd-end" class="hud-result" role="status" hidden><strong id="crowd-verdict"></strong><span id="crowd-ending"></span></div>
+  <button id="crowd-resume" class="action" type="button">Resume</button>
+  <button id="crowd-menu" class="action quiet" type="button">Main menu</button>
+</aside>

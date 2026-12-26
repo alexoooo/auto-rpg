@@ -22,6 +22,15 @@ html, body, #app-root, #screen-root { margin: 0; width: 100%; height: 100%; over
 :where(#screen-root) :is(button, a, summary) { -webkit-tap-highlight-color: transparent; }
 :where(#screen-root) :is(button, a, summary, select, input):focus-visible { outline: 2px solid var(--ui-brass); outline-offset: 4px; }
 :where(#screen-root) button { transition: background-color 120ms ease, border-color 120ms ease; }
+/* A button of a setup, a strip of the HUD or a help; `.quiet` marks a secondary action. */
+:where(#screen-root) .action { display: inline-block; width: 100%; padding: 11px; border: 1px solid #ac824b; border-radius: 2px; font-size: 13px; letter-spacing: .05em; line-height: 1.5; text-align: center; text-decoration: none;
+  color: #f8e4ba; background: linear-gradient(#705029, #48311c); box-shadow: inset 0 0 0 2px #221a12, inset 0 3px #d3a25c55; cursor: pointer; }
+:where(#screen-root) .action + .action { margin-top: 8px; }
+:where(#screen-root) .action:hover { color: #fff1cc; border-color: #ac824b; background: linear-gradient(#896136, #5b3d20); }
+:where(#screen-root) .action:active { transform: translateY(1px); }
+:where(#screen-root) .action:disabled { background: #3a3b40; color: var(--ui-dim); cursor: progress; }
+:where(#screen-root) .action.quiet { color: #d3d2ce; border-color: #777e83; background: linear-gradient(#30373d, #1a2025); }
+:where(#screen-root) .action.quiet:hover { background: #3b4248; }
 :where(#screen-root) .ui-drawer { border: 1px solid var(--ui-edge); border-radius: 3px; background: var(--ui-panel); padding: 12px 16px; }
 :where(#screen-root) .ui-drawer > summary { color: var(--ui-brass); cursor: pointer; }
 :where(#screen-root) .ui-drawer[open] > summary { margin-bottom: 18px; }

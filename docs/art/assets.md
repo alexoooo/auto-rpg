@@ -66,7 +66,8 @@ the skinned art (`src/app/browser/render/skinned-art.ts`), decodes Meshopt buffe
 offsets and strides.
 
 The profile limits texture dimensions to 1024 pixels without upscaling. Colour maps use ETC1S
-at quality 200; normal and material data use UASTC quality 2 and Zstandard level 18. Mipmaps are
+at quality 200; normal and material data use UASTC quality 2 and Zstandard level 18. A
+`fine` colour map is WebP at quality 80, since ETC1S smears dark, small marks. KTX2 mipmaps are
 built offline, colour is sRGB, and normal/material channels are linear. Textures keep their alpha
 channels. Materials keep their source transparency mode unless the catalog sets a cutout threshold
 for the character material. Identical encoded textures share a URL. Geometry and animation use

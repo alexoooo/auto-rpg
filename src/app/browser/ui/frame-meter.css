@@ -35,6 +35,15 @@
   color: var(--ui-ink);
   font: inherit;
   text-align: left;
-  line-height: 1.6;
-  white-space: pre;
+}
+/* As wide as its longest line, so the speed's slider keeps its place as the readings change. */
+.frame-meter .timings { min-width: 36ch; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--ui-edge); line-height: 1.6; white-space: pre; }
+/* In the panel the speed is read over its slider, which takes the panel's width. */
+.frame-meter .playback-speed { flex-direction: column-reverse; align-items: stretch; gap: 6px; }
+.frame-meter .playback-speed > .track { flex: none; }
+/* In a low window, a phone's on its side, the timings stand beside the speed and leave more of the page in view. */
+@media (max-height: 500px) {
+  .frame-meter > [popover]:popover-open { display: flex; gap: 16px; }
+  .frame-meter .playback-speed { width: 200px; justify-content: flex-end; }
+  .frame-meter .timings { margin: 0; padding: 0 0 0 16px; border-top: 0; border-left: 1px solid var(--ui-edge); line-height: 1.4; }
 }

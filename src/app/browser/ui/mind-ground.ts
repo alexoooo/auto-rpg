@@ -17,7 +17,7 @@ export function techniqueEditor(
   const root = document.createElement("div");
   root.className = "mind-slot";
   const title = document.createElement("strong");
-  title.textContent = "Recovery techniques, in preference order";
+  title.textContent = "Recovery techniques";
   root.append(title);
   const kinds = chosen.map((technique) => technique.kind);
   const ranked = kinds.flatMap((kind) => offered.filter((one) => one.kind === kind));
@@ -48,7 +48,7 @@ export function techniqueEditor(
     }
     const detail = document.createElement("small");
     detail.textContent = reason === null
-      ? technique.edges.map((edge) => `${edge.from} to ${edge.to}`).join(", ") : "This body cannot use this technique";
+      ? technique.edges.map((edge) => `${edge.from} to ${edge.to}`).join(", ") : "Unavailable to this body";
     line.append(detail);
     root.append(line);
   }

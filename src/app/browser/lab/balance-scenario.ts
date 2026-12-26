@@ -64,8 +64,8 @@ const PHASE: Readonly<Record<BalanceFrame["phase"], string>> = {
 const IMPULSES = [10, 20, 30, 40, 60];
 /** Where a shove pushes the chest, degrees to the right of where it faces. */
 const SHOVES: readonly Entry<number>[] = [
-  { value: 0, name: "Front", title: "Toward where it faces" }, { value: 180, name: "Back", title: "Toward its back" },
-  { value: 270, name: "Left", title: "Toward its left" }, { value: 90, name: "Right", title: "Toward its right" },
+  { value: 0, name: "Front" }, { value: 180, name: "Back" },
+  { value: 270, name: "Left" }, { value: 90, name: "Right" },
 ];
 const MARKS = {
   centre: { colour: new Color3(0.95, 0.75, 0.4), name: "centre of mass" },

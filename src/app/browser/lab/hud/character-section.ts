@@ -13,8 +13,8 @@ import type { BodySpec } from "../../../../core/bodies/spec/body.ts";
 const HANDS: Readonly<Record<(typeof LAB_HANDS)[number], string>> = { right: "Right hand", left: "Left hand" };
 const CARRIED_NAMES = Object.fromEntries(CARRIED.map((one) => [one, { name: carriedItem(one)?.name ?? "Empty" }])) as Named<Carried>;
 const WORN: Named<(typeof LAB_WORN)[number]> = {
-  boots: { name: "Boots", title: "Appearance only" },
-  armour: { name: "Armour", title: "Appearance only" },
+  boots: { name: "Boots" },
+  armour: { name: "Armour" },
 };
 
 /** A limb's name as a person reads it: `leg.front.left`, "Left front leg". */

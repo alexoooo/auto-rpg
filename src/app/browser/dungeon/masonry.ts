@@ -1,5 +1,5 @@
 import { WALL_HEIGHT, wallSurface, type WallFace } from "../../../game/dungeon/fog.ts";
-import type { DungeonMap, Point } from "../../../game/dungeon/map.ts";
+import { isFloor, type DungeonMap, type Point } from "../../../game/dungeon/map.ts";
 import { hypot } from "../../../core/math/real.ts";
 
 /**
@@ -33,8 +33,9 @@ export const MASONRY = Object.freeze({
 });
 
 type SideFace = Exclude<WallFace, "top">;
-/** How a block ends: bevelled as at any joint, or cut square where an outer corner's arris is the other face's. */
-type BlockEnd = "bevel" | "square";
+/** How a block ends: bevelled as at any joint, cut square where an outer corner's arris is the other face's, or, where
+ * the wall turns at an inner corner, run on behind the furthest a block of the other face is set back. */
+type BlockEnd = "bevel" | "square" | "butt";
 
 /** One block, in its face's terms: `plane` is the collider face it sits on, `from` and `to` its span along that
  * face in world metres, `y0` and `y1` its course, `inset` how far its face stands back from the plane. */
@@ -144,7 +145,7 @@ function masonry(map: DungeonMap): Block[] {
                 ? 0
                 : MASONRY.relief * hash01(map.seed, 7, SIDES.indexOf(face), plane * 2, Math.round(start * 64), k),
               bevel: coping ? MASONRY.copingBevel : MASONRY.bevel,
-              ends: [n === 0 && corner[0] ? arris : "bevel", n === lengths.length - 1 && corner[1] ? arris : "bevel"],
+              ends: [n > 0 ? "bevel" : corner[0] ? arris : "butt", n < lengths.length - 1 ? "bevel" : corner[1] ? arris : "butt"],
             });
             start = end;
           });
@@ -188,8 +189,10 @@ function facing(corners: readonly Corner[], outward: Corner): Corner {
 function blockQuads(block: Block, metresPerRepeat: number, seed: number): Quad[] {
   const { face, plane, from, to, y0, y1, inset, bevel: b, ends, cell } = block;
   const foot = block.course === 0 ? 0 : b;
-  const [fa, ba] = ends[0] === "bevel" ? [from + b, from] : [from + b, from + b];
-  const [fe, be] = ends[1] === "bevel" ? [to - b, to] : [to - b, to - b];
+  // How far into the block's span its face and its back begin, at an end of each kind.
+  const [front, back] = [{ bevel: b, square: b, butt: -MASONRY.relief }, { bevel: 0, square: b, butt: -MASONRY.relief }];
+  const [fa, ba] = [from + front[ends[0]], from + back[ends[0]]];
+  const [fe, be] = [to - front[ends[1]], to - back[ends[1]]];
   const u0 = hash01(seed, 11, Math.round(from * 64), Math.round(y0 * 64), Math.round(plane * 2));
   const v0 = hash01(seed, 13, Math.round(from * 64), Math.round(y0 * 64));
   const p = (a: number, y: number, depth: number): Corner => facePoint(face, plane, a, y, depth);
@@ -219,7 +222,8 @@ function blockQuads(block: Block, metresPerRepeat: number, seed: number): Quad[]
 /** The backing skin behind a side: the side's flat quad, set back into the rock by `MASONRY.backing`, in mortar. At
  * the end of a run that is not an outer corner it runs on by as much again, to meet the backing of the face that
  * turns there and close the rock behind the joint at the inner corner. */
-function backingQuads(cell: Point, face: SideFace, metresPerRepeat: number, has: (c: Point, f: WallFace) => boolean): Quad[] {
+function backingQuads(map: DungeonMap, cell: Point, face: SideFace, metresPerRepeat: number,
+  has: (c: Point, f: WallFace) => boolean): Quad[] {
   const { along, low, high } = FACE[face];
   const step = (s: number): Point => along === "z" ? { x: cell.x, z: cell.z + s } : { x: cell.x + s, z: cell.z };
   const runsOn = (s: number, turn: WallFace) => !has(cell, turn) && !has(step(s), face) ? MASONRY.backing : 0;
@@ -237,9 +241,13 @@ function backingQuads(cell: Point, face: SideFace, metresPerRepeat: number, has:
   const short = (turn: WallFace) => has(cell, turn) ? -d : 0;
   const [s0, s1] = along === "z" ? [a0, a1] : [centre - 0.5 - short(low), centre + 0.5 + short(high)];
   const sill: [number, number][] = [[s0, 0], [s0, d], [s1, d], [s1, 0]];
+  const skin: Quad = { cell, corners: points.map(([a, y]) => facePoint(face, plane, a, y, d)), normal: FACE[face].normal,
+    uvs: points.map(([a, y]) => [a / metresPerRepeat, y / metresPerRepeat]), shade: MASONRY.mortar };
+  // An outer face has no tiles before it to close with, and its sill would show from behind, through a wall not yet seen.
+  const [outX, , outZ] = FACE[face].normal;
+  if (!isFloor(map, cell.x + outX, cell.z + outZ)) return [skin];
   return [
-    { cell, corners: points.map(([a, y]) => facePoint(face, plane, a, y, d)), normal: FACE[face].normal,
-      uvs: points.map(([a, y]) => [a / metresPerRepeat, y / metresPerRepeat]), shade: MASONRY.mortar },
+    skin,
     { cell, corners: sill.map(([a, depth]) => facePoint(face, plane, a, 0, depth)), normal: [0, 1, 0], shade: MASONRY.mortar },
   ];
 }
@@ -277,6 +285,6 @@ export function masonryQuads(map: DungeonMap, metresPerRepeat: number): Quad[] {
   const quads = masonry(map).flatMap(block => blockQuads(block, metresPerRepeat, map.seed));
   for (const { cell, face } of surface)
     if (face === "top") quads.push(...topQuads(cell, faces.get(`${cell.x},${cell.z}`)!));
-    else quads.push(...backingQuads(cell, face, metresPerRepeat, has));
+    else quads.push(...backingQuads(map, cell, face, metresPerRepeat, has));
   return quads;
 }

@@ -27,7 +27,7 @@ it lives, [the traps](../traps.md) what has bitten in Rapier, Babylon, a browser
 - **A muscle's strength and speed come from a source where one pins them**, else are tuned for a named
   result, never raised for feel.
 - **Cosmetics never carry authority**: the visible room is not the collision arena
-  (`validateRoomPlacements`).
+  (`validateSolidVisuals`).
 - **A controller cannot require the state it exists to bring about.**
 
 ## Code
@@ -73,6 +73,8 @@ it lives, [the traps](../traps.md) what has bitten in Rapier, Babylon, a browser
 - **A script or flag made for one reading goes when the reading is done.**
 - **A new need is not a new trailing parameter.** Past three positionals, or at the first boolean mode, a
   function takes named fields. Only a kernel on the step's dear path keeps its scalars, and says why.
+- **Text on a screen that explains or repeats what the screen shows**: no caption, hint or tooltip that says a
+  control's name again or how a thing works. A screen holds names, readings, errors and keys.
 
 ## State and saves
 

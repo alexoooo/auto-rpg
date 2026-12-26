@@ -39,7 +39,6 @@ import { loadSkeletonArt } from "../render/skeleton-skin.ts";
 import { controllerLabel, linkedMind, mindsSearch, readControls, recipeOf, unreadMinds } from "../setup.ts";
 import { cameraControls } from "../ui/camera-controls.ts";
 import { choice, following, when, type Control } from "../ui/controls.ts";
-import { floatingPanel } from "../ui/floating-panel.ts";
 import { frameMeter } from "../ui/frame-meter.ts";
 import { mindInspector } from "../ui/mind-inspector.ts";
 import { playerControls } from "../ui/player-controls.ts";
@@ -47,7 +46,7 @@ import type { ScreenContext } from "../ui/screen.ts";
 import { viewControls } from "../ui/view-controls.ts";
 import { readPlayback, type ArenaWorld, type Between, type WorldLink } from "../worker/client.ts";
 import { BoutCast } from "./bout-cast.ts";
-import { BoutHud, type HudColumn } from "./bout-hud.ts";
+import { BoutHud } from "./bout-hud.ts";
 import { arenaCameraRig } from "./camera.ts";
 import type { Covered } from "../render/camera-math.ts";
 import { barRoom, LIFE_BAR } from "../render/life-bars.ts";
@@ -97,9 +96,7 @@ import { arenaViewSearch, cameraFocuses, normalizeArenaView, readArenaView, type
 /** What the setup says of a reel's trial (`Trial`): where it was read, and what the pickers do not show of it. */
 function trialNote({ commit, world }: Trial): string {
   const extra = unshown(world.recipe);
-  const also = extra.length ? ` The case also sets ${extra.join(", ")}, which the pickers do not show.` : "";
-  return `A trial read at commit ${commit}: the reel plays its recipe and orders as this build's code builds them, `
-    + `which may not be the code it was read at. Fight plays a new bout of the choices shown.${also}`;
+  return `Trial from ${commit}${extra.length ? `; also sets ${extra.join(", ")}` : ""}`;
 }
 
 /** The pause between one trial's end and the next one's start, with auto-play on, ms. */
@@ -279,13 +276,13 @@ class ArenaPage {
     context.own(() => this.levelView.dispose());
     this.levelView.picker.addEventListener("change", () => this.levelPicked());
 
-    this.wireSettings();
+    this.wireView();
     document.addEventListener("visibilitychange", () => this.sync(), { signal: context.signal });
     context.own(() => this.end());
 
-    this.meter = frameMeter(this.engine, context.signal);
+    this.meter = frameMeter(this.engine, this.speed, context.signal);
     this.hud = new BoutHud(this.need("hud"), {
-      settings: this.need("arena-settings"),
+      settings: [...this.need("arena-settings").children] as HTMLElement[],
       meter: this.meter.element,
       pauseMenu: this.need("pause-menu"),
       boutEnd: this.need("bout-end"),
@@ -360,7 +357,7 @@ class ArenaPage {
   /** A skin that does not load is drawn as its plain shapes (`dresserFor`). The page says so, because it looks like the Tactical view. */
   private readonly artMissed = (): void => {
     if (this.context.signal.aborted) return;
-    this.bootNote.textContent = "A character's artwork did not load, so it is drawn as its plain shapes. Reload the page to try again.";
+    this.bootNote.textContent = "Character art did not load";
   };
 
   /** The reel's part of the address: its link at the trial shown. Empty where no reel plays. */
@@ -504,14 +501,8 @@ class ArenaPage {
     for (const control of this.viewFields) control.refresh();
   }
 
-  /** The settings' button and its panel, which floats under it, with the speed and the view's fields in it. */
-  private wireSettings(): void {
-    const settings = this.need("arena-settings");
-    const button = this.need<HTMLButtonElement>("arena-settings-button");
-    floatingPanel(button, this.need("arena-settings-panel"), this.context.signal);
-    button.addEventListener("click", () => button.blur());
-    this.need("arena-speed").append(this.speed.element);
-    for (const type of ["pointerdown", "pointermove", "wheel"]) settings.addEventListener(type, (event) => event.stopPropagation());
+  /** The view's fields, in the settings. */
+  private wireView(): void {
     const choose = (patch: Partial<ArenaView>) => this.chooseView(patch);
     // The focus is asked only of a camera that offers more than one.
     const focus = following(() => this.view.camera, (mode) => {
@@ -564,8 +555,8 @@ class ArenaPage {
     this.choosing = this.paused && why === "choice";
     this.show("pause-menu", this.paused && !this.choosing);
     this.hud.showChoosing(this.choosing);
-    this.hud.pauseButton.hidden = !this.bout || decided;
-    this.hud.showPaused(this.paused);
+    this.hud.frame.pauseButton.hidden = !this.bout || decided;
+    this.hud.frame.showPaused(this.paused);
     this.audio.setActive(!this.paused && this.bout !== null && !decided);
     this.sync();
     this.requestFrame();
@@ -577,7 +568,7 @@ class ArenaPage {
     if (!given && !this.playable(next)) return;
     this.beginButton.disabled = true;
     try {
-      await this.context.loading("Preparing fighters", (stage) => this.prepare(next, given, restart, stage));
+      await this.context.loading((paint) => this.prepare(next, given, restart, paint));
       if (!this.context.signal.aborted) this.canvas.focus();
     } catch (error) {
       if (this.context.signal.aborted) return;
@@ -595,7 +586,7 @@ class ArenaPage {
    */
   private playable(next: Matchup): boolean {
     const faults = SIDES.flatMap((side) => this.sides[side].problems(next[side]).map((fault) => `${ARENA_SIDES[side].label}: ${fault}`));
-    if (faults.length > 0) this.bootNote.textContent = `The bout is not played: ${faults.join("; ")}`;
+    if (faults.length > 0) this.bootNote.textContent = faults.join("; ");
     return faults.length === 0;
   }
 
@@ -618,7 +609,7 @@ class ArenaPage {
   }
 
   /** Builds the bout of `next` in its worker and draws it, under the loading screen, whose `stage` names what is being prepared. */
-  private async prepare(next: Matchup, given: Trial | null, restart: boolean, stage: (label: string) => Promise<void>): Promise<void> {
+  private async prepare(next: Matchup, given: Trial | null, restart: boolean, paint: () => Promise<void>): Promise<void> {
     const { context, sides } = this;
     const address = context.address;
     const models = matchupModels(next);
@@ -665,7 +656,7 @@ class ArenaPage {
     this.showBout(bout, given);
     this.frame();
     this.readout();
-    await stage("Preparing lighting");
+    await paint();
     await warmScene(this.arena.scene, context.signal);
     this.firstFrame = true;
     this.warm = true;
@@ -700,17 +691,16 @@ class ArenaPage {
     this.controlField.hidden = given !== null;
     this.showControl();
     const minds = duelMinds(bout.recipe, defaultMind);
-    for (const column of this.hud.columns) {
-      const side = column.side;
-      column.condition.bind(bout.specs[side]);
-      column.inspect(mindInspector(minds[side], bout.specs[side], () => this.bout === bout ? bout.inspected[side] : null));
+    for (const side of SIDES) {
+      const inspector = mindInspector(minds[side], bout.specs[side], () => this.bout === bout ? bout.inspected[side] : null);
+      this.hud.columns[side].bind(bout.specs[side], inspector);
     }
     if (given && reel) {
       const read = given.outcome === null ? "" : `; read as ${given.outcome}`;
       this.hud.showTrial(`Trial ${reel.at + 1} of ${reel.trials.length}: ${given.condition}${read}`, reel.at + 1 < reel.trials.length);
     } else this.hud.showTrial(null, false);
     for (const id of ["random-replay", "bout-end-random"]) this.need(id).hidden = given !== null;
-    this.hud.shown = true;
+    this.hud.frame.shown = true;
     this.show("curtain", false);
     this.show("bout-end", false);
     this.setPaused(false);
@@ -759,11 +749,11 @@ class ArenaPage {
       this.you = sideOf(this.youPicker.value);
       void this.begin(this.fromPickers());
     });
-    for (const button of [hud.pauseButton, this.need("resume")]) {
-      for (const type of ["pointerdown", "pointermove"]) button.addEventListener(type, (event) => event.stopPropagation());
+    const { pauseButton } = hud.frame;
+    for (const button of [pauseButton, this.need("resume")]) {
       button.addEventListener("click", () => {
         button.blur();
-        this.setPaused(button === hud.pauseButton && !this.paused);
+        this.setPaused(button === pauseButton && !this.paused);
       });
     }
     for (const id of ["restart", "bout-end-replay"]) this.need(id).addEventListener("click", () => this.replay());
@@ -846,9 +836,9 @@ class ArenaPage {
     this.routes.update([]);
     bout.link.input({ kind: "control", side: next });
     this.showControl();
-    for (const column of this.hud.columns) {
-      column.choices.reset();
-      this.sides[column.side].nameControl();
+    for (const side of SIDES) {
+      this.hud.columns[side].choices.reset();
+      this.sides[side].nameControl();
     }
     context.replace(youSearch(context.address.search, this.you) + context.address.hash);
     this.setPaused(this.paused);
@@ -857,8 +847,9 @@ class ArenaPage {
 
   private keyed(event: KeyboardEvent): void {
     if (event.target instanceof HTMLElement && event.target.matches("input, select, textarea")) return;
-    if (event.key === "?") {
-      this.show("help", this.need("help").classList.contains("gone"));
+    const helping = !this.need("help").classList.contains("gone");
+    if (event.key === "?" || event.key === "Escape" && helping) {
+      this.show("help", !helping);
       return;
     }
     if (!this.bout) return;
@@ -890,9 +881,9 @@ class ArenaPage {
     this.rig.frame(this.screen, this.cast.subjects, seconds, this.engine.getAspectRatio(camera));
     this.audio.setView(camera.position, { x: Math.sin(this.rig.azimuth), z: Math.cos(this.rig.azimuth) });
     if (this.levelView.profile.view !== "world") return;
-    this.arena.updateRoomOcclusion(fighting ? SIDES.map((side) => {
-      const drawn = this.cast.fighters.get(side)!;
-      return { point: drawn.head?.position ?? drawn.body.centre };
+    this.arena.updateRoomOcclusion(fighting ? SIDES.flatMap((side) => {
+      const { head, body } = this.cast.fighters.get(side)!;
+      return [body.centre, ...(head ? [head.position] : [])];
     }) : []);
   }
 
@@ -928,8 +919,8 @@ class ArenaPage {
     this.routes.update(route);
     this.showDraining(bout, news);
     const time = news.start + (news.verdict?.time ?? news.clock);
-    for (const column of this.hud.columns) this.showSide(column, bout, news, time);
-    this.hud.showClock(`${(news.verdict?.time ?? news.clock).toFixed(1)} s${trial ? " · replay" : ""}`);
+    for (const side of SIDES) this.showSide(side, bout, news, time);
+    this.hud.frame.showClock(`${(news.verdict?.time ?? news.clock).toFixed(1)} s${trial ? " · replay" : ""}`);
     const help = this.helpText(bout, news);
     this.helpLine.textContent = help;
     this.helpLine.parentElement!.hidden = help === "";
@@ -952,29 +943,28 @@ class ArenaPage {
    * Shows a side's column at the bout's `time`, and tells the worker what the page looks at of the
    * side. The column is open where a click on its figure opened it, and while its person picks a choice from it.
    */
-  private showSide(column: HudColumn, bout: Bout, news: DuelNews, time: number): void {
-    const side = news.sides[column.side];
-    const leads = bout.person === column.side && !news.verdict;
+  private showSide(of: Side, bout: Bout, news: DuelNews, time: number): void {
+    const column = this.hud.columns[of];
+    const side = news.sides[of];
+    const leads = bout.person === of && !news.verdict;
     const picking = leads && this.choosing;
-    const open = column.opened || picking;
-    column.expand(open);
-    // What the worker sends of the side: its choices while their list is open or opens, its mind while inspected.
-    const look = { menu: open && column.choices.element.open || picking, mind: open && column.mind.open };
+    const open = column.expand(picking);
+    const look = column.look(picking);
     const looked = JSON.stringify(look);
-    if (looked !== this.looksSent[column.side]) {
-      this.looksSent[column.side] = looked;
-      bout.link.input({ kind: "look", side: column.side, ...look });
+    if (looked !== this.looksSent[of]) {
+      this.looksSent[of] = looked;
+      bout.link.input({ kind: "look", side: of, ...look });
     }
-    column.condition.render({ ...side.hud, parts: bout.damage[column.side] }, time);
+    column.condition.render({ ...side.hud, parts: bout.damage[of] }, time);
     if (!open) return;
-    column.bar.value = this.cast.fighters.get(column.side)?.body.life ?? 1;
+    column.bar.value = this.cast.fighters.get(of)?.body.life ?? 1;
     // What its line says: the verdict, its time down, or what it is doing, which the style sheet hides where its chips show it.
     const saying = news.verdict ? "verdict" : side.down ? "down" : side.hud.now.length ? "doing" : "plain";
     if (column.status.dataset.kind !== saying) column.status.dataset.kind = saying;
-    column.status.textContent = this.statusText(column.side, bout, news);
-    if (column.mind.open) column.inspector?.refresh();
+    column.status.textContent = this.statusText(of, bout, news);
+    column.refreshMind();
     column.target.hidden = !leads || side.target === null;
-    column.target.textContent = side.target === null ? "" : `Target: ${ARENA_SIDES[side.target as Side]?.name ?? side.target}`;
+    column.target.textContent = side.target === null ? "" : `Target: ${ARENA_SIDES[side.target as Side]?.label ?? side.target}`;
     column.choices.refresh(() => side.menu ?? null, { picks: leads, opens: picking });
   }
 
@@ -1013,18 +1003,18 @@ class ArenaPage {
     this.arena.drawing?.reset();
     this.need("bout-end").style.setProperty("--side-colour", verdict?.winner ? ARENA_SIDES[verdict.winner].colour : "var(--hot)");
     const outcome = trial.outcome === null ? "" : `: ${trial.outcome}`;
-    this.need("bout-verdict").textContent = `Trial ${reel.at + 1} of ${reel.trials.length}${outcome}${last ? " · the reel is played" : ""}`;
+    this.need("bout-verdict").textContent = `Trial ${reel.at + 1} of ${reel.trials.length}${outcome}`;
     const decided = verdict ? `${verdict.winner ? `${this.matchupLabel(verdict.winner)} ` : ""}${endingText(verdict.ending)} · ` : "";
     this.need("bout-ending").textContent = `${trial.condition} · ${decided}${news.clock.toFixed(1)} s`;
     this.show("bout-end", true);
     this.audio.setActive(false);
-    this.hud.pauseButton.hidden = true;
+    this.hud.frame.pauseButton.hidden = true;
     if (reel.auto && !last) this.playNextSoon(reel);
   }
 
   /** Shows the bout's verdict. */
   private showVerdict({ winner, ending, time }: Verdict): void {
-    this.hud.pauseButton.hidden = true;
+    this.hud.frame.pauseButton.hidden = true;
     this.verdictShown = true;
     this.arena.drawing?.reset();
     this.need("bout-end").style.setProperty("--side-colour", winner ? ARENA_SIDES[winner].colour : "var(--hot)");

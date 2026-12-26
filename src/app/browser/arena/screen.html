@@ -1,13 +1,9 @@
 <canvas id="stage" tabindex="0" aria-label="Arena game"></canvas>
 <!-- Each side's column, and the bar with the bout's clock; filled by src/app/browser/arena/main.ts. -->
 <div id="hud"></div>
-<!-- What a bout is watched and led with, behind one button of the bar: the same at every size of window. -->
+<!-- What a bout is watched and led with: the rows of the settings, behind one button of the bar. -->
 <div id="arena-settings">
-  <button id="arena-settings-button" type="button" title="Settings: control, speed, view and sound" aria-label="Settings">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h8v2H4ZM16 6h4v2h-4ZM13 4h2v6h-2ZM4 11h3v2H4ZM11 11h9v2h-9ZM8 9h2v6H8ZM4 16h10v2H4ZM18 16h2v2h-2ZM15 14h2v6h-2Z"/></svg>
-  </button>
-  <div id="arena-settings-panel" role="group" aria-label="Settings">
-    <label class="field" title="Who you control">
+    <label class="field">
       <span class="label">Control</span>
       <select id="you">
         <option value="">Spectator</option>
@@ -19,11 +15,9 @@
       <span class="label">Choices</span>
       <span><input id="pause-on-choice" type="checkbox"> Pause on choice</span>
     </label>
-    <div class="field"><span class="label">Speed</span><div id="arena-speed"></div></div>
     <div id="arena-view-fields"></div>
     <div class="field"><span class="label">Audio</span><div id="arena-sound"></div></div>
     <div class="field" title="Left / right" hidden><span class="label">Assist</span><span id="arena-help-line"></span></div>
-  </div>
 </div>
 <!-- Setup covers the arena because no bout exists yet. Pause does not: its compact sibling
      below leaves the frozen arena visible. While setup shows, the stage is the band at the top,
@@ -38,7 +32,7 @@
   <div class="bout-actions">
     <label class="field bout-choice" hidden>Level <select id="arena-level" aria-label="Arena level"></select></label>
     <button id="begin" data-initial-focus class="action" type="button" disabled>Fight</button>
-    <p class="note" id="boot-note" role="status">Preparing fight options&hellip;</p>
+    <p class="note" id="boot-note" role="status">Loading&hellip;</p>
   </div>
   <!-- This part alone scrolls. -->
   <div class="setup-choices">
@@ -54,7 +48,7 @@
     </footer>
   </div>
 </div>
-<aside id="pause-menu" class="gone" aria-label="Game paused">
+<aside id="pause-menu" class="hud-strip gone" aria-label="Game paused">
   <button id="resume" class="action" type="button">Resume</button>
   <button id="restart" class="action quiet" type="button">Replay</button>
   <button id="random-replay" class="action quiet" type="button">Random replay</button>
@@ -63,8 +57,8 @@
   <button id="pause-help" class="action quiet" type="button" title="Controls (?)" aria-label="Controls">?</button>
 </aside>
 <!-- The end of a bout: the verdict, then the same fight again or the right side redrawn. -->
-<aside id="bout-end" class="gone" aria-label="Bout over">
-  <div class="bout-result" role="status" aria-live="polite" aria-atomic="true">
+<aside id="bout-end" class="hud-strip gone" aria-label="Bout over">
+  <div class="hud-result" role="status" aria-live="polite" aria-atomic="true">
     <strong id="bout-verdict"></strong>
     <span id="bout-ending"></span>
   </div>
@@ -77,22 +71,17 @@
   <div class="panel">
     <h1>Controls</h1>
     <dl class="keys">
-      <dt>Settings</dt><dd>Watch or lead either fighter, the speed, the view and its camera, and the sound; works while paused</dd>
-      <dt>W A S D, or the arrows</dt><dd>Move relative to camera</dd>
-      <dt>Shift, with a move</dt><dd>Walk, not run</dd>
-      <dt>steps/s</dt><dd>How fast the bout plays; a click shows what each frame and step takes</dd>
-      <dt>Click an opponent</dt><dd>Target and attack them</dd>
-      <dt>Hold the left button</dt><dd>Keep updating the destination or opponent under the pointer</dd>
+      <dt>W A S D, or the arrows</dt><dd>Move</dd>
+      <dt>Shift</dt><dd>Walk</dd>
+      <dt>Click an opponent</dt><dd>Attack</dd>
+      <dt>Hold the left button</dt><dd>Follow the pointer</dd>
       <dt>Click the floor</dt><dd>Go there</dd>
-      <dt>Click a damage figure</dt><dd>Show or hide that side's details: its actions, choices and mind</dd>
-      <dt>Choices</dt><dd>What each side could do now, among its details; with Pause on choice, the bout pauses at a new one and a pick orders it</dd>
-      <dt>Middle or right drag</dt><dd>Orbit the Free camera; the left button too, while it gives no order</dd>
+      <dt>Click a damage figure</dt><dd>Details</dd>
+      <dt>Middle or right drag</dt><dd>Orbit the Free camera</dd>
       <dt>Wheel</dt><dd>Zoom</dd>
-      <dt>Two fingers</dt><dd>Drag to orbit the Free camera, pinch to zoom; one finger orbits too, while it gives no order</dd>
+      <dt>Two fingers</dt><dd>Drag to orbit the Free camera, pinch to zoom</dd>
       <dt>Pause / Resume</dt><dd>Space / Esc</dd>
-      <dt>R</dt><dd>Replay, from a start a little nearer or farther</dd>
-      <dt>Random replay</dt><dd>Randomize opponent</dd>
-      <dt>?</dt><dd>Controls</dd>
+      <dt>R</dt><dd>Replay</dd>
     </dl>
     <button id="help-close" class="action" type="button">Close</button>
   </div>

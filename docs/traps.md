@@ -37,6 +37,24 @@ and in the tools on the development machine. Read the section before work of its
 - **The Tactical view turns the scene's textures off** (`scene.texturesEnabled`): a material that is only
   its textures draws black there. What must read in both views carries a colour of its own or draws
   with a `ShaderMaterial`.
+- **A light's range means three things.** A `StandardMaterial` fades a light evenly out to its range, so
+  one strong enough for stone burns it white; a `PBRMaterial` lets it fall by the square and never end; a
+  clustered container stops it at its range, an edge that shows without `useGLTFLightFalloff`
+  (`fadeAtRange`, `burning-lights.ts`).
+- **`bakeTransformIntoVertices` leaves the old bounds**: call `refreshBoundingInfo()` after it, or the mesh
+  is culled by where it was. A mirroring transform needs the triangles turned round too.
+- **`renderListPredicate` rebuilds its list each frame** and marks every light changed: give a `renderList`
+  where what is drawn does not change.
+- **A directional light's shadow map fits what casts by its bounds**, and a skin's stay where it was made:
+  give the light a `shadowFrustumSize` and its depths. A shadow's bias is a share of that depth range.
+- **A room that reflects itself** (`reflect`, `forge-room.ts`) can come out empty with no error. Import
+  `Materials/Textures/baseTexture.polynomial.js`, or it gives no soft light. Draw plain copies: an instance
+  shows on the first of a cube's faces only, `geometry.applyToMesh` drops `sideOrientation`, and a copy's
+  matrix is not computed until asked. Wait for `isReadyForRendering()`, as each face has its own shaders.
+  A target of `refreshRate = 0` drawn by hand is drawn again unless `_shouldRender()` was asked first.
+- **A colour map's alpha thins a `PBRMaterial` only with `useAlphaFromAlbedoTexture`**; else it is a solid patch.
+- **Thin bright lines alias before tone mapping**: a slab's rim that leans toward a light breaks into a
+  dashed white line far off. Keep the lean small and the rim dark.
 - `Material.isReady(mesh)` is false outside a render pass; use `mesh.material`, not `scene.materials`.
 
 ## Pointers
@@ -61,6 +79,8 @@ and in the tools on the development machine. Read the section before work of its
 - **A file at one address that names hashed files is fetched with `cache: "no-cache"`** (the art list,
   `assets/generated/manifest.json`): GitHub Pages lets a browser keep it ten minutes, and an old list
   names files the publish replaced. A body whose skin does not load is drawn as its plain shapes.
+- **Two pages' frame times compare only from the front tab**: one behind draws up to twice as slowly, even
+  headless. `Page.bringToFront` before each reading, and time one page against itself first.
 
 ## Worktrees and packages
 

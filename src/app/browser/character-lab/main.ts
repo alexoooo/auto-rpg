@@ -18,7 +18,7 @@ import { characterAssetUrl } from "../render/art-assets.ts";
 import "@babylonjs/loaders/glTF/index.js";
 import "@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent.js";
 import {
-  CHARACTERS, WEAPONS, clipFor, gripHand, visiblePart, type CharacterId, type Loadout, type PoseId, type WeaponId,
+  CHARACTERS, clipFor, gripHand, visiblePart, type CharacterId, type Loadout, type PoseId, type WeaponId,
 } from "../../../game/appearance/characters.ts";
 import { need } from "../dom.ts";
 
@@ -223,12 +223,6 @@ function showControls(kit: Loadout): void {
   buttons("[data-pose]").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.pose === pose)));
   need<HTMLSelectElement>("weapon").value = kit.weapon;
   need("character-title").textContent = character.name;
-  const count = (n: number): string => String(n).padStart(2, "0");
-  need("model-count").textContent = `${count(IDS.indexOf(current) + 1)} / ${count(IDS.length)}`;
-  need("equipment-note").textContent = WEAPONS[kit.weapon].note;
-  const footwear = kit.boots ? "Leather boots" : "Barefoot";
-  const armour = kit.armour ? character.armour : "Base clothing";
-  need("loadout-summary").textContent = `${footwear} · ${armour} · ${WEAPONS[kit.weapon].label}`;
 }
 
 /** Brings the scene and the page to the chosen character, kit and pose, and draws once. */
@@ -407,7 +401,7 @@ async function start(): Promise<void> {
   } catch (error) {
     console.error(error);
     const told = error instanceof Error ? error.message : String(error);
-    need("loading").textContent = `The Character Lab could not load. ${told}. Reload to retry.`;
+    need("loading").textContent = `Could not load: ${told}`;
   }
 }
 

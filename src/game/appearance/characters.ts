@@ -7,28 +7,25 @@ export interface Loadout {
   weapon: WeaponId
 }
 
-/** The Character Lab's characters, in the order the page counts them. `armour` is what the page calls each one's. */
+/** The Character Lab's characters. */
 export const CHARACTERS = {
   man: {
-    name: "The Warrior", armour: "Plate armour",
+    name: "The Warrior",
     defaults: { boots: true, armour: true, weapon: "sword-shield" },
   },
   woman: {
-    name: "The Rogue", armour: "Leather armour",
+    name: "The Rogue",
     defaults: { boots: true, armour: false, weapon: "bow" },
   },
 } as const;
 
 /** What can be in the hands. `groups` are the mesh groups a choice shows: a mesh is named `<group>__<part>`. */
-export const WEAPONS: Record<WeaponId, { label: string; groups: readonly string[]; note: string }> = {
-  empty: { label: "Empty hands", groups: [], note: "Unarmed" },
-  sword: { label: "Sword", groups: ["sword"], note: "Right: sword" },
-  shield: { label: "Shield", groups: ["shield"], note: "Left: shield" },
-  "sword-shield": {
-    label: "Sword & shield", groups: ["sword", "shield"],
-    note: "Right: sword · Left: shield",
-  },
-  bow: { label: "Bow", groups: ["bow"], note: "Two-handed" },
+export const WEAPONS: Record<WeaponId, { groups: readonly string[] }> = {
+  empty: { groups: [] },
+  sword: { groups: ["sword"] },
+  shield: { groups: ["shield"] },
+  "sword-shield": { groups: ["sword", "shield"] },
+  bow: { groups: ["bow"] },
 };
 
 /** Whether the mesh `name` is shown with `kit`. The shield's forearm strap has a cut for a bare sleeve and one

@@ -204,7 +204,7 @@ test("the Arena lists only the frontier fighters the game can play", () => {
 
 // The hub rewrote the Arena's list after every rating, and one of an experiment took two of the owner's fighters off it (observed 2026-12-25). A listed fighter the game no longer plays would go as quietly.
 test("the Arena lists the empty-handed Warrior's four fighters the owner chose, the weakest first", () => {
-  assert.deepEqual(frontierFor("man", { left: "empty", right: "empty" }).map((one) => styleOf(mindOf(one.configuration))?.name), ["Impulsive", "Reflex", "Tactician", "Planner"]);
+  assert.deepEqual(frontierFor("man", { left: "empty", right: "empty" }).map((one) => styleOf(mindOf(one.configuration))), ["Impulsive", "Reflex", "Tactician", "Planner"]);
 });
 
 // C: the frontier search, played on a made workflow: a search that proposed a configuration twice, from no frontier fighter, or before a joined fighter's second panel, or drew otherwise after a restart, would spend a night's bouts on nothing.

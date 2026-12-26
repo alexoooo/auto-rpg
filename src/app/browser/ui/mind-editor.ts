@@ -133,7 +133,7 @@ export function mindEditor(config: MindConfig, { spec: body, entry = [], onChang
     if (tuning !== undefined) {
       const shown = document.createElement("pre");
       shown.className = "mind-tuning";
-      shown.textContent = `Research tuning, read-only\n${JSON.stringify(tuning, null, 1)}`;
+      shown.textContent = `Tuning\n${JSON.stringify(tuning, null, 1)}`;
       block.append(shown);
     }
     for (const slot of part.slots) {

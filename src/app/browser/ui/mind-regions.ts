@@ -19,7 +19,7 @@ export function regionsEditor(regions: readonly Region[], { write, readOnly }: R
   root.dataset.slot = "regions";
   const select = (label: string, values: readonly string[], value: string, changed: (value: string) => void) =>
     row(label, selectInput(values.map(value => ({ value, text: value })), value, changed, { disabled: readOnly }));
-  const button = (label: string, run: () => void) => buttonInput(label, run, { title: label, ariaLabel: label, disabled: readOnly });
+  const button = (label: string, run: () => void) => buttonInput(label, run, { ariaLabel: label, disabled: readOnly });
   const heading = document.createElement("span");
   heading.className = "mind-slot-name";
   heading.textContent = "Regions";

@@ -1,234 +1,219 @@
-"""Blender 4.5 LTS: --background --python scripts/forge/build-assets.py
-
-The Forge's lossless delivery inputs and textures, generated deterministically.
-Babylon (x,y,z) -> Blender (x,z,y); the glTF importer restores left handedness.
-Procedural textures are baked to ordinary images, never exported as Blender shader nodes.
 """
-import bpy, bmesh, math, random
+Blender 4.5 LTS: --background --factory-startup --python-exit-code 1 --python scripts/forge/build-assets.py [-- <samples>]
+
+The Forge's delivery inputs, the same each time from the same seeds: `room.glb`, an eighth of the ring's walls, with the light
+of the fires baked into its two maps; `floor.glb`, the whole floor; and the floor's and its metal's maps. The bake takes some
+minutes; fewer samples than its 512 give a quicker, grainier look at a change.
+"""
+import random
+import sys
 from pathlib import Path
-import numpy as np
-from mathutils import Vector
 
-ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import bpy  # noqa: E402
+import numpy as np  # noqa: E402
+from bake import bake  # noqa: E402
+from floor import floor  # noqa: E402
+from materials import ROOT, scan  # noqa: E402
+from scene import cycles, lit_room  # noqa: E402
+
 OUT = ROOT / 'assets/art/environment/forge'
-OUT.mkdir(parents=True, exist_ok=True)
-random.seed(713)
-bpy.ops.object.select_all(action='SELECT')
-bpy.ops.object.delete(use_global=False)
-for data in list(bpy.data.materials): bpy.data.materials.remove(data)
+SIDE = 1024
 
-def save_image(name, rgb, data=False):
+
+def save(name, rgb, colour, alpha=None):
     h, w = rgb.shape[:2]
-    image = bpy.data.images.new(name, width=w, height=h, alpha=False)
-    if data: image.colorspace_settings.name = 'Non-Color'
+    image = bpy.data.images.new(name, width=w, height=h, alpha=alpha is not None)
+    image.colorspace_settings.name = 'sRGB' if colour else 'Non-Color'
     rgba = np.ones((h, w, 4), dtype=np.float32)
     rgba[:, :, :3] = np.clip(rgb, 0, 1)
+    if alpha is not None:
+        rgba[:, :, 3] = np.clip(alpha, 0, 1)
     image.pixels.foreach_set(rgba.ravel())
-    image.filepath_raw = str(OUT / (name + '.png'))
+    image.filepath_raw = str(OUT / f'{name}.png')
     image.file_format = 'PNG'
     image.save()
     bpy.data.images.remove(image)
 
-def noise(n, cells, seed):
+
+def pixels(image):
+    """A scan's stored values at half its size."""
+    w, h = image.size
+    a = np.empty(w * h * 4, dtype=np.float32)
+    image.pixels.foreach_get(a)
+    a = a.reshape(h, w, 4)[:, :, :3]
+    return halved(a)
+
+
+def halved(a):
+    """A map of half as many texels a side."""
+    return (a[0::2, 0::2] + a[1::2, 0::2] + a[0::2, 1::2] + a[1::2, 1::2]) / 4
+
+
+def smooth(a, times):
+    """A map that repeats, each texel evened with its neighbours, `times` over."""
+    for _ in range(times):
+        a = (a + np.roll(a, 1, 0) + np.roll(a, -1, 0) + np.roll(a, 1, 1) + np.roll(a, -1, 1)) / 5
+    return a
+
+
+def ridges(normal, reach):
+    """Where a normal map's surface bulges, above 0, and where it is hollow, below, smoothed over `reach` texels."""
+    x, y = smooth(normal[:, :, 0], reach), smooth(normal[:, :, 1], reach)
+    # An image's rows run up from its foot here, and so does the map's green.
+    out = (np.roll(x, -1, 1) - np.roll(x, 1, 1)) + (np.roll(y, -1, 0) - np.roll(y, 1, 0))
+    return out / out.std()
+
+
+def chipped(count, long, wide, deep, seed, where):
+    """
+    How far in a face is broken, in texels, by `count` chips that lie every way: each a flat-bottomed hollow `long` by `wide`
+    texels and `deep` in, all three (least, most), thicker on the ground where the map `where` is near 1.
+    """
     rng = np.random.default_rng(seed)
-    grid = rng.random((cells, cells)).astype(np.float32)
-    t = np.arange(n, dtype=np.float32) * cells / n
-    i = np.floor(t).astype(int)
-    f = t - i
-    f = f*f*(3-2*f)
-    a = grid[i[:,None] % cells, i[None,:] % cells]
-    b = grid[i[:,None] % cells, (i[None,:]+1) % cells]
-    c = grid[(i[:,None]+1) % cells, i[None,:] % cells]
-    d = grid[(i[:,None]+1) % cells, (i[None,:]+1) % cells]
-    return (a*(1-f[None,:])+b*f[None,:])*(1-f[:,None]) + (c*(1-f[None,:])+d*f[None,:])*f[:,None]
+    down = np.zeros((SIDE, SIDE))
+    for _ in range(count):
+        row, column = rng.integers(0, SIDE, 2)
+        if rng.random() > where[row, column]:
+            continue
+        a, b, d, turn = rng.uniform(*long), rng.uniform(*wide), rng.uniform(*deep), rng.uniform(0, np.pi)
+        reach = int(max(a, b)) + 2
+        y, x = np.mgrid[-reach:reach + 1, -reach:reach + 1]
+        u, v = x * np.cos(turn) + y * np.sin(turn), y * np.cos(turn) - x * np.sin(turn)
+        # Its outline is angular, no two alike.
+        around = np.arctan2(v / b, u / a)
+        ragged = 1 + .22 * np.sin(3 * around + rng.uniform(0, 6)) + .14 * np.sin(5 * around + rng.uniform(0, 6))
+        inside = np.clip((ragged - np.hypot(u / a, v / b)) * min(a, b) / 1.6, 0, 1)
+        rows, columns = (row + y) % SIDE, (column + x) % SIDE
+        down[rows, columns] = np.maximum(down[rows, columns], d * inside * (.55 + .45 * np.clip(u / a, -1, 1)))
+    return down
 
-def textures():
-    n = 2048
-    broad, medium, grain = noise(n, 5, 1), noise(n, 36, 2), noise(n, 240, 3)
-    fine = noise(n, 650, 4)
-    yy, xx = np.mgrid[0:n, 0:n].astype(np.float32) / n
-    veins = np.exp(-np.abs(np.sin(xx*math.tau*3 + broad*9 + yy*math.tau*2))*60)
-    value = .60 + (broad-.5)*.20 + (medium-.5)*.10 + (grain-.5)*.055 - veins*.13
-    rgb = np.stack([value*1.035, value, value*.93], axis=-1)
-    save_image('stone-color', rgb)
-    height = medium*.22 + grain*.11 + fine*.028 - veins*.15
-    dx = (np.roll(height, -1, 1)-np.roll(height, 1, 1))*2.0
-    dy = (np.roll(height, -1, 0)-np.roll(height, 1, 0))*2.0
-    normals = np.stack([-dx, -dy, np.ones_like(dx)], axis=-1)
-    normals /= np.linalg.norm(normals, axis=-1)[:,:,None]
-    save_image('stone-normal', normals*.5+.5)
-    save_image('stone-orm', np.stack([1-veins*.20, .78+medium*.16, np.zeros_like(value)], axis=-1))
-    metal = .72+(broad-.5)*.14+(grain-.5)*.06
-    save_image('bronze-color', np.stack([metal,metal*.79,metal*.48], axis=-1))
-    save_image('bronze-orm', np.stack([np.ones_like(value), .25+medium*.24, np.ones_like(value)], axis=-1))
 
-textures()
+def slab_maps():
+    """The slabs' stone: a scanned rock's fine grain, dark, in quiet faces paler in patches, pitted all over and chipped in places."""
+    grey = pixels(scan('rock_face', 'diff')).mean(axis=2)
+    grey = grey / smooth(grey, 12)
+    normal = pixels(scan('rock_face', 'nor_gl')) * 2 - 1
+    patch = np.clip((tiled(6, 21) * .4 + tiled(15, 22) * .35 + tiled(41, 23) * .25 - .28) * 2.2, 0, 1)
+    worn = np.clip((tiled(5, 32) * .6 + tiled(13, 33) * .4 - .3) * 2.6, .08, 1)
+    down = chipped(26000, (1.5, 4.5), (1.2, 3), (.7, 2.2), 61, .3 + .7 * worn) + chipped(2600, (5, 15), (4, 9), (1, 2.8), 62, worn ** 1.5)
+    dy, dx = np.gradient(down)
+    normal[:, :, :2] = normal[:, :, :2] * .6 + np.stack([dx, dy], axis=2) * .55
+    # A chip's edges are painted lit and dark, since the game's own light falls too steeply to find them; the way turns over the map.
+    way = 2 * np.pi * tiled(4, 80)
+    lit = dx * np.cos(way) + dy * np.sin(way)
+    edges = np.clip(1 + np.where(lit > 0, 3.2, .8) * lit - .12 * down, .3, 5)
+    light = .15 * np.power(grey, 2.2) * (.72 + .5 * patch) * edges
+    warm = (tiled(7, 41) - .5) * .12
+    save('slab-color', np.sqrt(np.clip(light, 0, 1))[:, :, None] * np.stack([1.02 + warm / 2, .985 * np.ones_like(warm), .985 - warm / 2], axis=2), True)
+    save('slab-normal', normal / np.linalg.norm(normal, axis=2, keepdims=True) * .5 + .5, False)
+    # Where feet have been it shines; between those places it is dull.
+    rough = np.clip(.42 - .18 * patch + .1 * (tiled(9, 27) - .5), .22, 1)
+    save('slab-orm', np.stack([np.ones_like(rough), rough, np.zeros_like(rough)], axis=2), False)
 
-def refined_textures():
-    n=2048
-    yy,xx=np.mgrid[0:n,0:n].astype(np.float32)/n
-    # Periodic jittered mineral cells: angular boundaries, with interrupted fine fractures.
-    cells=19; rng=np.random.default_rng(821)
-    points=rng.uniform(.12,.88,(cells,cells,2)).astype(np.float32)
-    shades=rng.uniform(-1,1,(cells,cells)).astype(np.float32)
-    x=xx*cells;y=yy*cells;ix=x.astype(int);iy=y.astype(int)
-    first=np.full((n,n),100,dtype=np.float32);second=first.copy();mineral=np.zeros_like(first)
-    for oy in [-1,0,1]:
-        for ox in [-1,0,1]:
-            px=(ix+ox)%cells;py=(iy+oy)%cells
-            dist=(ix+ox+points[py,px,0]-x)**2+(iy+oy+points[py,px,1]-y)**2
-            closer=dist<first
-            second=np.minimum(second,np.where(closer,first,dist))
-            mineral=np.where(closer,shades[py,px],mineral);first=np.minimum(first,dist)
-    edge=second-first
-    medium=noise(n,48,26);grain=noise(n,350,27);fine=noise(n,850,28)
-    cracks=np.exp(-edge*105)*np.clip((noise(n,7,29)-.25)*2.5,0,1)
-    pores=np.clip((.27-fine)*4,0,.4)
-    value=.59+mineral*.016+(medium-.5)*.05+(grain-.5)*.035-cracks*.12-pores*.055
-    height=mineral*.002+medium*.016+grain*.013-cracks*.055-pores*.018
-    dx=(np.roll(height,-1,1)-np.roll(height,1,1))*4
-    dy=(np.roll(height,-1,0)-np.roll(height,1,0))*4
-    normal=np.stack([-dx,-dy,np.ones_like(dx)],axis=-1)
-    normal/=np.linalg.norm(normal,axis=-1)[:,:,None]
-    save_image('carved-normal',normal*.5+.5,True)
-    save_image('carved-orm',np.stack([1-cracks*.22,.64+medium*.19+cracks*.12,np.zeros_like(value)],axis=-1),True)
 
-refined_textures()
+def tiled(cells, seed):
+    """Value noise that repeats over the map, `cells` to a side."""
+    t = np.arange(SIDE) * cells / SIDE
+    i, f = np.floor(t).astype(int), t % 1
+    f = f * f * (3 - 2 * f)
+    grid = np.random.default_rng(seed).random((cells, cells))
+    a, b = grid[i][:, i], grid[i][:, (i + 1) % cells]
+    c, d = grid[(i + 1) % cells][:, i], grid[(i + 1) % cells][:, (i + 1) % cells]
+    x, y = f[None, :], f[:, None]
+    return (a * (1 - x) + b * x) * (1 - y) + (c * (1 - x) + d * x) * y
 
-def mat(name, color, metallic=0, rough=.8):
-    m = bpy.data.materials.new(name); m.diffuse_color = (*color, 1)
-    m.use_nodes = True
-    p = m.node_tree.nodes.get('Principled BSDF')
-    p.inputs['Base Color'].default_value = (*color, 1)
-    p.inputs['Metallic'].default_value = metallic
-    p.inputs['Roughness'].default_value = rough
-    return m
 
-MATS = {'functionalMetal':mat('bronze',(.55,.31,.10),1,.32), 'basalt':mat('basalt',(.12,.14,.17)),
-        'banner':mat('banner',(.23,.025,.018))}
+def moss_map():
+    """A patch of moss: tufts, thick in its middle, thinning to a stain at its rim."""
+    y, x = np.mgrid[0:SIDE, 0:SIDE] / SIDE * 2 - 1
+    tuft = tiled(9, 71) * .4 + tiled(23, 72) * .35 + tiled(61, 73) * .25
+    thick = tuft + .62 - 1.15 * np.hypot(x, y)
+    leaf = tiled(110, 74) * .5 + tiled(43, 75) * .5
+    light = np.clip(.35 + thick * .9, 0, 1) * (.25 + 1.3 * np.clip(leaf - .2, 0, 1) ** 1.5)
+    colour = light[:, :, None] * np.array([.3, .34, .13])
+    save('moss', halved(halved(colour)), True, halved(halved((np.clip((thick - .35) * 2.6, 0, 1) * np.clip(leaf * 2.6 - .5, 0, 1))[:, :, None]))[:, :, 0])
 
-def finish(obj, material, bevel, segments=3, uv_offset=(0,0)):
-    bpy.context.view_layer.objects.active = obj
-    obj.select_set(True)
-    bm = bmesh.new(); bm.from_mesh(obj.data)
-    bmesh.ops.remove_doubles(bm, verts=list(bm.verts), dist=.00001)
-    bmesh.ops.dissolve_limit(bm, angle_limit=.001, verts=list(bm.verts), edges=list(bm.edges))
-    bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
-    bm.to_mesh(obj.data); bm.free()
-    if bevel:
-        mod = obj.modifiers.new('Hand-dressed edges', 'BEVEL')
-        mod.width = bevel; mod.segments = segments; mod.affect = 'EDGES'
-        bpy.ops.object.modifier_apply(modifier=mod.name)
-    # Box projection in metres, preserving detail scale across differently sized parts.
-    uv = obj.data.uv_layers.new(name='Surface metres')
-    for poly in obj.data.polygons:
-        normal = poly.normal
-        dominant = max(range(3), key=lambda a:abs(normal[a]))
-        axes = [a for a in range(3) if a != dominant]
-        for li in poly.loop_indices:
-            p = obj.data.vertices[obj.data.loops[li].vertex_index].co
-            uv.data[li].uv = (p[axes[0]]*1.8+uv_offset[0], p[axes[1]]*1.8+uv_offset[1])
-        poly.use_smooth = True
-    mod = obj.modifiers.new('Weighted corner normals', 'WEIGHTED_NORMAL'); mod.keep_sharp=True; mod.weight=50
-    bpy.ops.object.modifier_apply(modifier=mod.name)
-    obj.data.materials.clear(); obj.data.materials.append(material)
-    obj.select_set(False)
-    return obj
 
-def box(name, size, material, bevel=.04):
-    bpy.ops.mesh.primitive_cube_add()
-    o=bpy.context.object; o.name=name
-    o.dimensions=(size[0],size[2],size[1]); bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
-    o.select_set(False)
-    return finish(o,material,bevel)
+def scratches(count, seed):
+    """Fine straight scratches every way over a map that repeats, each from 0 to 1 deep."""
+    rng = np.random.default_rng(seed)
+    out = np.zeros((SIDE, SIDE), dtype=np.float32)
+    for _ in range(count):
+        n = int(rng.uniform(20, 170))
+        a, bend = rng.uniform(0, np.pi), rng.uniform(-.0015, .0015)
+        t = np.arange(n)
+        x = (rng.uniform(0, SIDE) + t * np.cos(a + bend * t)).astype(int) % SIDE
+        y = (rng.uniform(0, SIDE) + t * np.sin(a + bend * t)).astype(int) % SIDE
+        out[y, x] = np.maximum(out[y, x], rng.uniform(.25, 1) * np.sin(np.pi * (t + .5) / n))
+    return out
 
-kit=[]
-# A Voronoi pavement: irregular fitted slabs, rather than repeated square tiles.
-seeds={(x,y):Vector((x+random.uniform(-.27,.27),y+random.uniform(-.27,.27)))
-       for y in range(-6,7) for x in range(-6,7)}
-floor_pieces=[]; crack_vertices=[]; crack_faces=[]
-for (gx,gy),centre in seeds.items():
-    poly=[Vector((-6.6,-6.6)),Vector((6.6,-6.6)),Vector((6.6,6.6)),Vector((-6.6,6.6))]
-    for (nx,ny),other in seeds.items():
-        if (nx==gx and ny==gy) or abs(nx-gx)>2 or abs(ny-gy)>2:continue
-        normal=other-centre; midway=(other+centre)*.5; new=[]
-        for i,a in enumerate(poly):
-            b=poly[(i+1)%len(poly)];da=(a-midway).dot(normal);db=(b-midway).dot(normal)
-            if da<=0:new.append(a)
-            if (da<0)!=(db<0):new.append(a+(b-a)*(da/(da-db)))
-        poly=new
-    # Recessed glowing fragments follow selected joints; no straight grid lines.
-    if (gx*7+gy*11)%7==0:
-        for a,b in zip(poly,poly[1:]+poly[:1]):
-            d=(b-a).normalized();n=Vector((-d.y,d.x))*.016;idx=len(crack_vertices)
-            crack_vertices.extend([(p.x,p.y,-.006) for p in [a+n,b+n,b-n,a-n]])
-            crack_faces.append((idx,idx+1,idx+2,idx+3))
-    poly=[centre+(v-centre)*.971 for v in poly]
-    count=len(poly);v=[(p.x,p.y,z) for z in [-.15,.001] for p in poly]
-    f=[tuple(range(count-1,-1,-1)),tuple(range(count,count*2))]
-    f += [(i,(i+1)%count,(i+1)%count+count,i+count) for i in range(count)]
-    mesh=bpy.data.meshes.new('cut basalt');mesh.from_pydata(v,[],f);mesh.update()
-    o=bpy.data.objects.new('slab',mesh);bpy.context.collection.objects.link(o)
-    floor_pieces.append(finish(o,MATS['basalt'],.016))
-bpy.ops.object.select_all(action='DESELECT')
-for o in floor_pieces:o.select_set(True)
-bpy.context.view_layer.objects.active=floor_pieces[0];bpy.ops.object.join()
-o=bpy.context.object;o.name='pavement';o.select_set(False);kit.append(o)
-mesh=bpy.data.meshes.new('molten joints');mesh.from_pydata(crack_vertices,[],crack_faces);mesh.update()
-o=bpy.data.objects.new('fissures',mesh);bpy.context.collection.objects.link(o)
-kit.append(finish(o,MATS['functionalMetal'],0))
-for i in range(5):
-    o=box('slab_'+str(i),(1,.17,1),MATS['basalt'],.045)
-    for v in o.data.vertices:
-        if abs(v.co.x)>.38 or abs(v.co.y)>.38:
-            v.co.x += random.uniform(-.018,.018); v.co.y += random.uniform(-.018,.018)
-    kit.append(o)
-kit.append(box('masonry',(1,.48,.55),MATS['basalt'],.025))
-# Large angular basalt outcrops frame the court behind the masonry.
-bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2,radius=1)
-o=bpy.context.object;o.name='outcrop'
-for v in o.data.vertices:
-    v.co *= random.uniform(.78,1.05)
-o.dimensions=(1.8,1.5,3.4);bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
-o.select_set(False);kit.append(finish(o,MATS['basalt'],.018))
-kit.append(box('coping',(1.06,.16,.66),MATS['basalt'],.035))
-kit.append(box('plinth',(.62,.20,.62),MATS['basalt'],.035))
-# An octagonal fluted pillar and its bronze bowl are reusable, independent assets.
-bpy.ops.mesh.primitive_cylinder_add(vertices=8,radius=.23,depth=1.2)
-o=bpy.context.object;o.name='column';o.select_set(False);kit.append(finish(o,MATS['basalt'],.025))
-bpy.ops.mesh.primitive_cone_add(vertices=16,radius1=.19,radius2=.36,depth=.24)
-o=bpy.context.object;o.name='brazier';o.select_set(False)
-bm=bmesh.new();bm.from_mesh(o.data)
-bmesh.ops.delete(bm,geom=[f for f in bm.faces if f.normal.z>.9],context='FACES')
-bm.to_mesh(o.data);bm.free()
-bpy.context.view_layer.objects.active=o
-mod=o.modifiers.new('Cast bowl wall','SOLIDIFY');mod.thickness=.025
-bpy.ops.object.modifier_apply(modifier=mod.name)
-kit.append(finish(o,MATS['functionalMetal'],.012))
-# Cloth with a torn lower hem and a shallow hanging fold; not a flat opaque rectangle.
-verts=[];faces=[]
-for j in range(13):
-    for i in range(9):
-        x=(i/8-.5)*.8; y=(.5-j/12)*2
-        if j==12: y += abs(x)*.45 + .04*math.sin(i*3.5)
-        z=.035*math.cos(i/8*math.tau*2)+.045*math.sin(j/12*math.pi)
-        verts.append((x,z,y))
-for j in range(12):
-    for i in range(8):
-        a=j*9+i;faces.append((a,a+1,a+10,a+9))
-m=bpy.data.meshes.new('cloth');m.from_pydata(verts,[],faces);m.update()
-o=bpy.data.objects.new('banner',m);bpy.context.collection.objects.link(o)
-kit.append(finish(o,MATS['banner'],0))
 
-def export(objects,filename):
+def metal_maps():
+    """Old brass: tarnished brown in crisp-edged patches and in its pits, bright where it is rubbed and along its scratches."""
+    normal = pixels(scan('rock_face', 'nor_gl')) * 2 - 1
+    edge = ridges(normal, 1)
+    cloud = tiled(13, 1) * .4 + tiled(37, 2) * .33 + tiled(101, 3) * .27
+    tarnish = np.clip((cloud - .48) * 6 - edge * .3, 0, 1)
+    pits = np.clip((.3 - tiled(150, 4)) * 9, 0, 1) * np.clip((tiled(23, 5) - .35) * 4, 0, 1)
+    line = scratches(1500, 6) * (1 - .6 * tarnish)
+    dull = np.clip(.1 + .72 * tarnish + .6 * pits + .1 * np.clip(-edge, 0, 2) - .5 * line, 0, 1)[:, :, None]
+    bright, brown = np.array([.95, .77, .45]), np.array([.46, .315, .165])
+    save('bronze-color', halved((bright + (brown - bright) * dull) * (.9 + .2 * tiled(380, 7)[:, :, None])), True)
+    dull = dull[:, :, 0]
+    save('bronze-orm', halved(np.stack([1 - .5 * pits, np.clip(.38 + .36 * dull + .12 * tiled(90, 8), 0, 1), .62 - .3 * dull], axis=2)), False)
+    # The rock's own flakes, faint, stand for dents.
+    dy, dx = np.gradient(tiled(27, 9) * 7 + tiled(71, 10) * 2.4 - line * .7 - pits * 1.2)
+    normal[:, :, :2] = normal[:, :, :2] * .45 - np.stack([dx, dy], axis=2)
+    normal = halved(normal)
+    save('bronze-normal', normal / np.linalg.norm(normal, axis=2, keepdims=True) * .5 + .5, False)
+
+
+def rounded(objects):
+    """Places to a quarter of a millimetre and map places to an eighth of a texel: what is finer only makes the file larger."""
+    for o in objects:
+        places = np.empty(len(o.data.vertices) * 3, dtype=np.float32)
+        o.data.vertices.foreach_get('co', places)
+        o.data.vertices.foreach_set('co', np.round(places * 4096) / 4096)
+        for layer in o.data.uv_layers:
+            at = np.empty(len(o.data.loops) * 2, dtype=np.float32)
+            layer.data.foreach_get('uv', at)
+            layer.data.foreach_set('uv', np.round(at * 16384) / 16384)
+
+
+def export(objects, filename, normals):
+    rounded(objects)
     bpy.ops.object.select_all(action='DESELECT')
-    for o in objects:o.select_set(True)
-    bpy.ops.export_scene.gltf(filepath=str(OUT/filename),export_format='GLB',use_selection=True,
-        export_apply=True,export_yup=True,export_normals=True,export_texcoords=True,export_materials='EXPORT',
-        export_vertex_color='ACTIVE')
-    for o in objects:o.select_set(False)
-export(kit,'forge-kit.glb')
-# Editable source arranged as an asset shelf; GLBs above keep each template at its local origin.
-for i,o in enumerate(kit):o.location=((i%10)*1.5,(i//10)*1.8,0)
-bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'assets/forge/forge.blend'))
-print('Forge kit exported:',len(kit),'templates')
+    for o in objects:
+        o.select_set(True)
+        o.data.materials.clear()
+    bpy.ops.export_scene.gltf(filepath=str(OUT / filename), export_format='GLB', use_selection=True, export_yup=True,
+                              export_normals=normals, export_texcoords=True, export_materials='NONE',
+                              export_vertex_color='ACTIVE' if normals else 'NONE')
+
+
+def main():
+    samples = int(sys.argv[sys.argv.index('--') + 1]) if '--' in sys.argv else 512
+    OUT.mkdir(parents=True, exist_ok=True)
+    pieces = lit_room()
+    cycles(samples)
+    arcade = [o for name, o in pieces.items() if name.startswith('arcade')]
+    parapet = [o for name, o in pieces.items() if not name.startswith('arcade')]
+    # The wall over the arches is far from every eye and goes into the dark.
+    bake(arcade, 2048, 'arcade', OUT, lambda name, height: .6 if height > 6.2 else 1)
+    # The braziers stand nearest, and are what an eye goes to.
+    bake(parapet, 2048, 'parapet', OUT, lambda name, height: 1.5 if name == 'brazier' else 1)
+    for o in pieces.values():
+        for name in [layer.name for layer in o.data.uv_layers if layer.name != 'baked']:
+            o.data.uv_layers.remove(o.data.uv_layers[name])
+    export(pieces.values(), 'room.glb', False)
+    ground = floor(random.Random(20260714))
+    export(ground, 'floor.glb', True)
+    slab_maps()
+    moss_map()
+    metal_maps()
+    for o in [*pieces.values(), *ground]:
+        print(o.name, len(o.data.vertices), 'corners', len(o.data.polygons), 'faces')
+
+
+main()

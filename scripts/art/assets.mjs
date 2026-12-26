@@ -6,7 +6,7 @@ import { join, resolve, relative } from "node:path";
 import { pathToFileURL } from "node:url";
 import { NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS, EXTMeshoptCompression, KHRTextureBasisu } from "@gltf-transform/extensions";
-import { MeshoptEncoder, MeshoptDecoder } from "meshoptimizer";
+import { MeshoptEncoder, MeshoptDecoder, MeshoptSimplifier } from "meshoptimizer";
 import sharp from "sharp";
 import { build as bundle } from "vite";
 import validator from "gltf-validator";
@@ -93,18 +93,62 @@ async function compressTextures(document, folder, ktx, profile) {
   }
 }
 
+/** WebP's quality for a `fine` map. */
+const FINE_QUALITY = 80;
+
+/**
+ * A texture's `dimension` in the catalogue is the largest side it is delivered at, where that is not the profile's. A `fine`
+ * map is of colours whose smallest marks matter, which the other colour maps' encoding smears, so it is delivered as WebP.
+ */
 async function standaloneTexture(asset, folder, ktx, profile) {
   const original = await readFile(join(ROOT, asset.source));
-  const encoded = await encodeTexture(original, asset.kind, ktx, profile);
+  if (asset.kind === "fine") {
+    const uri = await put(folder, await sharp(original).webp({ quality: FINE_QUALITY, smartSubsample: true }).toBuffer(), "webp", "textures/");
+    return { uri, resources: [uri] };
+  }
+  const encoded = await encodeTexture(original, asset.kind, ktx, { ...profile, maxTextureDimension: asset.dimension ?? profile.maxTextureDimension });
   const smaller = encoded.length < original.length;
   const uri = await put(folder, smaller ? encoded : original, smaller ? "ktx2" : asset.source.split(".").at(-1), "textures/");
   return { uri, resources: [uri] };
 }
 
-/** Standalone GLBs retain their frames, metadata and exact accessor bytes. */
-export async function compressModel(source) {
+/** A normal turned right round counts, in a thinned mesh, as a surface moved this far, m: it changes how the surface shines. */
+const TURNED = .04;
+/** So does a colour that went from black to white, this far: a bright rim painted along flat metal is not surface to spare. */
+const REPAINTED = .012;
+
+/** Leaves out the corners a mesh can lose while its surface stays within `tolerance` m of where it was. */
+async function thin(document, tolerance) {
+  await MeshoptSimplifier.ready;
+  for (const mesh of document.getRoot().listMeshes()) for (const primitive of mesh.listPrimitives()) {
+    const corners = primitive.getAttribute("POSITION").getArray();
+    const looks = [["NORMAL", TURNED], ["COLOR_0", REPAINTED]].flatMap(([name, weight]) => {
+      const accessor = primitive.getAttribute(name);
+      return accessor ? [{ accessor, weight }] : [];
+    });
+    const rows = Array.from({ length: corners.length / 3 }, (_, i) => looks.flatMap(({ accessor }) => accessor.getElement(i, []).slice(0, 3)));
+    const [kept] = MeshoptSimplifier.simplifyWithAttributes(new Uint32Array(primitive.getIndices().getArray()), corners, 3,
+      new Float32Array(rows.flat()), 3 * looks.length, looks.flatMap(({ weight }) => [weight, weight, weight]), null, 0, tolerance,
+      ["ErrorAbsolute"]);
+    const [place, count] = MeshoptSimplifier.compactMesh(kept);
+    primitive.getIndices().setArray(count > 65535 ? kept : new Uint16Array(kept));
+    for (const accessor of new Set(primitive.listAttributes())) {
+      const values = accessor.getArray(), size = accessor.getElementSize(), next = new values.constructor(count * size);
+      place.forEach((to, from) => { if (to < count) next.set(values.subarray(from * size, (from + 1) * size), to * size); });
+      accessor.setArray(next);
+    }
+  }
+}
+
+/**
+ * Standalone GLBs retain their frames, metadata and exact accessor bytes, but for a model given a `tolerance` in the
+ * catalogue, whose source is finer than it is drawn (`thin`).
+ */
+export async function compressModel(source, tolerance = 0) {
   await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready]);
-  const document = await io().readBinary(source), expected = dataSignature(document);
+  const document = await io().readBinary(source);
+  if (tolerance) await thin(document, tolerance);
+  const expected = dataSignature(document);
   const structure = doc => JSON.stringify({
     nodes: doc.getRoot().listNodes().map(node => [node.getName(), node.getTranslation(), node.getRotation(), node.getScale(), node.listChildren().map(child => child.getName()), node.getMesh()?.getName(), node.getExtras()]),
     meshes: doc.getRoot().listMeshes().map(mesh => [mesh.getName(), mesh.getExtras(), mesh.listPrimitives().map(primitive => [primitive.getMaterial()?.getName(), primitive.getExtras()])]),
@@ -242,7 +286,7 @@ async function decoders(folder) {
   await writeFile(join(folder, "NOTICE.txt"), await Promise.all(["license.md", "NOTICE.md"].map(name => readFile(join(base, name), "utf8"))).then(text => text.join("\n"))
     + "\n" + await readFile(join(ROOT, "node_modules/meshoptimizer/LICENSE.md"), "utf8")
     + "\nCharacter sources: MakeHuman/MPFB CC0; clothing, equipment and motion authored by Auto-RPG.\n"
-    + "Skeleton: Blender Studio Human Base Meshes, CC0. Rat: Poly Haven Street Rat, Sean Buckley, CC0. Reptile: CC0 Japanese grass lizard, ffish.asia / floraZia.com, CC0. Surface photographs: Poly Haven, CC0; sources in src/app/browser/render/textures.json. Forge and crypt art authored by Auto-RPG.\n");
+    + "Skeleton: Blender Studio Human Base Meshes, CC0. Rat: Poly Haven Street Rat, Sean Buckley, CC0. Reptile: CC0 Japanese grass lizard, ffish.asia / floraZia.com, CC0. Surface photographs: Poly Haven, CC0; sources in src/app/browser/render/textures.json and scripts/forge/materials.py. Forge and crypt art authored by Auto-RPG.\n");
   return outputs;
 }
 
@@ -334,7 +378,7 @@ async function buildAssets({ force = false } = {}) {
     const models = {}, textures = {};
     for (const [id, asset] of Object.entries(spec.models)) {
       console.log(`Compressing ${id}`);
-      const uri = await put(folder, await compressModel(await readFile(join(ROOT, asset.source))), "glb", "models/");
+      const uri = await put(folder, await compressModel(await readFile(join(ROOT, asset.source)), asset.tolerance), "glb", "models/");
       models[id] = { uri, resources: [uri] };
     }
     for (const [id, asset] of Object.entries(spec.textures)) {

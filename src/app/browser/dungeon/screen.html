@@ -1,60 +1,39 @@
 <div id="dungeon-play" hidden>
 <canvas id="dungeon" aria-label="Dungeon game" tabindex="0"></canvas>
-<div class="dungeon-hud">
-<header class="topbar">
-  <a href="./" class="brand">AUTO-RPG <span>/ THE DEPTHS</span></a>
-  <small id="seed-label"></small>
-  <div class="topbar-end">
-    <div class="topbar-panels ui-panel-stack">
-      <details id="dungeon-view" class="ui-drawer"><summary>View</summary><div id="dungeon-view-controls"></div></details>
-      <details id="mind-panel"><summary>Mind <small id="mind-who"></small></summary><div id="mind-view"></div></details>
-    </div>
-    <button id="pause-button" type="button">Pause <kbd>Esc</kbd></button>
-  </div>
-</header>
-<section id="target-panel" hidden aria-label="Selected enemy"><span id="target-name"></span><progress id="target-hp" max="1" value="1"></progress></section>
-<div id="notice" role="status" hidden></div>
-<footer class="bottom-bar">
-  <section class="hero-panel"><span class="eyebrow">HERO</span><strong id="hero-name">Warrior</strong>
-    <div class="health"><progress id="hero-hp" max="1" value="1"></progress><span id="hp-label">100% life</span></div>
-  </section>
-  <section class="control-panel"><span class="eyebrow" id="party-lead"></span>
-    <button id="hold-order" type="button">Hold <kbd>H</kbd></button>
-    <button id="cancel-order" type="button">Cancel order <kbd>X</kbd></button>
-  </section>
-  <section class="party-panel" aria-label="Your party"><span class="eyebrow">PARTY <kbd>1</kbd>–<kbd>4</kbd> · <kbd>0</kbd> all · <kbd>F</kbd> regroup</span>
-    <ol id="party-list"></ol>
-  </section>
-  <button id="help-button" type="button" aria-expanded="false">Controls <kbd>?</kbd></button>
-  <div id="dungeon-sound"></div>
-</footer>
+<!-- The game's HUD (src/app/browser/ui/game-hud.ts), filled by src/app/browser/dungeon/main.ts with what follows it. -->
+<div id="dungeon-hud"></div>
+<ol id="party-list" class="hud-kept" aria-label="Your party"></ol>
+<div id="party-orders">
+  <button id="hold-order" class="action quiet" type="button" title="H">Hold</button>
+  <button id="cancel-order" class="action quiet" type="button" title="X">Cancel order</button>
 </div>
-<section id="pause-panel" class="dialog compact" hidden aria-labelledby="pause-title">
-  <span class="eyebrow">THE DEPTHS</span><h2 id="pause-title">Paused</h2><p id="run-time" hidden></p>
-  <button id="resume" class="primary">Resume</button><button id="retry">Retry same seed</button><button id="new-run">New dungeon</button>
-  <a href="./">Main menu</a>
-</section>
+<aside id="pause-panel" class="hud-strip" hidden aria-label="Game paused">
+  <div id="run-end" class="hud-result" role="status" hidden><strong id="run-verdict"></strong><span id="run-time"></span></div>
+  <button id="resume" class="action" type="button">Resume</button>
+  <button id="retry" class="action quiet" type="button">Retry same seed</button>
+  <button id="new-run" class="action quiet" type="button">New dungeon</button>
+  <a href="./" class="action quiet">Main menu</a>
+  <button id="help-button" class="action quiet" type="button" title="Controls (?)" aria-label="Controls" aria-expanded="false">?</button>
+</aside>
 <section id="help" class="dialog help" hidden>
   <h2>Controls</h2>
   <dl class="keys">
-    <dt>Level-clearer</dt><dd>Leads each fighter until you give an order. Resumes when it ends.</dd>
-    <dt>Click floor</dt><dd>Move to that point. Groups spread out on arrival.</dd>
-    <dt>Click enemy</dt><dd>Attack it</dd>
-    <dt>Hold / drag floor</dt><dd>Update the destination; the line shows the planned path</dd>
+    <dt>Click a damage figure</dt><dd>Details</dd>
+    <dt>Click floor</dt><dd>Move</dd>
+    <dt>Click enemy</dt><dd>Attack</dd>
+    <dt>Hold / drag floor</dt><dd>Follow the pointer</dd>
     <dt>Right / middle drag</dt><dd>Orbit the Free camera</dd>
     <dt>Two fingers</dt><dd>Drag to orbit the Free camera, pinch to zoom</dd>
     <dt>Q / E</dt><dd>Turn left / right</dd>
-    <dt>H</dt><dd>Hold where they stand</dd>
-    <dt>X</dt><dd>Cancel orders. The Level-clearer takes over again if selected.</dd>
+    <dt>H</dt><dd>Hold</dd>
+    <dt>X</dt><dd>Cancel orders</dd>
     <dt>1–4 / click ally</dt><dd>Select member; Shift adds</dd>
     <dt>0</dt><dd>Select all</dd>
     <dt>F</dt><dd>Regroup selected companions</dd>
-    <dt>WASD / arrows</dt><dd>Move relative to camera: the one selected, or the hero</dd>
-    <dt>Shift</dt><dd>Walk while held</dd>
-    <dt>Combat</dt><dd>Automatic attacks and counters</dd>
+    <dt>WASD / arrows</dt><dd>Move</dd>
+    <dt>Shift</dt><dd>Walk</dd>
     <dt>Wheel</dt><dd>Zoom</dd>
     <dt>Space / Esc</dt><dd>Pause / resume</dd>
-    <dt>?</dt><dd>Controls</dd>
   </dl>
   <button id="close-help">Close</button>
 </section>
