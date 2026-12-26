@@ -119,3 +119,5 @@ and in the tools on the development machine. Read the section before work of its
   not committed prevents; `GET /probes` says why. A worktree's probe does not wait.
 - **A shared array posted to a worker past 4 GB arrives cut short, and nothing says so** (Node 24): keep
   such rows in blocks under 1 GB (`priorLaid`).
+- **The run's envelope is not measured on a body whose character has no run**: `walk-envelope.mjs --legs run` stops, saying it
+  runs no one variation. The man has had none since `8ae484d04`.
