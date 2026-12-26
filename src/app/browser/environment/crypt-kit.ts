@@ -7,6 +7,8 @@ import type { KitPlacement } from "../../../game/environment/furniture.ts";
 
 /** The side of the squares that merged geometry is parted into, m, so that a view draws only what is near it. */
 const PART = 8;
+/** The kit's square pieces of paving, which lie any of four ways round, so that a crack in one is not seen in a row. */
+const SQUARE = /^(paving\d|slabs-(large|broken|fractured))$/;
 
 /** Gives each placement in `merged`, of `count` vertices one after another, its own place on its maps and its own shade by its `index`,
  * so that no two of a piece look alike. */
@@ -54,7 +56,8 @@ export function assembleCryptKit(
       placed.parent = null;
       placed.setEnabled(true);
       placed.position.set(placement.x, 0, placement.z);
-      placed.rotationQuaternion = new Quaternion(0, sin(placement.turn / 2), 0, cos(placement.turn / 2));
+      const turn = placement.turn + (SQUARE.test(placement.piece) ? Math.floor(index * .7548777 % 1 * 4) * Math.PI / 2 : 0);
+      placed.rotationQuaternion = new Quaternion(0, sin(turn / 2), 0, cos(turn / 2));
       placed.scaling.setAll(1);
       placed.computeWorldMatrix(true);
       placed.metadata = { ...placed.metadata, kitPlacement: placement };

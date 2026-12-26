@@ -24,10 +24,10 @@ CUT = LEDGE + .01
 DADO, PIER, RINGED, FACE = .08, .05, .11, .18
 
 # Half the joint between two slabs, how thick a slab is above the earth in it, and how deep that earth lies, m.
-GAP, SLAB, BED = .014, .05, -.03
+GAP, SLAB, BED = .017, .05, -.026
 
 ROUGH = {'edge': .012, 'chip': .035, 'rough': .02, 'cuts': 3, 'rim': .016, 'step': .14}
-CUTSTONE = {'edge': .011, 'chip': .022, 'rough': .01, 'cuts': 2, 'rim': .016, 'step': .15}
+CUTSTONE = {'edge': .012, 'chip': .036, 'rough': .012, 'cuts': 3, 'rim': .016, 'step': .15}
 
 
 def plinth(piece, panel, s0, s1, rng):
@@ -51,9 +51,9 @@ def core(piece, panel, s0, s1, y0, y1, d, light=.2):
 
 
 def bed(piece, panel, s0, s1, y, front):
-    """What is seen through the joints of stones that lie flat: a dark sheet under them."""
+    """What is seen through the joints of stones that lie flat: a sheet of dirt under them."""
     d0, d1 = front + .06, THICK - .06
-    piece.add(panel.world([(s0, y, d0), (s1, y, d0), (s1, y, d1), (s0, y, d1)]), [(3, 2, 1, 0)], .1, 0, 'stone', [(0, 0), (s1 - s0, 0), (s1 - s0, d1 - d0), (0, d1 - d0)])
+    piece.add(panel.world([(s0, y, d0), (s1, y, d0), (s1, y, d1), (s0, y, d1)]), [(3, 2, 1, 0)], .35, 0, 'stone', [(0, 0), (s1 - s0, 0), (s1 - s0, d1 - d0), (0, d1 - d0)])
 
 
 def coping(piece, panel, s0, s1, rng):
@@ -157,10 +157,10 @@ def arch(piece, panel, centre, rng):
         core(piece, panel, side - .08, side + .08, CUT, TOP - .04, .15, .6)
 
 
-def stones(piece, panel, places, rng, shade=(.8, 1.1)):
-    """Loose broken stones: each of `places` is (s, foot, d, size)."""
+def stones(piece, panel, places, rng, shade=(.8, 1.1), tall=(.4, .75)):
+    """Loose broken stones: each of `places` is (s, foot, d, size), and `tall` how high they are as shares of that."""
     for s, y, d, size in places:
-        w, h, deep = size * rng.uniform(.75, 1.25), size * rng.uniform(.4, .75), size * rng.uniform(.7, 1.1)
+        w, h, deep = size * rng.uniform(.75, 1.25), size * rng.uniform(*tall), size * rng.uniform(.7, 1.1)
         turned = Panel(panel.turn + rng.uniform(0, 360), 0)
         middle = panel.world([(s, 0, d)])[0]
         lean = rng.uniform(-.25, .25)
@@ -201,12 +201,6 @@ def breach(piece, panel, s0, s1, rng):
         heap.append((s, max(0, .34 * (1 - off) * ramp(d, .1, .6) * rng.uniform(.6, 1) - size * .3), d, size))
     stones(piece, panel, heap, rng)
     ledge(piece, panel, s0, s1, NICHE - .06, rng)
-    # What rolled out of the heap onto the paving, the less the farther.
-    strewn = []
-    for _ in range(26):
-        away = rng.uniform(.03, 1) ** 1.6 * 1.3
-        strewn.append((middle + rng.gauss(0, .75) * half, -.01, -.1 - away, rng.uniform(.04, .1) + rng.choice((0, 0, .14)) * (1 - .5 * away)))
-    stones(piece, panel, strewn, rng)
 
 
 def lintel(piece, panel, s0, s1, y0, rng):
@@ -313,13 +307,13 @@ def bowl(iron, coal, rng):
 
 def ember(places):
     """How hot a coal is where it is seen: cold crusts on the heap, fire between them."""
-    return .12 + ramp(noise(places, 26, 3), .38, .72) * (1.25 - ramp(places[:, 2], -.25, -.09) * .5)
+    return .03 + ramp(noise(places, 30, 3), .46, .74) * (1.25 - ramp(places[:, 2], -.25, -.09) * .5)
 
 
 def basket(iron, coal, foot, rng):
     """A fire basket on a stem that stands `foot` m under its flame."""
     lathe(iron, (0, 0), [(.2, -foot), (.2, .035 - foot), (.17, .05 - foot), (.115, .12 - foot), (.08, .21 - foot), (.072, .28 - foot), (.1, .295 - foot),
-                         (.1, .325 - foot), (.066, .34 - foot), (.075, -.43), (.13, KEEL - .02)], 4, .5, rng, step=.03, fine=6, chip=.012, rough=.006, mat='iron', shade=.8)
+                         (.1, .325 - foot), (.066, .34 - foot), (.075, -.43), (.13, KEEL - .02)], 8, .4, rng, step=.03, fine=3, chip=.012, rough=.006, mat='iron', shade=.8)
     bowl(iron, coal, rng)
 
 
@@ -337,7 +331,10 @@ def flag(sheet, moss, ring, rng, top, shelter, damp):
     A thick paving stone: its sides, the broken edge that wheels and feet have knocked pieces out of, paler than its face, and the
     face, a hair out of level. Each meets the next in a hard line. Its sides lie on the stone's map as if folded out flat.
     """
-    p = np.array(densify(ring, .03))
+    p = np.array(densify(ring, .026))
+    # Its corners are worn round.
+    for _ in range(5):
+        p = p / 2 + (np.roll(p, 1, axis=0) + np.roll(p, -1, axis=0)) / 4
     ahead, behind = np.roll(p, -1, axis=0) - p, p - np.roll(p, 1, axis=0)
     along = ahead + behind
     # Evened, so that a corner is rounded and no two of its insets cross.
@@ -353,8 +350,8 @@ def flag(sheet, moss, ring, rng, top, shelter, damp):
     # A few large pieces are gone from it, and many small.
     gone = ramp(noise(at, 5, seed), .6, .68) * (.5 + noise(at, 21, seed + 4))
     nibbled = ramp(noise(at, 15, seed + 1), .5, .6) * noise(at, 40, seed + 2)
-    broken = np.minimum(.004 + .003 * noise(at, 40, seed + 3) + .017 * nibbled + .034 * gone, .3 * half)
-    fallen = .004 + .55 * broken
+    broken = np.minimum(.006 + .008 * noise(at, 40, seed + 3) + .014 * nibbled + .02 * gone, .3 * half)
+    fallen = .004 + .6 * broken
     slope = np.array([rng.gauss(0, .006), rng.gauss(0, .006)])
     middle = p.mean(axis=0)
     light = rng.uniform(.5, .74)
@@ -365,7 +362,7 @@ def flag(sheet, moss, ring, rng, top, shelter, damp):
     grown = ramp(noise(at, .8, 77) + .35 * damp(p), .34, .68)[:, None]
     dirt, green = np.array([.34, .3, .26]), np.array([.36, .46, .13])
     foot = light * (dirt * (1 - grown) + green * grown)
-    fresh = colour * (1.05 + .5 * noise(at, 26, seed + 5)[:, None])
+    fresh = colour * (.62 + .95 * noise(at, 34, seed + 5)[:, None])
     count = len(p)
     places, normals, colours, maps = [], [], [], []
 
@@ -389,9 +386,9 @@ def flag(sheet, moss, ring, rng, top, shelter, damp):
     line(np.minimum(broken + .05 + .06 * noise(at, 5, seed + 7), .75 * half), 0, 0, 1, colour)
     faces = [(i + r * count, (i + 1) % count + r * count, (i + 1) % count + (r + 1) * count, i + (r + 1) * count) for r in (0, 2, 4) for i in range(count)]
     sheet.add(places, normals, colours, maps, [*faces, tuple(range(5 * count, 6 * count))])
-    mossy = grown[:, 0] * ramp(noise(at, 2.3, 78), .42, .62)
+    mossy = grown[:, 0] * ramp(noise(at, 2.3, 78), .36, .56)
     for i in np.flatnonzero(mossy > .3):
-        if rng.random() < .3 * mossy[i]:
+        if rng.random() < .6 * mossy[i]:
             place = p[i] + inward[i] * rng.gauss(-.006, .012)
             clump(moss, place, along[i], rng.uniform(.08, .24), top - .004, rng, shelter(np.array([place]))[0])
 

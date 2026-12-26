@@ -5,6 +5,7 @@ The Rootbound Crypt's chamber, the same each time from the same seeds: `chamber.
 metres. Its room is `referenceChamber`'s (`src/game/dungeon/reference.ts`): a floor from 3.5 to 15.5 m in x and 4.5 to 13.5 m in
 z, a door in the wall beyond it and a passage on either side.
 """
+import math
 import random
 import sys
 from pathlib import Path
@@ -14,10 +15,10 @@ sys.path[:0] = [str(ROOT / 'scripts/dungeon'), str(ROOT / 'scripts/forge')]
 import bpy  # noqa: E402
 import numpy as np  # noqa: E402
 from deliver import export  # noqa: E402
-from floor import Sheet  # noqa: E402
+from floor import Sheet, clump  # noqa: E402
 import masonry as m  # noqa: E402
 from scene import cycles  # noqa: E402
-from stone import Panel, Piece, ramp  # noqa: E402
+from stone import Panel, Piece, noise, ramp  # noqa: E402
 from surface import dress, sheltered  # noqa: E402
 
 OUT = ROOT / 'assets/art/environment/dungeon-reference'
@@ -140,6 +141,19 @@ def litter(piece, rng):
                                          for way in (-1, 1) for _ in range(rng.randrange(1, 4))], rng)
 
 
+def fallen(rng):
+    """What rolled out of the breaches (`shell`) onto the paving, and what broke off it, the less the farther: (x, z turned, size) of each."""
+    found = []
+    for side, way in [(-NORTH, 1), (-SOUTH, -1)]:
+        for size in [.36, .3, .26, .2, .2, .17, .15, .15, *(rng.uniform(.05, .11) for _ in range(12)), *(rng.uniform(.02, .04) for _ in range(40))]:
+            for _ in range(40):
+                x, z = rng.gauss(14.3, .62), side + way * (.08 + size / 2 + rng.random() ** 1.5 * (1.5 - 2 * size))
+                if WEST + size < x < EAST - size and all(math.hypot(x - a, z - b) > .62 * (size + c) for a, b, c in found):
+                    found.append((x, z, size))
+                    break
+    return found
+
+
 def to_wall(p):
     """How far a place on the floor, its z turned, is from the nearest wall, m."""
     x, z = p[:, 0], -p[:, 1]
@@ -154,13 +168,24 @@ def shelter(p):
     return (.45 + .55 * ramp(to_wall(p), 0, .45)) * (.5 + .5 * ramp(tomb, 0, .4))
 
 
-def ground(rng):
+def ground(rng, stones):
     slabs, moss, earth = Sheet('reference.floor'), Sheet('reference.moss'), Sheet('reference.earth')
     damp = lambda p: .5 - .8 * ramp(to_wall(p), .2, 2.2)  # noqa: E731
     for x0, x1, z0, z1 in [(WEST, EAST, SOUTH, NORTH), (*DOOR, BEGIN, SOUTH), (*DOOR, NORTH, END)]:
         m.lay_floor(slabs, moss, x0 - .06, x1 + .06, -z1 - .06, -z0 + .06, rng, shelter, damp)
-        earth.add([(x, m.BED, z) for x, z in [(x0 - .9, -z1 - .9), (x1 + .9, -z1 - .9), (x1 + .9, -z0 + .9), (x0 - .9, -z0 + .9)]], [(0, 1, 0)] * 4,
-                  [(.3, .27, .23)] * 4, [(x0 - .9, z0 - .9), (x1 + .9, z0 - .9), (x1 + .9, z1 + .9), (x0 - .9, z1 + .9)], [(0, 1, 2, 3)])
+        # The earth in the joints lies here deeper and there nearly level with the stones.
+        xs, zs = np.arange(x0 - .9, x1 + 1, .14), np.arange(-z1 - .9, -z0 + 1, .14)
+        at = np.array([(x, 0, z) for z in zs for x in xs])
+        wide = len(xs)
+        light = .3 + .45 * noise(at, 5, 81)
+        earth.add([(x, m.BED + .03 * (n - .5), z) for (x, _, z), n in zip(at, noise(at, 2.2, 80))], [(0, 1, 0)] * len(at),
+                  [(v, .92 * v, .78 * v) for v in light], [(x, -z) for x, _, z in at],
+                  [(i, i + 1, i + 1 + wide, i + wide) for i in range(len(at) - wide) if (i + 1) % wide])
+    # Dark grime has gathered about each of the `stones` that lie on the paving (`fallen`).
+    for x, z, size in stones:
+        for _ in range(3 if size > .1 else 0):
+            a = rng.uniform(0, math.tau)
+            clump(moss, (x, z), (math.cos(a), math.sin(a)), size * rng.uniform(1.8, 2.6), .001, rng, .16)
     return [sheet.build() for sheet in (slabs, moss, earth)]
 
 
@@ -168,28 +193,39 @@ def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     OUT.mkdir(parents=True, exist_ok=True)
     rng = random.Random(271828)
-    pieces = {name: Piece(name) for name in ('reference.wall', 'ends', 'reference.tomb', 'reference.root', 'basket__iron', 'basket__ember')}
+    pieces = {name: Piece(name) for name in ('reference.wall', 'ends', 'reference.tomb', 'reference.root', 'fallen', 'basket__iron', 'basket__ember')}
     shell(pieces['reference.wall'], pieces['ends'], pieces['reference.root'], rng)
     litter(pieces['reference.wall'], rng)
     m.tomb(pieces['reference.tomb'], (TOMB[0], -TOMB[1]), rng)
     m.basket(pieces['basket__iron'], pieces['basket__ember'], FIRE - m.LEDGE, rng)
+    loose = fallen(rng)
+    m.stones(pieces['fallen'], Panel(0, 0), [(x, -.012, z, size) for x, z, size in loose], rng, shade=(.5, .8), tall=(.22, .42))
     names = ('stone', 'tomb', 'root', 'iron', 'ember')
     materials = {name: bpy.data.materials.new(name) for name in names}
     made = {name: piece.build(materials) for name, piece in pieces.items()}
-    paved = ground(random.Random(57721))
+    paved = ground(random.Random(57721), loose)
     cycles(48)
-    stone = [made[name] for name in ('reference.wall', 'reference.tomb', 'reference.root')]
+    stone = [made[name] for name in ('reference.wall', 'reference.tomb', 'reference.root', 'fallen')]
     fire = [made[name] for name in ('basket__iron', 'basket__ember')]
     for o in fire:
         o.location = (0, 0, 40)
     openness = sheltered(stone + fire, .5, 48, m.LEDGE)
-    dress(made['reference.wall'], openness['reference.wall'], worn=.55)
+    dress(made['reference.wall'], openness['reference.wall'], worn=.2)
     # A wall's end is seen only where the wall that hides it is cut away, and lit as if that one were not there.
     dress(made['ends'], .8, worn=.3)
     bpy.ops.object.select_all(action='DESELECT')
     made.pop('ends').select_set(True)
     made['reference.wall'].select_set(True)
     bpy.context.view_layer.objects.active = made['reference.wall']
+    bpy.ops.object.join()
+    # Of the floor's stone.
+    broken = made.pop('fallen')
+    dress(broken, openness['fallen'], worn=.3)
+    broken.data.materials.clear()
+    bpy.ops.object.select_all(action='DESELECT')
+    broken.select_set(True)
+    paved[0].select_set(True)
+    bpy.context.view_layer.objects.active = paved[0]
     bpy.ops.object.join()
     dress(made['reference.tomb'], openness['reference.tomb'], worn=.25)
     dress(made['reference.root'], openness['reference.root'], worn=0)

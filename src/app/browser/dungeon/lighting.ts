@@ -63,7 +63,7 @@ export const GENERATED_LIGHT: Readonly<DungeonLightProfile> = Object.freeze({
 });
 /** The Crypts', set by eye: their fires are the key, and the fill, the reflection and the lantern only keep the rest readable. */
 export const CRYPT_LIGHT: Readonly<DungeonLightProfile> = Object.freeze({
-  ambientIntensity: 1.15, ambientColor: "#e4bd9e", environmentIntensity: .1,
+  ambientIntensity: 1.25, ambientColor: "#e4bd9e", environmentIntensity: .1,
   fireColor: "#ff5e12", fireIntensity: 22, lanternIntensity: 15, lanternColor: "#ffdcb4", grade: FORGE_GRADE,
 });
 

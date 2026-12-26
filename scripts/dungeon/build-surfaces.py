@@ -15,6 +15,7 @@ import numpy as np  # noqa: E402
 from deliver import save  # noqa: E402
 from maps import smooth, tiled  # noqa: E402
 from materials import scan  # noqa: E402
+from stone import ramp  # noqa: E402
 
 OUT = ROOT / 'assets/art/environment/crypt-kit'
 
@@ -60,7 +61,13 @@ def paving(side=1024):
     grain = light - smooth(light, 70)
     grain = np.clip(grain / grain.std(), -3, 3)
     stain, wet = cloud(3, 101) - .5, cloud(7, 131) - .5
-    tone = .47 + .085 * grain + .2 * stain + .12 * (cloud(12, 105) - .5)
+    crisp = light - smooth(light, 5)
+    crisp = np.clip(crisp / crisp.std(), -3, 3)
+    tone = .47 + .06 * grain + .04 * crisp + .14 * stain + .1 * (cloud(12, 105) - .5)
+    # Pits, and here and there a hairline crack or a scratch.
+    pits = ramp(tiled(150, 151, side) * (.5 + .8 * cloud(5, 152)), .8, .95)
+    hair = sum((1 - ramp(np.abs(tiled(cells, seed, side) + .12 * tiled(cells * 9, seed + 1, side) - .56), .002, .007)) * ramp(cloud(4, seed + 9), .54, .62) for cells, seed in [(3, 160), (4, 180)])
+    tone = tone * (1 - .4 * pits) * (1 - .5 * np.minimum(hair, 1))
     warm = .05 * (cloud(4, 111) - .5) + .012 * grain
     save(OUT, 'paving-albedo', np.clip(tone, .04, 1)[:, :, None] * np.stack([1 + warm, np.ones_like(warm), 1 - warm], axis=-1), True)
     face = scanned('worn_rock_natural_01', 'nor_gl', side) * 2 - 1
@@ -71,7 +78,7 @@ def paving(side=1024):
         slope = slope + wave * steep / wave.std()
     normal = np.concatenate([slope, np.ones((side, side, 1))], axis=-1)
     save(OUT, 'paving-normal', normal / np.linalg.norm(normal, axis=-1, keepdims=True) * .5 + .5, False)
-    rough = .47 - np.clip(wet * 1.4, -.1, .2) - .02 * grain
+    rough = .6 - np.clip(wet * 2.2, -.12, .3) - .02 * grain
     save(OUT, 'paving-orm', reduced(np.stack([np.ones_like(rough), np.clip(rough, .3, 1), np.zeros_like(rough)], axis=-1), 512), False)
 
 

@@ -48,7 +48,7 @@ class Module:
 def earth(kit, x0, x1, z0, z1):
     """What is seen between stones that lie on the ground: dark earth."""
     ring = [(x0, z0), (x1, z0), (x1, z1), (x0, z1)]
-    kit.sheet('earth').add([(x, m.BED, z) for x, z in ring], [(0, 1, 0)] * 4, [(.3, .27, .23)] * 4, ring, [(0, 1, 2, 3)])
+    kit.sheet('earth').add([(x, m.BED, z) for x, z in ring], [(0, 1, 0)] * 4, [(.5, .46, .39)] * 4, ring, [(0, 1, 2, 3)])
 
 
 def rock(kit, half, rng, ends=None):
@@ -115,7 +115,7 @@ def panel(kit, rng):
 
 
 def repair(kit, rng):
-    """A wall patched with whatever stone was to hand, and tied with iron."""
+    """A wall patched with whatever stone was to hand."""
     rock(kit, .5, rng)
     stone = kit['wall']
     m.core(stone, FRONT, -.5, .5, m.LEDGE, m.TOP - .04, m.FACE + .1)
@@ -124,8 +124,6 @@ def repair(kit, rng):
         m.courses(stone, FRONT, -.5, .5, y, y + high, m.FACE - .05, rng, long=(.2, .6), push=.07, cuts=4)
         y += high
     m.courses(stone, FRONT, -.5, .5, y, m.COPING, m.FACE - .03, rng)
-    for s, y in [(-.24, 1.15), (.2, 1.72)]:
-        block(kit['iron'], FRONT, (s - .2, y - .025, m.FACE - .075), (s + .2, y + .025, m.FACE), rng, **IRON)
 
 
 def niche(kit, rng):
@@ -152,7 +150,7 @@ def roots(kit, rng):
         m.root(kit['root'], FRONT, [fork, (fork[0] + .16 * (i - 1) + .05, fork[1] - .3, .03), (fork[0] + .2 * (i - 1) + .09, fork[1] - .7, .03)], .018, rng)
 
 
-def slabs(width, depth, joints, *, broken=0, cracked=.35):
+def slabs(width, depth, joints, *, broken=0, cracked=0):
     """Paving of `width` by `depth` m, cut at `joints`: rows (from, to) in z, each with where in x it is cut; `broken` slabs are split."""
     def build(kit, rng):
         sheet, moss = kit.sheet('floor'), kit.sheet('moss')
@@ -287,14 +285,14 @@ MODULES = {
     'wall': wall, 'corner-left': corner(-1), 'corner-right': corner(1), 'wall-pier': pier, 'wall-panel': panel, 'wall-repair': repair,
     'niche': niche, 'portal': portal, 'roots': roots, 'floor-roots': floor_roots, 'scatter': scatter,
     'paving0': slabs(1, 1, [(-.5, .5)]), 'paving1': slabs(1, 1, [(-.5, .5)], cracked=1),
-    'paving2': slabs(1, 1, [(-.5, .06), (.06, .5)]), 'paving3': slabs(1, 1, [(-.5, .5)], cracked=0),
+    'paving2': slabs(1, 1, [(-.5, .06), (.06, .5)]), 'paving3': slabs(1, 1, [(-.5, .5)]),
     'slabs-long': slabs(2, 1, [(-.5, .5, .12)]), 'slabs-large': slabs(2, 2, [(-1, .08, -.18), (.08, 1, .22)]),
     'slabs-broken': slabs(2, 2, [(-1, .08, -.18), (.08, 1, .22)], broken=3), 'slabs-fractured': slabs(1, 1, [(-.5, .5)], broken=2),
     'column': column, 'altar': altar, 'cluster': cluster, 'bench': bench, 'rack': rack, 'banner': banner,
     'basket': standing, 'bracket': hung,
 }
 # How each material is dressed (`dress`), and the ones no shade is baked into: what glows, and cloth, whose stitches would lie in its shade.
-DRESSED = {'wall': {'worn': .55}, 'tomb': {'worn': .25}, 'ember': {'worn': 0, 'hue': (1, .3, .06), 'tone': m.ember},
+DRESSED = {'wall': {'worn': .2}, 'tomb': {'worn': .25}, 'ember': {'worn': 0, 'hue': (1, .3, .06), 'tone': m.ember},
            'wood': {'worn': 0, 'place': sawn}, 'cloth': {'worn': 0, 'place': lambda flat, _: flat}}
 OPEN = ('ember', 'cloth', 'thread')
 

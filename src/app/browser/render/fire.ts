@@ -58,6 +58,8 @@ void main(){
   float entryDepth=((worldViewProjection*vec4(flamePosition,1.0)).z*depthValues.z+depthValues.x)/depthValues.y;
   float rayDepth=(worldViewProjection*vec4(ray,0.0)).z*depthValues.z/depthValues.y;
   float solidDistance=(solidDepth-entryDepth)/rayDepth;
+  // This pixel is drawn, so what the map holds before it is a wall that was cut away.
+  if(solidDistance<0.0)solidDistance=1000.0;
   float stepLength=max(0.0,min(solidDistance,min(farPlane.x,min(farPlane.y,farPlane.z))))/STEPS;
   if(stepLength<=0.0)discard;
   vec3 radiance=vec3(0);float opacity=0.0;
@@ -67,7 +69,7 @@ void main(){
     // Across the flame from its axis, 1 at the volume's sides, and up it from 0 to 1.
     vec2 across=p.xz/bounds.xz;
     float height=p.y/bounds.y*.5+.5;
-    float body=.64*pow(1.0-height,1.5)*smoothstep(-.12,.06,height)+.03;
+    float body=.56*pow(1.0-height,1.35)*smoothstep(-.12,.06,height)+.02;
     // Where even the wildest tongue does not reach there is nothing to add up.
     if(length(across)-body>.2+.36*height)continue;
     across+=vec2(sin(height*6.0-clock*3.1),cos(height*5.0-clock*2.6))*.13*height;
@@ -78,12 +80,13 @@ void main(){
     tongue=(tongue-.5)*2.4;
     float field=body-length(across)+tongue*(.2+.2*height);
     float density=smoothstep(0.0,.2,field)*smoothstep(-.45,.35,tongue)*smoothstep(0.0,.03,height)*(1.0-smoothstep(.6,.9,height));
-    float heat=clamp(field*1.05+tongue*.7+.4-height*1.05,0.0,1.0);
+    // Hottest at its heart, and the cooler the higher.
+    float heat=clamp(field*1.05+tongue*.6+.3+.4*exp(-9.0*dot(across,across))-height*1.05,0.0,1.0);
     // What has cooled is smoke, too thin to see: no dark scrap of flame hangs loose over the rest.
     density*=smoothstep(.08,.3,heat);
     vec3 emission=mix(vec3(1.25,.15,.008),vec3(2.4,.6,.035),smoothstep(.05,.55,heat))*tint;
     emission=mix(emission,vec3(5.2,2.6,.5),smoothstep(.55,1.05,heat));
-    emission=mix(emission,vec3(7.0,5.0,1.7),smoothstep(.72,.97,heat));
+    emission=mix(emission,vec3(9.0,7.2,3.6),smoothstep(.78,1.0,heat));
     float absorb=1.0-exp(-density*stepLength*20.0);
     radiance+=(1.0-opacity)*absorb*emission;
     opacity+=(1.0-opacity)*absorb;
@@ -104,7 +107,7 @@ void main(){
     vec3 spark=vec3(cos(turn)*away+.12*sin(clock*2.3+i*2.0)*age,age*1.7-.7,sin(turn)*away)*bounds-flamePosition;
     float along=dot(spark,ray);
     if(along<0.0||along>solidDistance)continue;
-    float shown=(1.0-smoothstep(.0015,.0045,length(spark-ray*along)))*(1.0-age*age);
+    float shown=(1.0-smoothstep(.003,.008,length(spark-ray*along)))*(1.0-age*age);
     radiance+=vec3(5.0,1.7,.25)*tint*shown;
     opacity=max(opacity,shown);
   }
