@@ -55,8 +55,11 @@ PLAIN = {'long': (.7, 1.1), 'step': .3, 'rim': None, 'push': .02, 'cuts': 1, 'th
 
 
 def outside(piece, panel, s0, s1, rng):
-    """A wall's back, as high as the wall: over its foot it stands in as its face does."""
-    courses(piece, panel, s0, s1, 0, LEDGE, 0, rng, **PLAIN)
+    """
+    A wall's back, as high as the wall: over its foot it stands in as its face does. All of it stands inside its own rock, as the
+    fog shows a stone by the cell it is in.
+    """
+    courses(piece, panel, s0, s1, 0, LEDGE, .04, rng, ledge=.2, **{**PLAIN, 'thick': .2})
     courses(piece, panel, s0, s1, LEDGE, TOP - .02, FACE - .03, rng, **PLAIN)
 
 

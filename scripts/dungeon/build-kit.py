@@ -82,6 +82,7 @@ def corner(side):
             m.coping(kit['wall'], FRONT, -1.5, -.5, rng)
             m.cut(kit['wall'], FRONT, -1.5, -.5, 0, rng)
             m.outside(kit['wall'], BACK, .5, 1.5, rng)
+            m.outside(kit['wall'], Panel(90, -1.5), -.5, .5, rng)
     return build
 
 

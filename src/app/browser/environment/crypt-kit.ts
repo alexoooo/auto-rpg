@@ -5,13 +5,16 @@ import type { AssetContainer } from "@babylonjs/core/assetContainer.js";
 import { cos, sin } from "../../../core/math/real.ts";
 import type { KitPlacement } from "../../../game/environment/furniture.ts";
 
-/** Gives each placement in `merged`, of `counts` vertices one after another, its own place on its maps and its own shade, so that no
- * two of a piece look alike. */
-function cutApart(merged: Mesh, counts: readonly number[]): void {
+/** The side of the squares that merged geometry is parted into, m, so that a view draws only what is near it. */
+const PART = 8;
+
+/** Gives each placement in `merged`, of `count` vertices one after another, its own place on its maps and its own shade by its `index`,
+ * so that no two of a piece look alike. */
+function cutApart(merged: Mesh, placed: readonly { index: number; count: number }[]): void {
   const places = merged.getVerticesData(VertexBuffer.UVKind)!;
   const colours = merged.getVerticesData(VertexBuffer.ColorKind)!;
   let at = 0;
-  for (const [i, count] of counts.entries()) {
+  for (const { index: i, count } of placed) {
     // Multiples of an irrational number spread evenly and never come round.
     const [u, v, shade] = [i * .7548777, i * .5698403, .84 + .16 * (i * .6180340 % 1)] as const;
     for (const end = at + count; at < end; at++) {
@@ -25,9 +28,9 @@ function cutApart(merged: Mesh, counts: readonly number[]): void {
 }
 
 /**
- * Bake placements once, optionally batching by material. A kit mesh is named `<piece>__<material>`;
+ * Bake placements once, optionally batching by material and by place. A kit mesh is named `<piece>__<material>`;
  * each placement clones the piece's geometry in game metres. Individual pieces retain their
- * collider identity; merged decorative geometry retains only its material identity.
+ * collider identity; merged decorative geometry retains only its material identity, in its name.
  */
 export function assembleCryptKit(
   container: AssetContainer,
@@ -41,7 +44,7 @@ export function assembleCryptKit(
     root.computeWorldMatrix(true);
   }
   const sources = container.meshes.filter((mesh): mesh is Mesh => mesh instanceof Mesh && mesh.getTotalVertices() > 0);
-  const byMaterial = new Map<string, Mesh[]>();
+  const batches = new Map<string, { material: string; meshes: Mesh[]; placed: { index: number; count: number }[] }>();
   const placedMeshes: Mesh[] = [];
   for (const [index, placement] of placements.entries()) {
     const pieces = sources.filter(mesh => mesh.name.startsWith(placement.piece + "__"));
@@ -57,23 +60,24 @@ export function assembleCryptKit(
       placed.metadata = { ...placed.metadata, kitPlacement: placement };
       placedMeshes.push(placed);
       const material = source.name.split("__")[1]!;
-      let group = byMaterial.get(material);
-      if (!group) {
-        group = [];
-        byMaterial.set(material, group);
+      const key = `${material}:${Math.floor(placement.x / PART)}:${Math.floor(placement.z / PART)}`;
+      let batch = batches.get(key);
+      if (!batch) {
+        batch = { material, meshes: [], placed: [] };
+        batches.set(key, batch);
       }
-      group.push(placed);
+      batch.meshes.push(placed);
+      batch.placed.push({ index, count: placed.getTotalVertices() });
     }
   }
   for (const source of sources) source.setEnabled(false);
   if (!merge) return placedMeshes;
   const mergedMeshes: Mesh[] = [];
-  for (const [material, meshes] of byMaterial) {
-    const counts = meshes.map(mesh => mesh.getTotalVertices());
+  for (const { material, meshes, placed } of batches.values()) {
     const merged = Mesh.MergeMeshes(meshes, true, true, undefined, false, false);
     if (!merged) throw new Error(`Cannot assemble crypt ${material}`);
     merged.name = "reference." + material;
-    cutApart(merged, counts);
+    cutApart(merged, placed);
     container.meshes.push(merged);
     mergedMeshes.push(merged);
   }

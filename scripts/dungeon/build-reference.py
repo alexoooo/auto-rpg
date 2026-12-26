@@ -107,7 +107,9 @@ def shell(piece, root, rng):
         wall = Wall(end, far)
         for build in (m.plinth, m.wall, m.coping):
             wall.lay(build, piece, *DOOR, rng)
-        wall.behind(piece, *DOOR, rng)
+        wall.behind(piece, DOOR[0] - 1, DOOR[1] + 1, rng)
+        for a, b in [(DOOR[0] - 1, DOOR[0]), (DOOR[1], DOOR[1] + 1)]:
+            m.cut(piece, wall.panel, *sorted((wall.sign * a, wall.sign * b)), 0, rng)
     hanging(root, west, (7.32, 10.72), rng)
     hanging(root, north, (4.02, 13.75), rng)
 

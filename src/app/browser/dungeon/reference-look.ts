@@ -58,8 +58,8 @@ const TORCH_SHADOW = Object.freeze({
 });
 /** The stone of both, the Arena's own maps (`scripts/forge/build-assets.py`), set by eye: cut stone is `paler` than what feet have
  * worn and duller by `dull`; a floor shows `relief` of its maps' relief, and `shine` of a flame's, which is broad where the light
- * that stands for it is a point. */
-const STONE = Object.freeze({ paler: 1.9, dull: .35, relief: .8, shine: .6 });
+ * that stands for it is a point, and `sky` of the sky's reflection: enough to show its grain, short of a grey sheen. */
+const STONE = Object.freeze({ paler: 1.9, dull: .35, relief: 1.1, shine: .6, sky: .4 });
 /** How the near walls are cut away, set by eye. */
 const CUTAWAY = Object.freeze({
   /** A wall is cut above this height, m: what is left is a low sill. */
@@ -212,7 +212,7 @@ interface ChamberLook {
 /** The reference chamber: one model placed whole, its two near walls cut by its bounds. */
 export const REFERENCE_LOOK: ChamberLook = Object.freeze({
   model: "dungeon-reference/chamber.glb",
-  fire: 48,
+  fire: 76,
   furnished: false,
   walled: ["wall", "tomb", "root"],
   torches: REFERENCE_TORCHES,
@@ -239,7 +239,7 @@ export function cryptLook(plan: CryptRoomPlan): ChamberLook {
   return {
     model: "crypt-kit/kit.glb",
     // Its rooms are wider than the chamber, and most of its fires hang higher.
-    fire: 140,
+    fire: 120,
     furnished: true,
     walled: ["wall", "root", "earth", "wood"],
     torches: plan.torches,
@@ -327,6 +327,7 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
   wall.specularIntensity=STONE.dull;
   const floor=textured("crypt.floor", "#e6e8ed");
   floor.specularIntensity=STONE.shine;
+  floor.environmentIntensity=STONE.sky;
   const worn=(floor.bumpTexture as Texture).clone();
   worn.level=STONE.relief;
   floor.bumpTexture=worn;
