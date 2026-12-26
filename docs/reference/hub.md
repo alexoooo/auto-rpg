@@ -63,3 +63,10 @@ starts (`"1112,1147"`), with a Warrior `mind`, his `skills`, the `party`'s Comma
 wanted; `places: true` keeps each decision's places beside a body lying, the ways there and how each body
 lies. A run still fighting after 180 s is incomplete. `single`, `cover` and `arena` are controls and are
 never counted with the clears. Versions are compared on the same starts, start by start.
+
+**Several changes are read from one set** with `changes: [{ name, mind?, skills?, party? }]`, each what it sets
+of the `mind`, `skills` or `party` the request gives whole. Each is on in half the starts and balanced against the others, by a
+start's place in the set, so each is read from all of them: eight cost what one does. The log ends with each change's wins, time to
+clear (180 s where not won) and falls, with it and without, and the 95 in 100 interval of the difference. Two that set the
+same thing are refused. **What it does not tell**: a change is read averaged over the others being on or off, so one that helps
+only beside another shows weakly. Those that win are played together once, against today's.

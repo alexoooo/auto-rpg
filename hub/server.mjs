@@ -206,12 +206,13 @@ import { loneTrial } from "./lone.mjs";
 import { rowNames, sized, sizeFaults } from "./sizes.mjs";
 import { COPY_EVERY, openRecord, RECORD } from "./record.mjs";
 import { LoggedRuns } from "./logged-runs.mjs";
+import { mixFault } from "./mixed.mjs";
 import { argumentOf } from "../research/minds/entrants.mjs";
 import { HUB, skillWorkflow } from "./skill.mjs";
 import { BUDGET_HOURS, INSTALL } from "./recipe.mjs";
 import { COMMANDERS } from "../src/app/registration/commanders.ts";
 import { commanderFaults } from "../src/minds/command/commander.ts";
-import { HUMANOID_MODELS } from "../src/core/bodies/models.ts";
+import { characterNamed, HUMANOID_MODELS, modelCharacter } from "../src/core/bodies/models.ts";
 import { BALANCE_VARIATIONS } from "../src/skills/locomotion/balance/index.ts";
 import { askReplay } from "./replays.mjs";
 import { errorLine, ran } from "./runs.mjs";
@@ -743,6 +744,15 @@ function environmentIn(cwd) {
 const nodeIn = (args, cwd) => spawn(process.execPath, args, { cwd, stdio: ["ignore", "pipe", "pipe"], env: environmentIn(cwd) });
 /** The runs a route starts and logs (`hub/logged-runs.mjs`): a measure, a reading of the step's time, kept rows played again. */
 const logged = new LoggedRuns({ root: ROOT, node: nodeIn, queue: (job, what) => run(job, undefined, "jobs", what), now });
+/** The Warrior the Crypt's fights are played with, but for his Mind and his skills. */
+const WARRIOR = { body: "man", physique: {}, attributes: {}, loadout: ["empty", "empty"] };
+/** Why the Crypt's fights do not take the Warrior's `skills` or his `party`'s Commander, or null. */
+const cryptRefusal = ({ skills, party }) => {
+  const faults = party ? commanderFaults(COMMANDERS, party) : [];
+  if (faults.length) return `party: ${faults.join("; ")}`;
+  // The game passes over a skill it does not have, so a misspelt one would play another fighter unsaid.
+  return skills && !variationsOf({ ...WARRIOR, skills }) ? "skills: one is not among those the Warrior is offered" : null;
+};
 /** The rows the main checkout keeps of `evaluation`, by key. */
 const keptRows = (evaluation) => rowStore(evaluation).rows;
 /** The measuring command's arguments for the measure `asked`. */
@@ -791,33 +801,37 @@ createServer(async (request, response) => {
       const sets = ["diagnosis", "development", "wide", "reserved", "additional", "fresh", "arena", "cover", "single"];
       if (request.method === "GET") return send(response, 200, {
         id: "rootbound", sets, running: logged.running("rootbound"),
-        steps: ["POST /tasks/rootbound { by, set, tree?, mind?, skills?, party?, places?, swings? }",
+        steps: ["POST /tasks/rootbound { by, set, tree?, mind?, skills?, party?, changes?, places?, swings? }",
           "Optionally choose a worktree on a commit of main, a Warrior Mind config and, in the Crypt, all the skills he has and his party's Commander config.",
+          "changes: [{ name, mind?, skills?, party? }] reads many changes from one set of listed seeds: each is what it sets of the mind, skills or party the request gives whole,",
+          "is on in half the starts, and is read at the log's end as wins, time to clear (180 s where not won) and falls with it and without. Play those that win together once after.",
           "In the Crypt, places: true keeps, by decision, his places beside a body lying, the ways there and how each body lies: more log.",
           "In the Crypt, swings: true keeps every step his feet take, how far its path bends round the foot that bears and what it asks: more log.",
           "Read the returned log for each case's observations and result."],
       });
       if (request.method === "POST") {
-        const { by, set, mind, skills, party, places, swings, tree = "." } = await bodyOf(request);
+        const { by, set, mind, skills, party, changes, places, swings, tree = "." } = await bodyOf(request);
         if (!named(by)) return send(response, 400, WHO);
         if (!sets.includes(set) && !/^\d+(,\d+)*$/.test(set)) return send(response, 400, { error: "Neither a Rootbound set nor seeds, 1112,1147", sets });
         if (skills && set === "arena") return send(response, 400, { error: "The Arena pairs are played with the Warrior's own skills" });
         if (party && set === "arena") return send(response, 400, { error: "The Arena pairs have no Commander" });
         if ([places, swings].some(asked => asked !== undefined && (typeof asked !== "boolean" || set === "arena")))
           return send(response, 400, { error: "places, swings: true or false, and only in the Crypt" });
-        const faults = party ? commanderFaults(COMMANDERS, party) : [];
-        if (faults.length) return send(response, 400, { error: `party: ${faults.join("; ")}` });
-        // The game passes over a skill it does not have, so a misspelt one would play another fighter unsaid.
-        if (skills && !variationsOf({ body: "man", loadout: ["empty", "empty"], skills }))
-          return send(response, 400, { error: "skills: one is not among those the Warrior is offered" });
+        const refused = cryptRefusal({ skills, party });
+        if (refused) return send(response, 400, { error: refused });
+        if (changes) {
+          const fault = sets.includes(set) ? "a set of listed seeds" : mixFault({ mind, skills, party }, changes, set.split(",").length,
+            (made) => cryptRefusal(made) ?? (made.mind && boutRefusal({ ...WARRIOR, mind: made.mind, skills: made.skills ?? characterNamed(modelCharacter(WARRIOR.body)).skills })));
+          if (fault) return send(response, 400, { error: `changes: ${fault}` });
+        }
         const checkout = logged.checkout(tree);
         const refusal = checkout ? checkout.refusal() : `no checkout ${tree}`;
         if (refusal) return send(response, 409, { error: refusal });
         const commit = checkout.commit();
         const job = logged.start("rootbound", { by, set, tree, commit }, BUDGET_HOURS, async log => {
           if (checkout.commit() !== commit || checkout.refusal()) return log.say("Stopped: the checkout changed while waiting.");
-          log.say(JSON.stringify({ commit, set, mind, skills, party, places, swings }));
-          await log.play(["hub/rootbound.mjs", set, pathToFileURL(join(checkout.path, "/")).href, JSON.stringify({ mind, skills, party, places, swings })], ROOT);
+          log.say(JSON.stringify({ commit, set, mind, skills, party, changes, places, swings }));
+          await log.play(["hub/rootbound.mjs", set, pathToFileURL(join(checkout.path, "/")).href, JSON.stringify({ mind, skills, party, changes, places, swings })], ROOT);
         });
         return send(response, 202, job);
       }

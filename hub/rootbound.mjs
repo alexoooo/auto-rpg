@@ -3,6 +3,7 @@
 import { isMainThread, parentPort, workerData } from "node:worker_threads";
 import { workerJobs } from "../research/worker-jobs.mjs";
 import { defaultLanes, simulationWorker } from "../scripts/lanes.mjs";
+import { mixes, readMixed } from "./mixed.mjs";
 
 /** The game as the checkout asked for has it, loaded by the workers alone, so one reading reads any commit's play. */
 const game = async paths => Object.assign({}, ...await Promise.all(paths.map(path => import(new URL(path, workerData.tree)))));
@@ -27,6 +28,8 @@ const STARTS = {
   fresh: range(2001, 20),
 };
 const TARGET = { kind: "clearer" };
+/** How long a start of the Crypt is watched, s. */
+const WATCHED = 180;
 const seconds = t => +t.toFixed(4);
 
 /** How the body lies: what its ways up read to begin (`TechniqueRun.admits`), its height, and what they and lying on are worth, and
@@ -410,7 +413,7 @@ async function dungeon({ seed, cover, single, mind, skills, party, places, swing
       longest = Math.max(longest, end - last);
       if (end - last > 10) gaps.push([seconds(last), seconds(end)]);
     };
-    while (run.status === "playing" && run.clock < (cover ? 20 : 180)) {
+    while (run.status === "playing" && run.clock < (cover ? 20 : WATCHED)) {
       run.step();
       const time = run.clock;
       const stepped = hero.fighter.body.down ? null : stroke(hero.fighter, time, enemies);
@@ -499,22 +502,26 @@ async function arena({ right, gap, command, mind }) {
 
 if (isMainThread) {
   const [, , set, tree, fighter] = process.argv;
-  const { mind = null, skills = null, party = null, places = false, swings = false } = JSON.parse(fighter ?? "{}");
+  const { mind = null, skills = null, party = null, changes = null, places = false, swings = false } = JSON.parse(fighter ?? "{}");
+  // What each place of the set plays, by the names of the changes on there (`mixed.mjs`).
+  const mixed = changes && mixes({ mind, skills, party }, changes), played = new Map(mixed?.map(({ on, ...made }) => [on, made])), rows = [];
   const jobs = set === "arena" ? ["skeleton", "man"].flatMap(right => [3, 5].flatMap(gap =>
     [false, true].map(command => ({ right, gap, command }))))
     : set === "cover" ? [{ seed: STARTS.diagnosis[0], cover: true }]
     : set === "single" ? STARTS.diagnosis.map(seed => ({ seed, single: true }))
     // A set is one of the named ones, or the seeds of some starts to look into, `1112,1147`.
-    : (STARTS[set] ?? set.split(",").map(Number)).map(seed => ({ seed }));
+    : (STARTS[set] ?? set.split(",").map(Number)).map((seed, place) => ({ seed, ...mixed && { on: mixed[place % mixed.length].on } }));
   await workerJobs(jobs, {
     lanes: defaultLanes(), create: signal => simulationWorker(new URL(import.meta.url), { signal, workerData: { tree } }),
-    message: (job, id) => ({ job: { ...job, mind, skills, party, places, swings }, id }),
+    message: (job, id) => ({ job: { ...job, mind, skills, party, ...played.get(job.on), places, swings }, id }),
     result: ({ error, result, observations }, job) => {
       if (error) throw new Error(error);
       for (const row of observations) console.log(JSON.stringify({ ...job, ...row }));
       console.log(JSON.stringify({ result, ...job }));
+      if (mixed) rows.push({ on: job.on, won: Number(result.status === "won"), seconds: result.exit ?? WATCHED, falls: result.falls.length });
     },
   });
+  if (mixed) console.log(JSON.stringify({ read: readMixed(changes.map(({ name }) => name), rows) }));
 } else {
   parentPort.on("message", async ({ job, id }) => {
     try { parentPort.postMessage({ id, ...await (job.right ? arena(job) : dungeon(job)) }); }
