@@ -60,13 +60,13 @@ def rock(kit, half, rng, ends=None):
     m.plinth(stone, FRONT, a, b, rng)
     m.coping(stone, FRONT, -half, half, rng)
     m.outside(stone, BACK, -half, half, rng)
-    # Its ends stand a little in from its cell: where the wall beside it is cut away, the cut reaches that far (`CUTAWAY.through`).
+    # Its ends are its cell's own, for where the wall beside it is cut away (`CUTAWAY.through`).
     for turn in (-90, 90):
         side = Panel(turn, -half)
         m.courses(stone, side, -.5, .5, 0, m.LEDGE, 0, rng, **m.PLAIN)
         # Behind the wall's own stones, so that no edge of it shows in the joint between two pieces.
         way = math.copysign(1, -turn)
-        m.end(stone, side, *sorted((way * (m.FACE - .42), way * (.52 - m.FACE))), .06, rng)
+        m.end(stone, side, *sorted((way * (m.FACE - .47), way * (.52 - m.FACE))), .012, rng)
         # What is seen between its stones and those of the back, and between that and a wall that meets it.
         m.core(stone, side, *sorted((way * .2, way * .5)), m.CUT, m.TOP - .04, .26, .6)
 

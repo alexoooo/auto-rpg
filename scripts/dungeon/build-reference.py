@@ -15,7 +15,7 @@ sys.path[:0] = [str(ROOT / 'scripts/dungeon'), str(ROOT / 'scripts/forge')]
 import bpy  # noqa: E402
 import numpy as np  # noqa: E402
 from deliver import export  # noqa: E402
-from floor import Sheet, clump  # noqa: E402
+from floor import Sheet  # noqa: E402
 import masonry as m  # noqa: E402
 from scene import cycles  # noqa: E402
 from stone import Panel, Piece, noise, ramp  # noqa: E402
@@ -90,7 +90,7 @@ def shell(piece, ends, root, rng):
             wall.lay(m.ledge, piece, a, b, 0, rng)
     # Each wall ends at the corner, a little into the room, so that the cut that takes the wall beside it (`REFERENCE_CHAMBER` in
     # `reference-look.ts`) leaves it whole.
-    inset = .052
+    inset = .0505
     for low in (SOUTH - .96, NORTH + .03):
         Wall('east', WEST + inset).lay(m.end, ends, low, low + .93, 0, rng)
         Wall('west', EAST - inset).lay(m.end, ends, low, low + .93, 0, rng)
@@ -162,30 +162,28 @@ def to_wall(p):
     return np.maximum(np.maximum(room, passage), 0)
 
 
-def shelter(p):
-    """How much light reaches the floor: less along a wall and at the tomb's foot."""
+def shelter(p, stones):
+    """How much light reaches the floor: less along a wall, at the tomb's foot and under the edge of each of the `stones` that lie on it (`fallen`)."""
     tomb = np.hypot(np.maximum(np.abs(p[:, 0] - TOMB[0]) - 1.25, 0), np.maximum(np.abs(-p[:, 1] - TOMB[1]) - .575, 0))
-    return (.45 + .55 * ramp(to_wall(p), 0, .45)) * (.5 + .5 * ramp(tomb, 0, .4))
+    light = (.45 + .55 * ramp(to_wall(p), 0, .45)) * (.5 + .5 * ramp(tomb, 0, .4))
+    for x, z, size in stones:
+        light = light * (.3 + .7 * ramp(np.hypot(p[:, 0] - x, p[:, 1] - z), .35 * size, .95 * size))
+    return light
 
 
 def ground(rng, stones):
     slabs, moss, earth = Sheet('reference.floor'), Sheet('reference.moss'), Sheet('reference.earth')
     damp = lambda p: .5 - .8 * ramp(to_wall(p), .2, 2.2)  # noqa: E731
     for x0, x1, z0, z1 in [(WEST, EAST, SOUTH, NORTH), (*DOOR, BEGIN, SOUTH), (*DOOR, NORTH, END)]:
-        m.lay_floor(slabs, moss, x0 - .06, x1 + .06, -z1 - .06, -z0 + .06, rng, shelter, damp)
+        m.lay_floor(slabs, moss, x0 - .06, x1 + .06, -z1 - .06, -z0 + .06, rng, lambda p: shelter(p, stones), damp)
         # The earth in the joints lies here deeper and there nearly level with the stones.
-        xs, zs = np.arange(x0 - .9, x1 + 1, .14), np.arange(-z1 - .9, -z0 + 1, .14)
+        xs, zs = np.arange(x0 - .3, x1 + .4, .14), np.arange(-z1 - .3, -z0 + .4, .14)
         at = np.array([(x, 0, z) for z in zs for x in xs])
         wide = len(xs)
         light = .3 + .45 * noise(at, 5, 81)
         earth.add([(x, m.BED + .03 * (n - .5), z) for (x, _, z), n in zip(at, noise(at, 2.2, 80))], [(0, 1, 0)] * len(at),
                   [(v, .92 * v, .78 * v) for v in light], [(x, -z) for x, _, z in at],
                   [(i, i + 1, i + 1 + wide, i + wide) for i in range(len(at) - wide) if (i + 1) % wide])
-    # Dark grime has gathered about each of the `stones` that lie on the paving (`fallen`).
-    for x, z, size in stones:
-        for _ in range(3 if size > .1 else 0):
-            a = rng.uniform(0, math.tau)
-            clump(moss, (x, z), (math.cos(a), math.sin(a)), size * rng.uniform(1.8, 2.6), .001, rng, .16)
     return [sheet.build() for sheet in (slabs, moss, earth)]
 
 
@@ -199,7 +197,7 @@ def main():
     m.tomb(pieces['reference.tomb'], (TOMB[0], -TOMB[1]), rng)
     m.basket(pieces['basket__iron'], pieces['basket__ember'], FIRE - m.LEDGE, rng)
     loose = fallen(rng)
-    m.stones(pieces['fallen'], Panel(0, 0), [(x, -.012, z, size) for x, z, size in loose], rng, shade=(.5, .8), tall=(.22, .42))
+    m.stones(pieces['fallen'], Panel(0, 0), [(x, -.006, z, size) for x, z, size in loose], rng, shade=(.5, .8), tall=(.18, .34), lean=.05)
     names = ('stone', 'tomb', 'root', 'iron', 'ember')
     materials = {name: bpy.data.materials.new(name) for name in names}
     made = {name: piece.build(materials) for name, piece in pieces.items()}

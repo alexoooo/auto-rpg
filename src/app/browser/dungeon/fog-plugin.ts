@@ -52,6 +52,9 @@ const STONE_LOOK = Object.freeze({
 /** The mask's byte for a cell of solid rock: too little for the shader to draw anything in the cell, and more than
  * the nothing of a cell not yet seen. */
 const SOLID = 2;
+/** The mask's byte for an unseen cell behind a closed door: as `SOLID` to a wall, which ends at the door's wall and does not fade
+ * toward it, and unseen to all else. */
+const BEHIND = 1;
 
 /** Which stone rules a material's fragments follow: a floor's, a wall's, or none (flat colour, and doors). */
 type StoneRole = "floor" | "wall" | null;
@@ -131,7 +134,11 @@ vec4 dungeonBeside = vec4(
   texelFetch(fogMaskSampler, clamp(dungeonBase + ivec2(1, 1), ivec2(0), dungeonLast), 0).r);
 vec4 dungeonNear = vec4((1.0 - dungeonFraction.x) * (1.0 - dungeonFraction.y), dungeonFraction.x * (1.0 - dungeonFraction.y),
   (1.0 - dungeonFraction.x) * dungeonFraction.y, dungeonFraction.x * dungeonFraction.y);
-float dungeonCoverage = dot(dungeonNear, step(vec4(${f(SOLID / 2 / 255)}), dungeonBeside));
+#ifdef DUNGEON_WALL
+float dungeonCoverage = dot(dungeonNear, step(vec4(${f(BEHIND / 2 / 255)}), dungeonBeside));
+#else
+float dungeonCoverage = dot(dungeonNear, step(vec4(${f((BEHIND + SOLID) / 2 / 255)}), dungeonBeside));
+#endif
 // Its brightness is that of the seen cells it lies among: solid rock and the unseen have none of their own to blend in.
 vec4 dungeonSeen = dungeonNear * step(vec4(${f(FOG_SAMPLE.drawnFrom)}), dungeonBeside);
 float dungeonFog = dot(dungeonSeen, dungeonBeside) / max(dot(dungeonSeen, vec4(1.0)), 0.0001);
@@ -231,6 +238,12 @@ function solidCells(map: DungeonMap): readonly number[] {
   });
 }
 
+/** The cells next to `map`'s closed doors on either side, and next to the stones that a door stands between. */
+function behindDoors(map: DungeonMap): number[] {
+  return map.doors.filter(door => !door.open).flatMap(({ axis, point }) => [-1, 1].flatMap(ahead => [-2, -1, 0, 1, 2].map(across =>
+    axis === "x" ? (point.z + across) * map.size + point.x + ahead : (point.z + ahead) * map.size + point.x + across)));
+}
+
 /** One mask texture for a level, and the plugin on each material that reads it. */
 export function dungeonFog(scene: Scene, map: DungeonMap): DungeonFog {
   const bytes = new Uint8Array(map.size * map.size);
@@ -263,6 +276,7 @@ export function dungeonFog(scene: Scene, map: DungeonMap): DungeonFog {
       }
       fogMask(map, visible, sceneryMemory, bytes);
       for (const key of solid) bytes[key] = SOLID;
+      for (const key of behindDoors(map)) if (bytes[key] === 0) bytes[key] = BEHIND;
       texture.update(bytes);
       view.pitch = pitch;
       view.toward = { x: toward.x, z: toward.z };

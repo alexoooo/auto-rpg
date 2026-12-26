@@ -1,7 +1,9 @@
+import { VertexBuffer } from "@babylonjs/core/Buffers/buffer.js";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import { Vector4 } from "@babylonjs/core/Maths/math.vector.js";
 import { Constants } from "@babylonjs/core/Engines/constants.js";
 import { PBRMaterial } from "@babylonjs/core/Materials/PBR/pbrMaterial.js";
 import { RawTexture } from "@babylonjs/core/Materials/Textures/rawTexture.js";
@@ -114,11 +116,17 @@ function mergedQuads(scene: Scene, prefix: string, quads: readonly Quad[], metre
 /** A closed door's leaf, built for a door across x -- 3 m wide in x, 0.35 m deep in z -- and turned for one across
  * z. Every piece sits inside the door's collider box, and goes when it does. */
 const DOOR_LEAF = Object.freeze({
-  planks: 6, gap: 0.02, height: 2.42, depths: Object.freeze([0.2, 0.24] as const),
+  planks: 8, gap: 0.028, height: 2.42, depths: Object.freeze([0.19, 0.24, 0.21] as const),
+  /** How many repeats of the oak's map a metre is, across the grain and along it, and how far apart on it the planks lie. */
+  oak: Object.freeze({ across: 0.9, along: 0.28, apart: 0.381 }),
+  /** How light each plank is beside the next, so that they are told apart. */
+  tones: Object.freeze([0.8, 1, 0.66, 0.9, 0.72] as const),
   /** A board within the planks, seen where a wall between the camera and the floor is cut and its door with it. */
-  core: Object.freeze({ y: 0.83, height: 0.02, depth: 0.23 }),
-  bands: Object.freeze([0.55, 1.85] as const), bandHeight: 0.12, bandDepth: 0.28, bandWidth: 2.9,
-  ring: Object.freeze({ x: 0.55, y: 1.2, diameter: 0.18, thickness: 0.03 }),
+  core: Object.freeze({ y: 0.61, height: 0.02, depth: 0.18 }),
+  bands: Object.freeze([0.4, 1.2, 2.0] as const), bandHeight: 0.1, bandDepth: 0.28, bandWidth: 2.9,
+  /** A stud through each plank at each band: its diameter and how deep it is, head to head. */
+  stud: Object.freeze({ diameter: 0.055, depth: 0.31 }),
+  ring: Object.freeze({ x: 0.8, y: 1.05, diameter: 0.2, thickness: 0.03 }),
 });
 /** An iron sconce under each torch's flame, set into the wall face: no piece stands more than `proud` off it
  * (art carries no collision, so a fitting stays close to the wall that does). Its sizes are set by eye. */
@@ -198,17 +206,30 @@ export function buildDungeonWorld(scene: Scene, map: DungeonMap, look: DungeonSu
     const width = (3 - L.gap * (L.planks + 1)) / L.planks;
     const turn = d.axis === "x" ? Math.PI / 2 : 0;
     const planks = Array.from({ length: L.planks }, (_, i) => {
-      const plank = MeshBuilder.CreateBox("plank", { width, height: L.height, depth: L.depths[i % 2] }, scene);
+      // Each is cut from another place of the oak, its grain along it.
+      const from = i * L.oak.apart;
+      const grain = new Vector4(from, from, from + width * L.oak.across, from + L.height * L.oak.along);
+      const plank = MeshBuilder.CreateBox("plank",
+        { width, height: L.height, depth: L.depths[i % L.depths.length], faceUV: Array.from({ length: 6 }, () => grain) }, scene);
+      const tone = L.tones[i % L.tones.length]!;
+      plank.setVerticesData(VertexBuffer.ColorKind, Array.from({ length: plank.getTotalVertices() }, () => [tone, tone, tone, 1]).flat());
       plank.position.set(-1.5 + L.gap + width / 2 + i * (width + L.gap), 0.02 + L.height / 2, 0);
       return plank;
     });
     const core = MeshBuilder.CreateBox("core", { width: 3 - L.gap * 2, height: L.core.height, depth: L.core.depth }, scene);
     core.position.y = L.core.y;
+    core.setVerticesData(VertexBuffer.ColorKind, new Array<number>(core.getTotalVertices() * 4).fill(1));
     const bands = L.bands.map(y => {
       const band = MeshBuilder.CreateBox("band", { width: L.bandWidth, height: L.bandHeight, depth: L.bandDepth }, scene);
       band.position.y = y;
       return band;
     });
+    const studs = L.bands.flatMap(y => planks.map(({ position }) => {
+      const stud = MeshBuilder.CreateCylinder("stud", { diameter: L.stud.diameter, height: L.stud.depth, tessellation: 8 }, scene);
+      stud.rotation.x = Math.PI / 2;
+      stud.position.set(position.x, y, 0);
+      return stud;
+    }));
     const rings = [1, -1].map(side => {
       const ring = MeshBuilder.CreateTorus("ring", { diameter: L.ring.diameter, thickness: L.ring.thickness, tessellation: 16 }, scene);
       ring.rotation.x = Math.PI / 2;
@@ -217,7 +238,7 @@ export function buildDungeonWorld(scene: Scene, map: DungeonMap, look: DungeonSu
     });
     const leaf = [
       fitting(`door.${d.id}.leaf`, [...planks, core], d.point.x, d.point.z, turn),
-      fitting(`door.${d.id}.iron`, [...bands, ...rings], d.point.x, d.point.z, turn),
+      fitting(`door.${d.id}.iron`, [...bands, ...studs, ...rings], d.point.x, d.point.z, turn),
     ];
     leaf[0].material = wood;
     leaf[1].material = iron;
