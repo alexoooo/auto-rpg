@@ -18,7 +18,7 @@ export interface FlameSize {
 }
 
 /** A small world-aligned volume above the basket, m, set by eye. */
-const FLAME_VOLUME: FlameSize = Object.freeze({ width: .48, height: .82, depth: .48 });
+const FLAME_VOLUME: FlameSize = Object.freeze({ width: .6, height: .82, depth: .6 });
 
 Effect.ShadersStore.volumeFireVertexShader = `precision highp float;
 attribute vec3 position; uniform mat4 worldViewProjection; varying vec3 flamePosition;
@@ -67,24 +67,24 @@ void main(){
     // Across the flame from its axis, 1 at the volume's sides, and up it from 0 to 1.
     vec2 across=p.xz/bounds.xz;
     float height=p.y/bounds.y*.5+.5;
-    float body=.8*pow(1.0-height,1.5)*smoothstep(-.12,.06,height)+.04;
+    float body=.64*pow(1.0-height,1.5)*smoothstep(-.12,.06,height)+.03;
     // Where even the wildest tongue does not reach there is nothing to add up.
-    if(length(across)-body>.25+.45*height)continue;
-    across+=vec2(sin(height*6.0-clock*3.1),cos(height*5.0-clock*2.6))*.16*height;
+    if(length(across)-body>.2+.36*height)continue;
+    across+=vec2(sin(height*6.0-clock*3.1),cos(height*5.0-clock*2.6))*.13*height;
     // Tongues are long and thin: the noise is stretched upward, rises faster than it changes, and its finer part tears the edge.
-    vec3 flow=vec3(across.x*3.1,height*4.6-clock*1.9,across.y*3.1);
+    vec3 flow=vec3(across.x*3.9,height*4.6-clock*1.9,across.y*3.9);
     flow.xz+=(fireNoise(flow*1.6+19.0)-.5)*1.3;
     float tongue=fireNoise(flow)*.5+fireNoise(flow*vec3(2.6,2.2,2.6)+7.3)*.3+fireNoise(flow*vec3(5.7,4.6,5.7)+3.1)*.2;
     tongue=(tongue-.5)*2.4;
-    float field=body-length(across)+tongue*(.34+.34*height);
-    float density=smoothstep(0.0,.3,field)*smoothstep(-.45,.35,tongue)*smoothstep(0.0,.03,height)*(1.0-smoothstep(.8,1.0,height));
-    float heat=clamp(field*.75+tongue*.6+.34-height*.75,0.0,1.0);
+    float field=body-length(across)+tongue*(.27+.27*height);
+    float density=smoothstep(0.0,.2,field)*smoothstep(-.45,.35,tongue)*smoothstep(0.0,.03,height)*(1.0-smoothstep(.8,1.0,height));
+    float heat=clamp(field*1.05+tongue*.6+.34-height*.75,0.0,1.0);
     // What has cooled is smoke, too thin to see: no dark scrap of flame hangs loose over the rest.
     density*=smoothstep(.02,.22,heat);
     vec3 emission=mix(vec3(1.25,.15,.008),vec3(2.4,.6,.035),smoothstep(0.0,.4,heat))*tint;
     emission=mix(emission,vec3(5.2,2.6,.5),smoothstep(.5,1.1,heat));
-    emission=mix(emission,vec3(7.0,5.0,1.7),smoothstep(.82,1.0,heat)*.8);
-    float absorb=1.0-exp(-density*stepLength*13.0);
+    emission=mix(emission,vec3(7.0,5.0,1.7),smoothstep(.75,1.0,heat));
+    float absorb=1.0-exp(-density*stepLength*20.0);
     radiance+=(1.0-opacity)*absorb*emission;
     opacity+=(1.0-opacity)*absorb;
     if(opacity>.985)break;
@@ -93,7 +93,7 @@ void main(){
   vec3 middle=vec3(0.0,-.15,0.0)*bounds-flamePosition;
   float past=dot(middle,ray);
   float beside=length((middle-ray*past)/bounds);
-  float glow=past<solidDistance?.26*pow(max(0.0,1.0-beside/.85),2.0):0.0;
+  float glow=past<solidDistance?.34*pow(max(0.0,1.0-beside/.85),2.0):0.0;
   radiance+=(1.0-opacity)*glow*vec3(2.0,.62,.12)*tint;
   opacity+=(1.0-opacity)*glow;
   // Sparks fly up out of it, each a moving point: how near the ray passes one is how much of it shows.

@@ -104,6 +104,8 @@ def lit_room(fire=60, spill=150, rake=165, key=190, fill=.06):
         for side in (-1, 1):
             c = a + side * .1
             light(f'spill.{k}.{side}', 'POINT', (11.4 * math.sin(c), 11.4 * math.cos(c), 1.95), spill / 2, FLAME['colour'], shadow_soft_size=.18)
+        # The polished floor throws the fire back up under the bowl.
+        light(f'floor.{k}', 'POINT', (11.0 * math.sin(a - .06), 11.0 * math.cos(a - .06), .3), 30, FLAME['colour'], shadow_soft_size=.3)
         # The wall behind the flame is brightest beside it.
         light(f'behind.{k}', 'POINT', (14.05 * math.sin(a), 14.05 * math.cos(a), 2.1), 26, FLAME['colour'], shadow_soft_size=.25)
         # The coals and the flame's root, which the rim takes the light of.
