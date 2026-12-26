@@ -17,7 +17,8 @@ import { SERVO_SECONDS } from "../src/control/body.ts";
 import { fitsPaws } from "../src/control/quadruped/fit.ts";
 import { VISIBILITY_NAVIGATION } from "../src/skills/locomotion/visibility-navigation/index.ts";
 import { bodyClearance } from "../src/skills/locomotion/shared/navigation/sensed-bounds.ts";
-import { clearStep, keepOut } from "../src/skills/locomotion/shared/navigation/clear-step.ts";
+import { navigationPath } from "../src/skills/locomotion/shared/navigation/route-search.ts";
+import { clearStep, footprints, keepOut } from "../src/skills/locomotion/shared/navigation/clear-step.ts";
 import { fallenSolids } from "../src/skills/locomotion/shared/navigation/crowd.ts";
 import { approachSpot, heldBeside, windowSpot } from "../src/skills/intent/action-window.ts";
 import { legSwing } from "../src/skills/strikes/low-kick/leg-swing.ts";
@@ -36,8 +37,7 @@ import { createTeam } from "../src/minds/command/team.ts";
 import { CLEARER } from "../src/minds/command/clearer.ts";
 import { referenceChamber } from "../src/game/dungeon/reference.ts";
 import { dungeonSolids } from "../src/game/dungeon/solids.ts";
-import { exitGoal } from "../src/game/dungeon/door-approach.ts";
-import { atExit, clearSegment } from "../src/game/dungeon/map.ts";
+import { atExit, clearSegment, knownExit } from "../src/game/dungeon/map.ts";
 
 /**
  * Same-topology worlds accepted incompatible snapshots, contradicting their public gravity and
@@ -292,7 +292,7 @@ test("a changed destination retains a planned route while locomotion is unavaila
 test("a solo Level-clearer fights between orders and hands back on arrival or cancellation", () => {
   const map = referenceChamber();
   const level = { objective: "battle", look() {}, sees: () => true, fits: () => true, passes: () => true, frontier: () => null,
-    exit: (at, radius) => exitGoal(map, new Set(), at, radius) };
+    exit: () => knownExit(map, new Set()) };
   const team = createTeam(level, CLEARER.create(level, CLEARER.defaults));
   const hero = { id: "hero", at: map.start, fighting: true, fixed: false, vitality: 1, radius: .35, navigation: null };
   const others = map.spawns.map((at, i) => ({ id: String(i), at, fighting: true, down: false, life: 1 }));
@@ -437,8 +437,7 @@ test("the Level-clearer tries the other fallen body's clearance if the first wal
 
 /**
  * A nearby combatant opened Rootbound's door during the fight and the final blow ended the
- * level inside the room. From beside the wall the Warrior then failed to find the way out.
- * Combat drills have neither door colliders nor a crossing to check.
+ * level inside the room. Combat drills have neither door colliders nor a crossing to check.
  */
 test("the last kill opens the battle gate and only crossing it finishes the level", () => {
   const map = referenceChamber();
@@ -455,11 +454,40 @@ test("the last kill opens the battle gate and only crossing it finishes the leve
   assert.equal(level.sensedSolids.length, closed - 1);
   assert.equal(atExit(map, before), false);
   assert.equal(atExit(map, after), true);
-  const beside = { x: 12.42, z: 12.69 };
-  const step = exitGoal(map, new Set(), beside, .35);
-  assert.equal(clearSegment(map, beside, map.exit, .35, true), false, "the wall must cut off a direct walk");
-  assert.ok(clearSegment(map, beside, step, .35, true));
-  assert.deepEqual(exitGoal(map, new Set(), step, .35), map.exit);
+});
+
+/**
+ * The Rootbound Crypt cleared, the Warrior beside its wall did not get out: once he stopped there, and on seed 1245 he was sent to
+ * a place before the gate that a dead skeleton lay on, and stood until the clock ran out. No drill has a level to leave.
+ */
+test("the way out of a cleared level is one the walk reaches, past the wall and a skeleton before the gate", async () => {
+  await import("./harness/preload-data.mjs");
+  const [{ createDungeonRun }, { CONTEXT }] = await Promise.all([import("../src/game/dungeon/run.ts"), import("../src/app/node/context.ts")]);
+  const man = modelSpec("man"), spec = modelSpec("skeleton"), radius = bodyClearance(man) + .08;
+  const segments = new Map(Object.entries({ "hand.left": [8.46, .03, 11.52], "foot.left": [9.01, .1, 11.92], "hand.right": [8.21, .04, 12.1],
+    "forearm.right": [8.37, .03, 12.26] }).map(([part, at]) => {
+    const centre = new Vector3(...at);
+    return [part, { centre, position: centre, rotation: Quaternion.Identity() }];
+  }));
+  const fallen = fallenSolids({ others: [{ id: "lying", down: true, out: true, spec, centre: new Vector3(8.64, .19, 11.94), segments }] }, null, new Map());
+  const engine = await freshEngine();
+  for (const [start, lying] of [[{ x: 7.2, z: 12.98 }, fallen], [{ x: 12.42, z: 12.69 }, []]]) {
+    const layout = { ...referenceChamber(), start, spawns: [] };
+    layout.doors[0].open = true;
+    assert.equal(clearSegment(layout, start, layout.exit, radius, true), false, "the wall must cut off a direct walk");
+    const run = createDungeonRun({ engine, seed: 1, layout }, CONTEXT);
+    try {
+      const asked = () => run.hero.fighter.minded.report.navigation?.request;
+      while (!asked() && run.clock < 2) run.step();
+      assert.equal(asked()?.kind, "place", "the Warrior must have set out");
+      const { points } = asked();
+      const solids = footprints([...run.hero.fighter.body.commanded.view.senses.solids, ...lying], 1);
+      const route = navigationPath(start, points.at(-1), solids, radius);
+      assert.ok(route.length, `no way from (${start.x}, ${start.z}) to (${points.at(-1).x}, ${points.at(-1).z})`);
+      assertClearRoute(route, start, man, solids);
+      assert.deepEqual(route.at(-1), layout.exit);
+    } finally { run.dispose(); }
+  }
 });
 
 /**

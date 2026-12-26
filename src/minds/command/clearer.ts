@@ -123,7 +123,7 @@ function clearLevel(level: TeamLevel, most: number): Commander {
     }
     const foes = threat(view, standing);
     const was = state.mode;
-    if (battle && level.exit(leader.at, leader.radius)) {
+    if (battle && level.exit()) {
       state.mode = "exit";
     } else if (!foes.length) {
       state.mode = "explore";
@@ -216,7 +216,7 @@ function clearLevel(level: TeamLevel, most: number): Commander {
     const followLeader = (): Objective => leads ? go(null) : { ...told, kind: "follow", member: leader.id };
     switch (state.mode) {
       case "explore": case "push": return leads ? go(on) : followLeader();
-      case "exit": return go(level.exit(member.at, member.radius));
+      case "exit": return go(level.exit());
       case "retreat": return go(state.rally);
       case "fight": {
         if (member.vitality < POLICY.hurt && state.rally) return go(state.rally);

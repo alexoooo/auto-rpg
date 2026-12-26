@@ -17,8 +17,9 @@ have total control of the entire codebase?"
 
 `leaving()`, which picks the fallen body a walk to the exit goes round, comes out of `Team` once he gets out without it. **Read
 2026-12-25** on 48 starts (seeds 1201 to 1248) played again without it: it had a hand in 6, and 5 of them got out from .8 s sooner to 2.4 s later.
-Seed 1245 never did: the place he is sent to before the open gate, (9, 12) (`exitGoal`, `src/game/dungeon/door-approach.ts`), lay under a
-dead skeleton, while a clear way of two legs led from where he stood to the exit. So it stays until that is mended.
+Seed 1245 never did: he was sent to a fixed place before the open gate, a dead skeleton lay on it, and a clear way of two legs led from
+where he stood to the exit. He is now asked for the exit itself. A closed door is still opened from a fixed place 2 m before it
+(`doorApproach`, `src/game/dungeon/door-approach.ts`), which a body may lie on; the crypt has no such door.
 
 ## Step 2: the Mind chooses among its foes
 
