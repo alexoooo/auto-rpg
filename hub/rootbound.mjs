@@ -3,21 +3,16 @@
 import { isMainThread, parentPort, workerData } from "node:worker_threads";
 import { workerJobs } from "../research/worker-jobs.mjs";
 import { defaultLanes, simulationWorker } from "../scripts/lanes.mjs";
+import { GAME, keptStarts, PRELOAD } from "./crypt-starts.mjs";
 import { mixes, readMixed } from "./mixed.mjs";
 
 /** The game as the checkout asked for has it, loaded by the workers alone, so one reading reads any commit's play. */
 const game = async paths => Object.assign({}, ...await Promise.all(paths.map(path => import(new URL(path, workerData.tree)))));
-if (!isMainThread) await game(["tests/harness/preload-data.mjs"]);
+if (!isMainThread) await game([PRELOAD]);
 const {
   createDungeonRun, buildBout, DEFAULT_ENGINE, loadEngine, EMPTY_LOADOUT, referenceChamber, clearSegment, clearanceExit, footprints, windowMiss,
   fallenSolids, bodyClearance, navigationPath, defaultMind, UP, footStatesOf, readSupport, clearAcross, clearAlong, swingBowToRef, BALANCE_STEP,
-} = isMainThread ? {} : await game([
-  "src/app/catalog.ts", "src/app/node/game.ts", "src/app/node/evaluation.ts", "src/core/physics/engines.ts", "src/core/bodies/items/carried.ts",
-  "src/game/dungeon/reference.ts", "src/game/dungeon/map.ts", "src/skills/locomotion/shared/navigation/clear-step.ts",
-  "src/skills/intent/action-window.ts", "src/skills/locomotion/shared/navigation/crowd.ts",
-  "src/skills/locomotion/shared/navigation/sensed-bounds.ts", "src/skills/locomotion/shared/navigation/route-search.ts",
-  "hub/lapses.mjs", "src/control/support.ts", "src/control/swing-path.ts", "src/control/balance/tuning.ts",
-]);
+} = isMainThread ? {} : await game(GAME);
 
 /** The three previously read panels, the development comparison, a wider one that tells a smaller change, and the fresh starts
  * held for final validation. */
@@ -501,8 +496,8 @@ async function arena({ right, gap, command, mind }) {
 }
 
 if (isMainThread) {
-  const [, , set, tree, fighter] = process.argv;
-  const { mind = null, skills = null, party = null, changes = null, places = false, swings = false } = JSON.parse(fighter ?? "{}");
+  const [, , set, tree, said, folder] = process.argv, asked = JSON.parse(said ?? "{}");
+  const { mind = null, skills = null, party = null, changes = null, places = false, swings = false } = asked;
   // What each place of the set plays, by the names of the changes on there (`mixed.mjs`).
   const mixed = changes && mixes({ mind, skills, party }, changes), played = new Map(mixed?.map(({ on, ...made }) => [on, made])), rows = [];
   const jobs = set === "arena" ? ["skeleton", "man"].flatMap(right => [3, 5].flatMap(gap =>
@@ -511,14 +506,21 @@ if (isMainThread) {
     : set === "single" ? STARTS.diagnosis.map(seed => ({ seed, single: true }))
     // A set is one of the named ones, or the seeds of some starts to look into, `1112,1147`.
     : (STARTS[set] ?? set.split(",").map(Number)).map((seed, place) => ({ seed, ...mixed && { on: mixed[place % mixed.length].on } }));
-  await workerJobs(jobs, {
+  /** What `job` came to, said to the log. */
+  const tell = ({ result, observations }, job) => {
+    for (const row of observations) console.log(JSON.stringify({ ...job, ...row }));
+    console.log(JSON.stringify({ result, ...job }));
+    if (mixed) rows.push({ on: job.on, won: Number(result.status === "won"), seconds: result.exit ?? WATCHED, falls: result.falls.length });
+  };
+  const kept = folder ? await keptStarts(folder, asked, jobs) : new Map();
+  if (kept.size) console.log(JSON.stringify({ kept: [...kept].map(([job, { log }]) => ({ log, ...job })) }));
+  for (const [job, answer] of kept) tell(answer, job);
+  await workerJobs(jobs.filter(job => !kept.has(job)), {
     lanes: defaultLanes(), create: signal => simulationWorker(new URL(import.meta.url), { signal, workerData: { tree } }),
     message: (job, id) => ({ job: { ...job, mind, skills, party, ...played.get(job.on), places, swings }, id }),
-    result: ({ error, result, observations }, job) => {
-      if (error) throw new Error(error);
-      for (const row of observations) console.log(JSON.stringify({ ...job, ...row }));
-      console.log(JSON.stringify({ result, ...job }));
-      if (mixed) rows.push({ on: job.on, won: Number(result.status === "won"), seconds: result.exit ?? WATCHED, falls: result.falls.length });
+    result: (answer, job) => {
+      if (answer.error) throw new Error(answer.error);
+      tell(answer, job);
     },
   });
   if (mixed) console.log(JSON.stringify({ read: readMixed(changes.map(({ name }) => name), rows) }));

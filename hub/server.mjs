@@ -207,6 +207,7 @@ import { rowNames, sized, sizeFaults } from "./sizes.mjs";
 import { COPY_EVERY, openRecord, RECORD } from "./record.mjs";
 import { LoggedRuns } from "./logged-runs.mjs";
 import { mixFault } from "./mixed.mjs";
+import { LOADS } from "./crypt-starts.mjs";
 import { argumentOf } from "../research/minds/entrants.mjs";
 import { HUB, skillWorkflow } from "./skill.mjs";
 import { BUDGET_HOURS, INSTALL } from "./recipe.mjs";
@@ -807,6 +808,7 @@ createServer(async (request, response) => {
           "is on in half the starts, and is read at the log's end as wins, time to clear (180 s where not won) and falls with it and without. Play those that win together once after.",
           "In the Crypt, places: true keeps, by decision, his places beside a body lying, the ways there and how each body lies: more log.",
           "In the Crypt, swings: true keeps every step his feet take, how far its path bends round the foot that bears and what it asks: more log.",
+          "A start a kept log holds, the same fighter on the same code, is read from it; one asked to keep more than it did is played.",
           "Read the returned log for each case's observations and result."],
       });
       if (request.method === "POST") {
@@ -830,8 +832,11 @@ createServer(async (request, response) => {
         const commit = checkout.commit();
         const job = logged.start("rootbound", { by, set, tree, commit }, BUDGET_HOURS, async log => {
           if (checkout.commit() !== commit || checkout.refusal()) return log.say("Stopped: the checkout changed while waiting.");
-          log.say(JSON.stringify({ commit, set, mind, skills, party, changes, places, swings }));
-          await log.play(["hub/rootbound.mjs", set, pathToFileURL(join(checkout.path, "/")).href, JSON.stringify({ mind, skills, party, changes, places, swings })], ROOT);
+          // The game the checkout plays, this hub's own driver, which says what a start keeps, and the Node that runs both.
+          const code = `${repository(checkout.path, LOADS).codeKey()} ${played.git(["hash-object", "hub/rootbound.mjs"])} ${process.version}`;
+          const asked = { code, mind, skills, party, changes, places, swings };
+          log.say(JSON.stringify({ commit, set, ...asked }));
+          await log.play(["hub/rootbound.mjs", set, pathToFileURL(join(checkout.path, "/")).href, JSON.stringify(asked), join(ROOT, ".tmp/rootbound")], ROOT);
         });
         return send(response, 202, job);
       }
