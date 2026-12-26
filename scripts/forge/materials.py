@@ -89,10 +89,11 @@ def mean(image):
     return (*(pixels.reshape(-1, 4)[:, :3] ** 2.2).mean(axis=0).tolist(), 1)
 
 
-def stone(name, asset, metres, tint, saturation, *, bump=.02, wear=.55, rough=(.45, .95), moss=0.0, chisel=6.5, hollows=.013, cracks=2.2, bright=5.2, deep=.6, flakes=.35, edges=.016, calm=0.0, whole=0.0):
+def stone(name, asset, metres, tint, saturation, *, bump=.02, wear=.55, rough=(.45, .95), moss=0.0, chisel=6.5, hollows=.013, cracks=2.2, bright=5.2, deep=.6, flakes=.35, edges=.016, calm=0.0, whole=0.0, strokes=22.0, stains=.55):
     """Scanned rock laid by the stone's own place in space, shifted from block to block, its worn edges lighter, `edges` m wide.
 
-    `calm` is how far its own mottling is evened out, `whole` how far its worn edges run on without a break."""
+    `calm` is how far its own mottling is evened out, `whole` how far its worn edges run on without a break,
+    `strokes` how many breaks they have to a metre, and `stains` how light its darkest stains are."""
     n = Nodes(name)
     shade = n.attribute('shade')
     place = n.node('ShaderNodeTexCoord').outputs['Object']
@@ -115,7 +116,7 @@ def stone(name, asset, metres, tint, saturation, *, bump=.02, wear=.55, rough=(.
     dark = n.math('SUBTRACT', 1.0, n.math('MULTIPLY', crack, deep))
     colour = n.mix('MULTIPLY', 1.0, colour, n.node('ShaderNodeCombineColor', None, Red=dark, Green=dark, Blue=dark).outputs[0])
     # What sticks out is rubbed bright: the block's rim as it was worn and every edge of it, in thin broken lines.
-    broken = n.node('ShaderNodeTexNoise', None, Vector=place, Scale=22.0, Detail=6.0, Roughness=.75).outputs[0]
+    broken = n.node('ShaderNodeTexNoise', None, Vector=place, Scale=strokes, Detail=6.0, Roughness=.75).outputs[0]
     broken = n.node('ShaderNodeMapRange', None, Value=broken, _1=.43 - .15 * whole, _2=.53 - .15 * whole).outputs[0]
     rounded = n.node('ShaderNodeBevel', {'samples': 6}, Radius=edges).outputs[0]
     true = n.node('ShaderNodeNewGeometry').outputs['Normal']
@@ -131,7 +132,7 @@ def stone(name, asset, metres, tint, saturation, *, bump=.02, wear=.55, rough=(.
     lighter = n.mix('MULTIPLY', 1.0, colour, (bright, bright * .94, bright * .87, 1))
     colour = n.mix('MIX', worn, colour, lighter)
     broad = n.node('ShaderNodeTexNoise', None, Vector=place, Scale=1.3, Detail=5.0, Roughness=.6).outputs[0]
-    stain = n.node('ShaderNodeMapRange', None, Value=broad, _1=.35, _2=.7, _3=.55, _4=1.12).outputs[0]
+    stain = n.node('ShaderNodeMapRange', None, Value=broad, _1=.35, _2=.7, _3=stains, _4=1.12).outputs[0]
     colour = n.mix('MULTIPLY', 1.0, colour, n.node('ShaderNodeCombineColor', None, Red=stain, Green=stain, Blue=stain).outputs[0])
     # Dirt lies in the rock's hollows and its heights are rubbed, so that it is stone in the shade too, where no light rakes it.
     rock = n.map(scan(asset, 'disp'), at)
@@ -300,8 +301,8 @@ def room_materials(banner):
         # The low wall's coping: harder and darker, handled until its edges shine.
         'carved': stone('carved', 'rock_face_03', .9, (.15, .148, .145), .15, bump=.03, wear=.35, rough=(.06, .36), moss=1.0, chisel=7.0, hollows=.004, cracks=2.4, bright=10, deep=.75, flakes=.5),
         # What the fires stand in: its faces cut clean, its edges and flakes bright.
-        'brazier': stone('brazier', 'rock_face_03', 1.4, (.08, .078, .075), .1, bump=.012, wear=.9, rough=(.3, .5), moss=.35, chisel=7.0, hollows=.004,
-                         cracks=2.0, bright=44, deep=.8, flakes=.6, edges=.013, calm=.75),
+        'brazier': stone('brazier', 'rock_face_03', 1.4, (.07, .068, .066), .1, bump=.012, wear=.9, rough=(.42, .62), moss=.35, chisel=7.0, hollows=.004,
+                         cracks=2.0, bright=44, deep=.8, flakes=.3, edges=.016, calm=.45, whole=-.12, strokes=9.0, stains=.8),
         # The wall within an arch, which the fire before it lights from close by.
         'bay': stone('bay', 'rock_face_03', 1.5, (.14, .144, .147), .12, bump=.055, bright=8, wear=.5, rough=(.6, .75), deep=.5, flakes=.35, calm=.6),
         'mortar': mortar('mortar', (.1, .1, .1)),

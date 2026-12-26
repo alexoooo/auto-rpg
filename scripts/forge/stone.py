@@ -255,7 +255,7 @@ def wedge(piece, panel, centre, inner, outer, a0, a1, d0, d1, rng, *, step=.07, 
     piece.add(panel.world(bent), [ring for _, _, ring in kept], rng.uniform(.68, 1), wear, how.get('mat', 'stone'), flat)
 
 
-def lathe(piece, centre, profile, sides, turn, rng, *, step=.05, chip=.02, rough=.01, mat='stone', shade=.85, round_edge=.12, joints=()):
+def lathe(piece, centre, profile, sides, turn, rng, *, step=.05, chip=.02, rough=.01, mat='stone', shade=.85, round_edge=.12, knocks=0, joints=()):
     """A turned stone of `sides` flat sides about the upright at `centre` (x, z): `profile` is (radius to a corner, y) from the foot up."""
     rows, ledges = [], {}
     for i, ((r0, y0), (r1, y1)) in enumerate(zip(profile, profile[1:])):
@@ -267,7 +267,7 @@ def lathe(piece, centre, profile, sides, turn, rng, *, step=.05, chip=.02, rough
         rows += [(r0 + (r1 - r0) * k / n, y0 + (y1 - y0) * k / n) for k in range(n)]
     rows.append(profile[-1])
     around = sides * 12
-    verts, wear, shades = [], [], []
+    verts, wear, corner = [], [], []
     seed = rng.randrange(1, 9999)
     for r, y in rows:
         for k in range(around):
@@ -276,9 +276,11 @@ def lathe(piece, centre, profile, sides, turn, rng, *, step=.05, chip=.02, rough
             flat = r * math.cos(math.pi / sides) / math.cos(local)
             verts.append((centre[0] + math.sin(a) * flat, y, centre[1] + math.cos(a) * flat))
             wear.append(.15 * ramp(abs(local) / (math.pi / sides), 1 - round_edge * 2, 1))
-    verts, wear = np.array(verts), np.array(wear, dtype=float)
+            corner.append(ramp(abs(local) / (math.pi / sides), .72, 1))
+    verts, wear, corner = np.array(verts), np.array(wear, dtype=float), np.array(corner, dtype=float)
     for row, rubbed in ledges.items():
-        wear[row * around:(row + 1) * around] = np.maximum(wear[row * around:(row + 1) * around], rubbed)
+        at = slice(row * around, (row + 1) * around)
+        wear[at], corner[at] = np.maximum(wear[at], rubbed), np.maximum(corner[at], rubbed)
     # No edge is rubbed all along.
     wear *= ramp(noise(verts, 7, seed + 3), .3, .52)
     away = verts - np.array([centre[0], 0, centre[1]])
@@ -286,6 +288,8 @@ def lathe(piece, centre, profile, sides, turn, rng, *, step=.05, chip=.02, rough
     away /= np.maximum(np.linalg.norm(away, axis=1, keepdims=True), 1e-9)
     # A chip takes an edge and the faces by it alike: one row cut deeper than its neighbours would fold into a slit.
     bite = rough * noise(verts, 11, seed) + .75 * chip * ramp(noise(verts, 6, seed + 1), .52, .72)
+    # Pieces are knocked off its corners and its ledges.
+    bite = bite + knocks * corner * ramp(noise(verts, 10, seed + 4), .5, .6)
     for y in joints:
         near = 1 - ramp(np.abs(verts[:, 1] - y + .008 * (noise(verts, 5, seed + 2) - .5)), .004, .016)
         bite = bite + .02 * near
