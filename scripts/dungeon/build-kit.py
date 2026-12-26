@@ -48,7 +48,7 @@ class Module:
 def earth(kit, x0, x1, z0, z1):
     """What is seen between stones that lie on the ground: dark earth."""
     ring = [(x0, z0), (x1, z0), (x1, z1), (x0, z1)]
-    kit.sheet('earth').add([(x, m.BED, z) for x, z in ring], [(0, 1, 0)] * 4, [(.3, .276, .234)] * 4, ring, [(0, 1, 2, 3)])
+    kit.sheet('earth').add([(x, m.BED, z) for x, z in ring], [(0, 1, 0)] * 4, [(.13, .12, .1)] * 4, ring, [(0, 1, 2, 3)])
 
 
 def rock(kit, half, rng, ends=None):

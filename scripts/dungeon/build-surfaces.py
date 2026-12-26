@@ -87,7 +87,7 @@ def masonry(side=1024):
     rock = scanned('rock_08', 'diff', side)
     light = rock @ np.array([.2126, .7152, .0722])
     even = light - .7 * (smooth(light, 90) - light.mean())
-    tone = .5 + (even - even.mean()) * .11 / even.std()
+    tone = .5 + (even - even.mean()) * .07 / even.std()
     hue = rock / light[:, :, None]
     save(OUT, 'masonry-albedo', np.clip(tone, .05, 1)[:, :, None] * (1 + .35 * (hue - 1)), True)
     save(OUT, 'masonry-normal', scanned('rock_08', 'nor_gl', side), False)

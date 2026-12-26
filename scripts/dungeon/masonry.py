@@ -27,7 +27,7 @@ CUT = LEDGE + .01
 DADO, PIER, RINGED, FACE = .08, .05, .11, .18
 
 # Half the joint between two slabs, how thick a slab is, and how deep the earth between them lies, m: under the lowest slab's face.
-GAP, SLAB, BED = .019, .05, -.036
+GAP, SLAB, BED = .023, .05, -.036
 
 ROUGH = {'edge': .012, 'chip': .035, 'rough': .02, 'cuts': 3, 'rim': .016, 'step': .14}
 CUTSTONE = {'edge': .012, 'chip': .036, 'rough': .012, 'cuts': 3, 'rim': .016, 'step': .15}
@@ -399,14 +399,14 @@ def flag(sheet, moss, ring, rng, top, shelter, damp, stone):
     # A few large pieces are gone from it, and many small.
     gone = ramp(noise(at, 5, seed), .6, .68) * (.5 + noise(at, 21, seed + 4))
     nibbled = ramp(noise(at, 15, seed + 1), .5, .6) * noise(at, 40, seed + 2)
-    broken = np.minimum(.009 + .01 * noise(at, 40, seed + 3) + .022 * nibbled + .034 * gone, .3 * half)
+    broken = np.minimum(.016 + .018 * noise(at, 40, seed + 3) + .022 * nibbled + .034 * gone, .3 * half)
     fallen = .004 + .6 * broken
     middle, slope, colour, turn, shift = stone
     light = colour[1]
     grown = ramp(noise(at, .8, 77) + .35 * damp(p), .34, .68)[:, None]
     dirt, green = np.array([.34, .3, .26]), np.array([.36, .46, .13])
     foot = light * (dirt * (1 - grown) + green * grown)
-    fresh = colour * (.72 + .36 * noise(at, 34, seed + 5)[:, None])
+    fresh = colour * (1.05 + .6 * noise(at, 34, seed + 5)[:, None])
     count = len(p)
     places, normals, colours, maps = [], [], [], []
 
@@ -423,7 +423,7 @@ def flag(sheet, moss, ring, rng, top, shelter, damp, stone):
     none = np.zeros(count)
     steep = np.hypot(broken, fallen)
     # Its break is lit as if it leaned less than it does: at its own slope a low fire would be drawn along it as a bright wire.
-    lean = .5
+    lean = .35
     line(none, SLAB, 1, .05, foot * .6, SLAB)
     line(none, fallen, 1, .05, colour * (.75 - .25 * grown), .01)
     line(none, fallen, lean * fallen / steep, 1, fresh * .85, .01)
