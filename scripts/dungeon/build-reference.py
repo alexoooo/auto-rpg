@@ -27,8 +27,9 @@ WEST, EAST, SOUTH, NORTH = 3.5, 15.5, 4.5, 13.5
 DOOR = (7.5, 10.5)
 BEGIN, END = 1.5, 18.5
 TOMB = (12.8, 6.6)
-# How high its fires burn, m (`REFERENCE_TORCHES`).
+# How high its fires burn, m, and where, their z turned (`REFERENCE_TORCHES`).
 FIRE = 1.45
+FIRES = [(3.2, -9, FIRE), (12.4, -13.8, FIRE)]
 
 
 class Wall:
@@ -129,7 +130,7 @@ def hanging(piece, wall, places, rng):
             line = [(s + rng.uniform(-.06, .06) * k, m.COPING + .05 - (m.COPING + .05 - low) * k / 5, .03 if k else .12) for k in range(6)]
             m.root(piece, wall.panel, line, .045 - .008 * i, rng)
             fork = line[2 + i % 2]
-            m.root(piece, wall.panel, [fork, (fork[0] + .16 * (i - 1) + .05, fork[1] - .3, .03), (fork[0] + .2 * (i - 1) + .09, fork[1] - .75, .03)], .02, rng)
+            m.root(piece, wall.panel, [fork, (fork[0] + .16 * (i - 1) + .05, fork[1] - .3, .03), (fork[0] + .2 * (i - 1) + .09, fork[1] - .75, .03)], .028, rng)
 
 
 def litter(piece, rng):
@@ -145,7 +146,7 @@ def fallen(rng):
     """What rolled out of the breaches (`shell`) onto the paving, and what broke off it, the less the farther: (x, z turned, size) of each."""
     found = []
     for side, way in [(-NORTH, 1), (-SOUTH, -1)]:
-        for size in [.62, .54, .48, .42, .34, .3, .26, .2, .2, .17, .15, .15, *(rng.uniform(.05, .14) for _ in range(18)), *(rng.uniform(.02, .04) for _ in range(40))]:
+        for size in [.5, .42, .36, .3, .24, .2, .2, .17, .15, .15, *(rng.uniform(.05, .14) for _ in range(18)), *(rng.uniform(.02, .04) for _ in range(40))]:
             for _ in range(40):
                 x, z = rng.gauss(14.5, .55), side + way * (.08 + size / 2 + rng.random() ** 1.5 * (1.5 - 2 * size))
                 if WEST + size < x < EAST - size and all(math.hypot(x - a, z - b) > .62 * (size + c) for a, b, c in found):
@@ -208,9 +209,9 @@ def main():
     for o in fire:
         o.location = (0, 0, 40)
     openness = sheltered(stone + fire, .5, 48, m.LEDGE)
-    dress(made['reference.wall'], openness['reference.wall'], worn=.2)
+    dress(made['reference.wall'], openness['reference.wall'], worn=.55, tone=lambda places: m.sooted(places, FIRES))
     # A wall's end is seen only where the wall that hides it is cut away, and lit as if that one were not there.
-    dress(made['ends'], .8, worn=.3)
+    dress(made['ends'], .8, worn=.5)
     bpy.ops.object.select_all(action='DESELECT')
     made.pop('ends').select_set(True)
     made['reference.wall'].select_set(True)
@@ -218,7 +219,7 @@ def main():
     bpy.ops.object.join()
     # Of the floor's stone.
     broken = made.pop('fallen')
-    dress(broken, openness['fallen'], worn=.3, place=lambda flat, patch: cut(flat, patch) * SPAN)
+    dress(broken, np.maximum(openness['fallen'], .55), worn=.4, place=lambda flat, patch: cut(flat, patch) * SPAN)
     broken.data.materials.clear()
     bpy.ops.object.select_all(action='DESELECT')
     broken.select_set(True)

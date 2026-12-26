@@ -147,7 +147,7 @@ def roots(kit, rng):
         line = [(s + rng.uniform(-.06, .06) * k, 2.84 - (2.84 - low) * k / 5, .03 if k else .1) for k in range(6)]
         m.root(kit['root'], FRONT, line, .04 - .006 * i, rng)
         fork = line[2 + i % 2]
-        m.root(kit['root'], FRONT, [fork, (fork[0] + .16 * (i - 1) + .05, fork[1] - .3, .03), (fork[0] + .2 * (i - 1) + .09, fork[1] - .7, .03)], .018, rng)
+        m.root(kit['root'], FRONT, [fork, (fork[0] + .16 * (i - 1) + .05, fork[1] - .3, .03), (fork[0] + .2 * (i - 1) + .09, fork[1] - .7, .03)], .026, rng)
 
 
 def slabs(width, depth, joints, *, broken=0, cracked=0):
@@ -162,7 +162,7 @@ def slabs(width, depth, joints, *, broken=0, cracked=0):
             outlines.sort(key=area)
             halves = None
             while not halves:
-                halves = split(outlines[-1], rng, .014)
+                halves = split(outlines[-1], rng, .02)
             outlines[-1:] = halves
         for outline in outlines:
             m.pave(sheet, moss, outline, rng, lambda p: np.ones(len(p)), lambda p: np.full(len(p), -.1), cracked)
@@ -292,7 +292,7 @@ MODULES = {
     'basket': standing, 'bracket': hung,
 }
 # How each material is dressed (`dress`), and the ones no shade is baked into: what glows, and cloth, whose stitches would lie in its shade.
-DRESSED = {'wall': {'worn': .2}, 'tomb': {'worn': .25}, 'ember': {'worn': 0, 'hue': (1, .3, .06), 'tone': m.ember},
+DRESSED = {'wall': {'worn': .55}, 'tomb': {'worn': .25}, 'ember': {'worn': 0, 'hue': (1, .3, .06), 'tone': m.ember},
            'wood': {'worn': 0, 'place': sawn}, 'cloth': {'worn': 0, 'place': lambda flat, _: flat}}
 OPEN = ('ember', 'cloth', 'thread')
 

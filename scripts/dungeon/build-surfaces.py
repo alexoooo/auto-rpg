@@ -48,49 +48,72 @@ def scanned(name, channel, side):
     return reduced(pixels.reshape(wide, wide, 4)[:, :, :3], side)
 
 
+def flaking(side):
+    """
+    Stone that has come away in flakes, as heights from 0 to 1: level shelves with ragged edges, a few centimetres to a decimetre
+    across, each a thin step over the next.
+    """
+    def cloud(cells, seed, times=4):
+        return sum(tiled(cells * 2 ** k, seed + k, side) / 1.7 ** k for k in range(times)) / sum(1.7 ** -k for k in range(times))
+    row, column = np.mgrid[:side, :side]
+    bent = [((cloud(9, seed) - .5) * side * .09).astype(int) for seed in (161, 171)]
+    high = cloud(8, 181, 5)[(row + bent[0]) % side, (column + bent[1]) % side]
+    high = (high - high.min()) / np.ptp(high) * 6
+    # A step is sharp here and worn away there.
+    worn = .12 + .88 * ramp(cloud(6, 191), .42, .6)
+    return (np.floor(high) + ramp(high % 1, 0, worn)) / 6
+
+
 def paving(side=1024):
     """
-    Worn flagstone two metres across, from a scan of worn rock: greyed, stained, and laid on broad low waves, so that a flame is
-    seen in its damp places as many small glints and not as one.
+    Worn flagstone: its colour, its scratches and its cracks from a scan of worn rock, greyed and stained, its relief that of
+    `flaking` stone, level but for the flakes' edges, so that a flame is seen in it as one tight glint which those edges break up.
     """
     def cloud(cells, seed):
         return sum(tiled(cells * 2 ** k, seed + k, side) / 2 ** k for k in range(4)) / 1.875
     rock = scanned('worn_rock_natural_01', 'diff', side)
     light = rock @ np.array([.2126, .7152, .0722])
-    grain = light - smooth(light, 70)
-    grain = np.clip(grain / grain.std(), -3, 3)
-    stain, wet = cloud(3, 101) - .5, cloud(7, 131) - .5
-    # What a camera ten metres off still tells apart: the scan's flakes and scratches of a centimetre and more.
-    flaked = smooth(light, 2) - smooth(light, 14)
-    flaked = np.clip(flaked / flaked.std(), -2.5, 2.5)
-    crisp = light - smooth(light, 5)
-    crisp = np.clip(crisp / crisp.std(), -3, 3)
-    tone = .47 + .045 * grain + .085 * flaked + .03 * crisp + .05 * stain + .05 * (cloud(12, 105) - .5)
-    pits = ramp(tiled(150, 151, side) * (.5 + .8 * cloud(5, 152)), .8, .95)
-    tone = tone * (1 - .4 * pits)
-    warm = .05 * (cloud(4, 111) - .5) + .012 * grain
+    crisp = light - smooth(light, 20)
+    crisp = np.clip(crisp / crisp.std(), -3, 2)
+    flakes = flaking(side)
+    # Dirt lies along the foot of a flake's edge, and the edge itself is fresh.
+    under = smooth(flakes, 12) - flakes
+    under = np.clip(under / under.std(), -2, 2.5)
+    wet = cloud(5, 131) - .5
+    tone = .47 + .035 * crisp - .032 * under + .2 * (cloud(3, 101) - .5) + .16 * (cloud(14, 105) - .5)
+    warm = .05 * (cloud(4, 111) - .5) + .01 * crisp
     save(OUT, 'paving-albedo', np.clip(tone, .04, 1)[:, :, None] * np.stack([1 + warm, np.ones_like(warm), 1 - warm], axis=-1), True)
     face = scanned('worn_rock_natural_01', 'nor_gl', side) * 2 - 1
-    slope = face[:, :, :2] / np.maximum(face[:, :, 2:], .2)
-    for cells, seed, steep in [(11, 141, .035), (26, 142, .035)]:
-        wave = relief(tiled(cells, seed, side), 1) * 2 - 1
-        wave = wave[:, :, :2] / wave[:, :, 2:]
-        slope = slope + wave * steep / wave.std()
+    slope = .16 * face[:, :, :2] / np.maximum(face[:, :, 2:], .2)
+    for height, steep in [(smooth(flakes, 2), 6), (smooth(cloud(10, 141), 16), 3)]:
+        step = relief(height, steep) * 2 - 1
+        slope = slope + step[:, :, :2] / step[:, :, 2:]
     normal = np.concatenate([slope, np.ones((side, side, 1))], axis=-1)
     save(OUT, 'paving-normal', normal / np.linalg.norm(normal, axis=-1, keepdims=True) * .5 + .5, False)
-    rough = .6 - np.clip(wet * 2.2, -.12, .3) - .02 * grain
+    rough = .55 - .35 * wet + .05 * under
     save(OUT, 'paving-orm', reduced(np.stack([np.ones_like(rough), np.clip(rough, .3, 1), np.zeros_like(rough)], axis=-1), 512), False)
 
 
 def masonry(side=1024):
-    """The cut stone of the walls, from a scan of weathered rock: greyed, and evened from one side of the map to the other."""
+    """
+    The cut stone of the walls: the colour of a scan of weathered rock, greyed, without its finest grain and evened from one side of
+    the map to the other, on stone that `flaking` has worn.
+    """
     rock = scanned('rock_08', 'diff', side)
     light = rock @ np.array([.2126, .7152, .0722])
     even = light - .7 * (smooth(light, 90) - light.mean())
-    tone = .5 + (even - even.mean()) * .07 / even.std()
+    even = .35 * even + .65 * smooth(even, 6)
+    flakes = np.roll(flaking(side), side // 3, axis=0)
+    under = smooth(flakes, 12) - flakes
+    under = np.clip(under / under.std(), -2, 2.5)
+    tone = .5 + (even - even.mean()) * .06 / even.std() - .03 * under
     hue = rock / light[:, :, None]
     save(OUT, 'masonry-albedo', np.clip(tone, .05, 1)[:, :, None] * (1 + .35 * (hue - 1)), True)
-    save(OUT, 'masonry-normal', scanned('rock_08', 'nor_gl', side), False)
+    face = scanned('rock_08', 'nor_gl', side) * 2 - 1
+    step = relief(smooth(flakes, 2), 6) * 2 - 1
+    slope = .6 * face[:, :, :2] / np.maximum(face[:, :, 2:], .2) + step[:, :, :2] / step[:, :, 2:]
+    normal = np.concatenate([slope, np.ones((side, side, 1))], axis=-1)
+    save(OUT, 'masonry-normal', normal / np.linalg.norm(normal, axis=-1, keepdims=True) * .5 + .5, False)
     rough = np.clip(.78 - .5 * (even - even.mean()), .5, 1)
     save(OUT, 'masonry-orm', reduced(np.stack([np.ones_like(rough), rough, np.zeros_like(rough)], axis=-1), 512), False)
 

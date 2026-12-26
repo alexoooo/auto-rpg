@@ -61,7 +61,7 @@ const FOOT_SHADE = .4;
  * worn and, as timber is, duller by `dull`; a floor shows `relief` of its maps' relief, `shine` of a flame's and `damp` of its
  * maps' roughness, so that a flame is seen in it as a tight glint, and `sky` of the sky's reflection: enough to show its grain,
  * short of a grey sheen. */
-const STONE = Object.freeze({ paler: 1.06, dull: .12, relief: .9, shine: 1, damp: .75, sky: .35 });
+const STONE = Object.freeze({ paler: .96, dull: .12, relief: .9, shine: .6, damp: .65, sky: .35 });
 /** How the near walls are cut away, set by eye. */
 const CUTAWAY = Object.freeze({
   /** A wall is cut above this height, m: what is left is its plinth (`LEDGE` in `scripts/dungeon/masonry.py`). */
@@ -108,7 +108,7 @@ class CryptDamp extends MaterialPluginBase {
         }`,
       CUSTOM_FRAGMENT_BEFORE_LIGHTS: "surfaceAlbedo *= mix(1.0,0.8,cryptDamp(vPositionW.xz));",
       // A film of water smooths the stone by a share of its own roughness, so that a fire is seen in it broken as the stone is.
-      CUSTOM_FRAGMENT_UPDATE_METALLICROUGHNESS: "metallicRoughness.g *= mix(1.0,0.78,cryptDamp(vPositionW.xz));",
+      CUSTOM_FRAGMENT_UPDATE_METALLICROUGHNESS: "metallicRoughness.g *= mix(1.0,0.88,cryptDamp(vPositionW.xz));",
     } : null;
   }
 }
@@ -348,7 +348,7 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
   const wall=textured("crypt.wall", "#dbd7ca");
   wall.albedoColor.scaleInPlace(STONE.paler);
   wall.specularIntensity=STONE.dull;
-  const floor=textured("crypt.floor", "#9a9b9c", paving);
+  const floor=textured("crypt.floor", "#999da2", paving);
   floor.specularIntensity=STONE.shine;
   floor.environmentIntensity=STONE.sky;
   floor.roughness=STONE.damp;
