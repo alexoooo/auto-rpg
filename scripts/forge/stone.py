@@ -56,6 +56,14 @@ class Piece:
         self.wears.append(np.broadcast_to(np.asarray(wear, dtype=np.float64), (len(verts),)).copy())
         self.count += len(verts)
 
+    def merge(self, other):
+        """Takes in all that `other` holds."""
+        self.verts += other.verts
+        self.faces += [tuple(i + self.count for i in face) for face in other.faces]
+        self.shades, self.wears, self.mats = self.shades + other.shades, self.wears + other.wears, self.mats + other.mats
+        self.flat, self.patches = self.flat + other.flat, self.patches + [self.count + patch for patch in other.patches]
+        self.count += other.count
+
     def build(self, materials):
         mesh = bpy.data.meshes.new(self.name)
         v = np.concatenate(self.verts)
@@ -110,17 +118,22 @@ class Panel:
         return self.along * p[:, :1] + np.array([0, 1, 0]) * p[:, 1:2] + self.out * (self.radius + p[:, 2:3])
 
 
-def box_grid(size, step):
-    """The surface of a box of `size` about the origin, its faces cut into squares of about `step`; quads wind outward."""
-    half = np.asarray(size) / 2
-    counts = [max(1, int(round(s / step))) for s in size]
+def box_grid(size, step, rim=None):
+    """The surface of a box of `size` about the origin, its faces cut into squares of about `step`; quads wind outward.
+    With a `rim`, a cut runs that far in from every edge, m, so that a bevel is no wider than it is worn."""
+    lines = []
+    for s in size:
+        inset = min(rim, s * .3) if rim else 0
+        inner = np.linspace(inset - s / 2, s / 2 - inset, max(1, int(round((s - 2 * inset) / step))) + 1)
+        lines.append(np.concatenate([[-s / 2], inner, [s / 2]]) if rim else inner)
+    counts = [len(line) - 1 for line in lines]
     points, quads = [], []
     index = {}
 
     def vertex(ijk):
         if ijk not in index:
             index[ijk] = len(points)
-            points.append([-half[a] + size[a] * ijk[a] / counts[a] for a in range(3)])
+            points.append([lines[a][ijk[a]] for a in range(3)])
         return index[ijk]
 
     for axis in range(3):
@@ -177,7 +190,7 @@ def worn(p, size, rng, edge, chip, rough, cuts):
 
 
 def block(piece, panel, low, high, rng, *, step=.07, edge=.012, chip=.03, rough=.014, cuts=1, mat='stone', shade=(.62, 1),
-          keep='flrtb', deep=None, ledge=None, hole=None, fall=0.0):
+          keep='flrtb', deep=None, ledge=None, hole=None, fall=0.0, rim=None):
     """
     A stone from corner `low` to `high` in the panel's frame. `keep` names the faces kept: front, left, right, top, bottom.
     What is deeper than `deep` behind its front, or on its top and bottom deeper than `ledge`, is buried and dropped;
@@ -186,7 +199,7 @@ def block(piece, panel, low, high, rng, *, step=.07, edge=.012, chip=.03, rough=
     """
     low, high = np.asarray(low, float), np.asarray(high, float)
     size = high - low
-    points, quads = box_grid(size, step)
+    points, quads = box_grid(size, step, rim)
     faces = {(2, 0): 'f', (0, 0): 'l', (0, 1): 'r', (1, 1): 't', (1, 0): 'b', (2, 1): 'k'}
     front = -size[2] / 2
     kept, flat = [], []
@@ -243,7 +256,7 @@ def wedge(piece, panel, centre, inner, outer, a0, a1, d0, d1, rng, *, step=.07, 
     """An arch's wedge stone about `centre` (s, y), between two angles from the level: a worn block bent to the ring."""
     mid = (inner + outer) / 2
     size = np.array([(a1 - a0) * mid - joint, outer - inner, d1 - d0])
-    points, quads = box_grid(size, step)
+    points, quads = box_grid(size, step, how.get('rim'))
     out, wear = worn(points, size, rng, how.get('edge', .014), how.get('chip', .03), how.get('rough', .012), how.get('cuts', 1))
     angle = (a0 + a1) / 2 - out[:, 0] / mid
     r = mid + out[:, 1]

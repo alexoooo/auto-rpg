@@ -7,8 +7,8 @@ inlaid with brass. `scripts/forge/` makes all of it, the same each time from the
 - `room.glb`: an eighth of the ring's walls, and a brazier. The game stands it, partly mirrored, round the whole ring
   (`src/app/browser/arena/forge-room.ts`).
 - `arcade-light.png`, `parapet-light.png`: the light on those walls, stone, fire and shadow in one. The fires never move, so
-  Cycles traces their light once and the game draws the maps unlit. sRGB, at full strength for `BRIGHTEST`
-  (`scripts/forge/bake.py`, and the same in `src/app/browser/arena/forge-assets.ts`).
+  Cycles traces their light once and the game draws the maps unlit. sRGB, at full strength for `brightest`
+  (`scripts/forge/build-assets.py`, and `BRIGHTEST` in `src/app/browser/arena/forge-assets.ts`).
 - `floor.glb` with the `slab-` and `bronze-` maps: the floor, lit in the game, so that the fires' streaks move with the eye.
   Colour maps are sRGB; normal and packed (occlusion, roughness, metalness) maps are linear.
 - `moss.png`: the moss in the floor's joints, thinned out by its alpha.

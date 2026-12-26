@@ -13,27 +13,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bpy  # noqa: E402
 import numpy as np  # noqa: E402
 from bake import bake  # noqa: E402
+from deliver import export, save  # noqa: E402
 from floor import floor  # noqa: E402
 from materials import ROOT, scan  # noqa: E402
 from scene import cycles, lit_room  # noqa: E402
 
 OUT = ROOT / 'assets/art/environment/forge'
 SIDE = 1024
-
-
-def save(name, rgb, colour, alpha=None):
-    h, w = rgb.shape[:2]
-    image = bpy.data.images.new(name, width=w, height=h, alpha=alpha is not None)
-    image.colorspace_settings.name = 'sRGB' if colour else 'Non-Color'
-    rgba = np.ones((h, w, 4), dtype=np.float32)
-    rgba[:, :, :3] = np.clip(rgb, 0, 1)
-    if alpha is not None:
-        rgba[:, :, 3] = np.clip(alpha, 0, 1)
-    image.pixels.foreach_set(rgba.ravel())
-    image.filepath_raw = str(OUT / f'{name}.png')
-    image.file_format = 'PNG'
-    image.save()
-    bpy.data.images.remove(image)
 
 
 def pixels(image):
@@ -105,11 +91,11 @@ def slab_maps():
     edges = np.clip(1 + np.where(lit > 0, 3.2, .8) * lit - .12 * down, .3, 5)
     light = .15 * np.power(grey, 2.2) * (.72 + .5 * patch) * edges
     warm = (tiled(7, 41) - .5) * .12
-    save('slab-color', np.sqrt(np.clip(light, 0, 1))[:, :, None] * np.stack([1.02 + warm / 2, .985 * np.ones_like(warm), .985 - warm / 2], axis=2), True)
-    save('slab-normal', normal / np.linalg.norm(normal, axis=2, keepdims=True) * .5 + .5, False)
+    save(OUT, 'slab-color', np.sqrt(np.clip(light, 0, 1))[:, :, None] * np.stack([1.02 + warm / 2, .985 * np.ones_like(warm), .985 - warm / 2], axis=2), True)
+    save(OUT, 'slab-normal', normal / np.linalg.norm(normal, axis=2, keepdims=True) * .5 + .5, False)
     # Where feet have been it shines; between those places it is dull.
     rough = np.clip(.42 - .18 * patch + .1 * (tiled(9, 27) - .5), .22, 1)
-    save('slab-orm', np.stack([np.ones_like(rough), rough, np.zeros_like(rough)], axis=2), False)
+    save(OUT, 'slab-orm', np.stack([np.ones_like(rough), rough, np.zeros_like(rough)], axis=2), False)
 
 
 def tiled(cells, seed):
@@ -132,7 +118,7 @@ def moss_map():
     leaf = tiled(110, 74) * .5 + tiled(43, 75) * .5
     light = np.clip(.35 + thick * .9, 0, 1) * (.25 + 1.3 * np.clip(leaf - .2, 0, 1) ** 1.5)
     colour = light[:, :, None] * np.array([.3, .34, .13])
-    save('moss', halved(halved(colour)), True, halved(halved((np.clip((thick - .35) * 2.6, 0, 1) * np.clip(leaf * 2.6 - .5, 0, 1))[:, :, None]))[:, :, 0])
+    save(OUT, 'moss', halved(halved(colour)), True, halved(halved((np.clip((thick - .35) * 2.6, 0, 1) * np.clip(leaf * 2.6 - .5, 0, 1))[:, :, None]))[:, :, 0])
 
 
 def scratches(count, seed):
@@ -159,37 +145,14 @@ def metal_maps():
     line = scratches(1500, 6) * (1 - .6 * tarnish)
     dull = np.clip(.1 + .72 * tarnish + .6 * pits + .1 * np.clip(-edge, 0, 2) - .5 * line, 0, 1)[:, :, None]
     bright, brown = np.array([.95, .77, .45]), np.array([.46, .315, .165])
-    save('bronze-color', halved((bright + (brown - bright) * dull) * (.9 + .2 * tiled(380, 7)[:, :, None])), True)
+    save(OUT, 'bronze-color', halved((bright + (brown - bright) * dull) * (.9 + .2 * tiled(380, 7)[:, :, None])), True)
     dull = dull[:, :, 0]
-    save('bronze-orm', halved(np.stack([1 - .5 * pits, np.clip(.38 + .36 * dull + .12 * tiled(90, 8), 0, 1), .62 - .3 * dull], axis=2)), False)
+    save(OUT, 'bronze-orm', halved(np.stack([1 - .5 * pits, np.clip(.38 + .36 * dull + .12 * tiled(90, 8), 0, 1), .62 - .3 * dull], axis=2)), False)
     # The rock's own flakes, faint, stand for dents.
     dy, dx = np.gradient(tiled(27, 9) * 7 + tiled(71, 10) * 2.4 - line * .7 - pits * 1.2)
     normal[:, :, :2] = normal[:, :, :2] * .45 - np.stack([dx, dy], axis=2)
     normal = halved(normal)
-    save('bronze-normal', normal / np.linalg.norm(normal, axis=2, keepdims=True) * .5 + .5, False)
-
-
-def rounded(objects):
-    """Places to a quarter of a millimetre and map places to an eighth of a texel: what is finer only makes the file larger."""
-    for o in objects:
-        places = np.empty(len(o.data.vertices) * 3, dtype=np.float32)
-        o.data.vertices.foreach_get('co', places)
-        o.data.vertices.foreach_set('co', np.round(places * 4096) / 4096)
-        for layer in o.data.uv_layers:
-            at = np.empty(len(o.data.loops) * 2, dtype=np.float32)
-            layer.data.foreach_get('uv', at)
-            layer.data.foreach_set('uv', np.round(at * 16384) / 16384)
-
-
-def export(objects, filename, normals):
-    rounded(objects)
-    bpy.ops.object.select_all(action='DESELECT')
-    for o in objects:
-        o.select_set(True)
-        o.data.materials.clear()
-    bpy.ops.export_scene.gltf(filepath=str(OUT / filename), export_format='GLB', use_selection=True, export_yup=True,
-                              export_normals=normals, export_texcoords=True, export_materials='NONE',
-                              export_vertex_color='ACTIVE' if normals else 'NONE')
+    save(OUT, 'bronze-normal', normal / np.linalg.norm(normal, axis=2, keepdims=True) * .5 + .5, False)
 
 
 def main():
@@ -200,15 +163,15 @@ def main():
     arcade = [o for name, o in pieces.items() if name.startswith('arcade')]
     parapet = [o for name, o in pieces.items() if not name.startswith('arcade')]
     # The wall over the arches is far from every eye and goes into the dark.
-    bake(arcade, 2048, 'arcade', OUT, lambda name, height: .6 if height > 6.2 else 1)
+    bake(arcade, 2048, 'arcade', OUT, brightest=.5, pixel=2, density=lambda name, height: .6 if height > 6.2 else 1)
     # The braziers stand nearest, and are what an eye goes to.
-    bake(parapet, 2048, 'parapet', OUT, lambda name, height: 1.5 if name == 'brazier' else 1)
+    bake(parapet, 2048, 'parapet', OUT, brightest=2.5, pixel=4, density=lambda name, height: 1.5 if name == 'brazier' else 1)
     for o in pieces.values():
         for name in [layer.name for layer in o.data.uv_layers if layer.name != 'baked']:
             o.data.uv_layers.remove(o.data.uv_layers[name])
-    export(pieces.values(), 'room.glb', False)
+    export(pieces.values(), OUT / 'room.glb', False)
     ground = floor(random.Random(20260714))
-    export(ground, 'floor.glb', True)
+    export(ground, OUT / 'floor.glb', True)
     slab_maps()
     moss_map()
     metal_maps()

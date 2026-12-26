@@ -59,10 +59,10 @@ export const GENERATED_LIGHT: Readonly<DungeonLightProfile> = Object.freeze({
   ambientIntensity: 0.18, ambientColor: "#7d8fb3", environmentIntensity: 0.22,
   lanternIntensity: 9, lanternColor: "#ffcf8f", grade: GRADE,
 });
-/** The reference chamber's cooler fill and dimmer lantern, set by eye. */
+/** The reference chamber's, set by eye: its fires are the key, and the fill, the reflection and the lantern only keep the rest readable. */
 export const REFERENCE_LIGHT: Readonly<DungeonLightProfile> = Object.freeze({
-  ambientIntensity: .30, ambientColor: "#9aaecf", environmentIntensity: .58,
-  lanternIntensity: 5, lanternColor: "#dce5f5", grade: GRADE,
+  ambientIntensity: .24, ambientColor: "#9aaecf", environmentIntensity: .13,
+  lanternIntensity: 3, lanternColor: "#ffe6c8", grade: GRADE,
 });
 /** The modular crypt's torches provide the warm key; cool fill retains the hero's outline. */
 export const CRYPT_LIGHT: Readonly<DungeonLightProfile> = Object.freeze({

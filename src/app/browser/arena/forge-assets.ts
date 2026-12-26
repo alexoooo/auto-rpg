@@ -1,6 +1,7 @@
 import type { ArtAssets } from "../render/art-assets.ts";
 import { loadArtAssets } from "../render/art-assets.ts";
 import { sceneModel } from "../render/asset-cache.ts";
+import { mossMaterial } from "../render/moss.ts";
 import "@babylonjs/loaders/glTF/2.0/glTFLoader.js";
 import "@babylonjs/loaders/glTF/glTFFileLoader.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
@@ -38,7 +39,7 @@ export interface ForgeKit {
   readonly materials: ForgeMaterials;
 }
 
-/** The light each baked map's full strength stands for: BRIGHTEST in `scripts/forge/bake.py`. */
+/** The light each baked map's full strength stands for: `brightest` in `scripts/forge/build-assets.py`. */
 const BRIGHTEST = Object.freeze({ arcade: .5, parapet: 2.5 });
 /** Metres one repeat of the slabs' stone, of the metal's and of the furniture's spans. */
 const SPAN = Object.freeze({ slab: 2.6, metal: 1.4, block: 1.3 });
@@ -128,15 +129,7 @@ async function forgeMaterials(scene: Scene, art: ArtAssets): Promise<ForgeMateri
   block.specularIntensity = .3;
   // No fire is baked onto it, so its dark side takes more of the room's reflected light.
   block.environmentIntensity = 3;
-  // The moss thins out by its map's alpha, and does not shine.
-  const moss = material("moss");
-  moss.albedoTexture = map("forge/moss.png", true, 1);
-  moss.albedoTexture.hasAlpha = true;
-  moss.useAlphaFromAlbedoTexture = true;
-  moss.transparencyMode = PBRMaterial.PBRMATERIAL_ALPHABLEND;
-  moss.metallic = 0;
-  moss.roughness = 1;
-  moss.specularIntensity = .1;
+  const moss = mossMaterial(scene, "forge.moss", map("forge/moss.png", true, 1));
   // Worn nearly smooth by feet, so that a fire is seen in it as a streak: rougher, it breaks into glitter.
   slab[2].level = .45;
   const materials = {

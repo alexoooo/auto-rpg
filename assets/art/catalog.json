@@ -48,6 +48,7 @@
     },
     "dungeon-reference/chamber.glb": {
       "source": "assets/art/environment/dungeon-reference/chamber.glb",
+      "tolerance": 0.004,
       "licence": "docs/art/crypt.md"
     },
     "crypt-kit/kit.glb": {
@@ -116,21 +117,6 @@
       "kind": "normal",
       "dimension": 512,
       "licence": "assets/forge/README.md"
-    },
-    "dungeon-reference/stone-albedo.png": {
-      "source": "assets/art/environment/dungeon-reference/stone-albedo.png",
-      "kind": "colour",
-      "licence": "docs/art/crypt.md"
-    },
-    "dungeon-reference/stone-normal.png": {
-      "source": "assets/art/environment/dungeon-reference/stone-normal.png",
-      "kind": "normal",
-      "licence": "docs/art/crypt.md"
-    },
-    "dungeon-reference/stone-orm.png": {
-      "source": "assets/art/environment/dungeon-reference/stone-orm.png",
-      "kind": "data",
-      "licence": "docs/art/crypt.md"
     },
     "textures/fine_grained_wood_arm_1k.jpg": {
       "source": "assets/art/environment/textures/fine_grained_wood_arm_1k.jpg",

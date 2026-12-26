@@ -5,7 +5,7 @@ import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { join, resolve, relative } from "node:path";
 import { pathToFileURL } from "node:url";
 import { NodeIO } from "@gltf-transform/core";
-import { ALL_EXTENSIONS, EXTMeshoptCompression, KHRTextureBasisu } from "@gltf-transform/extensions";
+import { ALL_EXTENSIONS, EXTMeshoptCompression, KHRMeshQuantization, KHRTextureBasisu } from "@gltf-transform/extensions";
 import { MeshoptEncoder, MeshoptDecoder, MeshoptSimplifier } from "meshoptimizer";
 import sharp from "sharp";
 import { build as bundle } from "vite";
@@ -120,6 +120,7 @@ const REPAINTED = .012;
 /** Leaves out the corners a mesh can lose while its surface stays within `tolerance` m of where it was. */
 async function thin(document, tolerance) {
   await MeshoptSimplifier.ready;
+  document.createExtension(KHRMeshQuantization).setRequired(true);
   for (const mesh of document.getRoot().listMeshes()) for (const primitive of mesh.listPrimitives()) {
     const corners = primitive.getAttribute("POSITION").getArray();
     const looks = [["NORMAL", TURNED], ["COLOR_0", REPAINTED]].flatMap(([name, weight]) => {
@@ -136,6 +137,13 @@ async function thin(document, tolerance) {
       const values = accessor.getArray(), size = accessor.getElementSize(), next = new values.constructor(count * size);
       place.forEach((to, from) => { if (to < count) next.set(values.subarray(from * size, (from + 1) * size), to * size); });
       accessor.setArray(next);
+    }
+    // A byte holds a normal to half a degree and a colour to a step no eye finds; as floats they are half the file.
+    for (const [name, Bytes, full] of [["NORMAL", Int8Array, 127], ["COLOR_0", Uint8Array, 255]]) {
+      const accessor = primitive.getAttribute(name);
+      if (!accessor) continue;
+      const elements = Array.from({ length: accessor.getCount() }, (_, i) => accessor.getElement(i, []));
+      accessor.setArray(Bytes.from(elements.flat(), value => Math.round(value * full))).setNormalized(true);
     }
   }
 }
