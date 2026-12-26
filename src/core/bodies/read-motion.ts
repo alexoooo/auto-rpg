@@ -2,6 +2,8 @@ import { Quaternion, Vector3 } from "../math/vector.ts";
 import { attachment, type ReadBody, type ReadSegment } from "./read-body.ts";
 import type { Vec3 } from "../quantity.ts";
 import { atan2 } from "../math/real.ts";
+import { remembered } from "../remembered.ts";
+import { frameOf, type SegmentSpec } from "./spec/body.ts";
 
 const scratch = { a: new Quaternion(), b: new Quaternion(), across: new Vector3() };
 
@@ -23,6 +25,12 @@ export function headingFrom(rest: Readonly<Pick<Quaternion, "x" | "y" | "z" | "w
   const across = scratch.across.set(1, 0, 0).applyRotationQuaternionToRef(rotation.multiplyToRef(scratch.a, scratch.b), scratch.across);
   return atan2(-across.z, across.x);
 }
+
+/** A segment's turn in the reference pose by its spec alone (`ReadSegment.rest`), for a body only sensed. */
+export const restOf = remembered((segment: SegmentSpec): Readonly<Quaternion> => {
+  const { x, y, z } = frameOf(segment);
+  return Quaternion.RotationQuaternionFromAxis(new Vector3(...x), new Vector3(...y), new Vector3(...z));
+});
 
 /** `point` (body frame, reference pose, on `segment`) where it is now, world. */
 export function pointOfToRef(segment: ReadSegment, point: Vec3, out: Vector3): Vector3 {

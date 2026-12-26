@@ -31,7 +31,7 @@ class ThroughPredictions implements Predictions {
   get danger(): Predictions["danger"] { return this.parent.danger; }
   get pressure(): Predictions["pressure"] { return this.parent.pressure; }
   get down(): Predictions["down"] { return this.parent.down; }
-  get turns(): Predictions["turns"] { return this.parent.turns; }
+  get turned(): Predictions["turned"] { return this.parent.turned; }
   get blows(): Predictions["blows"] { return this.parent.blows; }
 }
 

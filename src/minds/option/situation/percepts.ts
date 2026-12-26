@@ -1,6 +1,8 @@
 import type { LegsState } from "../../../control/legs-state.ts";
 import { atan2, hypot } from "../../../core/math/real.ts";
-import type { BodySpec } from "../../../core/bodies/spec/body.ts";
+import { segmentOf, type BodySpec } from "../../../core/bodies/spec/body.ts";
+import { headingFrom, restOf } from "../../../core/bodies/read-motion.ts";
+import { wrap } from "../../../core/math/turn.ts";
 import type { Cover } from "../../../skills/framework/intent.ts";
 import { ordersAsked, type Orders } from "../../orders.ts";
 import type { Carriages } from "../../../skills/framework/profile/profile.ts";
@@ -62,6 +64,17 @@ export function bearingAround(body: BodySense, x: number, z: number): number {
   if (!ahead) return 0;
   const to = { x: x - body.centre.x, z: z - body.centre.z };
   return atan2(ahead.z * to.x - ahead.x * to.z, ahead.x * to.x + ahead.z * to.z);
+}
+
+/**
+ * **The ground point (`x`, `z`) off the way `body` faces**, rad, positive to its right: its `marks.base`'s heading,
+ * as a body reads its own (`headingFrom`); 0 where it is not sensed.
+ */
+export function offFacing(body: BodySense, x: number, z: number): number {
+  const base = body.spec.marks.base;
+  const turn = body.segments.get(base)?.rotation;
+  const spec = segmentOf(body.spec, base);
+  return turn && spec ? wrap(atan2(x - body.centre.x, z - body.centre.z) - headingFrom(restOf(spec), turn)) : 0;
 }
 
 /**
@@ -185,7 +198,7 @@ class SensedPredictions implements Predictions {
   private dangerRead: Predictions["danger"] | Unread = UNREAD;
   private pressureRead: Predictions["pressure"] | Unread = UNREAD;
   private downRead: Predictions["down"] | Unread = UNREAD;
-  private turnsRead: Predictions["turns"] | Unread = UNREAD;
+  private turnedRead: Predictions["turned"] | Unread = UNREAD;
   private blowsRead: Predictions["blows"] | Unread = UNREAD;
 
   constructor(exchange: ExchangePredictor, seen: ReaderSeen) {
@@ -205,8 +218,8 @@ class SensedPredictions implements Predictions {
     return this.downRead === UNREAD ? this.downRead = this.exchange.down(this.seen) : this.downRead;
   }
 
-  get turns(): Predictions["turns"] {
-    return this.turnsRead === UNREAD ? this.turnsRead = this.exchange.turns(this.seen) : this.turnsRead;
+  get turned(): Predictions["turned"] {
+    return this.turnedRead === UNREAD ? this.turnedRead = this.exchange.turned(this.seen) : this.turnedRead;
   }
 
   get blows(): Predictions["blows"] {

@@ -6,7 +6,7 @@ import type { Expected, ProfileReading } from "../../../skills/framework/profile
 import type { Exit } from "../../../skills/framework/profile/profile.ts";
 import type { OutcomeModel } from "../../../skills/framework/outcomes.ts";
 import type { WalkStart } from "./context.ts";
-import type { Coming, DownCost, Pressure, Seen, Situation } from "./situation.ts";
+import type { Coming, DownCost, Predictions, Pressure, Seen, Situation } from "./situation.ts";
 import type { Leaves } from "./terms.ts";
 import type { Source } from "../../../skills/framework/profile/source.ts";
 import type { RoundName } from "../../../skills/perception/downed/route.ts";
@@ -25,8 +25,8 @@ export interface ExchangePredictor {
   pressure(seen: Seen): Pressure;
   /** What a second spent down in each posture is expected to cost the body (`DownCost`); null where its pressure says. */
   down(seen: Seen): ((posture: Position) => DownCost) | null;
-  /** How fast the foe turns to face, rad/s; Infinity with no foe. */
-  turns(seen: Seen): number;
+  /** The bearing around a foe once it has turned toward where the body is (`Predictions.turned`). */
+  turned(seen: Seen): Predictions["turned"];
   /**
    * The share of the foe's life a blow of a limb of the body's takes at a segment of the foe's,
    * closing on it at `closing` m/s; 0 with no foe.

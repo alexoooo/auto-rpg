@@ -6,7 +6,7 @@ import { anyBody } from "../../../parts/parts.ts";
 import { deepFreeze } from "../../../core/state.ts";
 import { validPressureModel } from "./exchange/pressure-model.ts";
 import { validObservedPressure } from "./exchange/observed.ts";
-import { type DownBy, ProfileExchange } from "./exchange/profile.ts";
+import { type DownBy, ProfileExchange, type TurningBy } from "./exchange/profile.ts";
 import { BY_HAND, UNFAMILIAR } from "./by-hand.ts";
 import { atExit, ownSteps, predicted, type OutcomeModel } from "../../../skills/framework/outcomes.ts";
 import { validPredictors } from "../../../skills/framework/predictor/predictor.ts";
@@ -30,7 +30,8 @@ import { STRIKE_OUTCOMES, strikeOutcomes, validStrikeOutcome } from "./strike-ou
  * priced by its skill's predictor (the default), or by one model of all it brought from the stance it started in
  * (`measured`, `strikeOutcomes`), where they are fitted for its skill, body and foe. A second down
  * costs what its posture's rate says (the default), or what the foe's pressure takes from a body
- * standing where it lies (`pressure`, `downCost`).
+ * standing where it lies (`pressure`, `downCost`). A foe walked to turns until its bearing (`around`) is 0 (the default), or
+ * until it faces the walker (`facing`, `turning`).
  */
 interface MeasuredConfig {
   readonly kind: "measured";
@@ -42,6 +43,7 @@ interface MeasuredConfig {
   readonly walkArrivalTime?: "measured";
   readonly strikeOutcomes?: "measured";
   readonly downCost?: Exclude<DownBy, "posture">;
+  readonly turning?: Exclude<TurningBy, "around">;
 }
 
 const DEFAULT_PRESSURE = "observed";
@@ -74,7 +76,7 @@ export const MEASURED_PREDICTIONS = deepFreeze<PredictionsPart<MeasuredConfig>>(
   role: "predictions", label: "Measured, by hand where nothing is", slots: [], defaults: { kind: "measured" },
   keys: {
     kind: true, pressure: true, walkStart: true, round: true, sways: true, strikesTo: true, walkArrivalTime: true,
-    strikeOutcomes: true, downCost: true,
+    strikeOutcomes: true, downCost: true, turning: true,
   },
   fields: [
     choice<MeasuredConfig, "pressure">(
@@ -110,6 +112,10 @@ export const MEASURED_PREDICTIONS = deepFreeze<PredictionsPart<MeasuredConfig>>(
       "downCost", "A second down costs", "What its posture did",
       () => [["pressure", "The foe's pressure where it lies"]],
     ),
+    optionalChoice<MeasuredConfig, "turning">(
+      "turning", "A foe walked to turns", "Until its bearing reads 0",
+      () => [["facing", "Until it faces the walker"]],
+    ),
   ],
   fits: anyBody,
   faults: () => [],
@@ -126,7 +132,8 @@ export const MEASURED_PREDICTIONS = deepFreeze<PredictionsPart<MeasuredConfig>>(
     return {
       outcomes,
       exchange: new ProfileExchange({
-        pressure: measuredPressure(config.pressure, data), down: config.downCost ?? "posture", guesses: UNFAMILIAR,
+        pressure: measuredPressure(config.pressure, data), down: config.downCost ?? "posture", turning: config.turning ?? "around",
+        guesses: UNFAMILIAR,
       }),
       walkStart: config.walkStart ?? "speed",
       round: config.round ?? "body",
@@ -175,7 +182,7 @@ export const PRIOR_PREDICTIONS = deepFreeze<PredictionsPart<{ readonly kind: "pr
   fits: anyBody, faults: () => [],
   make: () => ({
     outcomes: predicted({}),
-    exchange: new ProfileExchange({ pressure: null, down: "posture", guesses: BY_HAND }),
+    exchange: new ProfileExchange({ pressure: null, down: "posture", turning: "around", guesses: BY_HAND }),
     walkStart: "speed", round: "body", walkArrivalTime: null, strikeOutcomes: null,
     guesses: BY_HAND,
   }),

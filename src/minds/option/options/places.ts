@@ -13,7 +13,6 @@ import { blocked, PLAIN_OPTION, READY, standing, still } from "./readiness.ts";
 import type { Option, Sites, Status } from "../contract/option.ts";
 import type { Situation } from "../contract/situation.ts";
 import { LEGS } from "../../../skills/framework/action.ts";
-import { bearingAround } from "../situation/percepts.ts";
 import { graceAt } from "../situation/reach-memory.ts";
 import { measuredCarriage } from "../../../skills/locomotion/shared/measured.ts";
 import { CLINCH_FALLS } from "../predictions/by-hand.ts";
@@ -67,7 +66,7 @@ const WALK_SPACING = PROFILE_SPANS.range / 2;
  * way's length within reach and not its time), past its grace (`graceAt`: spent as the way goes
  * within its reach, restored as it goes out of it, never past the focus's latency); leaving the
  * body still at the spot with that grace, the focus turned toward it as far as it turns in that
- * time (`Predictions.turns`), and down in its chance of going down on the way as `falls` says
+ * time (`Predictions.turned`), and down in its chance of going down on the way as `falls` says
  * (`FallRate`: the clinch's, `CLINCHED`, where nothing measured them). Given how the gait stands the
  * body (`carriage`, `measuredCarriage`), the pressure along the way is read at it, and the body is left
  * standing so. Where walks were measured to arrive (`Walker.arrival`), its legs take the measured
@@ -167,8 +166,7 @@ export function walkTerms(
     };
   }
   const where = { x: spot.x, z: spot.z, face: spot.face };
-  const bearing = bearingAround(focus, where.x, where.z);
-  const around = (bearing < 0 ? -1 : 1) * Math.max(0, Math.abs(bearing) - at.predictions.turns * duration);
+  const around = at.predictions.turned(focus, where.x, where.z, duration);
   const last = points.length > 1 ? points[points.length - 2]! : from;
   const lx = spot.x - last.x;
   const lz = spot.z - last.z;

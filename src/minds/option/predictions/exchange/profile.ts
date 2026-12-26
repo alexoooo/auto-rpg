@@ -8,12 +8,12 @@ import { foePhase, sensedPosture } from "../../../../skills/perception/threat.ts
 import { turned } from "../../../../skills/perception/carriage-numbers.ts";
 import type { Position } from "../../../../control/ground-reading.ts";
 import type { ExchangePredictor, Guesses, Placing } from "../../contract/predictors.ts";
-import type { Coming, DownCost, Seen } from "../../contract/situation.ts";
+import type { Coming, DownCost, Predictions, Seen } from "../../contract/situation.ts";
 import { pairPressure, type PairPressure, type PressureModel } from "./pressure-model.ts";
 import type { ObservedPressure } from "./observed.ts";
 import { UNMEASURED_TURN } from "../by-hand.ts";
 import { blowLife } from "../../../../combat/blow-life.ts";
-import { seenCarriages } from "../../situation/percepts.ts";
+import { bearingAround, offFacing, seenCarriages } from "../../situation/percepts.ts";
 import { pressureBy, type PressureFields, ProfilePressure, NO_PRESSURE, weakestOf } from "./pressure.ts";
 import { given, notPriced } from "../../../../skills/framework/profile/source.ts";
 
@@ -21,13 +21,21 @@ import { given, notPriced } from "../../../../skills/framework/profile/source.ts
 export type DownBy = "posture" | "pressure";
 
 /**
+ * **What a foe turns to bring to 0** as it turns toward a body: that body's bearing around it (`around`, `bearingAround`), or how
+ * far off the way it faces that body is (`facing`, `offFacing`).
+ */
+export type TurningBy = "around" | "facing";
+const TURNING: Readonly<Record<TurningBy, (foe: BodySense, x: number, z: number) => number>> = { around: bearingAround, facing: offFacing };
+
+/**
  * **What the profile predictor is built with** (`ProfileExchange`): what bouts measured a foe's fighting
- * took from a body (`PressureModel`), null to read the rate of its limbs' strikes alone; and what a second
- * down is priced by.
+ * took from a body (`PressureModel`), null to read the rate of its limbs' strikes alone; what a second
+ * down is priced by; and what a foe turns by.
  */
 interface ProfileTables {
   readonly pressure: PressureModel | ObservedPressure | null;
   readonly down: DownBy;
+  readonly turning: TurningBy;
 }
 
 /**
@@ -128,8 +136,19 @@ export class ProfileExchange implements ExchangePredictor {
     };
   }
 
-  /** The focus's measured turn (`turnOf`). */
-  turns({ focus }: Seen): number { return focus ? turnOf(focus.spec) : Infinity; }
+  /**
+   * The bearing once the foe has turned at its measured rate (`turnOf`) until what `turning` reads is 0 (`TURNING`). Turned as far as
+   * half a turn, where a bearing jumps from one side to the other, it is held there on the side it came from.
+   */
+  turned(): Predictions["turned"] {
+    const off = TURNING[this.tables.turning];
+    return (foe, x, z, seconds) => {
+      const around = bearingAround(foe, x, z);
+      const left = off(foe, x, z);
+      const turn = Math.min(Math.abs(left), turnOf(foe.spec) * seconds);
+      return Math.max(-Math.PI, Math.min(Math.PI, around + (left < 0 ? turn : -turn)));
+    };
+  }
 
   /** A blow by the rules (`blowLife`). */
   blows({ focus, spec, rules }: Seen): (limb: string, segment: string, closing: number) => number {

@@ -155,8 +155,8 @@ export interface Predictions {
   readonly pressure: Pressure;
   /** What a second down in each posture is expected to cost the body (`DownCost`); null where `pressure` says. */
   readonly down: ((posture: Position) => DownCost) | null;
-  /** How fast the focus turns to face, rad/s; Infinity with none. */
-  readonly turns: number;
+  /** The bearing around `foe` (`around`) of the ground point (`x`, `z`) once `foe` has turned toward it for `seconds` s. */
+  readonly turned: (foe: BodySense, x: number, z: number, seconds: number) => number;
   /**
    * The focus's life a blow of a limb of the body's takes at a segment of the focus's, closing on
    * it at `closing` m/s, by the rules; 0 with no focus.
