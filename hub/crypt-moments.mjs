@@ -123,10 +123,15 @@ export async function moments({ folder, ...start }) {
 }
 
 /** The moments that log `log` in `folder` kept of the starts `seeds`, each to be played once as it was or, of more `draws`, nudged as many ways round. */
-export const momentsIn = (folder, log, seeds, draws) => readFileSync(join(folder, `${log}.log`), "utf8").split("\n").filter(line => line.startsWith("{\"result\":")).flatMap(line => {
-  const { result, seed } = JSON.parse(line);
-  return (seeds.includes(seed) ? result.moments : []).flatMap(({ file, lift, again, wide }) => Array.from({ length: draws }, (_, draw) => ({ seed, moment: `${log}/${file}`, lift, before: !again ? "ordinary" : wide < WIDE ? "narrow" : "wide", ...draws > 1 && { angle: seconds(2 * Math.PI * draw / draws) } })));
-});
+export function momentsIn(folder, log, seeds, draws) {
+  const lines = readFileSync(join(folder, `${log}.log`), "utf8").split("\n"), answered = lines.find(line => line.startsWith("{\"kept\":"));
+  // A start the set was answered from another log has its saves in that one's folder.
+  const from = new Map((answered ? JSON.parse(answered).kept : []).map(({ seed, log }) => [seed, log.replace(/\.log$/, "")]));
+  return lines.filter(line => line.startsWith("{\"result\":")).flatMap(line => {
+    const { result, seed } = JSON.parse(line);
+    return (seeds.includes(seed) ? result.moments : []).flatMap(({ file, lift, again, wide }) => Array.from({ length: draws }, (_, draw) => ({ seed, moment: `${from.get(seed) ?? log}/${file}`, lift, before: !again ? "ordinary" : wide < WIDE ? "narrow" : "wide", ...draws > 1 && { angle: seconds(2 * Math.PI * draw / draws) } })));
+  });
+}
 
 /** What moments played on came to, by the step each was kept `before`: how many were played, how many came to a step of the foot that
  * had just landed, and to one from `WIDE`, how many fell, and in how many he stood `STOOD` s or more with a walk asked; and
