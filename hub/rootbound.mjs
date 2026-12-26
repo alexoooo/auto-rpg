@@ -282,8 +282,9 @@ function strikePrices() {
 
 /**
  * Each decision with a place beside a body lying to strike his foe from: when, the foe and what was chosen, where he stands, how he moves and faces,
- * the ground's height; each such place as his strike's option holds it (`HeldBeside`, `Spot`): when it was read and picked, where it is and
- * faces, how near it counts as there, and the way to it; each walk on offer, its worth, seconds and end; each body lying, its parts'
+ * the ground's height; each such place as his strike's option holds it (`HeldBeside`, `Spot`): which of his options it is and which of its two
+ * sides, when it was read and picked, where it is and faces, how near it counts as there, and the way to it; each walk on offer, by its
+ * name, its worth and seconds; each body lying, its parts'
  * places and turns, a hand's with its shape; and, on the first, the solids he senses, so the ways there may be worked out again.
  * It copies what the decision left and asks his Mind nothing, so it changes no play.
  */
@@ -295,18 +296,15 @@ function placesBeside() {
     if (!offers || offers === last) return;
     last = offers;
     const { legs, senses, time } = body.commanded.view;
-    const places = minded.state.mind.decision.options.flatMap(option => option?.sides ?? [])
-      .filter(side => side.focus === focus && side.spot?.by !== undefined)
-      .map(({ time: read, beside, spot: { x, z, face, near, route, by } }) => ({ by, read: seconds(read), made: seconds(beside.held.made),
+    const places = minded.state.mind.decision.options.flatMap((option, strike) => (option?.sides ?? []).map((held, side) => ({ ...held, strike, side })))
+      .filter(held => held.focus === focus && held.spot?.by !== undefined)
+      .map(({ strike, side, time: read, beside, spot: { x, z, face, near, route, by } }) => ({ strike, side, by, read: seconds(read), made: seconds(beside.held.made),
         at: [x, z, face, near].map(seconds), way: route.map(p => [seconds(p.x), seconds(p.z)]) }));
     if (!places.length) return;
     const place = ({ x, y, z }) => [x, y, z].map(seconds);
     kept.push({ at: seconds(time), focus, chosen: phase, centre: place(legs.centre), velocity: place(legs.velocity), facing: seconds(legs.facing),
       ground: seconds(legs.support.y), places,
-      walks: offers.filter(({ kind, terms }) => kind === "walk" && terms).map(({ name, worth, terms: { duration, outcomes } }) => {
-        const where = outcomes[0]?.leaves.where;
-        return [name, seconds(worth), seconds(duration), where ? [where.x, where.z, where.face].map(seconds) : null];
-      }),
+      walks: offers.filter(({ kind, terms }) => kind === "walk" && terms).map(({ name, worth, terms }) => [name, seconds(worth), seconds(terms.duration)]),
       lying: senses.others.filter(o => o.down || o.out).map(o => [o.id,
         Object.fromEntries([...o.segments].map(([part, { position, rotation: r, configuration }]) =>
           [part, [...place(position), ...[r.x, r.y, r.z, r.w].map(seconds), ...configuration ? [configuration] : []]]))]),
