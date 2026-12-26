@@ -84,20 +84,20 @@ def shell(piece, ends, root, rng):
         # The corners of the rock are the longer walls'.
         for a, b in [(WEST - 1, DOOR[0]), (DOOR[1], EAST + 1)]:
             wall.lay(m.coping, piece, a, b, rng)
-        # The back stops short of the passage, whose own sides stand back from the corner.
-        wall.behind(piece, WEST - .96, DOOR[0] - m.FACE, rng)
-        wall.behind(piece, DOOR[1] + m.FACE, EAST + .96, rng)
+        # The back runs up to the foot of the passage's own sides.
+        wall.behind(piece, WEST - .96, DOOR[0] - .1, rng)
+        wall.behind(piece, DOOR[1] + .1, EAST + .96, rng)
         for a, b in [(WEST - 1, WEST), (EAST, EAST + 1)]:
             wall.lay(m.ledge, piece, a, b, 0, rng)
     # Each wall ends at the corner, a little into the room, so that the cut that takes the wall beside it (`REFERENCE_CHAMBER` in
     # `reference-look.ts`) leaves it whole.
     inset = .0505
-    for low in (SOUTH - .96, NORTH + .03):
-        Wall('east', WEST + inset).lay(m.end, ends, low, low + .93, 0, rng)
-        Wall('west', EAST - inset).lay(m.end, ends, low, low + .93, 0, rng)
-    for low in (WEST - .96, EAST + .03):
-        Wall('north', SOUTH + inset).lay(m.end, ends, low, low + .93, 0, rng)
-        Wall('south', NORTH - inset).lay(m.end, ends, low, low + .93, 0, rng)
+    for low in (SOUTH - .96, NORTH + .06):
+        Wall('east', WEST + inset).lay(m.end, ends, low, low + .9, 0, rng)
+        Wall('west', EAST - inset).lay(m.end, ends, low, low + .9, 0, rng)
+    for low in (WEST - .96, EAST + .06):
+        Wall('north', SOUTH + inset).lay(m.end, ends, low, low + .9, 0, rng)
+        Wall('south', NORTH - inset).lay(m.end, ends, low, low + .9, 0, rng)
     # The doorway's stones, and an open arch of the same over the way in.
     north.lay(m.lintel, piece, *DOOR, 2.5, rng)
     for near, far, end in [(NORTH, END, 'north'), (SOUTH, BEGIN, 'south')]:
@@ -110,7 +110,7 @@ def shell(piece, ends, root, rng):
             wall.lay(m.plinth, piece, *on, rng)
             wall.lay(m.wall, piece, *on, rng)
             wall.lay(m.coping, piece, *beyond, rng)
-            wall.behind(piece, *((near + 1 - m.FACE, far + .96) if far > near else (far - .96, near - 1 + m.FACE)), rng)
+            wall.behind(piece, *((near + 1, far + .96) if far > near else (far - .96, near - 1)), rng)
         wall = Wall(end, far)
         for build in (m.plinth, m.wall, m.coping):
             wall.lay(build, piece, DOOR[0] - .3, DOOR[1] + .3, rng)
@@ -128,7 +128,7 @@ def hanging(piece, wall, places, rng):
             s = wall.sign * place + (i - 1) * .1
             low = rng.uniform(.7, 1.5)
             line = [(s + rng.uniform(-.06, .06) * k, m.COPING + .05 - (m.COPING + .05 - low) * k / 5, .03 if k else .12) for k in range(6)]
-            m.root(piece, wall.panel, line, .045 - .008 * i, rng)
+            m.root(piece, wall.panel, line, .055 - .008 * i, rng)
             fork = line[2 + i % 2]
             m.root(piece, wall.panel, [fork, (fork[0] + .16 * (i - 1) + .05, fork[1] - .3, .03), (fork[0] + .2 * (i - 1) + .09, fork[1] - .75, .03)], .028, rng)
 
@@ -219,7 +219,7 @@ def main():
     bpy.ops.object.join()
     # Of the floor's stone.
     broken = made.pop('fallen')
-    dress(broken, np.maximum(openness['fallen'], .55), worn=.4, place=lambda flat, patch: cut(flat, patch) * SPAN)
+    dress(broken, np.maximum(openness['fallen'], .55), worn=.2, place=lambda flat, patch: cut(flat, patch) * SPAN)
     broken.data.materials.clear()
     bpy.ops.object.select_all(action='DESELECT')
     broken.select_set(True)

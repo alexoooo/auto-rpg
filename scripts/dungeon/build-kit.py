@@ -56,16 +56,17 @@ def rock(kit, half, rng, ends=None):
     stone = kit['wall']
     a, b = ends or (-half, half)
     # Under its foot and its ends, whose stones are round.
-    earth(kit, a - .1, b + .1, -.55, .55)
+    earth(kit, a - .1, b + .1, -.55, .42)
     m.plinth(stone, FRONT, a, b, rng)
     m.coping(stone, FRONT, -half, half, rng)
     m.outside(stone, BACK, -half, half, rng)
     # Its ends are its cell's own, for where the wall beside it is cut away (`CUTAWAY.through`).
     for turn in (-90, 90):
         side = Panel(turn, -half)
-        m.courses(stone, side, -.5, .5, 0, m.LEDGE, 0, rng, **m.PLAIN)
-        # Behind the wall's own stones, so that no edge of it shows in the joint between two pieces.
         way = math.copysign(1, -turn)
+        # Short of the back's own stones, which stand in from the cell's edge.
+        m.courses(stone, side, *sorted((way * -.5, way * .44)), 0, m.LEDGE, 0, rng, **m.PLAIN)
+        # Behind the wall's own stones, so that no edge of it shows in the joint between two pieces.
         m.end(stone, side, *sorted((way * (m.FACE - .495), way * (.52 - m.FACE))), .012, rng)
         # What is seen between its stones and those of the back, and between that and a wall that meets it.
         m.core(stone, side, *sorted((way * .2, way * .5)), m.CUT, m.TOP - .04, .26, .6)
@@ -145,7 +146,7 @@ def roots(kit, rng):
     for i in range(3):
         s, low = (i - 1) * .16, rng.uniform(.9, 1.7)
         line = [(s + rng.uniform(-.06, .06) * k, 2.84 - (2.84 - low) * k / 5, .03 if k else .1) for k in range(6)]
-        m.root(kit['root'], FRONT, line, .04 - .006 * i, rng)
+        m.root(kit['root'], FRONT, line, .05 - .006 * i, rng)
         fork = line[2 + i % 2]
         m.root(kit['root'], FRONT, [fork, (fork[0] + .16 * (i - 1) + .05, fork[1] - .3, .03), (fork[0] + .2 * (i - 1) + .09, fork[1] - .7, .03)], .026, rng)
 

@@ -61,7 +61,7 @@ const FOOT_SHADE = .4;
  * worn and, as timber is, duller by `dull`; a floor shows `relief` of its maps' relief, `shine` of a flame's and `damp` of its
  * maps' roughness, so that a flame is seen in it as a tight glint, and `sky` of the sky's reflection: enough to show its grain,
  * short of a grey sheen. */
-const STONE = Object.freeze({ paler: .96, dull: .12, relief: .9, shine: .7, damp: .65, sky: .35 });
+const STONE = Object.freeze({ paler: .96, dull: .12, relief: .9, shine: .6, damp: .85, sky: .35 });
 /** How the near walls are cut away, set by eye. */
 const CUTAWAY = Object.freeze({
   /** A wall is cut above this height, m: what is left is its plinth (`LEDGE` in `scripts/dungeon/masonry.py`). */
@@ -358,7 +358,7 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
   maps.push(worn);
   new CryptDamp(floor,look.damp);
   look.weather(floor);
-  const rootMat=textured("reference.root","#a68b67");
+  const rootMat=textured("reference.root","#8f7f69");
   rootMat.roughness=1;
   rootMat.specularIntensity=STONE.dull;
   const earth=textured("reference.earth","#857a6c");
@@ -371,7 +371,7 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
   ember.albedoColor=new Color3(2.2,1.7,1.5);
   // Iron is hammered, black and rusted, and takes its grain from the stone's maps.
   const forged=(name: string)=>{
-    const material=textured(name,"#4d453f");
+    const material=textured(name,"#2e2a27");
     material.useMetallnessFromMetallicTextureBlue=false;
     material.metallic=.5;
     return material;

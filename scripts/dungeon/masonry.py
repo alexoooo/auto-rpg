@@ -6,6 +6,7 @@ A wall is laid in a panel's frame (s, y, d): metres along it, up, and into the r
 where the floor ends and the wall's own solid begins, so that no body meets a stone the game does not know of.
 """
 import math
+import bmesh
 import bpy
 import numpy as np
 from mathutils.geometry import delaunay_2d_cdt
@@ -31,6 +32,8 @@ GAP, SLAB, BED = .012, .06, -.04
 
 ROUGH = {'edge': .012, 'chip': .035, 'rough': .02, 'cuts': 3, 'rim': .016, 'step': .14}
 CUTSTONE = {'edge': .012, 'chip': .036, 'rough': .012, 'cuts': 3, 'rim': .016, 'step': .15}
+# An arch's stones, whose courses run true.
+SQUARE = {'edge': .012, 'chip': .016, 'rough': .005, 'cuts': 1, 'rim': .016, 'step': .13}
 
 
 def plinth(piece, panel, s0, s1, rng):
@@ -86,7 +89,7 @@ def end(piece, panel, s0, s1, d, rng):
     """What closes a wall's end `d` m in from the panel, between its face and its back, from the ledge up: nothing is cut lower.
 
     Its stones lie flush, so that none of what the cut leaves beside them stands out of it."""
-    courses(piece, panel, s0, s1, LEDGE - .02, TOP - .02, d, rng, **{**PLAIN, 'long': (.28, .5), 'step': .12, 'push': 0, 'cuts': 2, 'rough': .008, 'edge': .008, 'chip': .025, 'joint': .012})
+    courses(piece, panel, s0, s1, LEDGE - .02, TOP - .02, d, rng, **{**PLAIN, 'long': (.28, .5), 'step': .12, 'push': 0, 'cuts': 2, 'rough': .008, 'edge': .008, 'chip': .025, 'joint': .012, 'shade': (.5, .62)})
     core(piece, panel, s0 - .02, s1 + .02, LEDGE - .03, TOP - .04, d + .03, .5)
 
 
@@ -136,18 +139,22 @@ def arch(piece, panel, centre, rng):
         s0, s1 = sorted((centre + side * inner, centre + side * outer))
         y = LEDGE
         # Each course is one stone or two from front to back, and every other one reaches past its neighbours.
-        for row, (high, out) in enumerate([(.2, .02), (.155, 0), (.17, 0), (.15, 0), (SPRING - LEDGE - .675 - .09, 0), (.09, .035)]):
+        for row, (high, out) in enumerate([(.2, .02), (.19, 0), (.19, 0), (.19, 0), (SPRING - LEDGE - .77, .035)]):
             front, back = RINGED - out, NICHE
             middle = front + (back - front) * (.36 if row % 2 else .62)
             for a, b in [(front, middle), (middle, back)] if out == 0 else [(front, back)]:
                 block(piece, panel, (s0 - (out if side > 0 else 0), y + .003, a + (.003 if a > front else 0)), (s1 + (out if side < 0 else 0), y + high - .003, b - .003), rng,
-                      shade=(.5, .95), keep='flrtb', ledge=NICHE, **{**CUTSTONE, 'step': .12})
+                      shade=(.6, .95), keep='flrtb', ledge=NICHE, **SQUARE)
             y += high
     count = 9
     for i in range(count):
         key = i == count // 2
         wedge(piece, panel, (centre, SPRING), inner - (.02 if key else 0), outer + (.045 if key else rng.uniform(-.01, .02)),
-              math.pi * i / count, math.pi * (i + 1) / count, RINGED - (.05 if key else rng.uniform(0, .02)), NICHE, rng, **{**CUTSTONE, 'rough': .014})
+              math.pi * i / count, math.pi * (i + 1) / count, RINGED - (.05 if key else rng.uniform(0, .02)), NICHE, rng, **{**SQUARE, 'step': .1})
+    # Behind the ring, for what is seen through its joints.
+    ring = [(centre + (inner + .06) * math.cos(a), SPRING + (inner + .06) * math.sin(a)) for a in np.linspace(0, math.pi, 19)]
+    piece.add(panel.world([(s, y, d) for s, y in ring for d in (RINGED + .03, NICHE + .1)]), [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(18)], .3, 0, 'stone',
+              [(.12 * i, d) for i in range(19) for d in (0, .6)])
     # The wall over the ring: its stones are left out where the arch is.
     s0, s1 = centre - outer, centre + outer
     rows = 3
@@ -170,41 +177,41 @@ def stones(piece, panel, places, rng, shade=(.8, 1.1), tall=(.4, .75), lean=.3):
 
 
 def shard(piece, at, size, high, shade, lean, rng):
-    """A piece broken off a stone, `size` m across and `high`, its foot at `at`: few corners, ragged sides that slant each its own way, and a worn face."""
-    x, y, z = at
-    count = rng.choice((5, 6, 6, 7))
-    way = rng.uniform(0, math.tau)
-    corners = []
+    """A piece broken off a stone, `size` m across and `high`, its foot at `at`: flat breaks that meet in sharp edges, the edges a little worn."""
+    made = bmesh.new()
+    turn = rng.uniform(0, math.tau)
+    count = rng.choice((3, 4, 4, 5))
+    # Its few corners run from its foot to its top, each break leaning its own way.
     for i in range(count):
-        a = math.tau * (i + rng.uniform(-.28, .28)) / count
-        out = size / 2 * rng.uniform(.75, 1.15)
-        corners.append((out * math.cos(a), out * math.sin(a) * .75))
-    foot = np.array(densify(corners, max(.014, size * .07)))
-    seed = rng.randrange(1, 9999)
-    spot = np.stack([foot[:, 0], np.zeros(len(foot)), foot[:, 1]], axis=1) + rng.uniform(0, 50)
-    foot = foot * (1 + .22 * (noise(spot, 3.5 / size, seed)[:, None] - .5) + .15 * (noise(spot, 9 / size, seed + 1)[:, None] - .5)
-                   + .07 * (noise(spot, 22 / size, seed + 5)[:, None] - .5))
-    # Its top is a little smaller and lies to one side.
-    drawn, aside = rng.uniform(.86, .97), np.array([rng.uniform(-.06, .06), rng.uniform(-.06, .06)]) * size
-    top = foot * drawn + aside
-    edge = min(.45 * high, .07 * size) * (.3 + 1.6 * noise(spot, 6 / size, seed + 2))
-    inset = 1 - edge / np.maximum(np.linalg.norm(foot, axis=1), 1e-6)
-    waist = (foot + top) / 2 * (1 + .1 * (noise(spot, 7 / size, seed + 3)[:, None] - .5))
-    lines = [(foot, np.zeros(len(foot))), (waist, np.full(len(foot), .5 * high)), (top, high - edge), (top * inset[:, None], np.full(len(foot), high) - .3 * edge)]
-    verts = np.concatenate([np.stack([p[:, 0], h, p[:, 1]], axis=1) for p, h in lines])
-    # Laid out of level about its lower edge, and turned.
-    verts[:, 1] += (verts[:, 0] + size / 2) * math.sin(abs(lean)) * (verts[:, 1] > 0)
-    c, q = math.cos(way), math.sin(way)
-    verts = np.stack([verts[:, 0] * c - verts[:, 2] * q + x, verts[:, 1] + y, verts[:, 0] * q + verts[:, 2] * c + z], axis=1)
-    n = len(foot)
-    run = np.concatenate([[0], np.cumsum(np.linalg.norm(np.roll(foot, -1, axis=0) - foot, axis=1))])
-    faces = [(i + r * n, i + (r + 1) * n, (i + 1) % n + (r + 1) * n, (i + 1) % n + r * n) for r in range(3) for i in range(n)]
-    level = (0, .5 * high, high, high + .02)
-    flat = [[(run[i], level[r]), (run[i], level[r + 1]), (run[i + 1], level[r + 1]), (run[i + 1], level[r])] for r in range(3) for i in range(n)]
-    faces.append(tuple(range(4 * n - 1, 3 * n - 1, -1)))
-    flat.append([tuple(lines[3][0][i - 3 * n]) for i in faces[-1]])
-    wear = np.repeat((0, .1, 1, .5), n) * ramp(noise(verts, 14, seed + 4), .35, .6)
-    piece.add(verts, faces, shade, wear, 'stone', flat)
+        a = math.tau * (i + rng.uniform(-.3, .3)) / count
+        out = size / 2 * rng.uniform(.85, 1.25)
+        for low, wide in [(0, rng.uniform(.85, 1.05)), (1, rng.uniform(.72, 1))]:
+            made.verts.new((out * wide * math.cos(a), high * (low + rng.uniform(-.12, .04) * low), .75 * out * wide * math.sin(a)))
+    hull = bmesh.ops.convex_hull(made, input=made.verts)
+    bmesh.ops.delete(made, geom=[v for v in hull['geom_interior'] if isinstance(v, bmesh.types.BMVert)], context='VERTS')
+    bmesh.ops.dissolve_limit(made, angle_limit=.3, verts=made.verts, edges=made.edges)
+    faced = set(made.faces)
+    # A crumb's are too short to be seen worn.
+    if size > .12:
+        bmesh.ops.bevel(made, geom=list(made.edges), offset=min(.012, .05 * size), segments=1, affect='EDGES', clamp_overlap=True)
+    made.normal_update()
+    tilt, side = math.sin(lean), rng.uniform(0, math.tau)
+    c, q = math.cos(turn), math.sin(turn)
+
+    def placed(v):
+        x, y, z = v
+        y += tilt * (x * math.cos(side) + z * math.sin(side))
+        return at[0] + x * c - z * q, at[1] + y, at[2] + x * q + z * c
+    edges = set(made.faces) - faced
+    for f in made.faces:
+        n = f.normal
+        # Each break lies on the stone's map as if it were level.
+        along = n.orthogonal().normalized()
+        across = n.cross(along)
+        corners = [v.co for v in f.verts]
+        piece.add([placed(v) for v in corners], [tuple(range(len(corners)))], shade * rng.uniform(.9, 1.1), .8 if f in edges else 0, 'stone',
+                  [(v.dot(along), v.dot(across)) for v in corners])
+    made.free()
 
 
 def breach(piece, panel, s0, s1, rng):
@@ -228,9 +235,9 @@ def breach(piece, panel, s0, s1, rng):
     core(piece, panel, s0 - .02, s1 + .02, BED, TOP - .04, BROKEN + .12)
     bed(piece, panel, s0 - .02, s1 + .02, BED + .004, -.12)
     heap = []
-    for i in range(100):
+    for i in range(120):
         s, d = middle + rng.gauss(0, .5) * half, rng.uniform(.03, BROKEN)
-        size = rng.uniform(.3, .46) if i < 14 else rng.uniform(.16, .28) if i < 36 else rng.uniform(.04, .12)
+        size = rng.uniform(.3, .44) if i < 16 else rng.uniform(.16, .28) if i < 50 else rng.uniform(.04, .12)
         off = abs(s - middle) / half
         if size < .12:
             # Crumbs lie all along it.
@@ -315,7 +322,7 @@ def root(piece, panel, points, radius, rng):
     wide = radius * (1 - .6 * share) * (.8 + .4 * noise(fine, 9, rng.randrange(1, 9999)))
     fine[:, 0] += .05 * (noise(fine, 5, rng.randrange(1, 9999)) - .5)
     fine[:, 2] = np.maximum(fine[:, 2], wide + .004)
-    tube(piece, panel.world(fine), wide, 'root', 6, rng.uniform(.6, .95))
+    tube(piece, panel.world(fine), wide, 'root', 8, rng.uniform(.6, .95))
 
 
 # A fire's fittings are built about its flame: how far under it the bowl's rim and its lowest hoop are.
@@ -419,7 +426,7 @@ def flag(sheet, moss, ring, rng, top, shelter, damp, stone):
     grown = ramp(noise(at, .8, 77) + .35 * damp(p), .34, .68)[:, None]
     dirt, green = np.array([.34, .3, .26]), np.array([.36, .46, .13])
     foot = light * (dirt * (1 - grown) + green * grown)
-    fresh = colour * (.7 + 1.2 * noise(at, 34, seed + 5)[:, None])
+    fresh = colour * (1 + 1.3 * noise(at, 34, seed + 5)[:, None])
     count = len(p)
     places, normals, colours, maps = [], [], [], []
 
