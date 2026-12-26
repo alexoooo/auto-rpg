@@ -106,7 +106,8 @@ export interface BalanceTuning {
   readonly stepwise?: boolean;
   /**
    * Whether a walk's step is taken as its foot lifts (`StepState.stride`): one put off before it leaves the turn as it was, and
-   * only one from a stand is put off for a walk asked turned round, the pace of a walk under way coming round over its steps. None, it
+   * only one from a stand is put off for a walk asked turned round, the pace of a walk under way coming round over its steps: it is
+   * planned again for the foot it had begun with, or a walk turned over and over would shift him from foot to foot. None, it
    * is taken as it is planned: put off, the next is the other foot's, the one just landed, and lifted from beside a wide stride
    * it drops him.
    */

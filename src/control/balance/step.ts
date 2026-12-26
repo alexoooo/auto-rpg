@@ -87,6 +87,8 @@ interface WalkAsk {
   readonly hipPlan: number;
   readonly bend: number | null;
   readonly last: Side | null;
+  /** The side a first step put off had begun with, that it goes on with whatever way it is now asked (`BalanceTuning.lifted`). */
+  readonly begun: Side | null;
   readonly under: Underway | null;
   /** The share of the leg's reach the step's landing is within (`reachableStep`); none, the whole of it. */
   readonly reserve?: number;
@@ -475,14 +477,14 @@ function outside(s: StepPiece, velocity: Vector3, of: readonly FootState[]): num
  * walks. A body taken over moving, with no stride of its own, is not standing, and is caught as it
  * goes; one stood on a foot ahead of it, as a step back leaves it, would fall back off it.
  */
-function fallsToStart({ feet, centre, velocity, g, start, heading, tuning, last, under }: WalkAsk): boolean {
+function fallsToStart({ feet, centre, velocity, g, start, heading, tuning, last, begun, under }: WalkAsk): boolean {
   if (!tuning.fallsToStart || last || under) return false;
   const w = pendulumRate(g, overSoles(feet, centre));
   const xi = centre.x + velocity.x / w;
   const zi = centre.z + velocity.z / w;
   const [hx, hz] = withinSupport(pressureRegions(feet), xi, zi, 0);
   if (hx !== xi || hz !== zi) return false;
-  const { front, heel } = feet.find((f) => f.side !== startingSide(feet, start, heading))!.ends;
+  const { front, heel } = feet.find((f) => f.side !== (begun ?? startingSide(feet, start, heading)))!.ends;
   const along = (point: Vector3): number => (point.x - centre.x) * start[0] + (point.z - centre.z) * start[1];
   return Math.min(along(front.middle), along(heel.middle)) <= 0;
 }
@@ -852,7 +854,7 @@ const STRAIGHT = 1e-9;
 
 /**
  * A walk's next step at the velocity `walk`, world (x, z), m/s: the foot other than `last`'s steps,
- * or, starting, the one `startingSide` gives for the walk it starts by (`start`).
+ * or, starting, the one it had `begun` with, or `startingSide` gives for the walk it starts by (`start`).
  *
  * The capture point xi = c + v / w, the body falling about a point p of the bearing sole, runs to
  * e = p + (xi - p) exp(w T) by the swing's end T (Kajita et al. 2001). In a steady walk, each step
@@ -873,7 +875,7 @@ const STRAIGHT = 1e-9;
 function walkStep(ask: WalkAsk): Planned<WalkSwing> {
   const { feet, centre, velocity, g, walk, heading, tuning, hip, hipPlan, bend, last, under, start, stepwise, reserve = 1 } = ask;
   const side: Side = under ? named(feet, under.foot).side : last ? otherSide(last)
-    : startingSide(feet, start, stepwise ? plantedHeading(feet, heading) : heading);
+    : ask.begun ?? startingSide(feet, start, stepwise ? plantedHeading(feet, heading) : heading);
   const foot = feet.find((f) => f.side === side)!;
   const bearer = feet.find((f) => f !== foot)!;
   const b = bearer.middle;
@@ -1498,9 +1500,9 @@ interface OwnStepAsk {
  * into for a walk asked one instant. One that turns the body on toward the heading is taken: put off, it was the other foot's
  * each time, and he stood. Nor is one whose weight shift something beside the body stops (`heldOff`):
  * the walk's next is the other foot's. Where a step is taken as it lifts (`BalanceTuning.lifted`) only one from a stand is put
- * off for a walk turned round, and one put off is its foot's still. `halted` (`BalanceGoal.halt`), a walk's step not yet lifted is
- * not taken, and no step settles the walk's end: it steps only to catch the body. Returns the step
- * to take, or null: none, or one a goal asked under way, which a goal that asks none drops.
+ * off for a walk turned round, and one put off is its foot's still, the weight already shifted off it. `halted`
+ * (`BalanceGoal.halt`), a walk's step not yet lifted is not taken, and no step settles the walk's end: it steps only to catch the
+ * body. Returns the step to take, or null: none, or one a goal asked under way, which a goal that asks none drops.
  */
 export function ownStep(s: StepPiece, { heading, facing, hip, halted, walk }: OwnStepAsk): Taken | null {
   const { feet, rest, state } = s;
@@ -1521,6 +1523,7 @@ export function ownStep(s: StepPiece, { heading, facing, hip, halted, walk }: Ow
     if (held && step.striding) step.stride = named(feet, was.swing.foot).side;
     step.underway = { phase: "stand", whose: was.whose, swing: was.swing };
   }
+  const begun = s.tuning.lifted && was.phase === "shift" && was.whose === "walk" ? named(feet, was.swing.foot).side : null;
   // The height the plan holds the hips at: its own less the centre of mass's rise over them, or the goal's before it has one.
   const hipPlan = state.plan.on ? state.plan.at.y - s.rise : hip;
   // What every walk's step here is planned from but its walk, its planned hip height and its last and under way.
@@ -1534,6 +1537,7 @@ export function ownStep(s: StepPiece, { heading, facing, hip, halted, walk }: Ow
     hip: hips,
     bend,
     start: walk ?? [pace[0], pace[1]] as const,
+    begun,
     stepwise: s.tuning.stepwise ? { from: turnedLast(s, heading), carried: null, legs: legsOf(s) } : null,
   };
   const underway = step.underway;
