@@ -1,5 +1,4 @@
 import type { BalanceGoal } from "../../control/balance/goal.ts";
-import type { Colliders } from "../../core/bodies/obstacle.ts";
 import type { Clearance } from "./navigation.ts";
 import type { GaitLimits, GaitStop, LegsDrive, Locomotion, LocomotionPart } from "./locomotion-part.ts";
 import { kitOf, menuOf, type SpotFinder } from "./menu.ts";
@@ -56,8 +55,6 @@ interface MadeSkills {
   readonly clearance: Clearance;
   /** Where the body stands to act on a window, for the menu's spots. */
   readonly spot: SpotFinder;
-  /** What lies about the body, which every balance goal carries (`BalanceGoal.lying`); null where its balance does not read it. */
-  readonly lying: ((view: BodyView) => readonly Colliders[]) | null;
 }
 
 /**
@@ -387,11 +384,6 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
       }
     }
   };
-  /** `goal` with what lies about the body (`MadeSkills.lying`); `goal` itself where nothing does. */
-  const amongLying = (view: BodyView, goal: BalanceGoal): BalanceGoal => {
-    const lying = services.lying?.(view) ?? [];
-    return lying.length > 0 ? { ...goal, lying } : goal;
-  };
   /**
    * The legs' layer. The legs are asked the goal of the action that holds the balance; an empty
    * goal where no action writes the balance; and nothing where an action holds the legs with no
@@ -412,7 +404,7 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
     }
     switch (drive.kind) {
       case "balance":
-        draft.balance = drive.goal && amongLying(view, drive.goal);
+        draft.balance = drive.goal;
         if (drive.posture) layPosture(drive.posture, draft);
         break;
       case "support":

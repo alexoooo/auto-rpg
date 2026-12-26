@@ -97,11 +97,6 @@ export interface BalanceTuning {
    * step asked the man's heel up past 55 degrees on 12 of 35 lifts, 3 of them on end.
    */
   readonly launch?: Launch;
-  /**
-   * Whether each step balance takes keeps its foot off what lies there (`footfall`): the balance's goal then says what does
-   * (`BalanceGoal.lying`), given by whoever composes the skills (`Body.footfalls`); none, its steps read the ground as bare.
-   */
-  readonly footfalls?: boolean;
 }
 
 /** A walk's steady steps' launch (`BalanceTuning.launch`). */

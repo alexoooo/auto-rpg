@@ -8,7 +8,6 @@ import { standIntent, type Intent } from "../skills/framework/intent.ts";
 import { guardSkill } from "../skills/guard/shared/guard.ts";
 import { locomotion } from "../skills/locomotion/shared/locomotion.ts";
 import { stockClearance } from "../skills/locomotion/shared/navigation/clear-step.ts";
-import { lyingColliders } from "../skills/locomotion/shared/navigation/sensed-bounds.ts";
 
 /** Continuous locomotion and the guard, with no action, for stock standing probes. */
 export const standingSkills = (body: Body): Skills => skillSet(body, {
@@ -18,7 +17,6 @@ export const standingSkills = (body: Body): Skills => skillSet(body, {
   navigation: null,
   clearance: stockClearance(body.built.spec),
   spot: windowSpotFinder(stockClearance(body.built.spec)),
-  lying: body.footfalls ? lyingColliders : null,
   guard: guardSkill(body.built.spec),
   executors: [],
   actions: [],

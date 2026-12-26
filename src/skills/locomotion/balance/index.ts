@@ -2,7 +2,6 @@ import {
   chosenVariation, unchosenFault, variationFault, variationItHas, type Varied, type Variations,
 } from "../../framework/variations.ts";
 import { fitsAll } from "../../../parts/parts.ts";
-import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import { deepFreeze } from "../../../core/state.ts";
 import type { BalancePart } from "../../../control/balance-part.ts";
 import { balanceControl } from "../../../control/balance/balance.ts";
@@ -30,7 +29,6 @@ interface BalanceConfig extends Varied {
  * the next placement. The launch peaks 40% through double support and swing, with up to one
  * radian of heel rise (see docs/approaches.md, Where the feet go). `thrown` is the same but for a
  * walk's body out past what its feet hold, any way, by more than its walk, caught (`BalanceTuning.thrown`).
- * `footfalls` is `thrown` with each step's foot kept off what lies there (`BalanceTuning.footfalls`).
  */
 const PUSH: BalanceTuning = {
   least: 0.225, follow: 0.75, ahead: true, sooner: true, quicker: true, landings: 3, launch: { peak: 0.4, rise: 1 },
@@ -38,12 +36,6 @@ const PUSH: BalanceTuning = {
 export const BALANCE_VARIATIONS: Variations<BalanceTuning> = deepFreeze({
   [DEFAULT_BALANCE]: PUSH,
   thrown: { ...PUSH, thrown: 0.1 },
-  footfalls: { ...PUSH, thrown: 0.1, footfalls: true },
-});
-
-/** The settings of a body of `spec`: its calibration's, its variation's, its config's and an experiment's, each over the last. */
-const settled = (spec: BodySpec, config: BalanceConfig, tuning: BalanceTuning | undefined): BalanceTuning => ({
-  ...balanceCalibration(spec.model), ...variationItHas(spec, "balance", config, BALANCE_VARIATIONS), ...config.tuning, ...tuning,
 });
 
 /** Whether `config` tunes the balance: a research tuning with a setting in it. */
@@ -64,7 +56,6 @@ export const BALANCE_PART = deepFreeze<BalancePart<BalanceConfig>>({
   keys: { kind: true, variation: true, tuning: true },
   tuning: [
     "seconds", "track", "recovery", "step", "least", "follow", "ahead", "sooner", "quicker", "thrown", "landings", "launch",
-    "footfalls",
   ],
   reference: { fits: soleRefusal, read: standingHeight },
   fits: fitsAll(soleRefusal, variationFault("balance", "balance", BALANCE_VARIATIONS), unchosenFault("balance", "balance")),
@@ -92,15 +83,19 @@ export const BALANCE_PART = deepFreeze<BalancePart<BalanceConfig>>({
       && config.tuning.launch.rise > 0 && config.tuning.launch.rise < Math.PI / 2)
       ? [["balance's launch is the share of the double support and the swing its way peaks at, 0 to 1,",
         "and the heel's most rise, rad, 0 to a right angle"].join(" ")]
-    : config.tuning.footfalls !== undefined && typeof config.tuning.footfalls !== "boolean"
-      ? ["balance's footfalls is whether each step keeps its foot off what lies there, true or false"]
     : config.tuning.quicker && config.tuning.least === undefined
       ? ["balance's quicker takes a step down to its least swing time, so it needs least"] : [],
-  make: (config) => (built, tuning, assist) => balanceControl(built, settled(built.spec, config, tuning), assist),
+  make: (config) => (built, tuning, assist) => balanceControl(
+    built,
+    {
+      ...balanceCalibration(built.spec.model), ...variationItHas(built.spec, "balance", config, BALANCE_VARIATIONS),
+      ...config.tuning, ...tuning,
+    },
+    assist,
+  ),
   envelope: (spec, config, experiment) =>
     !experiment.measuring && !tuned(config) && Object.keys(experiment.balance ?? {}).length === 0
       ? walkEnvelope(spec, chosenVariation(spec, "balance", config)) : null,
-  footfalls: (spec, config, experiment) => settled(spec, config, experiment.balance).footfalls ?? false,
   asSkill: { group: "Balance", ends: ["standing"] },
   variations: Object.keys(BALANCE_VARIATIONS),
 });

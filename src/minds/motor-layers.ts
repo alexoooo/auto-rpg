@@ -77,7 +77,6 @@ export class CommandLayers<D> {
       assist: own.assist,
       view: this.reader.view,
       envelope: maker.envelope(own.spec, options),
-      footfalls: maker.footfalls(own.spec, options),
       delay,
       readCommand: (out) => {
         const { current } = this;

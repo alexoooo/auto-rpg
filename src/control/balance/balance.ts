@@ -12,7 +12,6 @@ import { makeBalance, ownOf, recovering, type Balance, type Swinging } from "./s
 import { sense, soleOnGround } from "./sense.ts";
 import { bearerOf, facingOf, fliesOn, landStep, named, otherFoot, shiftWeight, standStill, takeStep } from "./step.ts";
 import { foldFoot, swingFoot } from "./swing.ts";
-import { asPlanned, footfall } from "./footfall.ts";
 import { aimLimb, carryAims, carryPlan, flightAims, holdPose, leverOf, RUN_MOMENTUM } from "./carry.ts";
 
 /**
@@ -248,14 +247,7 @@ function commandStep(s: Balance, muscles: MuscleReading, goal: BalanceGoal | nul
     standStill(s);
     return;
   }
-  const before = s.state.step.underway;
-  const held = asPlanned(s.state);
   const underway = takeStep(s, goal, dt);
-  const sent = underway === before ? held : null;
-  // A foot sent elsewhere in the air may have no time to go back once nothing lies there (`footfall`).
-  if (goal && (goal.lying || sent?.planned) && underway.phase !== "stand") {
-    underway.swing = footfall(s, underway, goal.lying ?? [], goal.heading, sent);
-  }
   // A stride that pushes (`StepTuning.push`) flies once the foot swinging has lifted and the one behind has left the ground
   // too. A flying step's (`flyingStep`) behind has left it once it has borne and its sole is up off it (`DOWN`), not only
   // pressing it for a step no more, as a sole landing flat does, or once its stance has launched it.
@@ -290,11 +282,7 @@ function commandStep(s: Balance, muscles: MuscleReading, goal: BalanceGoal | nul
     foldFoot(s, s.state, aloft, work, dt);
   }
   if (swingFoot(s, s.state, swinging, work, landingHeading(otherFoot(feet, swinging.swing.foot), heading), dt)) {
-    const { swing } = swinging;
-    s.state.step.underway = { phase: "stand", whose: swinging.whose, swing };
-    const end = s.state.reading.ends[swing.foot]!;
-    if (swing.planned) end.moved = { from: swing.planned.to, to: swing.to };
-    else if (end.moved) end.moved = null;
+    s.state.step.underway = { phase: "stand", whose: swinging.whose, swing: swinging.swing };
     landStep(s, swinging);
   }
 }

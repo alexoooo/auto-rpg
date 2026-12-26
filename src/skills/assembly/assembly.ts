@@ -14,7 +14,6 @@ import { legsOf, motorOf } from "./filled.ts";
 import { guardRepertoire } from "./guards.ts";
 import { navigatorOf } from "../framework/navigation.ts";
 import { stockClearance } from "../locomotion/shared/navigation/clear-step.ts";
-import { lyingColliders } from "../locomotion/shared/navigation/sensed-bounds.ts";
 
 /**
  * The options of the command layers (`CommandLayers`) a body's skills run on: all action instances
@@ -61,7 +60,6 @@ export function makeSkills(
     clearance,
     guard,
     spot: windowSpotFinder(clearance),
-    lying: made.footfalls ? lyingColliders : null,
     aims,
     executors: [
       ...configuredExecutors(parts, made, clock, guard.posture, config.executors, config.actions, ledger, aims),

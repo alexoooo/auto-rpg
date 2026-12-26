@@ -28,8 +28,6 @@ export interface MotorMaker {
   make(body: MotorBody, options: MotorOptions): MotorControl;
   /** The calibration this implementation supplies for the body and research settings. */
   envelope(spec: BodySpec, experiment: Experiment): WalkEnvelope | null;
-  /** Whether the body's steps are told what lies about its feet (`Body.footfalls`). */
-  footfalls(spec: BodySpec, experiment: Experiment): boolean;
 }
 
 /** The goal a motor carries to meet each requirement skills make of a motor. */

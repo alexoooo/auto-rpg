@@ -123,6 +123,9 @@ measured**: without that table the Rogues stood two minutes without a strike.
   (`924805ad9`, `3ab101cb3`) lessens the falls, though both go with being thrown further. *Shown.*
 - **A body out past its standing foot is held by the near foot**: stepped with the far one, 24 to 33% fall within 1 s, for
   6.6 ±4.4. A walk takes its feet strictly in turn. *Counted*, not tried.
+- **A step sent to clear ground beside a body lying, and lifted over what it crosses** (`f9c353fec`), fells him more: 32 falls for 24
+  in 2,400 pairs of leaving a limp skeleton by his feet, none mended and 8 new (p .008), and he trod on it 6 times for 10 (p .46). Of
+  four of the new falls drawn, in three a foot comes down on the body, in one he goes down past it. *Shown.*
 
 **Not yet tried**
 

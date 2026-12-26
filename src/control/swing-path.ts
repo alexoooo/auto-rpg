@@ -7,9 +7,6 @@ import { hypot } from "../core/math/real.ts";
  */
 export const SWING_PEAK = 10 / Math.sqrt(3);
 
-/** The peak of its lift's acceleration, as a multiple of the lift over the time squared, at either end of its bump (`swingPathToRef`). */
-export const LIFT_PEAK = 32;
-
 /**
  * **A swing's progress** at `tau`, its share of the swing's time, into `out`: x the share of the
  * way, y its rate per share of the time, z that rate's. Minimum jerk, 10 tau^3 - 15 tau^4 + 6 tau^5
@@ -214,7 +211,7 @@ export function swingPathToRef(
   const dz = to[1] - from.z;
   const bump = 16 * tau * tau * (1 - tau) * (1 - tau);
   const dbump = 32 * tau * (1 - tau) * (1 - 2 * tau) / T;
-  const ddbump = tau < 1 ? LIFT_PEAK * (1 - 6 * tau + 6 * tau * tau) / (T * T) : 0;
+  const ddbump = tau < 1 ? 32 * (1 - 6 * tau + 6 * tau * tau) / (T * T) : 0;
   // The bow's share of its height, by the way's share of the way to its peak or from it, and that share's rates by u.
   const rising = u <= bow.at;
   const span = rising ? bow.at : 1 - bow.at;

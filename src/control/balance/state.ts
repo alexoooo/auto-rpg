@@ -34,7 +34,7 @@ export type Whose = "asked" | "walk" | "settle" | "recovery" | "catch";
 export interface Standing {
   readonly phase: "stand";
   whose: Whose | null;
-  swing: SwingGoal | null;
+  readonly swing: SwingGoal | null;
 }
 
 /**
@@ -44,7 +44,7 @@ export interface Standing {
 export interface Shifting {
   readonly phase: "shift";
   whose: Whose;
-  swing: SwingGoal;
+  readonly swing: SwingGoal;
   /**
    * Whether the pivot the plan falls about has been chosen in the phase under way (`planAcross`):
    * within the horizon of the phase's end it is held.

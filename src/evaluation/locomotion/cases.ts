@@ -194,7 +194,8 @@ const STEP = deepFreeze({
 /**
  * Leaving a body that lies by his feet, as after a foe has fallen to him: the Warrior, a skeleton limp on its back, the line it lies
  * along `aside` m from his centre, least and most, its middle up to `along` m along that line, turned any way, and a place any way
- * from him. Each of the `trials` is drawn on `seed`, its pace each of `paces` in turn.
+ * from him. Each of the `trials` is drawn on `seed`, its pace each of `paces` in turn. He seldom treads on the body, 10 landings in all
+ * of them, and it is still settling from where it was laid as he is told to go.
  */
 const LEAVING = deepFreeze({ model: "man" as BodyModel, lying: "skeleton" as BodyModel, aside: [.6, .9], along: .7, paces: [.8, 1],
   trials: 2400, seed: 1 });

@@ -377,16 +377,6 @@ export function locomotion(
       1 - 2 * (footTurn.x * footTurn.x + footTurn.y * footTurn.y)) - heading));
   };
   const apart = (a: readonly [number, number], b: readonly [number, number]): number => hypot(a[0] - b[0], a[1] - b[1]);
-  /**
-   * How far the sole on `side` is from standing at `asked`, m. One the balance sent elsewhere from there for what lies there
-   * (`FootReading.moved`) stands at it where it was sent.
-   */
-  const strayed = (view: BodyView, side: Side, asked: readonly [number, number]): number => {
-    const { middle, moved } = view.balance.ends[ends[side]]!;
-    const sole = [middle.x, middle.z] as const;
-    const off = apart(sole, asked);
-    return moved ? Math.min(off, Math.max(apart(moved.from, asked), apart(sole, moved.to))) : off;
-  };
   /** The heading the body faces: the reference pose's left-to-right axis is x, and facing h about up turns it to (cos h, 0, -sin h). */
   const facing = (view: BodyView): number => {
     const across = acrossScratch.set(1, 0, 0).applyRotationQuaternionToRef(view.root.rotation, acrossScratch);
@@ -408,7 +398,7 @@ export function locomotion(
       state.placing = null;
     }
     const placing = state.placing ??= { footing, stepped: { left: false, right: false }, step: null, lifted: false };
-    const error = (foot: Side): number => Math.max(strayed(view, foot, placing.footing[foot]),
+    const error = (foot: Side): number => Math.max(apart([soleOf(view, foot).x, soleOf(view, foot).z], placing.footing[foot]),
       alignment === undefined ? 0 : turned(view, foot) * near / alignment);
     if (placing.step) {
       // The balance ending a swing proves contact, not that the foot reached its place or heading.
@@ -625,6 +615,7 @@ export function locomotion(
     const rz = -sin(h);
     const fx = sin(h);
     const fz = cos(h);
+    const sole = (side: Side): readonly [number, number] => [soleOf(view, side).x, soleOf(view, side).z];
     const nearer = (side: Side): number => hypot(soleOf(view, side).x - s.centre.x, soleOf(view, side).z - s.centre.z);
     const level = SIDES.filter(side => turned(view, side, h) <= TURNED_WITHIN);
     const stays: Side | null = level.length === 2 ? (nearer("left") <= nearer("right") ? "left" : "right") : level[0] ?? null;
@@ -636,7 +627,7 @@ export function locomotion(
       return [c.x + rx * x + fx * z, c.z + rz * x + fz * z];
     };
     const target = { left: at("left"), right: at("right") };
-    if (SIDES.every(side => strayed(view, side, target[side]) <= builtFooting.length / 4 && turned(view, side, h) <= TURNED_WITHIN)) {
+    if (SIDES.every(side => apart(sole(side), target[side]) <= builtFooting.length / 4 && turned(view, side, h) <= TURNED_WITHIN)) {
       return null;
     }
     // A catch can turn the pelvis: settle under its current facing rather than twisting back over planted feet.

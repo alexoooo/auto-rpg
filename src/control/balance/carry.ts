@@ -9,12 +9,12 @@ import type { MuscleReading } from "../../core/bodies/muscle/driver.ts";
 import type { Limb } from "../bearing.ts";
 import { rotationAtToRef } from "../kinematics.ts";
 import { SOLE_MARGIN, BALANCE_ANKLE_SPARE, BALANCE_KNEE_BEND, RUN_BRAKE, RUN_SPRING, STAND_HELD } from "./tuning.ts";
-import { bowPast } from "./swing.ts";
+import { sideOf } from "./swing.ts";
 import { fliesOn, LEAST_HEIGHT, named, otherFoot } from "./step.ts";
 import { gravityOf, type BalanceBody, type BalanceState, type BalanceWork, type PlanState, type StepUnderway } from "./state.ts";
 import {
   type FootState, type SoleEnd,
-  bearingEdge, bearingEnd, bearingOf, bearingSole, endPast, landingHeight,
+  bearingEdge, bearingEnd, bearingOf, bearingSole, clearAcross, clearAlong, endPast, landingHeight,
   legLength, pivotWithin, pressureRegions, readSupport, rolledRows, soleFlatTurn, soleHeight, soleMiddleToRef, withinSupport,
 } from "../support.ts";
 import { motionAtToRef, pointOfToRef, turnOfToRef } from "../../core/bodies/read-motion.ts";
@@ -22,7 +22,7 @@ import { exp, sinh, cosh, hypot, acos, atan2, cos, sin } from "../../core/math/r
 import type { BearingEnd, DofSpec } from "../../core/bodies/spec/body.ts";
 import { turnAboutToRef } from "../../core/math/turn.ts";
 import { approachToRef, damping, turnToRef } from "../approach.ts";
-import { launchToRef } from "../swing-path.ts";
+import { launchToRef, swingBowToRef } from "../swing-path.ts";
 import { reachedHeight, swingShiftToRef } from "../swing-leg.ts";
 
 
@@ -194,7 +194,7 @@ function momentumOwed(s: CarryPiece, goal: BalanceGoal, underway: StepUnderway):
  * The least time, s, a pivot is chosen for (`planAcross`): a phase whose time has run out is still
  * aimed, its pivot at the edge of what the ankles hold. A numeric setting.
  */
-export const PIVOT_FLOOR = 1e-3;
+const PIVOT_FLOOR = 1e-3;
 /** How far the body's centre is past `foot`'s sole's middle the way it goes, m. */
 function pastSole(s: CarryPiece, foot: FootState): number {
   const { centre, velocity } = s.state.reading;
@@ -244,7 +244,10 @@ function planAcross(s: CarryPiece, goal: BalanceGoal, balance: readonly FootStat
     const hip = foot.chain[0]!;
     const from = underway.lifted ? foot.memory.left : foot.middle;
     pointOfToRef(hip.parent, hip.spec.centre.value, hipAt);
-    bowPast(foot, bearer, from, swing.to, stepTuning.clearance, goal.heading, bow);
+    swingBowToRef(
+      from, swing.to, bearer.middle, bearer.ends.front.middle, bearer.ends.heel.middle,
+      clearAlong(bearer, foot, stepTuning.clearance), clearAcross(foot, stepTuning.clearance), sideOf(foot, goal.heading), bow,
+    );
     const since = underway.lifted ? underway.time : 0;
     swingShiftToRef(foot.leg, foot.ankle, foot.back, goal.heading, hipAt, reading.centre, swing, bow, from, since,
       reading.place, r, u, w, s.parts().mass * gravityOf(s), progress, path, along, accel, shiftWork, step.shift);

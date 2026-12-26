@@ -14,7 +14,6 @@ export function wholeBodyMotor<C extends PartConfig>(part: BalancePart<C>, confi
     reference: part.reference,
     make: (body, options) => motorControl(body, options, balance),
     envelope: (spec, experiment) => part.envelope(spec, config, experiment),
-    footfalls: (spec, experiment) => part.footfalls(spec, config, experiment),
   };
 }
 

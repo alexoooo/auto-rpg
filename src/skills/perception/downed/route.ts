@@ -1,4 +1,4 @@
-import type { FootClearance, SensedObstacle } from "../../../core/bodies/obstacle.ts";
+import type { FootClearance, SensedObstacle } from "../obstacle.ts";
 import { cos, hypot, sin } from "../../../core/math/real.ts";
 import type { Vec3 } from "../../../core/quantity.ts";
 import type { SolidSense } from "../../../core/bodies/object-senses.ts";
@@ -158,7 +158,7 @@ export function groundRoute(
   if (clear(feet, from, to)) return { points: [to], cost: length(from, to) };
   const rule: Round = ROUNDS[round];
   const margin = spread + ROUTE_MARGIN;
-  const envelopes = foes.flatMap(({ colliders }) => rule.envelopes(colliders.bounds.map((one) => envelopeOf(one, radius, margin))));
+  const envelopes = foes.flatMap(({ bounds }) => rule.envelopes(bounds.map((one) => envelopeOf(one, radius, margin))));
   const nodes: Vec3[] = [from, to];
   const turn = (x: number, z: number): void => {
     if (room(x, z)) nodes.push([x, from[1], z]);
