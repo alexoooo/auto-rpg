@@ -61,9 +61,8 @@ const FOOT_SHADE = Object.freeze({ width: .8, height: .8 });
 const FURNITURE_SHADE = Object.freeze({ wider: 1.5, dark: .75 });
 /** The stone of both, set by eye: cut stone is `paler` than what feet have
  * worn and, as timber is, duller by `dull`; a floor shows `relief` of its maps' relief, `shine` of a flame's and `damp` of its
- * maps' roughness, so that a flame is seen in it as a tight glint, and `sky` of the sky's reflection: enough to show its grain,
- * short of a grey sheen. */
-const STONE = Object.freeze({ paler: 1, dull: .12, relief: .8, shine: .5, damp: .62, sky: .5 });
+ * maps' roughness, so that a flame is seen in it as a tight glint. */
+const STONE = Object.freeze({ paler: 1, dull: .12, relief: .8, shine: .5, damp: .62 });
 /** How the near walls are cut away, set by eye. */
 const CUTAWAY = Object.freeze({
   /** A wall is cut above this height, m: what is left is its plinth (`LEDGE` in `scripts/dungeon/masonry.py`). */
@@ -350,9 +349,10 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
   const wall=textured("crypt.wall", "#cdc0ab");
   wall.albedoColor.scaleInPlace(STONE.paler);
   wall.specularIntensity=STONE.dull;
-  const floor=textured("crypt.floor", "#6a6f75", paving);
+  const floor=textured("crypt.floor", "#757d84", paving);
   floor.specularIntensity=STONE.shine;
-  floor.environmentIntensity=STONE.sky;
+  // What feet have polished would show the sky as chalk.
+  floor.environmentIntensity=0;
   floor.roughness=STONE.damp;
   const worn=(floor.bumpTexture as Texture).clone();
   worn.level=STONE.relief;
@@ -360,7 +360,7 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
   maps.push(worn);
   new CryptDamp(floor,look.damp);
   look.weather(floor);
-  const rootMat=textured("reference.root","#8f7f69");
+  const rootMat=textured("reference.root","#c2ab8c");
   rootMat.roughness=1;
   rootMat.specularIntensity=STONE.dull;
   const earth=textured("reference.earth","#857a6c");

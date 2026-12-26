@@ -96,12 +96,12 @@ def paving(side=1024):
         return sum(tiled(cells * 2 ** k, seed + k, side) / 2 ** k for k in range(4)) / 1.875
     rock = scanned('worn_rock_natural_01', 'diff', side)
     light = rock @ np.array([.2126, .7152, .0722])
-    crisp = smooth(light, 3) - smooth(light, 40)
+    crisp = smooth(light, 1) - smooth(light, 24)
     crisp = np.clip(crisp / crisp.std(), -3, 2)
-    flakes, cracks = flaking(side), smooth(cracked(side, 7), 1)
+    flakes, cracks = flaking(side), smooth(cracked(side, 10), 1)
     # What feet have polished shines, in patches a hand to a pace across.
-    polished = ramp(cloud(9, 131), .5, .64)
-    tone = .47 + .095 * crisp + .03 * np.clip((light - smooth(light, 3)) / light.std() * 4, -2, 2) + .2 * (cloud(3, 101) - .5) + .2 * (cloud(14, 105) - .5)
+    polished = ramp(cloud(14, 131), .46, .68)
+    tone = .47 + .05 * crisp + .13 * (smooth(flakes, 2) - .5) + .03 * np.clip((light - smooth(light, 3)) / light.std() * 4, -2, 2) + .3 * (cloud(3, 101) - .5) + .2 * (cloud(14, 105) - .5)
     tone = tone * (1 - .75 * cracks) * (1 - .12 * ramp(smooth(cracks, 40), .01, .06))
     warm = .05 * (cloud(4, 111) - .5) + .01 * crisp
     save(OUT, 'paving-albedo', np.clip(tone, .04, 1)[:, :, None] * np.stack([1 + warm, np.ones_like(warm), 1 - warm], axis=-1), True)
@@ -126,7 +126,7 @@ def masonry(side=1024):
     even = light - .7 * (smooth(light, 90) - light.mean())
     high = scanned('rock_face_03', 'disp', side)[:, :, 0]
     high = high - smooth(high, 60)
-    high, cracks = np.clip(high / high.std(), -3, 3), smooth(np.roll(cracked(side, 4), side // 3, axis=0), 1)
+    high, cracks = np.clip(high / high.std(), -3, 3), smooth(np.roll(cracked(side, 2), side // 3, axis=0), 1)
     # Its faces are cut flat: what is left of its shape is pits and breaks a finger across.
     pits = np.clip(high - smooth(high, 9), -1.6, .35)
     # A hollow holds dirt.
@@ -134,7 +134,7 @@ def masonry(side=1024):
     tone = tone * (1 - .6 * cracks)
     hue = rock / light[:, :, None]
     save(OUT, 'masonry-albedo', np.clip(tone, .05, 1)[:, :, None] * (1 + .35 * (hue - 1)), True)
-    save(OUT, 'masonry-normal', relief(smooth(pits, 1) + .25 * smooth(high, 4) - 2.5 * cracks, .8), False)
+    save(OUT, 'masonry-normal', relief(pits + .12 * smooth(high, 5) - 2.5 * cracks, .7), False)
     rough = np.clip(.78 - .5 * (even - even.mean()), .5, 1)
     save(OUT, 'masonry-orm', reduced(np.stack([np.ones_like(rough), rough, np.zeros_like(rough)], axis=-1), 512), False)
 

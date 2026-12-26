@@ -19,7 +19,7 @@ from floor import Sheet  # noqa: E402
 import masonry as m  # noqa: E402
 from scene import cycles  # noqa: E402
 from stone import Panel, Piece, noise, ramp  # noqa: E402
-from surface import SPAN, cut, dress, sheltered  # noqa: E402
+from surface import dress, sheltered  # noqa: E402
 
 OUT = ROOT / 'assets/art/environment/dungeon-reference'
 WEST, EAST, SOUTH, NORTH = 3.5, 15.5, 4.5, 13.5
@@ -89,12 +89,12 @@ def shell(piece, ends, root, rng):
     # Each wall ends at the corner, a little into the room, so that the cut that takes the wall beside it (`REFERENCE_CHAMBER` in
     # `reference-look.ts`) leaves it whole.
     inset = .0515
-    for low in (SOUTH - .96, NORTH + .005):
-        Wall('east', WEST + inset).lay(m.end, ends, low, low + .955, 0, rng)
-        Wall('west', EAST - inset).lay(m.end, ends, low, low + .955, 0, rng)
-    for low in (WEST - .96, EAST + .005):
-        Wall('north', SOUTH + inset).lay(m.end, ends, low, low + .955, 0, rng)
-        Wall('south', NORTH - inset).lay(m.end, ends, low, low + .955, 0, rng)
+    for low in (SOUTH - .96, NORTH + .06):
+        Wall('east', WEST + inset).lay(m.end, ends, low, low + .9, 0, rng)
+        Wall('west', EAST - inset).lay(m.end, ends, low, low + .9, 0, rng)
+    for low in (WEST - .96, EAST + .06):
+        Wall('north', SOUTH + inset).lay(m.end, ends, low, low + .9, 0, rng)
+        Wall('south', NORTH - inset).lay(m.end, ends, low, low + .9, 0, rng)
     # The doorway's stones, and an open arch of the same over the way in.
     north.lay(m.lintel, piece, *DOOR, 2.5, rng)
     for near, far, end in [(NORTH, END, 'north'), (SOUTH, BEGIN, 'south')]:
@@ -126,8 +126,6 @@ def hanging(piece, wall, places, rng):
             low = rng.uniform(.7, 1.5)
             line = [(s + rng.uniform(-.06, .06) * k, m.COPING - .04 - (m.COPING - .04 - low) * k / 5, .03 if k else .2) for k in range(6)]
             m.root(piece, wall.panel, line, .055 - .008 * i, rng)
-            fork = line[2 + i % 2]
-            m.root(piece, wall.panel, [fork, (fork[0] + .16 * (i - 1) + .05, fork[1] - .3, .03), (fork[0] + .2 * (i - 1) + .09, fork[1] - .75, .03)], .028, rng)
 
 
 def litter(piece, rng):
@@ -163,10 +161,11 @@ def to_wall(p):
 def shelter(p, stones):
     """How much light reaches the floor: less along a wall, at the tomb's foot and under the edge of each of the `stones` that lie on it (`fallen`)."""
     tomb = np.hypot(np.maximum(np.abs(p[:, 0] - TOMB[0]) - 1.25, 0), np.maximum(np.abs(-p[:, 1] - TOMB[1]) - .575, 0))
-    light = (.45 + .55 * ramp(to_wall(p), 0, .45)) * (.5 + .5 * ramp(tomb, 0, .4))
+    light = (.6 + .4 * ramp(to_wall(p), 0, .45)) * (.5 + .5 * ramp(tomb, 0, .4))
+    under = np.ones(len(p))
     for x, z, size in stones:
-        light = light * (.1 + .9 * ramp(np.hypot(p[:, 0] - x, p[:, 1] - z), .4 * size, .85 * size + .03))
-    return light
+        under = np.minimum(under, .15 + .85 * ramp(np.hypot(p[:, 0] - x, p[:, 1] - z), .4 * size, .85 * size + .03))
+    return light * under
 
 
 def ground(rng, stones):
@@ -210,7 +209,7 @@ def main():
     # A wall's end is seen only where the wall that hides it is cut away, and lit as if that one were not there.
     dress(made['ends'], .8, worn=.5)
     # Of the paving's stone.
-    dress(made['fallen'], np.maximum(openness['fallen'], .7), worn=.6, place=lambda flat, patch: cut(flat, patch) * SPAN)
+    dress(made['fallen'], np.maximum(openness['fallen'], .7), worn=.6)
     made['fallen'].data.materials.clear()
     bpy.ops.object.select_all(action='DESELECT')
     made.pop('fallen').select_set(True)

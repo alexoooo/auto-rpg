@@ -12,6 +12,7 @@ import numpy as np
 from mathutils.geometry import delaunay_2d_cdt
 from floor import Sheet, area, clump, densify, split
 from stone import Panel, Piece, block, course, lathe, noise, ramp, wedge
+from surface import SPAN
 
 # Heights, m: the foot, the plinth's ledge, an arch's spring, the coping's foot and the wall's top (`WALL_HEIGHT` in
 # `src/game/dungeon/fog.ts`); and where the walls between the camera and the floor are cut (`CUTAWAY` in `reference-look.ts`).
@@ -31,7 +32,7 @@ DADO, PIER, RINGED, FACE = .08, .05, .11, .18
 BEHIND = .05
 
 # Half the joint between two slabs, how thick a slab is, and how deep the earth between them lies, m: under the lowest slab's face.
-GAP, SLAB, BED = .009, .1, -.03
+GAP, SLAB, BED = .009, .1, -.045
 
 ROUGH = {'edge': .012, 'chip': .035, 'rough': .02, 'cuts': 3, 'rim': .016, 'step': .14}
 CUTSTONE = {'edge': .012, 'chip': .036, 'rough': .012, 'cuts': 3, 'rim': .016, 'step': .15}
@@ -41,15 +42,15 @@ SQUARE = {'edge': .008, 'chip': .018, 'rough': .008, 'cuts': 2, 'rim': .011, 'st
 
 def plinth(piece, panel, s0, s1, rng):
     """The stepped foot of a wall: a footing, a course set back and a heavy ledge."""
-    course(piece, panel, s0, s1, 0, FOOT, 0, .4, rng, long=(.55, 1), push=.02, deep=.14, ledge=.2, keep='flrt', shade=(.5, .75), **ROUGH)
-    joints = course(piece, panel, s0, s1, FOOT, .45, DADO, .4, rng, long=(.4, .75), push=.03, deep=.1, keep='flrt', shade=(.45, .8), **{**ROUGH, 'cuts': 1, 'chip': .015})
+    course(piece, panel, s0, s1, 0, FOOT, 0, .4, rng, long=(.55, 1), push=.008, deep=.14, ledge=.2, keep='flrt', shade=(.5, .75), **ROUGH)
+    joints = course(piece, panel, s0, s1, FOOT, .45, DADO, .4, rng, long=(.4, .75), push=.008, deep=.1, keep='flrt', shade=(.45, .8), **{**ROUGH, 'cuts': 1, 'chip': .015})
     ledge(piece, panel, s0, s1, 0, rng, joints)
     core(piece, panel, s0 + .08, s1 - .08, BED, LEDGE - .03, DADO + .09)
 
 
 def ledge(piece, panel, s0, s1, front, rng, below=()):
     """The plinth's heavy stones, from `front` through to the stones of the wall's back: a niche's floor, and the top of a wall that is cut away."""
-    course(piece, panel, s0, s1, .45, LEDGE, front, THICK - .045, rng, long=(.6, 1.1), push=.02, keep='flrtbk', deep=THICK, ledge=THICK, below=below,
+    course(piece, panel, s0, s1, .45, LEDGE, front, THICK - .045, rng, long=(.6, 1.1), push=.006, keep='flrtbk', deep=THICK, ledge=THICK, below=below,
            shade=(.65, .95), **{**CUTSTONE, 'cuts': 0, 'chip': .02, 'rough': .007})
     bed(piece, panel, s0, s1, LEDGE - .045, front)
 
@@ -146,7 +147,7 @@ def arch(piece, panel, centre, rng):
         s0, s1 = sorted((centre + side * inner, centre + side * (outer + BEHIND)))
         y = LEDGE
         # Each course is one stone or two from front to back, and every other one reaches past its neighbours.
-        for row, (high, out) in enumerate([(.2, .01), (.19, 0), (.19, 0), (.19, 0), (SPRING - LEDGE - .77, .016)]):
+        for row, (high, out) in enumerate([(.15, .06), (.06, .03), (.18, 0), (.18, 0), (.18, 0), (SPRING - LEDGE - .75, .016)]):
             front, back = RINGED - out, NICHE
             middle = front + (back - front) * (.36 if row % 2 else .62)
             for a, b in [(front, middle), (middle, back)] if out == 0 else [(front, back)]:
@@ -439,7 +440,7 @@ def flag(sheet, moss, ring, rng, top, shelter, damp, stone, whole):
     grown = ramp(noise(at, .8, 77) + .35 * damp(p), .34, .68)[:, None]
     dirt, green = np.array([.5, .43, .35]), np.array([.42, .52, .15])
     foot = light * (dirt * (1 - grown) + green * grown)
-    fresh = colour * ((.9 + .8 * noise(at, 34, seed + 5) + .15 * deep) * (1 - .55 * notch))[:, None]
+    fresh = colour * ((1.05 + .9 * noise(at, 34, seed + 5) + .15 * deep) * (1 - .55 * notch))[:, None]
     count = len(p)
     places, normals, colours, maps = [], [], [], []
 
@@ -452,7 +453,7 @@ def flag(sheet, moss, ring, rng, top, shelter, damp, stone, whole):
             places.append((q[0], y, q[1]))
             normals.append((-inn[0] * o - slope[0], u, -inn[1] * o - slope[1]))
             colours.append(c)
-            maps.append(tuple(turn @ f + shift))
+            maps.append(tuple((turn @ f + shift) / SPAN))
     none = np.zeros(count)
     line(none, SLAB, 1, .05, foot * .6, SLAB)
     line(none, fallen, 1, .05, foot, .03)
@@ -476,7 +477,7 @@ def flag(sheet, moss, ring, rng, top, shelter, damp, stone, whole):
             places.append((q[0], top + (q - middle) @ slope, q[1]))
             normals.append((-slope[0], 1, -slope[1]))
             colours.append(colour * shelter(q[None])[0])
-            maps.append(tuple(turn @ q + shift))
+            maps.append(tuple((turn @ q + shift) / SPAN))
     sheet.add(places, normals, colours, maps, [*faces, *(tuple(index[i] for i in triangle) for triangle in triangles)])
     mossy = grown[:, 0] * ramp(noise(at, 2.3, 78), .3, .5)
     for i in np.flatnonzero(mossy > .3):
@@ -485,7 +486,7 @@ def flag(sheet, moss, ring, rng, top, shelter, damp, stone, whole):
             clump(moss, place, along[i], rng.uniform(.08, .24), BED + .04, rng, shelter(np.array([place]))[0])
 
 
-def pave(sheet, moss, outline, rng, shelter, damp, cracked=.3, whole=None):
+def pave(sheet, moss, outline, rng, shelter, damp, cracked=.55, whole=None):
     """One paving slab in its `outline`, a hair out of level and now and then cracked across: part of a `whole` one where that is given."""
     more = split(outline, rng, .02) if rng.random() < cracked and area(outline) > .5 else None
     level, stone = rng.uniform(-.018, .003), cast(outline, rng)
@@ -509,7 +510,7 @@ def lay_floor(sheet, moss, x0, x1, z0, z1, rng, shelter, damp, *, rows=(.95, 1.3
             if b - a < .12:
                 continue
             whole = [(a, z + gap), (b, z + gap), (b, end - gap), (a, end - gap)]
-            halves = split(whole, rng, .03) if area(whole) > .6 and rng.random() < .16 else None
+            halves = split(whole, rng, .03) if area(whole) > .6 and rng.random() < .28 else None
             for one in halves or [whole]:
                 pave(sheet, moss, one, rng, shelter, damp, whole=whole)
         z = end

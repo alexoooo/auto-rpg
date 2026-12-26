@@ -156,8 +156,6 @@ def roots(kit, rng):
         s, low = (i - 1) * .16, rng.uniform(.9, 1.7)
         line = [(s + rng.uniform(-.06, .06) * k, 2.58 - (2.58 - low) * k / 5, .03 if k else .2) for k in range(6)]
         m.root(kit['root'], FRONT, line, .05 - .006 * i, rng)
-        fork = line[2 + i % 2]
-        m.root(kit['root'], FRONT, [fork, (fork[0] + .16 * (i - 1) + .05, fork[1] - .3, .03), (fork[0] + .2 * (i - 1) + .09, fork[1] - .7, .03)], .026, rng)
 
 
 def slabs(width, depth, joints, *, broken=0, cracked=0):
