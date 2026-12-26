@@ -80,12 +80,12 @@ def paving(side=1024):
     under = smooth(flakes, 12) - flakes
     under = np.clip(under / under.std(), -2, 2.5)
     wet = cloud(5, 131) - .5
-    tone = .47 + .035 * crisp - .032 * under + .2 * (cloud(3, 101) - .5) + .16 * (cloud(14, 105) - .5)
+    tone = .47 + .055 * crisp - .032 * under + .2 * (cloud(3, 101) - .5) + .16 * (cloud(14, 105) - .5)
     warm = .05 * (cloud(4, 111) - .5) + .01 * crisp
     save(OUT, 'paving-albedo', np.clip(tone, .04, 1)[:, :, None] * np.stack([1 + warm, np.ones_like(warm), 1 - warm], axis=-1), True)
     face = scanned('worn_rock_natural_01', 'nor_gl', side) * 2 - 1
-    slope = .16 * face[:, :, :2] / np.maximum(face[:, :, 2:], .2)
-    for height, steep in [(smooth(flakes, 2), 6), (smooth(cloud(10, 141), 16), 3)]:
+    slope = .26 * face[:, :, :2] / np.maximum(face[:, :, 2:], .2)
+    for height, steep in [(smooth(flakes, 2), 7.5), (smooth(cloud(10, 141), 16), 3)]:
         step = relief(height, steep) * 2 - 1
         slope = slope + step[:, :, :2] / step[:, :, 2:]
     normal = np.concatenate([slope, np.ones((side, side, 1))], axis=-1)
