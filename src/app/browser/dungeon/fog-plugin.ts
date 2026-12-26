@@ -61,7 +61,8 @@ interface FogView {
   hero: Point;
   pitch: number;
   toward: Point;
-  texture: RawTexture
+  texture: RawTexture;
+  seeThrough: boolean
 }
 
 const f = (v: number) => v.toFixed(4);
@@ -72,8 +73,8 @@ const f = (v: number) => v.toFixed(4);
 // declared. The discards come first in `main`, before any lighting is paid for, and before the prepass writes, so
 // an unexplored or cut-away pixel leaves no trace in the ambient occlusion either.
 // The mask is read as `FOG_SAMPLE` in `fog.ts` says.
-// The cut-away is `cutAway` in `fog.ts`, with `fogBand.xy` the camera pitch's cosine and sine, and `fogToward` the
-// unit step on the ground toward the camera.
+// The cut-away is `cutAway` in `fog.ts`. `fogBand.xy` holds the camera pitch's cosine and sine, `fogBand.z` is 1 where
+// there is a cut-away and 0 where there is none, and `fogToward` is the unit step on the ground toward the camera.
 // `texelFetch` and a one-channel texture need WebGL2, as SSAO2 does.
 // What the template works out for itself (the 5 mm under the coping's bevel, the digits a value is printed to) is a
 // numeric setting. The look's numbers are `STONE_LOOK`'s, `FOG_LOOK`'s and `CUT_AWAY`'s; the few the shader's text
@@ -138,7 +139,7 @@ vec2 dungeonAhead = vPositionW.xz - fogHero;
 float dungeonAlong = dot(dungeonAhead, fogToward), dungeonAcross = dungeonAhead.x * fogToward.y - dungeonAhead.y * fogToward.x;
 float dungeonUp = (vPositionW.y - ${f(CUT_AWAY.centre)}) * fogBand.x - dungeonAlong * fogBand.y;
 float dungeonOut = length(vec2(dungeonAcross / ${f(CUT_AWAY.across)}, dungeonUp / ${f(CUT_AWAY.up)}));
-float dungeonCut = ${f(CUT_AWAY.most)} * (1.0 - smoothstep(${f(CUT_AWAY.soft)}, 1.0, dungeonOut))
+float dungeonCut = fogBand.z * ${f(CUT_AWAY.most)} * (1.0 - smoothstep(${f(CUT_AWAY.soft)}, 1.0, dungeonOut))
   * smoothstep(0.0, ${f(CUT_AWAY.ahead)}, dungeonAlong) * smoothstep(${f(CUT_AWAY.foot[0])}, ${f(CUT_AWAY.foot[1])}, vPositionW.y);
 if (dungeonBayer4(gl_FragCoord.xy) < dungeonCut) discard;
 #endif
@@ -193,9 +194,9 @@ class DungeonFogPlugin extends MaterialPluginBase {
     return shaderType === "fragment" && shaderLanguage === ShaderLanguage.GLSL ? FRAGMENT : null;
   }
   override bindForSubMesh(uniformBuffer: UniformBuffer, _scene: Scene, _engine: AbstractEngine, _subMesh: SubMesh): void {
-    const { hero, pitch, size, texture, toward } = this.view;
+    const { hero, pitch, size, texture, toward, seeThrough } = this.view;
     uniformBuffer.updateFloat2("fogHero", hero.x, hero.z);
-    uniformBuffer.updateFloat4("fogBand", Math.cos(pitch), Math.sin(pitch), 0, size);
+    uniformBuffer.updateFloat4("fogBand", Math.cos(pitch), Math.sin(pitch), Number(seeThrough), size);
     uniformBuffer.updateFloat2("fogToward", toward.x, toward.z);
     uniformBuffer.setTexture("fogMaskSampler", texture);
   }
@@ -212,6 +213,8 @@ export interface DungeonFog {
   update(visible: ReadonlySet<number>, explored: ReadonlySet<number>, pitch: number, toward: Point): void;
   /** Where the hero stands, which the cut-away is about. */
   setHero(hero: Point): void;
+  /** Whether what stands between the camera and the hero is seen through. A look that cuts its own walls has no need of it. */
+  setSeeThrough(on: boolean): void;
   dispose(): void;
 }
 
@@ -237,7 +240,7 @@ export function dungeonFog(scene: Scene, map: DungeonMap): DungeonFog {
   texture.name = "dungeon fog mask";
   texture.wrapU = texture.wrapV = Constants.TEXTURE_CLAMP_ADDRESSMODE;
   const view: FogView = { size: map.size, hero: { x: map.start.x, z: map.start.z }, pitch: Math.PI / 6,
-    toward: cameraToward(CAMERA_AZIMUTH), texture };
+    toward: cameraToward(CAMERA_AZIMUTH), texture, seeThrough: true };
   const plugins: DungeonFogPlugin[] = [];
   const solid = solidCells(map);
   const sceneryMemory = new Set<number>();
@@ -268,6 +271,7 @@ export function dungeonFog(scene: Scene, map: DungeonMap): DungeonFog {
       view.hero.x = hero.x;
       view.hero.z = hero.z;
     },
+    setSeeThrough(on: boolean): void { view.seeThrough = on; },
     dispose(): void { texture.dispose(); },
   };
 }

@@ -179,6 +179,21 @@
       "kind": "data",
       "licence": "docs/art/crypt.md"
     },
+    "crypt-kit/paving-albedo.png": {
+      "source": "assets/art/environment/crypt-kit/paving-albedo.png",
+      "kind": "colour",
+      "licence": "docs/art/crypt.md"
+    },
+    "crypt-kit/paving-normal.png": {
+      "source": "assets/art/environment/crypt-kit/paving-normal.png",
+      "kind": "normal",
+      "licence": "docs/art/crypt.md"
+    },
+    "crypt-kit/paving-orm.png": {
+      "source": "assets/art/environment/crypt-kit/paving-orm.png",
+      "kind": "data",
+      "licence": "docs/art/crypt.md"
+    },
     "crypt-kit/wood-albedo.png": {
       "source": "assets/art/environment/crypt-kit/wood-albedo.png",
       "kind": "colour",

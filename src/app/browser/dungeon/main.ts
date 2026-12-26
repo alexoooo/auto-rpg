@@ -484,6 +484,8 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
         look: cryptPlan ? cryptLook(cryptPlan) : REFERENCE_LOOK,
       });
       stillShown();
+      // The lantern shows who fights; the fires alone light the stone.
+      lighting.lantern.excludedMeshes = run.level.surfaces;
       if (page.selectedQuality === "reduced") lighting.setLook({ ssao: false });
     }
     if (run.level.solids.length !== solids) {

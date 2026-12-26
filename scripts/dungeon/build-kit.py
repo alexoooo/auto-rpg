@@ -48,7 +48,7 @@ class Module:
 def earth(kit, x0, x1, z0, z1):
     """What is seen between stones that lie on the ground: dark earth."""
     ring = [(x0, z0), (x1, z0), (x1, z1), (x0, z1)]
-    kit.sheet('earth').add([(x, -.03, z) for x, z in ring], [(0, 1, 0)] * 4, [(.16, .16, .16)] * 4, ring, [(0, 1, 2, 3)])
+    kit.sheet('earth').add([(x, m.BED, z) for x, z in ring], [(0, 1, 0)] * 4, [(.16, .16, .16)] * 4, ring, [(0, 1, 2, 3)])
 
 
 def rock(kit, half, rng, ends=None):
@@ -80,7 +80,7 @@ def corner(side):
         m.wall(kit['wall'], FRONT, *ends, rng)
         if side < 0:
             m.coping(kit['wall'], FRONT, -1.5, -.5, rng)
-            m.cut(kit['wall'], FRONT, -1.5, -.5, 0, rng)
+            m.ledge(kit['wall'], FRONT, -1.5, -.5, 0, rng)
             m.outside(kit['wall'], BACK, .5, 1.5, rng)
             m.outside(kit['wall'], Panel(90, -1.5), -.5, .5, rng)
     return build
@@ -112,8 +112,7 @@ def repair(kit, rng):
     """A wall patched with whatever stone was to hand, and tied with iron."""
     rock(kit, .5, rng)
     stone = kit['wall']
-    m.core(stone, FRONT, -.5, .5, m.LEDGE, m.COPING, m.FACE + .1)
-    m.cut(stone, FRONT, -.5, .5, m.FACE, rng)
+    m.core(stone, FRONT, -.5, .5, m.LEDGE, m.TOP - .04, m.FACE + .1)
     y = m.LEDGE
     for high in (.17, .24, .15, .3, .2, .16, .28, .19):
         m.courses(stone, FRONT, -.5, .5, y, y + high, m.FACE - .05, rng, long=(.2, .6), push=.07, cuts=4)
@@ -130,7 +129,7 @@ def niche(kit, rng):
     reach = m.ARCH + m.RING
     for a, b in [(-1.5, -reach), (reach, 1.5)]:
         m.pier(stone, FRONT, a, b, rng)
-    m.stones(stone, FRONT, [(way * rng.uniform(.38, .66), m.LEDGE - .02, rng.uniform(.25, .6), rng.uniform(.08, .2)) for way in (-1, -1, 1, 1)], rng)
+    m.stones(stone, FRONT, [(way * rng.uniform(.38, .66), m.LEDGE + .005, rng.uniform(.25, .6), rng.uniform(.08, .2)) for way in (-1, -1, 1, 1)], rng)
 
 
 def portal(kit, rng):

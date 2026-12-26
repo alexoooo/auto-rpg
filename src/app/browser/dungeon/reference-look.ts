@@ -54,16 +54,16 @@ const TORCH_SHADOW = Object.freeze({
   range: 12,
   near: .1,
   far: 18,
-  colour: "#ff7224",
+  colour: "#ff6a1c",
 });
 /** The stone of both, the Arena's own maps (`scripts/forge/build-assets.py`), set by eye: cut stone is `paler` than what feet have
  * worn and duller by `dull`; a floor shows `relief` of its maps' relief, and `shine` of a flame's, which is broad where the light
  * that stands for it is a point, and `sky` of the sky's reflection: enough to show its grain, short of a grey sheen. */
-const STONE = Object.freeze({ paler: 1.9, dull: .35, relief: 1.1, shine: .6, sky: .4 });
+const STONE = Object.freeze({ paler: 1.5, dull: .35, relief: 1.6, shine: 1.15, sky: .5 });
 /** How the near walls are cut away, set by eye. */
 const CUTAWAY = Object.freeze({
-  /** A wall is cut above this height, m: what is left is a low sill. */
-  sill: 0.85,
+  /** A wall is cut above this height, m: what is left is its plinth (`LEDGE` in `scripts/dungeon/masonry.py`). */
+  sill: 0.635,
   /** A piece faces away from the camera when the cosine between its facing and the camera's bearing is below
    * this. */
   facing: -.1,
@@ -103,7 +103,7 @@ class CryptDamp extends MaterialPluginBase {
         }`,
       CUSTOM_FRAGMENT_BEFORE_LIGHTS: "surfaceAlbedo *= mix(1.0,0.64,cryptDamp(vPositionW.xz));",
       // A film of water smooths the stone by a share of its own roughness, so that a fire is seen in it broken as the stone is.
-      CUSTOM_FRAGMENT_UPDATE_METALLICROUGHNESS: "metallicRoughness.g *= mix(1.0,0.62,cryptDamp(vPositionW.xz));",
+      CUSTOM_FRAGMENT_UPDATE_METALLICROUGHNESS: "metallicRoughness.g *= mix(1.0,0.7,cryptDamp(vPositionW.xz));",
     } : null;
   }
 }
@@ -212,7 +212,7 @@ interface ChamberLook {
 /** The reference chamber: one model placed whole, its two near walls cut by its bounds. */
 export const REFERENCE_LOOK: ChamberLook = Object.freeze({
   model: "dungeon-reference/chamber.glb",
-  fire: 76,
+  fire: 90,
   furnished: false,
   walled: ["wall", "tomb", "root"],
   torches: REFERENCE_TORCHES,
@@ -288,6 +288,7 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
     root.rotationQuaternion=Quaternion.Identity();
     root.scaling.setAll(1);
   }
+  level.fog.setSeeThrough(false);
   const maps: Texture[] = [];
   const loaded = (asset: string, colour: boolean) => new Promise<Texture>((resolve, reject) => {
     const texture = new Texture(art.texture(asset), scene, false, false,
@@ -298,8 +299,9 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
   });
   const family = (name: string, colour: string) => Promise.all([
     loaded(`${name}-${colour}.png`, true), loaded(`${name}-normal.png`, false), loaded(`${name}-orm.png`, false)]);
-  const [stone, timber, weave, mossMap] = await Promise.all([
+  const [stone, paving, timber, weave, mossMap] = await Promise.all([
     family("forge/slab", "color"),
+    family("crypt-kit/paving", "albedo"),
     look.furnished ? family("crypt-kit/wood", "albedo") : null,
     look.furnished ? family("crypt-kit/cloth", "albedo") : null,
     loaded("forge/moss.png", true),
@@ -325,7 +327,7 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
   const wall=textured("crypt.wall", "#dbd7ca");
   wall.albedoColor.scaleInPlace(STONE.paler);
   wall.specularIntensity=STONE.dull;
-  const floor=textured("crypt.floor", "#e6e8ed");
+  const floor=textured("crypt.floor", "#9a9fa6", paving);
   floor.specularIntensity=STONE.shine;
   floor.environmentIntensity=STONE.sky;
   const worn=(floor.bumpTexture as Texture).clone();
@@ -343,8 +345,10 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
   const ember=flatStone(scene,"crypt.ember","#ffffff");
   ember.unlit=true;
   ember.albedoColor=new Color3(3,3,3);
-  const iron=flatStone(scene,"reference.iron","#37312c",.78);
-  iron.metallic=.85;
+  // Iron is hammered, black and rusted, and takes its grain from the stone's maps.
+  const iron=textured("reference.iron","#6b5a4c");
+  iron.useMetallnessFromMetallicTextureBlue=false;
+  iron.metallic=.5;
   const tomb=textured("crypt.tomb", "#ddd5c3");
   const sharedWood = () => surface(scene,TEXTURED_SURFACES.wood,browserTextures(art));
   const wood=timber ? textured("crypt.wood","#ded1be",timber) : sharedWood();

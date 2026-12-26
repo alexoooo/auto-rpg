@@ -57,42 +57,45 @@ def arcade(piece, wall, a, b, arches, rng, broken=None):
         gaps.append((at, centre - reach))
         m.arch(piece, wall.panel, wall.sign * centre, rng)
         at = centre + reach
-    gaps.append((at, broken[0] if broken else b))
+    gaps += [(at, broken[0]), (broken[1], b)] if broken else [(at, b)]
     for low, high in gaps:
         if high - low > .1:
             wall.lay(m.pier, piece, low, high, rng)
     if broken:
         wall.lay(m.breach, piece, *broken, rng)
         wall.lay(m.plinth, piece, a, broken[0], rng)
+        wall.lay(m.plinth, piece, broken[1], b, rng)
     else:
         wall.lay(m.plinth, piece, a, b, rng)
 
 
-def shell(piece, root, rng):
+def shell(piece, ends, root, rng):
     west, east, north, south = Wall('west', WEST), Wall('east', EAST), Wall('north', NORTH), Wall('south', SOUTH)
     for wall in (west, east):
-        # It runs on into the corners, behind the walls that meet it.
+        # Two walls that meet run on, each behind the other.
         arcade(piece, wall, SOUTH - .3, NORTH + .3, (6, 9, 12), rng)
         wall.lay(m.coping, piece, SOUTH, NORTH, rng)
-        wall.behind(piece, SOUTH - 1, NORTH + 1, rng)
+        wall.behind(piece, SOUTH - .96, NORTH + .96, rng)
     for wall in (north, south):
-        arcade(piece, wall, WEST, DOOR[0], (5.5,), rng)
-        arcade(piece, wall, DOOR[1], EAST, (12.4,), rng, (14, EAST))
+        arcade(piece, wall, WEST - .3, DOOR[0], (5.5,), rng)
+        arcade(piece, wall, DOOR[1], EAST + .3, (12.4,), rng, (13.85, EAST - .25))
         # The corners of the rock are the longer walls'.
         for a, b in [(WEST - 1, DOOR[0]), (DOOR[1], EAST + 1)]:
             wall.lay(m.coping, piece, a, b, rng)
-            wall.behind(piece, a, b, rng)
+        # The back stops short of the passage, whose own sides stand back from the corner.
+        wall.behind(piece, WEST - .96, DOOR[0] - m.FACE, rng)
+        wall.behind(piece, DOOR[1] + m.FACE, EAST + .96, rng)
         for a, b in [(WEST - 1, WEST), (EAST, EAST + 1)]:
-            m.cut(piece, wall.panel, *sorted((wall.sign * a, wall.sign * b)), 0, rng)
+            wall.lay(m.ledge, piece, a, b, 0, rng)
     # Each wall ends at the corner, a little into the room, so that the cut that takes the wall beside it (`REFERENCE_CHAMBER` in
     # `reference-look.ts`) leaves it whole.
     inset = .08
-    for low in (SOUTH - .98, NORTH + m.FACE - .02):
-        Wall('east', WEST + inset).lay(m.end, piece, low, low + 1 - m.FACE, 0, rng)
-        Wall('west', EAST - inset).lay(m.end, piece, low, low + 1 - m.FACE, 0, rng)
-    for low in (WEST - .98, EAST + m.FACE - .02):
-        Wall('north', SOUTH + inset).lay(m.end, piece, low, low + 1 - m.FACE, 0, rng)
-        Wall('south', NORTH - inset).lay(m.end, piece, low, low + 1 - m.FACE, 0, rng)
+    for low in (SOUTH - .98, NORTH + .05):
+        Wall('east', WEST + inset).lay(m.end, ends, low, low + .93, 0, rng)
+        Wall('west', EAST - inset).lay(m.end, ends, low, low + .93, 0, rng)
+    for low in (WEST - .98, EAST + .05):
+        Wall('north', SOUTH + inset).lay(m.end, ends, low, low + .93, 0, rng)
+        Wall('south', NORTH - inset).lay(m.end, ends, low, low + .93, 0, rng)
     # The doorway's stones, and an open arch of the same over the way in.
     north.lay(m.lintel, piece, *DOOR, 2.5, rng)
     for near, far, end in [(NORTH, END, 'north'), (SOUTH, BEGIN, 'south')]:
@@ -100,16 +103,18 @@ def shell(piece, root, rng):
             wall = Wall(side, at)
             a, b = sorted((near, far))
             beyond = (near + 1, far + 1) if far > near else (far - 1, near - 1)
-            wall.lay(m.plinth, piece, a, b, rng)
-            wall.lay(m.wall, piece, a, b, rng)
+            # It runs on behind the wall at the passage's end.
+            on = (a, b + .3) if far > near else (a - .3, b)
+            wall.lay(m.plinth, piece, *on, rng)
+            wall.lay(m.wall, piece, *on, rng)
             wall.lay(m.coping, piece, *beyond, rng)
-            wall.behind(piece, *beyond, rng)
+            wall.behind(piece, *((near + 1 - m.FACE, far + .96) if far > near else (far - .96, near - 1 + m.FACE)), rng)
         wall = Wall(end, far)
         for build in (m.plinth, m.wall, m.coping):
-            wall.lay(build, piece, *DOOR, rng)
-        wall.behind(piece, DOOR[0] - 1, DOOR[1] + 1, rng)
+            wall.lay(build, piece, DOOR[0] - .3, DOOR[1] + .3, rng)
+        wall.behind(piece, DOOR[0] - .96, DOOR[1] + .96, rng)
         for a, b in [(DOOR[0] - 1, DOOR[0]), (DOOR[1], DOOR[1] + 1)]:
-            m.cut(piece, wall.panel, *sorted((wall.sign * a, wall.sign * b)), 0, rng)
+            wall.lay(m.ledge, piece, a, b, 0, rng)
     hanging(root, west, (7.32, 10.72), rng)
     hanging(root, north, (4.02, 13.75), rng)
 
@@ -131,7 +136,7 @@ def litter(piece, rng):
     for side, at, arches in [('west', WEST, (6, 9, 12)), ('east', EAST, (6, 9, 12)), ('north', NORTH, (5.5, 12.4)), ('south', SOUTH, (5.5, 12.4))]:
         wall = Wall(side, at)
         for centre in arches:
-            m.stones(piece, wall.panel, [(wall.sign * centre + way * rng.uniform(.38, .66), m.LEDGE - .02, rng.uniform(.2, .6), rng.uniform(.08, .2))
+            m.stones(piece, wall.panel, [(wall.sign * centre + way * rng.uniform(.38, .66), m.LEDGE + .005, rng.uniform(.2, .6), rng.uniform(.08, .2))
                                          for way in (-1, 1) for _ in range(rng.randrange(1, 4))], rng)
 
 
@@ -153,8 +158,8 @@ def ground(rng):
     slabs, moss, earth = Sheet('reference.floor'), Sheet('reference.moss'), Sheet('reference.earth')
     damp = lambda p: .5 - .8 * ramp(to_wall(p), .2, 2.2)  # noqa: E731
     for x0, x1, z0, z1 in [(WEST, EAST, SOUTH, NORTH), (*DOOR, BEGIN, SOUTH), (*DOOR, NORTH, END)]:
-        m.lay_floor(slabs, moss, x0 - .03, x1 + .03, -z1, -z0, rng, shelter, damp)
-        earth.add([(x, -.03, z) for x, z in [(x0 - .2, -z1 - .2), (x1 + .2, -z1 - .2), (x1 + .2, -z0 + .2), (x0 - .2, -z0 + .2)]], [(0, 1, 0)] * 4,
+        m.lay_floor(slabs, moss, x0 - .06, x1 + .06, -z1 - .06, -z0 + .06, rng, shelter, damp)
+        earth.add([(x, m.BED, z) for x, z in [(x0 - .2, -z1 - .2), (x1 + .2, -z1 - .2), (x1 + .2, -z0 + .2), (x0 - .2, -z0 + .2)]], [(0, 1, 0)] * 4,
                   [(.16, .16, .16)] * 4, [(x, z) for x, z in [(x0, z0), (x1, z0), (x1, z1), (x0, z1)]], [(0, 1, 2, 3)])
     return [sheet.build() for sheet in (slabs, moss, earth)]
 
@@ -163,8 +168,8 @@ def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     OUT.mkdir(parents=True, exist_ok=True)
     rng = random.Random(271828)
-    pieces = {name: Piece(name) for name in ('reference.wall', 'reference.tomb', 'reference.root', 'basket__iron', 'basket__ember')}
-    shell(pieces['reference.wall'], pieces['reference.root'], rng)
+    pieces = {name: Piece(name) for name in ('reference.wall', 'ends', 'reference.tomb', 'reference.root', 'basket__iron', 'basket__ember')}
+    shell(pieces['reference.wall'], pieces['ends'], pieces['reference.root'], rng)
     litter(pieces['reference.wall'], rng)
     m.tomb(pieces['reference.tomb'], (TOMB[0], -TOMB[1]), rng)
     m.basket(pieces['basket__iron'], pieces['basket__ember'], FIRE - m.LEDGE, rng)
@@ -181,6 +186,13 @@ def main():
     for o in stone + fire:
         openness[o.name] = .12 + .88 * openness[o.name]
     dress(made['reference.wall'], openness['reference.wall'], worn=.55)
+    # A wall's end is seen only where the wall that hides it is cut away, and lit as if that one were not there.
+    dress(made['ends'], .8, worn=.3)
+    bpy.ops.object.select_all(action='DESELECT')
+    made.pop('ends').select_set(True)
+    made['reference.wall'].select_set(True)
+    bpy.context.view_layer.objects.active = made['reference.wall']
+    bpy.ops.object.join()
     dress(made['reference.tomb'], openness['reference.tomb'], worn=.25)
     dress(made['reference.root'], openness['reference.root'], worn=0)
     dress(made['basket__iron'], openness['basket__iron'], worn=0)

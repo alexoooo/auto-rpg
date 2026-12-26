@@ -39,12 +39,15 @@ cell of its own, as a mesh `<piece>__<material>` to a material.
 
 - **A wall is whole all round**: its back and its ends show where a passage opens beside it, or where the camera's
   side is cut away. The cut reaches 5 cm into the next cell, so what closes an end stands that far in.
+- **A joint shows dark stone, never the room behind it**: a sheet lies behind every course and under every ledge
+  (`core` and `bed`, `scripts/dungeon/masonry.py`).
 - **A furnishing keeps within its solid** (`CRYPT_FURNITURE`, `src/game/environment/furniture.ts`); the Arena refuses
   one that does not.
 - **A fire's fitting is built about its flame**: `basket` stands on a niche's ledge, `bracket` hangs on a wall.
 - **No two of a piece look alike**: as the pieces are set out, each takes its own place on the maps and its own shade.
 
-`scripts/dungeon/build-surfaces.py` makes the timber's and the cloth's maps. The timber comes from `wood-source.png`, an
+`scripts/dungeon/build-surfaces.py` makes the paving's maps (cleft stone, worn and pitted, which the floors of both
+Crypts wear), the timber's and the cloth's. The timber comes from `wood-source.png`, an
 image model's; [its prompt](../../assets/crypt-kit/wood-source.json) is recorded.
 
 ## Textures
