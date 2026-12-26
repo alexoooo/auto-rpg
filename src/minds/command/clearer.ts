@@ -48,7 +48,7 @@ interface Memory {
  * In a battle it treats every living foe as a possible target and heads through
  * the exit when it opens.
  */
-function clearLevel(level: TeamLevel, most: number, leaving: boolean): Commander {
+function clearLevel(level: TeamLevel, most: number): Commander {
   const battle = level.objective === "battle";
   const state = {
     members: {} as Record<string, Memory>,
@@ -233,7 +233,7 @@ function clearLevel(level: TeamLevel, most: number, leaving: boolean): Commander
   };
 
   return {
-    state, sight: SIGHT_METRES, leaving,
+    state, sight: SIGHT_METRES,
     command(view) {
       lyingSince(state.down, view, level);
       const standing = view.members;
@@ -258,10 +258,7 @@ function clearLevel(level: TeamLevel, most: number, leaving: boolean): Commander
 }
 
 /** A level-clearer (`clearLevel`), whose members a person may order at any time, as under any Commander (`Team`). */
-export const CLEARER = commanderEntry<{ readonly kind: "clearer"; readonly leaving?: boolean } & Sharing>({
-  label: "Level-clearer (AI + your orders)", sides: ["party"], defaults: { kind: "clearer" },
-  keys: { kind: true, foes: true, leaving: true },
-  faults: config => [...sharingFaults(config),
-    ...(config.leaving === undefined || typeof config.leaving === "boolean" ? [] : ["leaving: true or false"])],
-  create: (level, { foes = 1, leaving = true }) => clearLevel(level, foes, leaving),
+export const CLEARER = commanderEntry<{ readonly kind: "clearer" } & Sharing>({
+  label: "Level-clearer (AI + your orders)", sides: ["party"], defaults: { kind: "clearer" }, keys: { kind: true, foes: true },
+  faults: sharingFaults, create: (level, { foes = 1 }) => clearLevel(level, foes),
 });

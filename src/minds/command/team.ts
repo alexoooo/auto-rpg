@@ -102,7 +102,7 @@ export function createTeam(level: TeamLevel, commander: Commander | null): Team 
       case "go": {
         const request = placeMovement(objective.to, ARRIVAL.point);
         const exiting = level.objective === "battle" && !senses.others.some(other => other.fighting);
-        const by = exiting && commander?.leaving !== false ? leaving(member, senses) : undefined;
+        const by = exiting ? leaving(member, senses) : undefined;
         const move = throughDoors(door, member, by && request.kind === "place" ? { ...request, by } : request, senses, level);
         return { move, face: null, firm: true };
       }

@@ -15,9 +15,10 @@ have total control of the entire codebase?"
   stalled fight or a foe who stays down, and keeps together, because its forecast says so and not by a rule for each.
   The owner says whether the old one goes.
 
-`leaving()`, which picks the fallen body a walk to the exit goes round, comes out of `Team` if the navigator does without
-it. It acts only after the last kill, so take the starts of step 2's one-foe side where it stepped in (an `out` row whose `by`
-names it; 7 of 96 at `817be93ba`), play those again on the same commit without it, and compare whether and when he gets out.
+`leaving()`, which picks the fallen body a walk to the exit goes round, comes out of `Team` once he gets out without it. **Read
+2026-12-25** on 48 starts (seeds 1201 to 1248) played again without it: it had a hand in 6, and 5 of them got out from .8 s sooner to 2.4 s later.
+Seed 1245 never did: the place he is sent to before the open gate, (9, 12) (`exitGoal`, `src/game/dungeon/door-approach.ts`), lay under a
+dead skeleton, while a clear way of two legs led from where he stood to the exit. So it stays until that is mended.
 
 ## Step 2: the Mind chooses among its foes
 

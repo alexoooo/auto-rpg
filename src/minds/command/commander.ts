@@ -48,8 +48,6 @@ export interface Commander {
   readonly state: object;
   /** How far its members see a foe along a clear line, m. */
   readonly sight: number;
-  /** Only for a test, and gone once it is read: false where a member on its way out is not walked past a fallen body (`leaving`). */
-  readonly leaving?: boolean;
   /** Each member's objective, by id; one not named stands. */
   command(team: TeamView): ReadonlyMap<string, Objective>;
 }
