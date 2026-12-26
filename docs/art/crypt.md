@@ -1,12 +1,12 @@
 # The crypt's art
 
-Two authored Blender sources dress the crypt (`?play=dungeon`, `src/game/dungeon/`): the Rootbound
-Crypt's chamber (`chamber.glb`, drawn by `dressReference`, `src/app/browser/dungeon/reference-look.ts`) and the
-Random Crypt's kit (`kit.glb`, placed by `assembleCryptKit`, `src/app/browser/environment/crypt-kit.ts`; the
-Arena's columns use it too). The chamber is built with
-the Arena's masonry tools and wears its stone maps ([the Forge](../../assets/forge/README.md)). The kit's
-stone and timber source images come from an image model, whose prompts are recorded. The art carries no collision;
-the map's solids do.
+Two models, each built by a script, dress the crypts (`?play=dungeon`, `src/game/dungeon/`): the Rootbound
+Crypt's chamber (`chamber.glb`) and the Random Crypt's kit (`kit.glb`), whose pieces `assembleCryptKit`
+(`src/app/browser/environment/crypt-kit.ts`) sets out as the plan says; the Arena's furniture is the kit's too. Both are
+built with the Arena's masonry tools and wear its stone maps ([the Forge](../../assets/forge/README.md)), and
+`dressReference` (`src/app/browser/dungeon/reference-look.ts`) draws both by one set of rules: the fires are the key
+light, and a faint cold fill, the reflection and the hero's lantern keep the rest readable (`CRYPT_LIGHT`,
+`src/app/browser/dungeon/lighting.ts`). The art carries no collision; the map's solids do.
 
 ## Rebuilding the chamber
 
@@ -31,24 +31,21 @@ sheltered it stands, which Cycles measures.
 ## Rebuilding the kit
 
 ```powershell
-blender --background --python scripts/dungeon/build-kit.py
+blender --background --factory-startup --python-exit-code 1 --python scripts/dungeon/build-kit.py
 ```
 
-`scripts/dungeon/build-kit.py` uses the same helpers (`crypt_geometry.py`) and writes
-`assets/crypt-kit/kit.blend`, `assets/crypt-kit/manifest.json` (triangles per piece and the output
-hashes) and `assets/art/environment/crypt-kit/kit.glb`: metre-space pieces with their origins
-baked in. The tomb is taken from the sarcophagus in `assets/dungeon-reference/chamber.blend`. `crypt_stone.py` builds the macro
-relief in the stone's faces, removes wall faces buried in their supports, and chips the paving
-while keeping it within a centimetre of the collision floor.
+`scripts/dungeon/build-kit.py` builds each piece of the plan (`src/game/dungeon/crypt-plan.ts`) of the same masonry, in a
+cell of its own, as a mesh `<piece>__<material>` to a material.
 
-`crypt_surfaces.py` writes nine maps beside `kit.glb`: stone albedo at 1024 px, normal at 384 px
-and packed occlusion/roughness/metalness at 256 px; timber at 512/256/128 px; cloth at 128 px.
-The stone and timber source PNGs (`stone-source.png`, `wood-source.png`) are generated material
-inputs; [the material prompts](../../assets/crypt-kit/stone-source.json) record their provenance.
-Fine normal relief is inferred from the source images' luminance; it is not a measured height
-scan. Texture reduction averages each source footprint, and stone normal slopes use the UVs'
-metre scale and the authored relief depth. Macro stone relief is geometry. Cloth weave is
-authored at seed 161803.
+- **A wall is whole all round**: its back and its ends show where a passage opens beside it, or where the camera's
+  side is cut away. The cut reaches 5 cm into the next cell, so what closes an end stands that far in.
+- **A furnishing keeps within its solid** (`CRYPT_FURNITURE`, `src/game/environment/furniture.ts`); the Arena refuses
+  one that does not.
+- **A fire's fitting is built about its flame**: `basket` stands on a niche's ledge, `bracket` hangs on a wall.
+- **No two of a piece look alike**: as the pieces are set out, each takes its own place on the maps and its own shade.
+
+`scripts/dungeon/build-surfaces.py` makes the timber's and the cloth's maps. The timber comes from `wood-source.png`, an
+image model's; [its prompt](../../assets/crypt-kit/wood-source.json) is recorded.
 
 ## Textures
 

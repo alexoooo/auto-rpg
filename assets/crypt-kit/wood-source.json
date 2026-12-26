@@ -1,0 +1,7 @@
+{
+  "tool": "built-in image_gen",
+  "use": "Timber base colour input to scripts/dungeon/build-surfaces.py",
+  "source": "assets/art/environment/crypt-kit/wood-source.png",
+  "prompt": "A seamless square PBR base-colour texture of a single continuous surface of heavily weathered medieval dark oak timber, photographic scan quality. Straight-on orthographic flat unlit diffuse albedo, no shadows or specular lighting. Deep long irregular grain runs vertically, split fibres, worn pale grain ridges, black crevices, small natural knots, subtle rust and soot stains, brown charcoal and grey-brown oak colours. Rich tangible intricate grain detail at multiple scales, old dungeon bench and weapon rack timber. No separate boards, no plank seams, no nails, no metal, no objects, no background, no text, no border. Not smooth varnished wood. Tile cleanly edge-to-edge.",
+  "normal": "Fine relief inferred from luminance"
+}

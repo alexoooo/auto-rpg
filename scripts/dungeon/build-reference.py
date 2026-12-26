@@ -17,7 +17,7 @@ from deliver import export  # noqa: E402
 from floor import Sheet  # noqa: E402
 import masonry as m  # noqa: E402
 from scene import cycles  # noqa: E402
-from stone import Panel, Piece, noise, ramp  # noqa: E402
+from stone import Panel, Piece, ramp  # noqa: E402
 from surface import dress, sheltered  # noqa: E402
 
 OUT = ROOT / 'assets/art/environment/dungeon-reference'
@@ -26,6 +26,8 @@ WEST, EAST, SOUTH, NORTH = 3.5, 15.5, 4.5, 13.5
 DOOR = (7.5, 10.5)
 BEGIN, END = 1.5, 18.5
 TOMB = (12.8, 6.6)
+# How high its fires burn, m (`REFERENCE_TORCHES`).
+FIRE = 1.45
 
 
 class Wall:
@@ -146,11 +148,6 @@ def ground(rng):
     return [sheet.build() for sheet in (slabs, moss, earth)]
 
 
-def ember(places):
-    """How hot a coal is where it is seen: cold crusts on the heap, fire between them."""
-    return .12 + ramp(noise(places, 26, 3), .38, .72) * (1.25 - ramp(places[:, 2], .58, .74) * .5)
-
-
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     OUT.mkdir(parents=True, exist_ok=True)
@@ -159,7 +156,7 @@ def main():
     shell(pieces['reference.wall'], pieces['reference.root'], rng)
     litter(pieces['reference.wall'], rng)
     m.tomb(pieces['reference.tomb'], (TOMB[0], -TOMB[1]), rng)
-    m.basket(pieces['basket__iron'], pieces['basket__ember'], rng)
+    m.basket(pieces['basket__iron'], pieces['basket__ember'], FIRE - m.LEDGE, rng)
     names = ('stone', 'tomb', 'root', 'iron', 'ember')
     materials = {name: bpy.data.materials.new(name) for name in names}
     made = {name: piece.build(materials) for name, piece in pieces.items()}
@@ -176,7 +173,7 @@ def main():
     dress(made['reference.tomb'], openness['reference.tomb'], worn=.25)
     dress(made['reference.root'], openness['reference.root'], worn=0)
     dress(made['basket__iron'], openness['basket__iron'], worn=0)
-    dress(made['basket__ember'], 1, worn=0, hue=(1, .3, .06), tone=ember)
+    dress(made['basket__ember'], 1, worn=0, hue=(1, .3, .06), tone=m.ember)
     for o in fire:
         o.location = (0, 0, 0)
     for o in made.values():

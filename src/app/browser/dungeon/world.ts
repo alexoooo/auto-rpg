@@ -115,6 +115,8 @@ function mergedQuads(scene: Scene, prefix: string, quads: readonly Quad[], metre
  * z. Every piece sits inside the door's collider box, and goes when it does. */
 const DOOR_LEAF = Object.freeze({
   planks: 6, gap: 0.02, height: 2.42, depths: Object.freeze([0.2, 0.24] as const),
+  /** A board within the planks, seen where a wall between the camera and the floor is cut and its door with it. */
+  core: Object.freeze({ y: 0.83, height: 0.02, depth: 0.23 }),
   bands: Object.freeze([0.55, 1.85] as const), bandHeight: 0.12, bandDepth: 0.28, bandWidth: 2.9,
   ring: Object.freeze({ x: 0.55, y: 1.2, diameter: 0.18, thickness: 0.03 }),
 });
@@ -200,6 +202,8 @@ export function buildDungeonWorld(scene: Scene, map: DungeonMap, look: DungeonSu
       plank.position.set(-1.5 + L.gap + width / 2 + i * (width + L.gap), 0.02 + L.height / 2, 0);
       return plank;
     });
+    const core = MeshBuilder.CreateBox("core", { width: 3 - L.gap * 2, height: L.core.height, depth: L.core.depth }, scene);
+    core.position.y = L.core.y;
     const bands = L.bands.map(y => {
       const band = MeshBuilder.CreateBox("band", { width: L.bandWidth, height: L.bandHeight, depth: L.bandDepth }, scene);
       band.position.y = y;
@@ -212,7 +216,7 @@ export function buildDungeonWorld(scene: Scene, map: DungeonMap, look: DungeonSu
       return ring;
     });
     const leaf = [
-      fitting(`door.${d.id}.leaf`, planks, d.point.x, d.point.z, turn),
+      fitting(`door.${d.id}.leaf`, [...planks, core], d.point.x, d.point.z, turn),
       fitting(`door.${d.id}.iron`, [...bands, ...rings], d.point.x, d.point.z, turn),
     ];
     leaf[0].material = wood;

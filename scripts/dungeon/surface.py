@@ -39,8 +39,29 @@ def read(owner, layer, field, width, kind=np.float32):
     return values.reshape(-1, width) if width > 1 else values
 
 
-def dress(o, openness, *, worn, hue=(1, 1, 1), tone=lambda places: 1.0):
-    """Gives `o` the maps' place and the corner colour the game reads. `worn` is how much lighter a worn edge is, `tone` a further
+def cut(flat, patch):
+    """Each corner's place on the stone's maps, m: every stone is cut from another place of the rock, turned another way."""
+    random = np.random.default_rng(0).random((patch.max() + 1, 4))[patch]
+    turn = np.floor(random[:, 0] * 4) * np.pi / 2 + (random[:, 3] - .5) * .5
+    return np.stack([flat[:, 0] * np.cos(turn) - flat[:, 1] * np.sin(turn) + random[:, 1] * SPAN,
+                     flat[:, 0] * np.sin(turn) + flat[:, 1] * np.cos(turn) + random[:, 2] * SPAN], axis=1) / SPAN
+
+
+def sawn(flat, patch):
+    """Each corner's place on the timber's maps: every plank from another place, its grain along its length."""
+    count = patch.max() + 1
+    low, high = np.full((count, 2), np.inf), np.full((count, 2), -np.inf)
+    np.minimum.at(low, patch, flat)
+    np.maximum.at(high, patch, flat)
+    size = (high - low)[patch]
+    along = size[:, 0] > size[:, 1]
+    across, run = np.where(along, flat[:, 1], flat[:, 0]), np.where(along, flat[:, 0], flat[:, 1])
+    random = np.random.default_rng(1).random((count, 2))[patch]
+    return np.stack([across * .9 + random[:, 0], run * .28 + random[:, 1]], axis=1)
+
+
+def dress(o, openness, *, worn, hue=(1, 1, 1), tone=lambda places: 1.0, place=cut):
+    """Gives `o` the maps' `place` and the corner colour the game reads. `worn` is how much lighter a worn edge is, `tone` a further
     share at each place."""
     mesh = o.data
     loops, corners = len(mesh.loops), np.empty(len(mesh.loops), dtype=np.int64)
@@ -51,15 +72,11 @@ def dress(o, openness, *, worn, hue=(1, 1, 1), tone=lambda places: 1.0):
     mesh.attributes['patch'].data.foreach_get('value', patch)
     patch = np.repeat(patch, faces)
     flat = read(mesh.uv_layers['flat'].data, None, 'uv', 2).astype(np.float64)
-    # Every stone is cut from another place of the rock, turned another way.
-    random = np.random.default_rng(0).random((patch.max() + 1, 4))[patch]
-    turn = np.floor(random[:, 0] * 4) * np.pi / 2 + (random[:, 3] - .5) * .5
-    u = flat[:, 0] * np.cos(turn) - flat[:, 1] * np.sin(turn) + random[:, 1] * SPAN
-    v = flat[:, 0] * np.sin(turn) + flat[:, 1] * np.cos(turn) + random[:, 2] * SPAN
+    at = place(flat, patch)
     for layer in list(mesh.uv_layers):
         mesh.uv_layers.remove(layer)
     # Places on the maps to a few millimetres and normals to a degree: what is finer only makes the file larger.
-    mesh.uv_layers.new(name='map').data.foreach_set('uv', (np.round(np.stack([u, v], axis=1) / SPAN * 1024) / 1024).astype(np.float32).ravel())
+    mesh.uv_layers.new(name='map').data.foreach_set('uv', (np.round(at * 1024) / 1024).astype(np.float32).ravel())
     normals = read(mesh.corner_normals, None, 'vector', 3).astype(np.float64)
     mesh.normals_split_custom_set(np.round(normals * 48) / 48)
     places = read(mesh.vertices, None, 'co', 3).astype(np.float64)

@@ -44,7 +44,7 @@ const DAMP_REACH = Object.freeze({ x: 3.8, z: 2.7 });
 /**
  * A torch's shadowing spot light, set by eye: `lift` m above its light, aimed out along its facing
  * and `down`, its cone `cone` rad wide and falling off by `exponent`, reaching `range` m, its
- * shadow drawn from `near` to `far` m; the `colour` and `intensity` of a torch that names none.
+ * shadow drawn from `near` to `far` m, and the `colour` of a torch that names none.
  */
 const TORCH_SHADOW = Object.freeze({
   lift: .1,
@@ -54,11 +54,12 @@ const TORCH_SHADOW = Object.freeze({
   range: 12,
   near: .1,
   far: 18,
-  colour: "#ff7f30",
-  intensity: 40,
+  colour: "#ff7a2c",
 });
-/** How far under a fire's flame its basket stands, m: `basket` in `scripts/dungeon/masonry.py`. */
-const BASKET_FOOT = .83;
+/** The stone of both, the Arena's own maps (`scripts/forge/build-assets.py`), set by eye: cut stone is `paler` than what feet have
+ * worn and duller by `dull`; a floor shows `relief` of its maps' relief, and `shine` of a flame's, which is broad where the light
+ * that stands for it is a point. */
+const STONE = Object.freeze({ paler: 1.9, dull: .35, relief: .55, shine: .5 });
 /** How the near walls are cut away, set by eye. */
 const CUTAWAY = Object.freeze({
   /** A wall is cut above this height, m: what is left is a low sill. */
@@ -196,15 +197,10 @@ class CryptCutaway extends MaterialPluginBase {
 interface ChamberLook {
   /** The model, as an art asset. */
   readonly model: string;
-  /** Its texture families, the first the one a material of no family of its own takes. A look with no
-   * `wood` or `cloth` of its own draws them in the shared wood and a flat cloth. */
-  readonly families: readonly string[];
-  /** The art asset of `family`'s `channel` map. */
-  map(family: string, channel: string): string;
-  /** How much lighter its walls' stone is than its maps. */
-  readonly wallLight: number;
-  /** How much of its maps' relief its floor shows. */
-  readonly floorRelief: number;
+  /** How bright each fire's shadowing light is. */
+  readonly fire: number;
+  /** Whether its timber and its cloth have maps of their own, the kit's. */
+  readonly furnished: boolean;
   /** The materials the fog reads as wall; the built doors are read as the look's wood is. */
   readonly walled: readonly string[];
   readonly torches: readonly TorchPlacement[];
@@ -212,6 +208,8 @@ interface ChamberLook {
   readonly damp: readonly Point[];
   /** The shader predicate for its walls between the camera at `cryptToward` and the floor. */
   readonly cutaway: string;
+  /** The fitting that holds `torch`'s fire: a piece of the model built about its flame. */
+  fitting(torch: TorchPlacement): string;
   /** Whether `torch` hangs on a wall the cut takes, the camera at `azimuth`. */
   frontTorch(torch: TorchPlacement, azimuth: number): boolean;
   /** Its pieces set out from the loaded model, before its root is put back to game metres. */
@@ -220,13 +218,11 @@ interface ChamberLook {
   weather(floor: Material): void;
 }
 
-/** The reference chamber: one model placed whole, its stone the Arena's, its two near walls cut by its bounds. */
+/** The reference chamber: one model placed whole, its two near walls cut by its bounds. */
 export const REFERENCE_LOOK: ChamberLook = Object.freeze({
   model: "dungeon-reference/chamber.glb",
-  families: ["slab"],
-  map: (_family: string, channel: string) => `forge/slab-${channel === "albedo" ? "color" : channel}.png`,
-  wallLight: 1.9,
-  floorRelief: .55,
+  fire: 40,
+  furnished: false,
   walled: ["wall", "tomb", "root"],
   torches: REFERENCE_TORCHES,
   damp: REFERENCE_DAMP,
@@ -237,6 +233,7 @@ export const REFERENCE_LOOK: ChamberLook = Object.freeze({
         || (cryptToward.y > 0.0 ? vPositionW.z > ${max.z} : vPositionW.z < ${min.z});
     }`;
   })(),
+  fitting: () => "basket",
   frontTorch: (torch: TorchPlacement, azimuth: number) => {
     const { min, max } = REFERENCE_CHAMBER;
     return (Math.sin(azimuth) > 0 ? torch.cell.x > max.x : torch.cell.x < min.x)
@@ -250,14 +247,15 @@ export const REFERENCE_LOOK: ChamberLook = Object.freeze({
 export function cryptLook(plan: CryptRoomPlan): ChamberLook {
   return {
     model: "crypt-kit/kit.glb",
-    families: ["floor", "cloth", "wood"],
-    map: (family, channel) => `crypt-kit/${family}-${channel}.png`,
-    wallLight: 1,
-    floorRelief: 1,
-    walled: ["wall", "trim", "root", "earth", "wood"],
+    // Its rooms are wider than the chamber, and most of its fires hang higher.
+    fire: 140,
+    furnished: true,
+    walled: ["wall", "root", "earth", "wood"],
     torches: plan.torches,
     damp: plan.damp,
     cutaway: cutawayShader(plan),
+    // A niche has a ledge for a fire to stand on; on a plain wall it hangs from a bracket.
+    fitting: ({ cell }) => plan.placements.some(p => p.piece === "niche" && p.x === cell.x && p.z === cell.z) ? "basket" : "bracket",
     frontTorch: (torch, azimuth) => facesAway(torch.facing.x, torch.facing.z, azimuth),
     assemble: (container) => { assembleCryptKit(container, plan.placements); },
     weather: (floor) => { new CryptWeathering(floor, plan); },
@@ -299,27 +297,24 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
     root.rotationQuaternion=Quaternion.Identity();
     root.scaling.setAll(1);
   }
-  const loaded = (family: string, channel: string) => new Promise<Texture>((resolve, reject) => {
-    const texture = new Texture(art.texture(look.map(family, channel)), scene, false, false,
-      Texture.TRILINEAR_SAMPLINGMODE, () => resolve(texture), message => {
-        texture.dispose();
-        reject(new Error(message));
-      });
-    texture.gammaSpace = channel === "albedo";
+  const maps: Texture[] = [];
+  const loaded = (asset: string, colour: boolean) => new Promise<Texture>((resolve, reject) => {
+    const texture = new Texture(art.texture(asset), scene, false, false,
+      Texture.TRILINEAR_SAMPLINGMODE, () => resolve(texture), message => reject(new Error(message)));
+    texture.gammaSpace = colour;
     texture.anisotropicFilteringLevel = 4;
+    maps.push(texture);
   });
-  const channels = ["albedo", "normal", "orm"];
-  const sets = await Promise.all(look.families.map(family => Promise.all(channels.map(channel => loaded(family, channel)))));
-  const maps = sets.flat();
+  const family = (name: string, colour: string) => Promise.all([
+    loaded(`${name}-${colour}.png`, true), loaded(`${name}-normal.png`, false), loaded(`${name}-orm.png`, false)]);
+  const [stone, timber, weave, mossMap] = await Promise.all([
+    family("forge/slab", "color"),
+    look.furnished ? family("crypt-kit/wood", "albedo") : null,
+    look.furnished ? family("crypt-kit/cloth", "albedo") : null,
+    loaded("forge/moss.png", true),
+  ]);
   if (scene.isDisposed) throw new DOMException("The screen was closed", "AbortError");
-  const owns = (family: string) => look.families.includes(family);
-  const mossMap = await new Promise<Texture>((resolve, reject) => {
-    const texture = new Texture(art.texture("forge/moss.png"), scene, false, false, Texture.TRILINEAR_SAMPLINGMODE,
-      () => resolve(texture), message => reject(new Error(message)));
-  });
-  maps.push(mossMap);
-  const textured = (name: string, colour: string, family = "wall") => {
-    const channels = sets[owns(family) ? look.families.indexOf(family) : 0]!;
+  const textured = (name: string, colour: string, [albedo, normal, orm]: readonly Texture[] = stone) => {
     const material = flatStone(scene, name, colour);
     // Broaden highlights when normal detail is smaller than a pixel instead of letting it sparkle as the camera moves.
     material.enableSpecularAntiAliasing = true;
@@ -327,26 +322,22 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
     material.useRoughnessFromMetallicTextureGreen = true;
     material.useMetallnessFromMetallicTextureBlue = true;
     material.useAmbientOcclusionFromMetallicTextureRed = true;
-    material.albedoTexture = channels[0];
-    material.bumpTexture = channels[1];
-    material.metallicTexture = channels[2];
+    material.albedoTexture = albedo!;
+    material.bumpTexture = normal!;
+    material.metallicTexture = orm!;
     // The packed map carries the authored roughness without an additional gloss multiplier.
     material.roughness = 1;
     material.invertNormalMapX = true;
     material.invertNormalMapY = false;
     return material;
   };
-  const trim=textured("crypt.trim", "#d6c5a5", "trim");
   const wall=textured("crypt.wall", "#dbd7ca");
-  // Cut stone is duller than what feet have worn, and paler.
-  wall.albedoColor.scaleInPlace(look.wallLight);
-  wall.specularIntensity=.35;
-  const floor=textured("crypt.floor", "#e6e8ed", "floor");
-  // A flame is broad, and its shine on the floor softer than the glare of the point it is lit from.
-  floor.specularIntensity=.5;
-  // Feet have worn its relief down, and what is left of it does not glitter.
+  wall.albedoColor.scaleInPlace(STONE.paler);
+  wall.specularIntensity=STONE.dull;
+  const floor=textured("crypt.floor", "#e6e8ed");
+  floor.specularIntensity=STONE.shine;
   const worn=(floor.bumpTexture as Texture).clone();
-  worn.level=look.floorRelief;
+  worn.level=STONE.relief;
   floor.bumpTexture=worn;
   maps.push(worn);
   new CryptDamp(floor,look.damp);
@@ -362,14 +353,15 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
   ember.albedoColor=new Color3(3,3,3);
   const iron=flatStone(scene,"reference.iron","#5a5046",.72);
   iron.metallic=.85;
-  const tomb=textured("crypt.tomb", "#ddd5c3", "trim");
+  const tomb=textured("crypt.tomb", "#ddd5c3");
   const sharedWood = () => surface(scene,TEXTURED_SURFACES.wood,browserTextures(art));
-  const wood=owns("wood") ? textured("crypt.wood","#ded1be","wood") : sharedWood();
+  const wood=timber ? textured("crypt.wood","#ded1be",timber) : sharedWood();
   // The built doors take the shared wood: their tangent basis is not the imported timbers'.
   const doorWood=sharedWood();
-  const cloth=owns("cloth") ? textured("crypt.cloth","#8b3023","cloth") : flatStone(scene,"crypt.cloth","#752c25",.95);
+  const cloth=weave ? textured("crypt.cloth","#8b3023",weave) : flatStone(scene,"crypt.cloth","#752c25",.95);
   cloth.backFaceCulling=false;
-  const materials={wall,trim,floor,root:rootMat,earth,moss,iron,ember,tomb,wood,cloth};
+  const thread=flatStone(scene,"crypt.thread","#b98d45",.6);
+  const materials={wall,floor,root:rootMat,earth,moss,iron,ember,tomb,wood,cloth,thread};
   const fogOf = (name: string) => look.walled.includes(name) ? "wall" : null;
   for (const material of [wood, doorWood]) new CryptCutaway(material, look.cutaway, toward);
   doorWood.maxSimultaneousLights=6;
@@ -379,32 +371,33 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
     door.iron.material=iron;
     door.wood.receiveShadows=door.iron.receiveShadows=true;
   }
-  // A look with a basket of its own stands one under every flame, in place of the fitting the level was built with.
-  const basket=container.meshes.filter((mesh): mesh is Mesh => mesh instanceof Mesh && mesh.name.startsWith("basket__"));
-  for(const [i,{flame}] of torches.entries()) {
-    const sconce=scene.getMeshByName(`torch.sconce.${i}`);
-    if(!sconce)continue;
-    sconce.material=iron;
-    sconce.receiveShadows=true;
-    if(!basket.length)continue;
-    sconce.setEnabled(false);
-    for(const part of basket) {
-      const placed=part.clone(`torch.${part.name}.${i}`,null,true);
-      placed.position.set(flame.x,flame.y-BASKET_FOOT,flame.z);
-      container.meshes.push(placed);
-    }
-  }
-  for(const part of basket)part.setEnabled(false);
+  // The model's fittings hold the fires, in place of the ones the level was built with.
+  const fittings=torches.map((torch,i)=>{
+    scene.getMeshByName(`torch.sconce.${i}`)?.setEnabled(false);
+    const fitting=`${look.fitting(torch)}__`;
+    const parts=container.meshes.filter((mesh): mesh is Mesh => mesh instanceof Mesh && mesh.name.startsWith(fitting));
+    const placed=parts.map(part=>{
+      const mesh=part.clone(`torch.${part.name}.${i}`,null,true);
+      mesh.position.set(torch.flame.x,torch.flame.y,torch.flame.z);
+      mesh.rotationQuaternion=Quaternion.RotationAxis(Vector3.UpReadOnly,Math.atan2(torch.facing.x,torch.facing.z));
+      mesh.setEnabled(true);
+      return mesh;
+    });
+    return {torch,meshes:[scene.getMeshByName(`torch.flame.${i}`),...placed].filter(mesh=>mesh!==null)};
+  });
+  for(const mesh of container.meshes)if(/^(basket|bracket)__/.test(mesh.name))mesh.setEnabled(false);
+  container.meshes.push(...fittings.flatMap(({meshes})=>meshes.filter(mesh=>mesh.name.includes("__"))));
   for(const [name,material] of Object.entries(materials)) {
     material.maxSimultaneousLights=6;
     level.fog.attach(material,fogOf(name));
-    if (["wall", "trim", "root", "earth", "iron", "ember", "cloth"].includes(name)) new CryptCutaway(material, look.cutaway, toward);
+    // The ground and what stands free on it is not cut, and the timber's cut is made above.
+    if (!["floor", "tomb", "wood"].includes(name)) new CryptCutaway(material, look.cutaway, toward);
   }
   // Retain working doors and exit; replace only the generated architectural skin.
   for(const mesh of level.surfaces)if(mesh.name.startsWith("wall.")||mesh.name.startsWith("floor."))mesh.setEnabled(false);
   for(const mesh of container.meshes)if(mesh instanceof Mesh && mesh.getTotalVertices() && mesh.isEnabled()) {
     const name=mesh.name.replace("reference.","")
-      .replace(/^torch\.basket__(\w+)\.\d+$/,"$1") as keyof typeof materials;
+      .replace(/^torch\.\w+?__(\w+)\.\d+$/,"$1") as keyof typeof materials;
     if (!materials[name]) throw new Error(`Unbound reference material: ${mesh.name}`);
     mesh.material=materials[name];
     mesh.overrideMaterialSideOrientation = 0;
@@ -417,10 +410,6 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
   const shadows:ShadowGenerator[]=[];
   // A cut-away wall must take its elevated fittings with it. Keep its light contribution;
   // this is the same presentation-only cross-section as the wall, not an extinguished torch.
-  const fittings = torches.map((torch, i) => ({ torch,
-    meshes: [`torch.flame.${i}`, ...basket.length ? basket.map(part => `torch.${part.name}.${i}`) : [`torch.sconce.${i}`]]
-      .map(name => scene.getMeshByName(name)).filter(mesh => mesh !== null),
-  }));
   const view = { bearing: azimuth, enabled: true };
   const showFittings = () => {
     for (const { torch, meshes } of fittings) {
@@ -437,7 +426,7 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
     const light=new SpotLight(`reference.shadow.${i}`,new Vector3(torch.light.x,torch.light.y+TORCH_SHADOW.lift,torch.light.z),
       new Vector3(torch.facing.x,TORCH_SHADOW.down,torch.facing.z).normalize(),TORCH_SHADOW.cone,TORCH_SHADOW.exponent,scene);
     light.diffuse=Color3.FromHexString(torch.color??TORCH_SHADOW.colour);
-    light.intensity=torch.shadowIntensity??TORCH_SHADOW.intensity;
+    light.intensity=look.fire;
     light.range=TORCH_SHADOW.range;
     light.shadowMinZ=TORCH_SHADOW.near;
     light.shadowMaxZ=TORCH_SHADOW.far;

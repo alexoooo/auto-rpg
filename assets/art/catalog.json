@@ -53,7 +53,8 @@
     },
     "crypt-kit/kit.glb": {
       "source": "assets/art/environment/crypt-kit/kit.glb",
-      "licence": "docs/art/crypt.md"
+      "licence": "docs/art/crypt.md",
+      "tolerance": 0.004
     },
     "skeleton/skeleton.glb": {
       "source": "assets/art/environment/skeleton/skeleton.glb",
@@ -162,21 +163,6 @@
       "source": "assets/art/environment/textures/old_stone_wall_nor_gl_1k.jpg",
       "kind": "normal",
       "licence": "src/app/browser/render/textures.json"
-    },
-    "crypt-kit/floor-albedo.png": {
-      "source": "assets/art/environment/crypt-kit/floor-albedo.png",
-      "kind": "colour",
-      "licence": "docs/art/crypt.md"
-    },
-    "crypt-kit/floor-normal.png": {
-      "source": "assets/art/environment/crypt-kit/floor-normal.png",
-      "kind": "normal",
-      "licence": "docs/art/crypt.md"
-    },
-    "crypt-kit/floor-orm.png": {
-      "source": "assets/art/environment/crypt-kit/floor-orm.png",
-      "kind": "data",
-      "licence": "docs/art/crypt.md"
     },
     "crypt-kit/cloth-albedo.png": {
       "source": "assets/art/environment/crypt-kit/cloth-albedo.png",

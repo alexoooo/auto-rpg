@@ -92,7 +92,7 @@ is kept in `.tmp/crypt-look/reviews.md`, the bad ones too.
 - **The room is lit by its fill, not its fire**: a cool ambient light, the sky's reflection and a lantern that follows the hero
   (`REFERENCE_LIGHT`, [lighting.ts](../../src/app/browser/dungeon/lighting.ts)).
 - **The slabs are small and their corners round**, .4 to .7 m by .5 to 1 m (`flagstone`,
-  [crypt_geometry.py](../../scripts/dungeon/crypt_geometry.py)); the concept's are about twice that, square, with thin joints. Their stone
+  `crypt_geometry.py`, since replaced); the concept's are about twice that, square, with thin joints. Their stone
   is smoothed noise. The Arena's slab maps are scanned rock and already delivered, so using them adds no bytes.
 - **The bones have no texture**, one colour and soft vertex tints ([skeleton-skin.ts](../../src/app/browser/render/skeleton-skin.ts)).
 - **The hero is good already** close up; light and sharpness are what he lacks.

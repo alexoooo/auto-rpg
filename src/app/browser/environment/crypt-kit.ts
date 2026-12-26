@@ -1,8 +1,28 @@
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import { VertexBuffer } from "@babylonjs/core/Buffers/buffer.js";
 import { Quaternion } from "@babylonjs/core/Maths/math.vector.js";
 import type { AssetContainer } from "@babylonjs/core/assetContainer.js";
 import { cos, sin } from "../../../core/math/real.ts";
 import type { KitPlacement } from "../../../game/environment/furniture.ts";
+
+/** Gives each placement in `merged`, of `counts` vertices one after another, its own place on its maps and its own shade, so that no
+ * two of a piece look alike. */
+function cutApart(merged: Mesh, counts: readonly number[]): void {
+  const places = merged.getVerticesData(VertexBuffer.UVKind)!;
+  const colours = merged.getVerticesData(VertexBuffer.ColorKind)!;
+  let at = 0;
+  for (const [i, count] of counts.entries()) {
+    // Multiples of an irrational number spread evenly and never come round.
+    const [u, v, shade] = [i * .7548777, i * .5698403, .84 + .16 * (i * .6180340 % 1)] as const;
+    for (const end = at + count; at < end; at++) {
+      places[at * 2]! += u % 1;
+      places[at * 2 + 1]! += v % 1;
+      for (let c = 0; c < 3; c++) colours[at * 4 + c]! *= shade;
+    }
+  }
+  merged.setVerticesData(VertexBuffer.UVKind, places);
+  merged.setVerticesData(VertexBuffer.ColorKind, colours);
+}
 
 /**
  * Bake placements once, optionally batching by material. A kit mesh is named `<piece>__<material>`;
@@ -49,9 +69,11 @@ export function assembleCryptKit(
   if (!merge) return placedMeshes;
   const mergedMeshes: Mesh[] = [];
   for (const [material, meshes] of byMaterial) {
+    const counts = meshes.map(mesh => mesh.getTotalVertices());
     const merged = Mesh.MergeMeshes(meshes, true, true, undefined, false, false);
     if (!merged) throw new Error(`Cannot assemble crypt ${material}`);
     merged.name = "reference." + material;
+    cutApart(merged, counts);
     container.meshes.push(merged);
     mergedMeshes.push(merged);
   }

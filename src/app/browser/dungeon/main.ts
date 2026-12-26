@@ -49,7 +49,7 @@ import { orbitCamera, cameraSubject, type CameraSubject, type OrbitCamera } from
 import { VIEW_CAMERA } from "../render/camera-math.ts";
 import { pickingCoordinates } from "../render/picking.ts";
 import { DRESSING, dressingPlacements, torchPlacements, type TorchPlacement } from "../../../game/dungeon/dressing.ts";
-import { lightDungeon, CRYPT_LIGHT, GENERATED_LIGHT, REFERENCE_LIGHT, type DungeonLighting } from "./lighting.ts";
+import { lightDungeon, CRYPT_LIGHT, GENERATED_LIGHT, type DungeonLighting } from "./lighting.ts";
 import { lookProbe, type LookProbe } from "./look-probe.ts";
 import { frameMeter, type FrameMeter } from "../ui/frame-meter.ts";
 import { dungeonStone, stoneQuery } from "./stone.ts";
@@ -471,7 +471,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     const torches = cryptPlan?.torches ?? (reference ? [...REFERENCE_TORCHES] : torchPlacements(run.map, seed));
     page.soundTorches = torches;
     const lighting = page.lighting = lightDungeon(scene, camera,
-      { map: run.map, torches, azimuth, profile: cryptPlan ? CRYPT_LIGHT : reference ? REFERENCE_LIGHT : GENERATED_LIGHT });
+      { map: run.map, torches, azimuth, profile: cryptPlan || reference ? CRYPT_LIGHT : GENERATED_LIGHT });
     run.level.sconces(torches);
     if (!reference && stone.dressing) run.level.dress(dressingPlacements(run.map, seed, DRESSING, toward));
     if (reference) {

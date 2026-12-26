@@ -56,13 +56,13 @@ def outside(piece, panel, s0, s1, y1, rng):
     course(piece, panel, s0, s1, .45, y1, 0, .3, rng, long=(.7, 1.2), keep='flrt', deep=.06, shade=(.4, .65), step=.2, edge=.012, rough=.015)
 
 
-def courses(piece, panel, s0, s1, y0, y1, d, rng, **how):
-    """A wall face of coursed stone, no joint over another."""
+def courses(piece, panel, s0, s1, y0, y1, d, rng, *, thick=.4, **how):
+    """A wall face of coursed stone `thick` m deep, no joint over another."""
     rows = max(1, round((y1 - y0) / .32))
     joints = ()
     for row in range(rows):
         a, b = y0 + (y1 - y0) * row / rows, y0 + (y1 - y0) * (row + 1) / rows
-        joints = course(piece, panel, s0, s1, a, b, d, d + .4, rng, below=joints, **{'long': (.38, .8), 'push': .045, 'deep': .09, 'keep': 'flrtb', 'shade': (.42, .85), **ROUGH, **how})
+        joints = course(piece, panel, s0, s1, a, b, d, d + thick, rng, below=joints, **{'long': (.38, .8), 'push': .045, 'deep': .09, 'keep': 'flrtb', 'shade': (.42, .85), **ROUGH, **how})
 
 
 def wall(piece, panel, s0, s1, rng):
@@ -248,33 +248,68 @@ def root(piece, panel, points, radius, rng):
     tube(piece, panel.world(fine), wide, 'root', 6, rng.uniform(.6, .95))
 
 
-def basket(iron, coal, rng):
-    """An iron basket on a foot about the origin, its foot at y = 0, and the coals heaped in it to y = .72."""
-    lathe(iron, (0, 0), [(.135, 0), (.135, .03), (.115, .045), (.09, .075), (.055, .1), (.04, .16), (.055, .2), (.04, .24), (.045, .36), (.09, .4), (.11, .425)], 8, 0, rng,
-          step=.03, fine=2, chip=0, rough=.002, mat='iron', shade=.8)
-    def bowl(y):
-        return .11 + .115 * math.sin(min(1, (y - .42) / .28) * math.pi / 2)
-    for y, r in [(.45, .011), (.57, .012), (.655, .011), (.7, .017)]:
-        tube(iron, [(bowl(y) * math.cos(a), y, bowl(y) * math.sin(a)) for a in np.linspace(0, math.tau, 24, endpoint=False)], r, 'iron', 6, .9, True)
+# A fire's fittings are built about its flame: how far under it the bowl's rim and its lowest hoop are.
+RIM, KEEL = -.13, -.38
+
+
+def bowl(iron, coal, rng):
+    """An iron basket of hoops and bars, and the coals heaped in it."""
+    def wide(y):
+        return .11 + .115 * math.sin(min(1, (y - KEEL + .03) / .28) * math.pi / 2)
+    for y, r in [(KEEL, .011), (-.26, .012), (-.175, .011), (RIM, .017)]:
+        tube(iron, [(wide(y) * math.cos(a), y, wide(y) * math.sin(a)) for a in np.linspace(0, math.tau, 24, endpoint=False)], r, 'iron', 6, .9, True)
     for k in range(10):
         a = math.tau * k / 10
-        line = [(bowl(y) * math.cos(a), y, bowl(y) * math.sin(a)) for y in np.linspace(.42, .7, 7)]
-        line.append(((bowl(.7) + .02) * math.cos(a), .765, (bowl(.7) + .02) * math.sin(a)))
+        line = [(wide(y) * math.cos(a), y, wide(y) * math.sin(a)) for y in np.linspace(KEEL - .03, RIM, 7)]
+        line.append(((wide(RIM) + .02) * math.cos(a), RIM + .065, (wide(RIM) + .02) * math.sin(a)))
         tube(iron, line, [.0125] * 7 + [.007], 'iron', 5, .8)
     count = 40
     for i in range(count):
         out, way = .185 * math.sqrt((i + .5) / count), i * 2.399963
         size = rng.uniform(.045, .075)
-        low = .44 if out > .12 else .5
-        for y in (low + rng.uniform(0, .06), .6 + .08 * (1 - (out / .185) ** 2)):
-            place = (out * math.cos(way) * (.55 if y < .55 else 1), y, out * math.sin(way) * (.55 if y < .55 else 1))
+        low = -.39 if out > .12 else -.33
+        for y in (low + rng.uniform(0, .06), -.23 + .08 * (1 - (out / .185) ** 2)):
+            place = (out * math.cos(way) * (.55 if y < -.28 else 1), y, out * math.sin(way) * (.55 if y < -.28 else 1))
             block(coal, Panel(rng.uniform(0, 360), 0), (-size / 2, -size / 2, -size / 2), (size / 2, size / 2, size / 2), rng, step=.03, edge=.012, chip=.015, rough=.012, cuts=3, mat='ember', keep='flrtkb')
             coal.verts[-1][:] += place
 
 
+def ember(places):
+    """How hot a coal is where it is seen: cold crusts on the heap, fire between them."""
+    return .12 + ramp(noise(places, 26, 3), .38, .72) * (1.25 - ramp(places[:, 2], -.25, -.09) * .5)
+
+
+def basket(iron, coal, foot, rng):
+    """A fire basket on a stem that stands `foot` m under its flame."""
+    lathe(iron, (0, 0), [(.135, -foot), (.135, .03 - foot), (.115, .045 - foot), (.09, .075 - foot), (.055, .1 - foot), (.04, .16 - foot), (.055, .2 - foot),
+                         (.04, .24 - foot), (.045, -.47), (.09, -.43), (.11, KEEL - .025)], 8, 0, rng, step=.03, fine=2, chip=0, rough=.002, mat='iron', shade=.8)
+    bowl(iron, coal, rng)
+
+
+def bracket(iron, coal, back, rng):
+    """A fire basket on an arm from a wall whose face is `back` m behind its flame."""
+    lathe(iron, (0, 0), [(.02, -.5), (.05, -.47), (.045, -.45), (.09, -.43), (.11, KEEL - .025)], 8, 0, rng, step=.03, fine=2, chip=0, rough=.002, mat='iron', shade=.8)
+    block(iron, Panel(0, 0), (-.075, -.86, back - .03), (.075, -.36, back + .01), rng, step=.08, edge=.008, chip=.006, rough=.003, cuts=0, mat='iron', keep='flrtb', shade=(.7, .8))
+    tube(iron, [(0, -.46, 0), (0, -.5, back * .35), (0, -.6, back * .75), (0, -.78, back - .02)], .02, 'iron', 6, .8)
+    tube(iron, [(0, -.44, .05), (0, -.43, back * .6), (0, -.44, back - .02)], .016, 'iron', 6, .8)
+    bowl(iron, coal, rng)
+
+
+def pave(sheet, moss, outline, rng, shelter, damp, cracked=.4):
+    """One paving slab in its `outline`, a hair out of level and now and then cracked across."""
+    more = split(outline, rng, .008) if rng.random() < cracked and area(outline) > .5 else None
+    level = rng.uniform(-.008, .003)
+    for part in more or [outline]:
+        slab(sheet, moss, part, rng, level, shelter=shelter, damp=damp, broken=1.7, joint=.026, rim_light=1.15)
+
+
+# Half the joint between two slabs, m.
+GAP = .014
+
+
 def lay_floor(sheet, moss, x0, x1, z0, z1, rng, shelter, damp, *, rows=(.95, 1.35), long=(1.0, 1.75)):
     """Paving in rows of large slabs over a rectangle: some cracked across, some broken in two, none more than a hair out of level."""
-    gap = .014
+    gap = GAP
     z = z0
     while z < z1 - .01:
         end = z + rng.uniform(*rows)
@@ -291,8 +326,5 @@ def lay_floor(sheet, moss, x0, x1, z0, z1, rng, shelter, damp, *, rows=(.95, 1.3
             if area(slabs[0]) > .6 and rng.random() < .3:
                 slabs = split(slabs[0], rng, .014) or slabs
             for one in slabs:
-                more = split(one, rng, .008) if rng.random() < .4 and area(one) > .5 else None
-                level = rng.uniform(-.008, .003)
-                for part in more or [one]:
-                    slab(sheet, moss, part, rng, level, shelter=shelter, damp=damp, broken=1.7, joint=.026, rim_light=1.15)
+                pave(sheet, moss, one, rng, shelter, damp)
         z = end
