@@ -2,8 +2,8 @@
 Blender 4.5 LTS: --background --factory-startup --python-exit-code 1 --python scripts/dungeon/build-surfaces.py
 
 The Crypt kit's paving, timber and cloth, as maps that repeat, beside `kit.glb`: the timber's from `wood-source.png`, whose fine
-relief is read from how light it is, and the paving's cleft stone and the cloth's weave from a seed. The stone of its walls is the
-Arena's (`scripts/forge/build-assets.py`).
+relief is read from how light it is, the paving's stone from a scan (Poly Haven, CC0), and the cloth's weave from a seed. The stone
+of its walls is the Arena's (`scripts/forge/build-assets.py`).
 """
 import sys
 from pathlib import Path
@@ -14,6 +14,7 @@ import bpy  # noqa: E402
 import numpy as np  # noqa: E402
 from deliver import save  # noqa: E402
 from maps import smooth, tiled  # noqa: E402
+from materials import scan  # noqa: E402
 
 OUT = ROOT / 'assets/art/environment/crypt-kit'
 
@@ -38,59 +39,40 @@ def relief(height, steep):
     return n / np.linalg.norm(n, axis=-1, keepdims=True) * .5 + .5
 
 
-def flakes(cells, seed, side, warp):
-    """
-    Stone split into plates, `cells` to a side of a map that repeats, their edges bent by `warp` (x, y) texels: how high each plate
-    lies, 0 to 1, and how far each texel is from the nearest edge, as a share of a plate.
-    """
-    rng = np.random.default_rng(seed)
-    sites, high = rng.random((cells, cells, 2)), rng.random((cells, cells))
-    y, x = np.mgrid[:side, :side]
-    x, y = ((v + w) * cells / side for v, w in zip((x, y), warp))
-    i, j = np.floor(x).astype(int), np.floor(y).astype(int)
-    near, second, level = np.full((side, side), 9.0), np.full((side, side), 9.0), np.zeros((side, side))
-    for dj in range(-2, 3):
-        for di in range(-2, 3):
-            place = sites[(j + dj) % cells, (i + di) % cells]
-            far = np.hypot(i + di + place[..., 0] - x, j + dj + place[..., 1] - y)
-            closer = far < near
-            second = np.where(closer, near, np.minimum(second, far))
-            level = np.where(closer, high[(j + dj) % cells, (i + di) % cells], level)
-            near = np.where(closer, far, near)
-    return level, (second - near) / 2
+def scanned(name, channel, side):
+    """A map of Poly Haven's `name` (`SCANS` in `scripts/forge/materials.py`), as it is seen, `side` texels a side."""
+    image = scan(name, channel)
+    wide = image.size[0]
+    pixels = np.empty(wide * wide * 4, dtype=np.float32)
+    image.pixels.foreach_get(pixels)
+    return reduced(pixels.reshape(wide, wide, 4)[:, :, :3], side)
 
 
 def paving(side=1024):
     """
-    Worn paving stone two metres across, split along its bed: faces that feet have smoothed, broken by low steps where a flake has
-    gone, by pits and by hair cracks. A step is lit along its upper edge and dirty at its foot.
+    Worn flagstone two metres across, from a scan of worn rock: greyed, stained, and laid on broad low waves, so that a flame is
+    seen in its damp places as many small glints and not as one.
     """
     def cloud(cells, seed):
         return sum(tiled(cells * 2 ** k, seed + k, side) / 2 ** k for k in range(4)) / 1.875
-
-    def bent(cells, seed, by):
-        return (cloud(cells, seed) - .5) * by, (cloud(cells, seed + 50) - .5) * by
-    height, worn = np.zeros((side, side)), cloud(4, 3)
-    # Large flakes are few and low; small ones gather where the face is less worn.
-    for cells, seed, high, share in [(7, 11, 1, .75), (17, 12, .5, .55), (41, 13, .26, .4)]:
-        level, _ = flakes(cells, seed, side, bent(cells * 2, seed + 20, side / cells * 1.7))
-        gone = np.clip((cloud(cells, seed + 30) - (1 - share) * .78) * 9, 0, 1)
-        height -= high * gone * level * (.35 + .65 * np.clip((worn - .35) * 4, 0, 1))
-    _, rift = flakes(3, 71, side, bent(9, 72, 90))
-    crack = np.clip(1 - rift * 210, 0, 1) * np.clip((cloud(5, 75) - .46) * 9, 0, 1)
-    pits = np.clip((tiled(170, 81, side) * tiled(90, 82, side) - .56) * 6, 0, 1)
-    height = smooth(height, 2) - .9 * smooth(crack, 1) - .3 * smooth(pits, 1)
-    height += .5 * (cloud(5, 91) - .5) + .05 * (tiled(256, 92, side) - .5)
-    # Above what lies about it, an edge is rubbed pale; below it, dirt has settled.
-    edge = height - smooth(height, 14)
-    hollow = height - smooth(height, 90)
-    tone = .47 + .2 * (cloud(3, 101) - .5) + .34 * (cloud(11, 105) - .5) + .12 * (tiled(256, 107, side) - .5)
-    tone = tone + 1.2 * np.clip(edge, -.3, .25) + .5 * np.clip(hollow, -.5, .3) - .3 * smooth(crack, 2)
-    warm = .07 * (cloud(4, 111) - .5) + .05 * np.clip(-hollow, 0, .5)
+    rock = scanned('worn_rock_natural_01', 'diff', side)
+    light = rock @ np.array([.2126, .7152, .0722])
+    grain = light - smooth(light, 70)
+    grain = np.clip(grain / grain.std(), -3, 3)
+    stain, wet = cloud(3, 101) - .5, cloud(7, 131) - .5
+    tone = .47 + .085 * grain + .2 * stain + .12 * (cloud(12, 105) - .5)
+    warm = .05 * (cloud(4, 111) - .5) + .012 * grain
     save(OUT, 'paving-albedo', np.clip(tone, .04, 1)[:, :, None] * np.stack([1 + warm, np.ones_like(warm), 1 - warm], axis=-1), True)
-    save(OUT, 'paving-normal', relief(height, 2.4), False)
-    rough = .68 + .2 * (cloud(6, 121) - .5) - .35 * np.clip(hollow, -.5, .3)
-    save(OUT, 'paving-orm', reduced(np.stack([np.ones_like(rough), np.clip(rough, .4, 1), np.zeros_like(rough)], axis=-1), 512), False)
+    face = scanned('worn_rock_natural_01', 'nor_gl', side) * 2 - 1
+    slope = face[:, :, :2] / np.maximum(face[:, :, 2:], .2)
+    for cells, seed, steep in [(11, 141, .035), (26, 142, .035)]:
+        wave = relief(tiled(cells, seed, side), 1) * 2 - 1
+        wave = wave[:, :, :2] / wave[:, :, 2:]
+        slope = slope + wave * steep / wave.std()
+    normal = np.concatenate([slope, np.ones((side, side, 1))], axis=-1)
+    save(OUT, 'paving-normal', normal / np.linalg.norm(normal, axis=-1, keepdims=True) * .5 + .5, False)
+    rough = .47 - np.clip(wet * 1.4, -.1, .2) - .02 * grain
+    save(OUT, 'paving-orm', reduced(np.stack([np.ones_like(rough), np.clip(rough, .3, 1), np.zeros_like(rough)], axis=-1), 512), False)
 
 
 def timber():

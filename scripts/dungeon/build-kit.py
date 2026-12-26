@@ -48,7 +48,7 @@ class Module:
 def earth(kit, x0, x1, z0, z1):
     """What is seen between stones that lie on the ground: dark earth."""
     ring = [(x0, z0), (x1, z0), (x1, z1), (x0, z1)]
-    kit.sheet('earth').add([(x, m.BED, z) for x, z in ring], [(0, 1, 0)] * 4, [(.16, .16, .16)] * 4, ring, [(0, 1, 2, 3)])
+    kit.sheet('earth').add([(x, m.BED, z) for x, z in ring], [(0, 1, 0)] * 4, [(.3, .27, .23)] * 4, ring, [(0, 1, 2, 3)])
 
 
 def rock(kit, half, rng, ends=None):
@@ -173,8 +173,8 @@ def slabs(width, depth, joints, *, broken=0, cracked=.35):
 
 
 def scatter(kit, rng):
-    """Flakes of stone and moss on a floor."""
-    m.stones(kit['wall'], FREE, [(rng.uniform(-.45, .45), 0, rng.uniform(-.45, .45), rng.uniform(.02, .035)) for _ in range(6)], rng)
+    """Broken bits of stone and moss on a floor."""
+    m.stones(kit['wall'], FREE, [(rng.uniform(-.4, .4), 0, rng.uniform(-.4, .4), rng.uniform(.03, .12)) for _ in range(7)], rng)
     for _ in range(5):
         clump(kit.sheet('moss'), (rng.uniform(-.4, .4), rng.uniform(-.4, .4)), rng.choice([(1, 0), (0, 1)]), rng.uniform(.15, .4), .003, rng, 1)
 
@@ -318,9 +318,9 @@ def main():
             lit.append((material, o))
         paved += [sheet.build() for sheet in kit.sheets.values() if sheet.places]
     cycles(48)
-    openness = sheltered([o for _, o in lit], .5, 48)
+    openness = sheltered([o for _, o in lit], .5, 48, m.LEDGE)
     for material, o in lit:
-        dress(o, 1 if material in OPEN else .12 + .88 * openness[o.name], **DRESSED.get(material, {'worn': 0}))
+        dress(o, 1 if material in OPEN else openness[o.name], **DRESSED.get(material, {'worn': 0}))
         o.location = (0, 0, 0)
         if 'sharp_face' in o.data.attributes:
             o.data.attributes.remove(o.data.attributes['sharp_face'])

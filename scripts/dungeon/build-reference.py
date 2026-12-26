@@ -62,7 +62,7 @@ def arcade(piece, wall, a, b, arches, rng, broken=None):
         if high - low > .1:
             wall.lay(m.pier, piece, low, high, rng)
     if broken:
-        wall.lay(m.breach, piece, *broken, rng)
+        wall.lay(m.breach, piece, broken[0] - .03, broken[1] + .03, rng)
         wall.lay(m.plinth, piece, a, broken[0], rng)
         wall.lay(m.plinth, piece, broken[1], b, rng)
     else:
@@ -90,10 +90,10 @@ def shell(piece, ends, root, rng):
     # Each wall ends at the corner, a little into the room, so that the cut that takes the wall beside it (`REFERENCE_CHAMBER` in
     # `reference-look.ts`) leaves it whole.
     inset = .052
-    for low in (SOUTH - .98, NORTH + .05):
+    for low in (SOUTH - .96, NORTH + .03):
         Wall('east', WEST + inset).lay(m.end, ends, low, low + .93, 0, rng)
         Wall('west', EAST - inset).lay(m.end, ends, low, low + .93, 0, rng)
-    for low in (WEST - .98, EAST + .05):
+    for low in (WEST - .96, EAST + .03):
         Wall('north', SOUTH + inset).lay(m.end, ends, low, low + .93, 0, rng)
         Wall('south', NORTH - inset).lay(m.end, ends, low, low + .93, 0, rng)
     # The doorway's stones, and an open arch of the same over the way in.
@@ -125,7 +125,7 @@ def hanging(piece, wall, places, rng):
         for i in range(3):
             s = wall.sign * place + (i - 1) * .1
             low = rng.uniform(.7, 1.5)
-            line = [(s + rng.uniform(-.06, .06) * k, 2.84 - (2.84 - low) * k / 5, .03 if k else .1) for k in range(6)]
+            line = [(s + rng.uniform(-.06, .06) * k, m.COPING + .05 - (m.COPING + .05 - low) * k / 5, .03 if k else .12) for k in range(6)]
             m.root(piece, wall.panel, line, .045 - .008 * i, rng)
             fork = line[2 + i % 2]
             m.root(piece, wall.panel, [fork, (fork[0] + .16 * (i - 1) + .05, fork[1] - .3, .03), (fork[0] + .2 * (i - 1) + .09, fork[1] - .75, .03)], .02, rng)
@@ -159,8 +159,8 @@ def ground(rng):
     damp = lambda p: .5 - .8 * ramp(to_wall(p), .2, 2.2)  # noqa: E731
     for x0, x1, z0, z1 in [(WEST, EAST, SOUTH, NORTH), (*DOOR, BEGIN, SOUTH), (*DOOR, NORTH, END)]:
         m.lay_floor(slabs, moss, x0 - .06, x1 + .06, -z1 - .06, -z0 + .06, rng, shelter, damp)
-        earth.add([(x, m.BED, z) for x, z in [(x0 - .2, -z1 - .2), (x1 + .2, -z1 - .2), (x1 + .2, -z0 + .2), (x0 - .2, -z0 + .2)]], [(0, 1, 0)] * 4,
-                  [(.16, .16, .16)] * 4, [(x, z) for x, z in [(x0, z0), (x1, z0), (x1, z1), (x0, z1)]], [(0, 1, 2, 3)])
+        earth.add([(x, m.BED, z) for x, z in [(x0 - .9, -z1 - .9), (x1 + .9, -z1 - .9), (x1 + .9, -z0 + .9), (x0 - .9, -z0 + .9)]], [(0, 1, 0)] * 4,
+                  [(.3, .27, .23)] * 4, [(x0 - .9, z0 - .9), (x1 + .9, z0 - .9), (x1 + .9, z1 + .9), (x0 - .9, z1 + .9)], [(0, 1, 2, 3)])
     return [sheet.build() for sheet in (slabs, moss, earth)]
 
 
@@ -182,9 +182,7 @@ def main():
     fire = [made[name] for name in ('basket__iron', 'basket__ember')]
     for o in fire:
         o.location = (0, 0, 40)
-    openness = sheltered(stone + fire, .5, 48)
-    for o in stone + fire:
-        openness[o.name] = .12 + .88 * openness[o.name]
+    openness = sheltered(stone + fire, .5, 48, m.LEDGE)
     dress(made['reference.wall'], openness['reference.wall'], worn=.55)
     # A wall's end is seen only where the wall that hides it is cut away, and lit as if that one were not there.
     dress(made['ends'], .8, worn=.3)

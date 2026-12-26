@@ -8,8 +8,11 @@ from stone import noise, ramp
 SPAN = 2.6
 
 
-def sheltered(objects, distance, samples, within=()):
-    """To each object's corners, how open they stand to the room within `distance` m, from 0 to 1, `within` shading them too."""
+def sheltered(objects, distance, samples, ledge):
+    """
+    To each object's corners, how much of the room's light reaches them, from .25 to 1, by how open they stand within `distance` m.
+    What lies at the height of the `ledge` has half at least, for the wall that stands on it may be cut away.
+    """
     scene = bpy.context.scene
     scene.render.engine = 'CYCLES'
     scene.cycles.samples = samples
@@ -28,7 +31,10 @@ def sheltered(objects, distance, samples, within=()):
         bpy.ops.object.bake(type='AO')
         values = np.empty(len(o.data.loops) * 4, dtype=np.float32)
         layer.data.foreach_get('color', values)
-        out[o.name] = values.reshape(-1, 4)[:, 0].copy()
+        corners = np.empty(len(o.data.loops), dtype=np.int64)
+        o.data.loops.foreach_get('vertex_index', corners)
+        height = read(o.data.vertices, None, 'co', 3)[corners, 2]
+        out[o.name] = np.maximum(.25 + .75 * values.reshape(-1, 4)[:, 0], np.where(np.abs(height - ledge) < .06, .6, 0))
         o.data.color_attributes.remove(o.data.color_attributes['open'])
     return out
 

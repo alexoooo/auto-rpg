@@ -46,8 +46,10 @@ cell of its own, as a mesh `<piece>__<material>` to a material.
 - **A fire's fitting is built about its flame**: `basket` stands on a niche's ledge, `bracket` hangs on a wall.
 - **No two of a piece look alike**: as the pieces are set out, each takes its own place on the maps and its own shade.
 
-`scripts/dungeon/build-surfaces.py` makes the paving's maps (cleft stone, worn and pitted, which the floors of both
-Crypts wear), the timber's and the cloth's. The timber comes from `wood-source.png`, an
+`scripts/dungeon/build-surfaces.py` makes the paving's maps, which the floors of both Crypts wear, the timber's and the
+cloth's. The paving comes from Poly Haven's scan `worn_rock_natural_01`
+(<https://polyhaven.com/a/worn_rock_natural_01>), released under CC0 1.0, greyed and stained; the build downloads it and
+checks its SHA-256 (`SCANS` in `scripts/forge/materials.py`). The timber comes from `wood-source.png`, an
 image model's; [its prompt](../../assets/crypt-kit/wood-source.json) is recorded.
 
 ## Textures

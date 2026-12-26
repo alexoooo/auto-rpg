@@ -23,6 +23,7 @@ import { browserTextures } from "../render/surface.ts";
 import { flatStone } from "./stone.ts";
 import { REFERENCE_TORCHES } from "../../../game/dungeon/reference.ts";
 import type { DungeonWorld } from "./world.ts";
+import { CRYPT_LIGHT, fireColour } from "./lighting.ts";
 
 import type { CryptRoomPlan } from "../../../game/dungeon/crypt-plan.ts";
 import { assembleCryptKit } from "../environment/crypt-kit.ts";
@@ -44,7 +45,7 @@ const DAMP_REACH = Object.freeze({ x: 3.8, z: 2.7 });
 /**
  * A torch's shadowing spot light, set by eye: `lift` m above its light, aimed out along its facing
  * and `down`, its cone `cone` rad wide and falling off by `exponent`, reaching `range` m, its
- * shadow drawn from `near` to `far` m, and the `colour` of a torch that names none.
+ * shadow drawn from `near` to `far` m.
  */
 const TORCH_SHADOW = Object.freeze({
   lift: .1,
@@ -54,12 +55,11 @@ const TORCH_SHADOW = Object.freeze({
   range: 12,
   near: .1,
   far: 18,
-  colour: "#ff5e12",
 });
 /** The stone of both, the Arena's own maps (`scripts/forge/build-assets.py`), set by eye: cut stone is `paler` than what feet have
  * worn and duller by `dull`; a floor shows `relief` of its maps' relief, and `shine` of a flame's, which is broad where the light
  * that stands for it is a point, and `sky` of the sky's reflection: enough to show its grain, short of a grey sheen. */
-const STONE = Object.freeze({ paler: 1.25, dull: .5, relief: 1.6, shine: 1.3, sky: .7 });
+const STONE = Object.freeze({ paler: 1.25, dull: .2, relief: 1, shine: .5, sky: .6 });
 /** How the near walls are cut away, set by eye. */
 const CUTAWAY = Object.freeze({
   /** A wall is cut above this height, m: what is left is its plinth (`LEDGE` in `scripts/dungeon/masonry.py`). */
@@ -212,7 +212,7 @@ interface ChamberLook {
 /** The reference chamber: one model placed whole, its two near walls cut by its bounds. */
 export const REFERENCE_LOOK: ChamberLook = Object.freeze({
   model: "dungeon-reference/chamber.glb",
-  fire: 104,
+  fire: 96,
   furnished: false,
   walled: ["wall", "tomb", "root"],
   torches: REFERENCE_TORCHES,
@@ -327,7 +327,7 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
   const wall=textured("crypt.wall", "#dbd7ca");
   wall.albedoColor.scaleInPlace(STONE.paler);
   wall.specularIntensity=STONE.dull;
-  const floor=textured("crypt.floor", "#8d98a9", paving);
+  const floor=textured("crypt.floor", "#8b9bab", paving);
   floor.specularIntensity=STONE.shine;
   floor.environmentIntensity=STONE.sky;
   const worn=(floor.bumpTexture as Texture).clone();
@@ -338,6 +338,7 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
   look.weather(floor);
   const rootMat=textured("reference.root","#756247");
   rootMat.roughness=1;
+  rootMat.specularIntensity=STONE.dull;
   const earth=textured("reference.earth","#a5b275");
   earth.roughness=1;
   const moss=mossMaterial(scene,"crypt.moss",mossMap);
@@ -421,7 +422,7 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
   const lights=torches.map((torch,i)=>{
     const light=new SpotLight(`reference.shadow.${i}`,new Vector3(torch.light.x,torch.light.y+TORCH_SHADOW.lift,torch.light.z),
       new Vector3(torch.facing.x,TORCH_SHADOW.down,torch.facing.z).normalize(),TORCH_SHADOW.cone,TORCH_SHADOW.exponent,scene);
-    light.diffuse=Color3.FromHexString(torch.color??TORCH_SHADOW.colour);
+    light.diffuse=fireColour(torch,CRYPT_LIGHT);
     light.intensity=look.fire;
     light.range=TORCH_SHADOW.range;
     light.shadowMinZ=TORCH_SHADOW.near;

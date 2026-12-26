@@ -11,7 +11,7 @@ import "@babylonjs/core/Materials/Textures/Loaders/hdrTextureLoader.js";
 import "@babylonjs/core/Rendering/geometryBufferRendererSceneComponent.js";
 import "@babylonjs/core/Rendering/prePassRendererSceneComponent.js";
 import { isTactical } from "../render/scene-profile.ts";
-import { GRADE, postPipeline, type Grade } from "../render/post.ts";
+import { FORGE_GRADE, GRADE, postPipeline, type Grade } from "../render/post.ts";
 import { publicAssetUrl } from "../asset-url.ts";
 import { BurningLights, lightRange } from "../render/burning-lights.ts";
 import { FOG_LOOK } from "./fog-plugin.ts";
@@ -26,8 +26,6 @@ const DUNGEON_LOOK = Object.freeze({
   /** Carried at `height`, `behind` metres from the hero toward the camera, so the faces the camera sees are lit.
    * A PBR point light falls off by inverse square, so it stands close and bright. */
   lantern: Object.freeze({ height: 2.6, behind: 0.8 }),
-  /** The light of a torch that names no colour. */
-  torch: Object.freeze({ color: "#ff8a3d" }),
   /** The flame volume's centre stands above its anchor so the iron basket shows beneath the fire. */
   flameLift: .20,
   /** Contact shadow at the foot of walls and bodies, sized for a camera that stands 30 m off. */
@@ -47,6 +45,8 @@ interface DungeonLightProfile {
   ambientIntensity: number;
   ambientColor: string;
   environmentIntensity: number;
+  /** The light of a fire that names no colour of its own. */
+  fireColor: string;
   /** How bright each fire's light is. */
   fireIntensity: number;
   lanternIntensity: number;
@@ -59,13 +59,19 @@ interface DungeonLightProfile {
  */
 export const GENERATED_LIGHT: Readonly<DungeonLightProfile> = Object.freeze({
   ambientIntensity: 0.18, ambientColor: "#7d8fb3", environmentIntensity: 0.22,
-  fireIntensity: 6, lanternIntensity: 9, lanternColor: "#ffcf8f", grade: GRADE,
+  fireColor: "#ff8a3d", fireIntensity: 6, lanternIntensity: 9, lanternColor: "#ffcf8f", grade: GRADE,
 });
 /** The Crypts', set by eye: their fires are the key, and the fill, the reflection and the lantern only keep the rest readable. */
 export const CRYPT_LIGHT: Readonly<DungeonLightProfile> = Object.freeze({
-  ambientIntensity: .9, ambientColor: "#a9b4c0", environmentIntensity: .1,
-  fireIntensity: 16, lanternIntensity: 9, lanternColor: "#ffd9ae", grade: GRADE,
+  ambientIntensity: 1.15, ambientColor: "#e4bd9e", environmentIntensity: .1,
+  fireColor: "#ff5e12", fireIntensity: 22, lanternIntensity: 15, lanternColor: "#ffdcb4", grade: FORGE_GRADE,
 });
+
+/** The colour of a torch's light: a fire's, and where its room names one, half way to that. */
+export function fireColour(torch: TorchPlacement, profile: Readonly<DungeonLightProfile>): Color3 {
+  const fire = Color3.FromHexString(profile.fireColor);
+  return torch.color ? Color3.Lerp(fire, Color3.FromHexString(torch.color), .5) : fire;
+}
 
 export interface DungeonLighting {
   readonly lantern: PointLight;
@@ -113,13 +119,12 @@ export function lightDungeon(scene: Scene, camera: FreeCamera, { map, torches, a
   lantern.intensity = profile.lanternIntensity;
   lantern.range = lightRange(lantern.intensity, DUNGEON_LOOK.burning.cutoff);
 
-  const torchColor = Color3.FromHexString(DUNGEON_LOOK.torch.color);
   const fires = new BurningLights(scene, "torch", torches.map((torch) => {
-    const tint = torch.color ? Color3.FromHexString(torch.color) : undefined;
+    const tint = torch.color ? fireColour(torch, profile) : undefined;
     return {
       flame: new Vector3(torch.flame.x, torch.flame.y + DUNGEON_LOOK.flameLift, torch.flame.z),
       light: new Vector3(torch.light.x, torch.light.y, torch.light.z),
-      colour: tint ?? torchColor, tint, intensity: profile.fireIntensity,
+      colour: fireColour(torch, profile), tint, intensity: profile.fireIntensity,
     };
   }), DUNGEON_LOOK.burning);
   /** The floor each torch lights, by its cell. */
