@@ -1,5 +1,6 @@
 import { cos, hypot, sin } from "../../../../core/math/real.ts";
-import { blocks, occupies, SWEEP, footprints, NO_SOLIDS } from "./clear-step.ts";
+import { blocks, occupies, SWEEP } from "../../../../core/bodies/obstacle.ts";
+import { footprints, NO_SOLIDS } from "./clear-step.ts";
 import type { GroundPoint } from "../../../framework/movement.ts";
 import type { SolidSense } from "../../../../core/bodies/object-senses.ts";
 

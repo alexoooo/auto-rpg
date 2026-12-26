@@ -212,6 +212,7 @@ export const PAW_MOTOR = deepFreeze<MotorPart<PawMotorConfig>>({
     reference: { fits: fitsPaws, read: standingHeight },
     make: pawMotor,
     envelope: () => null,
+    footfalls: () => false,
   }),
 });
 

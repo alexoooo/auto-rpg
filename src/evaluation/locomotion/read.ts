@@ -1,4 +1,5 @@
 import type { Reader } from "../evaluation.ts";
+import type { BuiltBody } from "../../core/bodies/build/build-body.ts";
 import type { BuiltLone } from "../lone.ts";
 import { atan2, cos, hypot, sin } from "../../core/math/real.ts";
 import { Vector3 } from "../../core/math/vector.ts";
@@ -19,7 +20,8 @@ import { AFTER, HOLD, RUN_UP, scriptOf, START, TURN_RATE, TURNING, WALK, type Lo
  * stop, m/s (`speed`), and how long from the stop it took to go slower than `HALTED` over
  * `HALT_SPAN`, s (`halt`). A run to a place reads its time lost alone. A step's seconds from its
  * order until its centre of mass first stood within the order's `near` of the place (`arrived`,
- * null where it never did, and read of a step alone). Null where the trial does not read it. The
+ * null where it never did, and read of a step and of a leave alone). Of a leave, how many times a foot came to the ground until it fell
+ * (`landings`), and at how many of them it then trod on the body lying (`trod`, `landingsOn`). Null where the trial does not read it. The
  * seconds lost against its orders, and how long it had been down at the end (`lost`, `downFor`:
  * `orderTime`).
  */
@@ -35,6 +37,8 @@ export type LocomotionReading = {
   readonly speed: number | null;
   readonly halt: number | null;
   readonly arrived?: number | null;
+  readonly landings?: number;
+  readonly trod?: number;
   readonly stopped: boolean;
   readonly moved: number;
   readonly seconds: number;
@@ -54,10 +58,51 @@ const HALTED = .15;
 const HALT_SPAN = .25;
 const TRAIL_SPAN = .5;
 
+/** How long a foot touches nothing before its next touch is a landing, s: longer than a sole's bounce. */
+const OFF = .1;
+
+/** How far down a foot pushes on what it treads on, of the push: more down than aside. */
+const DOWNWARD = Math.SQRT1_2;
+
+/**
+ * **How a body's feet land beside one lying**, read each step: a foot that touched nothing for `OFF` s and then touches has landed,
+ * and has trodden on the body lying if that bears it from below before it next leaves.
+ */
+function landingsOn({ world, body }: BuiltLone, on: BuiltBody) {
+  const under = new Set([...on.segments.values()].map((segment) => segment.body));
+  const { spec, segments } = body.built;
+  const feet = (spec.ends ?? []).filter((end) => end.kind === "foot")
+    .map((end) => ({ sole: segments.get(end.segment)!.body, off: 0, trod: true }));
+  let landings = 0;
+  let trod = 0;
+  return {
+    step() {
+      for (const foot of feet) {
+        const touches = world.physics.contactsOf(foot.sole).filter((touch) => touch.impulse > 0);
+        if (touches.length === 0) {
+          foot.off++;
+          continue;
+        }
+        if (foot.off >= OFF * world.hz) {
+          landings++;
+          foot.trod = false;
+        }
+        foot.off = 0;
+        if (foot.trod || !touches.some(({ other, pairs }) => other !== null && under.has(other)
+          && pairs.some(({ normal, impulse }) => impulse > 0 && normal[1] < -DOWNWARD))) continue;
+        foot.trod = true;
+        trod++;
+      }
+    },
+    reading: () => ({ landings, trod }),
+  };
+}
+
 /**
  * The reader of `condition`'s trial: the root segment's ground point every step, read when the trial has run `AFTER` s past its last cue.
  */
-export function readLocomotion({ world, body }: BuiltLone, condition: LocomotionCondition): Reader<LocomotionReading> {
+export function readLocomotion(built: BuiltLone, condition: LocomotionCondition): Reader<LocomotionReading> {
+  const { world, body, lying } = built;
   const spec = body.built.spec;
   const rootName = spec.segments.find((segment) => !spec.joints.some((joint) => joint.child === segment.name))!.name;
   const root = body.built.segments.get(rootName)!.pose;
@@ -72,8 +117,10 @@ export function readLocomotion({ world, body }: BuiltLone, condition: Locomotion
   const work = new Vector3();
   const end = Math.round((last + AFTER) * hz);
   const path: number[] = [];
-  // A step's place and how near it the order is met: its first cue's.
-  const place = condition.kind === "step" && cues[0]!.orders?.move?.kind === "place" ? cues[0]!.orders.move : null;
+  const feet = lying ? landingsOn(built, lying) : null;
+  // A step's or a leave's place and how near it the order is met: its first cue's.
+  const asked = condition.kind === "step" || condition.kind === "leave" ? cues[0]!.orders?.move : null;
+  const place = asked?.kind === "place" ? asked : null;
   let fellAt: number | null = null;
   let arrived: number | null = null;
   let steps = 0;
@@ -85,6 +132,7 @@ export function readLocomotion({ world, body }: BuiltLone, condition: Locomotion
       if (fellAt === null && body.body.down) fellAt = world.time;
       massCentreToRef(parts, mass, centre, work, velocity);
       orders.step(centre, velocity, upright.fallen());
+      if (fellAt === null) feet?.step();
       if (place && arrived === null && steps > START * hz && steps <= last * hz && !upright.fallen()
         && hypot(centre.x - place.points[0]!.x, centre.z - place.points[0]!.z) <= place.near) arrived = steps / hz - START;
     },
@@ -162,6 +210,7 @@ export function readLocomotion({ world, body }: BuiltLone, condition: Locomotion
         speed,
         halt,
         ...(place ? { arrived } : {}),
+        ...feet?.reading(),
         stopped: standing && gap(ended - 1, ended) < STILL,
         moved: gap(last, ended),
         seconds: ended,

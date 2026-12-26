@@ -41,6 +41,8 @@ export interface Body {
    * measurement did not see, or while the envelope is being measured (`LayerOptions.measuring`).
    */
   readonly envelope: WalkEnvelope | null;
+  /** Whether its balance keeps each step off what lies about its feet (`BalanceTuning.footfalls`): its goals then say what does. */
+  readonly footfalls: boolean;
   /** Its assist (`Assist`), for its meter; a fight withdraws it. */
   readonly assist: AssistReading;
   /** The steps between a decision and motor control carrying it out (`OwnBody.delay`). */

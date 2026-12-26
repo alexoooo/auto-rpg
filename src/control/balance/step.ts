@@ -133,6 +133,13 @@ function settleStep(feet: readonly FootState[], last: Side, heading: number, wid
   };
 }
 
+/** The step tuning a catch is placed by: the walk's (`walking`), its longest and its effort its own catch's or the `recovery`'s. */
+export function catchTuning(walking: StepTuning, recovery: RecoveryTuning): StepTuning {
+  const own = walking.catch;
+  const longest = own?.longest ?? recovery.longest;
+  return { ...walking, ...(longest === undefined ? {} : { longest }), ...(own?.effort === undefined ? {} : { effort: own.effort }) };
+}
+
 /**
  * The step that catches the balance `s`'s body where a recovery steps for it (`unheld`), the body
  * moving at its carried velocity (`carriedVelocity`). The capture point
@@ -176,12 +183,8 @@ function recoveryStep(s: StepPiece, { recovery: tuning, holding, under }: {
   const g = gravityOf(s);
   const facing = reading.facing;
   const hip = hipHeight(s) - walking.crouch;
-  const own = walking.catch;
-  const longest = own?.longest ?? tuning.longest;
-  const stepping = {
-    ...walking, ...(longest === undefined ? {} : { longest }), ...(own?.effort === undefined ? {} : { effort: own.effort }),
-  };
-  const past = own?.reach ?? tuning.reach;
+  const stepping = catchTuning(walking, tuning);
+  const past = walking.catch?.reach ?? tuning.reach;
   const { clearance, effort } = stepping;
   const rx = cos(facing);
   const rz = -sin(facing);
@@ -292,7 +295,7 @@ function recoveryStep(s: StepPiece, { recovery: tuning, holding, under }: {
  * it must be across and along to be out of the box about the sole the swing's path keeps out of
  * (`clearAcross`, `clearAlong`), and whether it is.
  */
-function aboutBearer(bearer: FootState, foot: FootState, x: number, z: number, clearance: number) {
+export function aboutBearer(bearer: FootState, foot: FootState, x: number, z: number, clearance: number) {
   const b = bearer.middle;
   const { front, heel } = bearer.ends;
   const lx = front.middle.x - heel.middle.x;
@@ -446,7 +449,7 @@ function assistReach(s: StepPiece): number {
 }
 
 /** The hips' height over the soles, m, as read: the centre's over the support and the hips' over the centre (`FootMemory.hip`). */
-function hipHeight(s: StepPiece): number {
+export function hipHeight(s: Pick<StepPiece, "feet"> & { readonly state: Pick<BalanceState, "reading"> }): number {
   const { feet } = s;
   const { reading } = s.state;
   return reading.centre.y - reading.support.y + (feet[0]!.memory.hip.y + feet[1]!.memory.hip.y) / 2;
@@ -573,7 +576,7 @@ interface StepReach {
  * less than `bend` (null, straight) and bending further behind for it if it `bends`; and, unless
  * it `flies`, no further than `longest` of the leg, drawn toward the bearing sole for that.
  */
-function reachableStep(
+export function reachableStep(
   { foot, dx, dz, cx, cz, rx, rz, sign, tuning, hip, bend, reserve, bends, flies }: StepReach,
 ): [number, number, boolean] {
   const [sx, sz, within] = reachableSole({
@@ -602,7 +605,7 @@ function reachableStep(
  * body's centre at (`cx`, `cz`) from it then and the hips `hip` over the soles, rad, ahead and out
  * (`landingLean`): what the foot lands turned by (`SwingGoal.lean`).
  */
-function landingLeanOf(
+export function landingLeanOf(
   foot: FootState, dx: number, dz: number, cx: number, cz: number, rx: number, rz: number, sign: number, hip: number,
 ): [number, number] {
   return landingLean(foot.leg, dx, dz, cx, cz, foot.memory.hip, rx, rz, sign, hip - foot.ankle, foot.back);
@@ -629,7 +632,7 @@ function bearingShare(
  * pendulum from `centre` at `velocity`, about the double support's pivot (`qx`, `qz`) for `shift` s,
  * then about the swing's (`px`, `pz`) for `swing` s.
  */
-function centreAtLanding(
+export function centreAtLanding(
   b: Vector3, centre: Vector3, velocity: Vector3, w: number,
   qx: number, qz: number, shift: number, px: number, pz: number, swing: number,
 ): [number, number] {

@@ -10,7 +10,7 @@ import type { BodySense } from "../../core/bodies/senses.ts";
 import type { Clearance } from "../framework/navigation.ts";
 import { struckBy, swungFrom } from "../perception/sweep.ts";
 import { lyingAxis } from "../perception/targets.ts";
-import { ownShapesOf, sensedNearest, stepObstacle } from "../locomotion/shared/navigation/sensed-bounds.ts";
+import { lyingBodies, ownShapesOf, sensedNearest, stepObstacle } from "../locomotion/shared/navigation/sensed-bounds.ts";
 import { CROWD } from "../locomotion/shared/navigation/crowd.ts";
 import { hold, stillHeld, unheld, type Drift, type Held } from "../../control/held.ts";
 
@@ -254,9 +254,6 @@ function lyingUnder(view: BodyView, window: Window): BodySense | null {
   if (window.on === undefined) return null;
   return view.senses.others.find((other) => other.id === window.on && other.down) ?? null;
 }
-
-/** The bodies `view` senses lying or out of the fight. */
-const lyingBodies = (view: BodyView): readonly BodySense[] => view.senses.others.filter((other) => other.down || other.out);
 
 /** The body lying or out of the fight nearest `window`'s target, but the one that target is on; null with none. */
 function lyingNear(view: BodyView, window: Window): BodySense | null {

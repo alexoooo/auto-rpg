@@ -1,5 +1,6 @@
 import type { BearingEnd } from "../../core/bodies/spec/body.ts";
 import type { Vec3 } from "../../core/quantity.ts";
+import type { Colliders } from "../../core/bodies/obstacle.ts";
 import type { StepTuning } from "./tuning.ts";
 import { Vector3 } from "../../core/math/vector.ts";
 import type { LegsState, SoleState } from "../legs-state.ts";
@@ -25,6 +26,11 @@ interface GoalOf {
   readonly height: number;
   /** The pelvis's heading, rad about the world's up: 0 faces it as in the reference pose. */
   readonly heading: number;
+  /**
+   * What lies about the feet, world: each step balance takes keeps its foot off it (`footfall`). None where nothing does, or
+   * the balance does not (`BalanceTuning.footfalls`).
+   */
+  readonly lying?: readonly Colliders[];
 }
 
 /**
@@ -87,6 +93,8 @@ interface SwingOf {
   readonly seconds: number;
   /** How high the sole's middle is lifted at the swing's middle, m. */
   readonly lift: number;
+  /** The swing as it was asked or planned, where what lies there moved its landing or its lift (`footfall`); none where nothing did. */
+  readonly planned?: SwingGoal;
 }
 
 /**
@@ -251,6 +259,11 @@ export interface FootReading extends SoleState {
    * pushed in one step and not the next, a millimetre's motion, and bears nothing to speak of in either.
    */
   readonly load: number;
+  /**
+   * Where its last step was to land and where it was sent instead, world (x, z), if what lay there moved it (`footfall`);
+   * none, or null, if it did not.
+   */
+  readonly moved?: { readonly from: readonly [number, number]; readonly to: readonly [number, number] } | null;
 }
 
 /**

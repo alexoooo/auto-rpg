@@ -1,5 +1,4 @@
-import type { SensedObstacle, FootClearance } from "../../../perception/obstacle.ts";
-import { segmentDistanceSquared } from "../../../../core/math/segment.ts";
+import { boundsOf, footClearanceOf, type Colliders, type SensedObstacle, type WorldShape } from "../../../../core/bodies/obstacle.ts";
 import type { BodyView, StepReading } from "../../../../control/body.ts";
 import { Vector3 } from "../../../../core/math/vector.ts";
 import { rigidOf } from "../../../../core/bodies/build/rigid.ts";
@@ -14,7 +13,6 @@ import {
 import type { Vec3 } from "../../../../core/quantity.ts";
 import { add, dot, scale, sub } from "../../../../core/bodies/spec/vec.ts";
 import type { SolidSense } from "../../../../core/bodies/object-senses.ts";
-import { blocks, SWEEP } from "./clear-step.ts";
 import type { BodySense } from "../../../../core/bodies/senses.ts";
 
 /** Immutable collider support points, including attached items, in the segment's local frame. */
@@ -22,13 +20,6 @@ import type { BodySense } from "../../../../core/bodies/senses.ts";
 interface LocalShape {
   readonly points: readonly Vec3[];
   readonly radius: number;
-}
-
-/** A collider as points in the world, with the segment it is of. */
-interface WorldShape {
-  name: string;
-  points: Vec3[];
-  radius: number;
 }
 
 const LOCAL = new WeakMap<BodySpec, ReadonlyMap<string, readonly LocalShape[]>>();
@@ -128,21 +119,6 @@ function worldShapes(foe: BodySense): WorldShape[] {
   return shapes;
 }
 
-function boundsOf(shape: WorldShape): SolidSense {
-  const low = [Infinity, Infinity, Infinity];
-  const high = [-Infinity, -Infinity, -Infinity];
-  for (const at of shape.points) for (let k = 0; k < 3; k++) {
-    low[k] = Math.min(low[k]!, at[k]! - shape.radius);
-    high[k] = Math.max(high[k]!, at[k]! + shape.radius);
-  }
-  return {
-    name: shape.name,
-    kind: "box",
-    centre: [(low[0]! + high[0]!) / 2, (low[1]! + high[1]!) / 2, (low[2]! + high[2]!) / 2],
-    size: [high[0]! - low[0]!, high[1]! - low[1]!, high[2]! - low[2]!],
-  };
-}
-
 /**
  * **How far ahead of (`x`, `z`) along the ground direction (`ax`, `az`) `foe`'s body comes nearest**,
  * m, as sensed: the least reach along it of the own colliders of `segments`, some of its spec's
@@ -214,8 +190,8 @@ export function sensedBounds(foe: BodySense): readonly SolidSense[] {
 /** `foe`'s colliders where it is sensed, read once: for a caller that sweeps and bounds the same pose many times. */
 function sensedObstacle(foe: BodySense): SensedObstacle {
   const shapes = worldShapes(foe);
-  const bounds = shapes.map(boundsOf);
-  return { bounds, clear: footClearanceOf(shapes, bounds) };
+  const colliders = { shapes, bounds: shapes.map(boundsOf) };
+  return { colliders, clear: footClearanceOf(colliders) };
 }
 
 /**
@@ -245,43 +221,9 @@ export function stepObstacle(view: BodyView, foe: BodySense): SensedObstacle {
   return obstacle;
 }
 
-/** How far beyond touching a box a sweep passes it by, m: more than the rounding of what is swept exactly. */
-const PASS_SLACK = 1e-6;
+/** The bodies `view` senses lying or out of the fight. */
+export const lyingBodies = (view: BodyView): readonly BodySense[] => view.senses.others.filter((other) => other.down || other.out);
 
-/** Whether a sweep of `radius` from `from` to `to` stays off the box along some axis, so off what the box holds. */
-function passes({ centre, size }: Extract<SolidSense, { kind: "box" }>, from: Vec3, to: Vec3, radius: number): boolean {
-  for (let k = 0; k < 3; k++) {
-    const half = size[k]! / 2 + radius + PASS_SLACK;
-    if (Math.max(from[k]!, to[k]!) < centre[k]! - half || Math.min(from[k]!, to[k]!) > centre[k]! + half) return true;
-  }
-  return false;
-}
-
-/**
- * The foot's sweep against `shapes`, one whose box it stays off passed by (`passes`), a polyhedral one swept against its bounds
- * in `bounds` (`boundsOf`, found once) as `clearStep` sweeps one solid, in a work array made once.
- */
-function footClearanceOf(shapes: readonly WorldShape[], bounds: readonly SolidSense[]): FootClearance {
-  const work = new Float64Array(SWEEP);
-  return (from: Vec3, to: Vec3, radius: number): boolean => shapes.every((shape, i) => {
-    const box = bounds[i]!;
-    if (box.kind !== "box") throw new Error("collider bounds must be boxes");
-    if (passes(box, from, to, radius)) return true;
-    if (!shape.radius) {
-      if (from.every((v, k) => v === to[k])) return [0, 1, 2].some(k => Math.abs(from[k]! - box.centre[k]!) >= box.size[k]! / 2 + radius);
-      if (!(radius >= 0) || !Number.isFinite(radius)) throw new Error("invalid body clearance radius");
-      return !blocks(work, box, from[0], from[1], from[2], to[0], to[1], to[2], radius);
-    }
-    const a = shape.points[0]!;
-    const b = shape.points[shape.points.length - 1]!;
-    const r = radius + shape.radius;
-    const near = segmentDistanceSquared(from, to, a, b);
-    if (near > r * r) return true;
-    const before = segmentDistanceSquared(from, from, a, b);
-    const after = segmentDistanceSquared(to, to, a, b);
-    const axis = sub(b, a);
-    const squared = dot(axis, axis);
-    const nearest = add(a, scale(axis, squared ? Math.max(0, Math.min(1, dot(sub(from, a), axis) / squared)) : 0));
-    return before <= r * r && after > before && dot(sub(from, nearest), sub(to, from)) >= 0;
-  });
-}
+/** **What lies about `view`'s body**, for its feet: the colliders of each body it senses lying (`lyingBodies`, `stepObstacle`). */
+export const lyingColliders = (view: BodyView): readonly Colliders[] =>
+  lyingBodies(view).map((body) => stepObstacle(view, body).colliders);
