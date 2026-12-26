@@ -1,14 +1,18 @@
 import { VertexBuffer } from "@babylonjs/core/Buffers/buffer.js";
 import { PBRMaterial } from "@babylonjs/core/Materials/PBR/pbrMaterial.js";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
+import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
 import type { Scene } from "@babylonjs/core/scene.js";
+import { loadArtAssets } from "./art-assets.ts";
 import type { DrawnBody, DrawnSegment } from "./drawn-body.ts";
-import { localDirection, localPoint, type SegmentFrame, type ShapeSpec } from "../../../core/bodies/spec/body.ts";
+import { carriedFrame } from "../../../core/bodies/build/rigid.ts";
+import { localDirection, localPoint, type CarriedSpec, type SegmentFrame, type ShapeSpec } from "../../../core/bodies/spec/body.ts";
 import { convexHull } from "../../../core/bodies/spec/hull.ts";
 import { length, normalize, sub } from "../../../core/bodies/spec/vec.ts";
 import { acos } from "../../../core/math/real.ts";
@@ -157,17 +161,25 @@ export function drawBody(built: DrawnBody, scene: Scene, tint: Color3): BodyShap
 
 /**
  * What a hand holds, as a surface, set by eye. The steel is neutral, to keep it legible against either character's skin,
- * and not wholly metal, so that it has a colour of its own where nothing is reflected, as in the Tactical view.
+ * and not wholly metal, so that it has a colour of its own where nothing is reflected, as in the Tactical view. One repeat
+ * of its images covers `span`, m, long on steel, whose tarnish is rubbed out into streaks. `relieved` is
+ * how deep they are, and `bright` how far a dark image is raised to the colour it is seen with.
  */
 const CARRIED = Object.freeze({
-  wood: { colour: new Color3(.44, .31, .2), metallic: 0, roughness: .7 },
-  metal: { colour: new Color3(.58, .61, .64), metallic: .8, roughness: .5 },
+  wood: {
+    colour: new Color3(.45, .38, .31), metallic: 0, roughness: .75, span: { across: .35, along: .35 }, relieved: 1,
+    bright: 14, grain: "crypt-kit/wood-albedo.png", packed: null, relief: "crypt-kit/wood-normal.png",
+  },
+  metal: {
+    colour: new Color3(.58, .61, .64), metallic: .8, roughness: .6, span: { across: .2, along: 3 }, relieved: .3,
+    bright: 1, grain: null, packed: "forge/bronze-orm.png", relief: "forge/bronze-normal.png",
+  },
 });
 /** How far a carried item's faces are shaded as if rounded, from 0, flat: a blade is ground to a curve, and its shine runs along it. */
 const GROUND = 1.2;
 
-/** Shades `parts`, the pieces of one item, as rounded about the item's middle line the way it is longest (`GROUND`): its
- * shine runs on from piece to piece. */
+/** Lays out `parts`, the pieces of one item in its own frame, for its surface's images, in metres across it and along it, and
+ * shades them as rounded about its middle line the way it is longest (`GROUND`): grain and shine run on from piece to piece. */
 function groundFaces(parts: readonly Mesh[]): void {
   const placed = parts.map((mesh) => {
     const { minimum, maximum } = mesh.getBoundingInfo();
@@ -186,7 +198,45 @@ function groundFaces(parts: readonly Mesh[]): void {
       return axis === longest ? along : along + GROUND * (places[i]! + part.at[axis]! - middle[axis]!) / half[axis]!;
     });
     part.mesh.setVerticesData(VertexBuffer.NormalKind, normals);
+    // Across the item its two sides are added, so that no face of it lies along the images and no seam shows.
+    const at = (corner: number, axis: number) => places[3 * corner + axis]! + part.at[axis]!;
+    const [across, through] = [0, 1, 2].filter((axis) => axis !== longest) as [number, number];
+    const laid = Array.from({ length: places.length / 3 }, (_, k) => [at(k, across) + at(k, through), at(k, longest)]).flat();
+    part.mesh.setVerticesData(VertexBuffer.UVKind, laid);
   }
+}
+
+/** A carried item's surface. Its images arrive after it, and until then it has its colour alone. */
+function carriedMaterial(name: string, substance: keyof typeof CARRIED, scene: Scene): PBRMaterial {
+  const look = CARRIED[substance];
+  const material = new PBRMaterial(name, scene);
+  material.albedoColor = look.colour.toLinearSpace();
+  material.metallic = look.metallic;
+  material.roughness = look.roughness;
+  let kept = true;
+  material.onDisposeObservable.addOnce(() => { kept = false; });
+  void loadArtAssets().then((art) => {
+    if (!kept) return;
+    const image = (asset: string) => {
+      const texture = new Texture(art.texture(asset), scene);
+      texture.uScale = 1 / look.span.across;
+      texture.vScale = 1 / look.span.along;
+      return texture;
+    };
+    if (look.grain) {
+      material.albedoTexture = image(look.grain);
+      material.albedoTexture.level = look.bright;
+    }
+    if (look.packed) {
+      material.metallicTexture = image(look.packed);
+      material.useRoughnessFromMetallicTextureAlpha = false;
+      material.useRoughnessFromMetallicTextureGreen = true;
+      material.useMetallnessFromMetallicTextureBlue = true;
+    }
+    material.bumpTexture = image(look.relief);
+    material.bumpTexture.level = look.relieved;
+  });
+  return material;
 }
 
 /**
@@ -197,35 +247,47 @@ function groundFaces(parts: readonly Mesh[]): void {
 export function drawCarried(built: DrawnBody, scene: Scene): BodyShapes {
   const materials = new Map<string, PBRMaterial>();
   const meshes: Mesh[] = [];
+  const holds: TransformNode[] = [];
   for (const segment of built.segments.values()) {
-    const items = new Map<object, Mesh[]>();
+    const items = new Map<CarriedSpec, { frame: SegmentFrame; hold: TransformNode; parts: Mesh[] }>();
     segment.rigid.shapes.slice(1).forEach((shape, i) => {
       const owner = segment.rigid.owners[i + 1]!;
       if (owner.kind !== "carried" && owner.kind !== "carried-region") return;
-      const substance = owner.carried.item.substance;
+      const { item } = owner.carried;
+      // The part a hand closes on is of wood, whatever the rest is.
+      const gripped = shape.kind === "capsule" && shape.radius.value === item.grip?.value;
+      const substance = item.substance === "metal" && !gripped ? "metal" : "wood";
       let material = materials.get(substance);
       if (!material) {
-        const { colour, metallic, roughness } = substance === "metal" ? CARRIED.metal : CARRIED.wood;
-        material = new PBRMaterial(`${built.spec.model}.view.carried.${substance}`, scene);
-        material.albedoColor = colour.toLinearSpace();
-        material.metallic = metallic;
-        material.roughness = roughness;
+        material = carriedMaterial(`${built.spec.model}.view.carried.${substance}`, substance, scene);
         materials.set(substance, material);
       }
-      const mesh = shapeMesh(`${segment.node.name}.carried.${i}`, segment.frame, shape, scene, "flat");
-      mesh.parent = segment.node;
+      let held = items.get(owner.carried);
+      if (!held) {
+        // An item is drawn in its own frame, which its hold places in the segment's.
+        const frame = carriedFrame(owner.carried);
+        const hold = new TransformNode(`${segment.node.name}.hold.${i}`, scene);
+        hold.parent = segment.node;
+        hold.position = Vector3.FromArray(localPoint(segment.frame, frame.origin));
+        const [x, y, z] = [frame.x, frame.y, frame.z].map((axis) => Vector3.FromArray(localDirection(segment.frame, axis)));
+        hold.rotationQuaternion = Quaternion.RotationQuaternionFromAxis(x!, y!, z!);
+        holds.push(hold);
+        items.set(owner.carried, held = { frame, hold, parts: [] });
+      }
+      const mesh = shapeMesh(`${segment.node.name}.carried.${i}`, held.frame, shape, scene, "flat");
+      mesh.parent = held.hold;
       mesh.material = material;
       meshes.push(mesh);
-      const parts = items.get(owner.carried);
-      if (parts) parts.push(mesh); else items.set(owner.carried, [mesh]);
+      held.parts.push(mesh);
     });
-    items.forEach(groundFaces);
+    for (const { parts } of items.values()) groundFaces(parts);
   }
   return {
     meshes,
     dispose() {
       for (const mesh of meshes) mesh.dispose(false, false);
-      for (const material of materials.values()) material.dispose();
+      for (const hold of holds) hold.dispose();
+      for (const material of materials.values()) material.dispose(false, true);
     },
   };
 }

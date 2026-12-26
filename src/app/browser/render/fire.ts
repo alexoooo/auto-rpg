@@ -82,12 +82,19 @@ void main(){
     // What has cooled is smoke, too thin to see: no dark scrap of flame hangs loose over the rest.
     density*=smoothstep(.02,.22,heat);
     vec3 emission=mix(vec3(1.25,.15,.008),vec3(2.4,.6,.035),smoothstep(0.0,.4,heat))*tint;
-    emission=mix(emission,vec3(5.2,3.2,.85),smoothstep(.45,1.05,heat));
+    emission=mix(emission,vec3(5.2,2.6,.5),smoothstep(.5,1.1,heat));
     float absorb=1.0-exp(-density*stepLength*13.0);
     radiance+=(1.0-opacity)*absorb*emission;
     opacity+=(1.0-opacity)*absorb;
     if(opacity>.985)break;
   }
+  // The air about it glows, by how near the ray passes the flame's lower half, and not at all at the volume's sides.
+  vec3 middle=vec3(0.0,-.15,0.0)*bounds-flamePosition;
+  float past=dot(middle,ray);
+  float beside=length((middle-ray*past)/bounds);
+  float glow=past<solidDistance?.26*pow(max(0.0,1.0-beside/.85),2.0):0.0;
+  radiance+=(1.0-opacity)*glow*vec3(2.0,.62,.12)*tint;
+  opacity+=(1.0-opacity)*glow;
   // Sparks fly up out of it, each a moving point: how near the ray passes one is how much of it shows.
   for(float i=0.0;i<SPARKS;i++){
     float age=fract(clock*(.23+.05*i)+i*.37);

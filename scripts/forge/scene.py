@@ -80,7 +80,7 @@ def ring(made):
             bpy.context.collection.objects.link(copy)
 
 
-def lit_room(fire=80, spill=150, rake=165, key=190, fill=.06):
+def lit_room(fire=60, spill=150, rake=165, key=190, fill=.06):
     """Builds the room and its light; returns the pieces of the eighth that is kept, by name."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     pieces, span = octant()
@@ -98,11 +98,14 @@ def lit_room(fire=80, spill=150, rake=165, key=190, fill=.06):
         light(f'rake.{k}.between', 'POINT', (12.2 * math.sin(b), 12.2 * math.cos(b), 7.4), rake * .8, PALE, shadow_soft_size=.12, specular_factor=0)
         # The flame leans and leaps past the bowl's rim, and lights its own stand from over the floor to one side: a side
         # of it is bright and the other dark, and its every face shows.
-        light(f'lip.{k}', 'POINT', (11.2 * math.sin(a + .1), 11.2 * math.cos(a + .1), 1.7), 85, FLAME['colour'], shadow_soft_size=.06)
+        light(f'lip.{k}', 'POINT', (11.2 * math.sin(a + .1), 11.2 * math.cos(a + .1), 1.7), 70, FLAME['colour'], shadow_soft_size=.06)
+        light(f'lip.{k}.far', 'POINT', (11.2 * math.sin(a - .14), 11.2 * math.cos(a - .14), 1.5), 22, FLAME['colour'], shadow_soft_size=.06)
         # From either side, so that the wall beside the stand is lit too.
         for side in (-1, 1):
             c = a + side * .1
             light(f'spill.{k}.{side}', 'POINT', (11.4 * math.sin(c), 11.4 * math.cos(c), 1.95), spill / 2, FLAME['colour'], shadow_soft_size=.18)
+        # The wall behind the flame is brightest beside it.
+        light(f'behind.{k}', 'POINT', (14.05 * math.sin(a), 14.05 * math.cos(a), 2.1), 26, FLAME['colour'], shadow_soft_size=.25)
         # The coals and the flame's root, which the rim takes the light of.
         light(f'root.{k}', 'POINT', (POST['ring'] * math.sin(a), POST['ring'] * math.cos(a), 2.0), 260, FLAME['colour'], shadow_soft_size=.12)
         # What a grate's embers throw on the stone about it.

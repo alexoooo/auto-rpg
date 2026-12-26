@@ -202,7 +202,7 @@ def main():
     # The wall over the arches is far from every eye and goes into the dark.
     bake(arcade, 2048, 'arcade', OUT, lambda name, height: .6 if height > 6.2 else 1)
     # The braziers stand nearest, and are what an eye goes to.
-    bake(parapet, 2048, 'parapet', OUT, lambda name, height: 1.25 if name == 'brazier' else 1)
+    bake(parapet, 2048, 'parapet', OUT, lambda name, height: 1.5 if name == 'brazier' else 1)
     for o in pieces.values():
         for name in [layer.name for layer in o.data.uv_layers if layer.name != 'baked']:
             o.data.uv_layers.remove(o.data.uv_layers[name])

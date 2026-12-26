@@ -124,10 +124,11 @@ async function forgeMaterials(scene: Scene, art: ArtAssets): Promise<ForgeMateri
     map("forge/slab-normal.png", false, SPAN.slab)] as const;
   // Furniture is of the slabs' stone, dry, and rougher than the floor, which feet have worn.
   const block = lit("block", [.8, .68, .54], slab[0], slab[1], map("forge/slab-normal.png", false, SPAN.slab));
-  block.bumpTexture!.level = .5;
+  block.bumpTexture!.level = .3;
   block.metallicTexture = null;
   block.metallic = 0;
-  block.roughness = .82;
+  block.roughness = 1;
+  block.specularIntensity = .3;
   // No fire is baked onto it, so its dark side takes more of the room's reflected light.
   block.environmentIntensity = 3;
   // The moss thins out by its map's alpha, and does not shine.
