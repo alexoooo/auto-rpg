@@ -16,9 +16,10 @@ import { stockMotor } from "../src/app/registration/stock-motor.ts";
 import { SERVO_SECONDS } from "../src/control/body.ts";
 import { fitsPaws } from "../src/control/quadruped/fit.ts";
 import { VISIBILITY_NAVIGATION } from "../src/skills/locomotion/visibility-navigation/index.ts";
-import { bodyClearance } from "../src/skills/locomotion/shared/navigation/sensed-bounds.ts";
+import { bodyClearance, stepObstacle } from "../src/skills/locomotion/shared/navigation/sensed-bounds.ts";
 import { navigationPath } from "../src/skills/locomotion/shared/navigation/route-search.ts";
 import { clearStep, footprints, keepOut } from "../src/skills/locomotion/shared/navigation/clear-step.ts";
+import { groundRoute } from "../src/skills/perception/downed/route.ts";
 import { fallenSolids } from "../src/skills/locomotion/shared/navigation/crowd.ts";
 import { approachSpot, heldBeside, windowSpot } from "../src/skills/intent/action-window.ts";
 import { legSwing } from "../src/skills/strikes/low-kick/leg-swing.ts";
@@ -217,7 +218,7 @@ test("walk pricing refuses zero pace and bounds tiny-pace pressure sampling", ()
   const at = { where: { x: 0, z: 0, face: 0 }, apart: 1, range: 1, grace: 0,
     focus: { centre: new Vector3(1, 0, 0), velocity: new Vector3(), segments: new Map(), spec },
     orders: { pace: 0, face: null }, predictions: { pressure, danger: { life: 0 }, turns: 0, steps: () => ({ x: 0, z: 0 }) }, sight: { legs: { envelope: null, limitsOf: () => null }, report: { legs: { heading: 0 } }, view: { legs: { centre: new Vector3() } } } };
-  const spot = { x: 0, z: 1, face: 0 }, walk = walker(spec, "speed", null);
+  const spot = { x: 0, z: 1, face: 0 }, walk = walker(spec, "speed", null, "body");
   assert.equal(walkTerms(at, spot, gait, walk, CLINCHED), null);
   at.orders.pace = 1e-12;
   Object.defineProperty(at.focus, "centre", { get() { samples++; return new Vector3(1, 0, 0); } });
@@ -239,6 +240,9 @@ test("fallen footprints retain observed elevation through navigation memory", ()
   assert.ok(solids[0].centre[1] - solids[0].size[1] / 2 > 1, "the observed elevated body must stay above the lower floor");
 });
 
+
+/** A walk into a window asked for facing 0, on `side`, by the clearance `navigation` gives. */
+const placed = (navigation, side, kept = null) => ({ heading: 0, side, clearance: navigation, round: "body", kept, going: null });
 
 /** The gait every navigation fixture below walks by: no envelope, a metre to stop, no lag. */
 const NAVIGATING = Object.freeze({ envelope: null, stops: [{ below: Infinity, lag: 0, rates: [{ stopping: 1, past: 0 }] }] });
@@ -592,7 +596,7 @@ for (const down of [true, false]) test(`the place to strike a foe ${down ? "down
   const viewAmong = solids => ({ time: 0, reading: { stamp: 0 }, senses: { side: "party", others: [foe], solids },
     legs: { centre: new Vector3(0, 1, 0), velocity: new Vector3(), facing: 0, support: { y: 0 }, ends: feet } });
   const navigation = VISIBILITY_NAVIGATION.make(spec, VISIBILITY_NAVIGATION.defaults);
-  const spotIn = view => windowSpot(view, window, 0, 1, navigation);
+  const spotIn = view => windowSpot(view, window, placed(navigation, 1));
   const open = spotIn(viewAmong([]));
   assert.ok(open, "the fixture must have a place with nothing beside the foe");
   const view = viewAmong([{ name: "block", kind: "box", centre: [open.x, .5, open.z], size: [.2, 1, .2] }]);
@@ -622,7 +626,7 @@ test("a place beside a fallen foe stays where it is through a stride", () => {
     const ends = { "foot.left": { middle: new Vector3(2.2, 0, 3 + ahead) }, "foot.right": { middle: new Vector3(2.4, 0, 3 - ahead) } };
     const view = { time: 0, reading: { stamp: 0 }, senses: { side: "party", others: [foe], solids: [] },
       legs: { centre: new Vector3(2.3, 1, 3), velocity: new Vector3(), facing: 0, support: { y: 0 }, ends } };
-    const { x, z } = windowSpot(view, window, 0, null, navigation);
+    const { x, z } = windowSpot(view, window, placed(navigation, null));
     return [x, z];
   });
   assert.deepEqual(places[1], places[0]);
@@ -660,7 +664,7 @@ test("a place held beside a fallen foe stays as the kick's window goes to anothe
   const place = (at, k, time, from = [1.2 - k * .1, 2.6]) => {
     const view = { time, reading: { stamp: k }, senses: { side: "party", others: [foe], solids: [] },
       legs: { centre: new Vector3(from[0], 1, from[1]), velocity: new Vector3(), facing: 0, support: { y: 0 }, ends: {} } };
-    const { x, z } = windowSpot(view, { at, along: [.26, .54], across: [-.1, .1], facing: .45, speed: 1, on: "foe" }, 0, null, navigation, kept);
+    const { x, z } = windowSpot(view, { at, along: [.26, .54], across: [-.1, .1], facing: .45, speed: 1, on: "foe" }, placed(navigation, null, kept));
     return [x, z].map(v => +v.toFixed(6));
   };
   const first = place([0, .2, 3], 0, 0);
@@ -736,7 +740,7 @@ test("a foe standing over a fallen body has a place to strike it from, and the n
   const view = { time: 0, reading: { stamp: 0 }, senses: { side: "party", others: [foe, corpse], solids: [] },
     legs: { centre: new Vector3(2.5, 1, 3), velocity: new Vector3(), facing: 0, support: { y: 0 }, ends: feet } };
   const navigation = VISIBILITY_NAVIGATION.make(spec, VISIBILITY_NAVIGATION.defaults);
-  const spot = windowSpot(view, window, 0, 1, navigation);
+  const spot = windowSpot(view, window, placed(navigation, 1));
   assert.ok(spot, "there is a place about it");
   const request = { kind: "place", points: spot.route ?? [spot], near: spot.near, ...(spot.by ? { by: spot.by } : {}) };
   const step = navigation.step({ sight: { view, report: { legs: { heading: 0 } } }, request, gait: NAVIGATING, ceiling: 1, dt: 1 / 120, available: true });
@@ -760,7 +764,7 @@ test("a fallen foe is struck from where the strike says it lands, at another par
     legs: { centre: new Vector3(1, 1, 1), velocity: new Vector3(), facing: 0, support: { y: 0 }, ends: {} } };
   const path = [0, .1].map((time) => ({ time, points: [[0, 0, 5 * time]] }));
   const at = (strikes, kept) => windowSpot(view, { at: [0, .1, 3], along: [.26, .54], across: [-.1, .1], facing: .45, speed: 1, on: "foe",
-    swing: { path, height: .1, after: 0, strikes } }, 0, 1, navigation, kept);
+    swing: { path, height: .1, after: 0, strikes } }, placed(navigation, 1, kept));
   const spot = at(["thigh.left"]);
   assert.ok(spot && Math.hypot(spot.x + .1, spot.z - 2.2) < .6, `goes to ${JSON.stringify(spot)}`);
   const kept = heldBeside();
@@ -771,6 +775,25 @@ test("a fallen foe is struck from where the strike says it lands, at another par
   // A twitch gives his parts a speed for a moment. Read as if they went on at it, the held place was lost over a hundred times in 23 runs.
   for (const [, part] of lay) part.velocity = new Vector3(3, 0, 0);
   assert.deepEqual(at(["thigh.left"]), spot, "a place is where the strike lands on him as he lies");
+});
+
+/**
+ * One box was drawn round all of a fallen body, so an arm thrown out over the straight way sent the Warrior round the leg beyond
+ * it: 41% of his ways to a low kick in the Crypt were over .5 m too long. No drill has a foe lie as a fight leaves it.
+ */
+test("a way past a fallen foe's arm goes round the arm alone where ways go round each limb", () => {
+  const spec = modelSpec("man"), flat = new Quaternion(Math.SQRT1_2, 0, 0, Math.SQRT1_2);
+  const parts = [["head", 0, 4.6], ["upperTrunk", 0, 4.2], ["middleTrunk", 0, 4], ["lowerTrunk", 0, 3.8], ["thigh.left", -.1, 3.4], ["shank.left", -.1, 3], ["thigh.right", .6, 2.9], ["shank.right", 1.2, 2.8],
+    ["upperArm.right", .3, 4.2], ["forearm.right", .6, 4.2], ["hand.right", .85, 4.2]];
+  const foe = { id: "foe", down: true, out: false, spec, centre: new Vector3(0, .1, 4), velocity: new Vector3(),
+    segments: new Map(parts.map(([name, x, z]) => {
+      const at = new Vector3(x, .1, z);
+      return [name, { centre: at, position: at, velocity: new Vector3(), rotation: flat }];
+    })) };
+  const from = [.7, 0, 5.2], to = [.6, 0, 3.6], straight = Math.hypot(.1, 1.6);
+  const way = (round) => groundRoute([stepObstacle({}, foe)], from, to, -Math.PI / 2, false, { radius: .18, column: .5, spread: 0, room: () => true, round }).cost;
+  assert.ok(way("limbs") < straight + .5, `${way("limbs")} m for ${straight} straight`);
+  assert.ok(way("body") > way("limbs") + .5, `${way("body")} m round all of him`);
 });
 
 /**
@@ -792,9 +815,9 @@ test("a fallen foe with another body lying near it is struck from a place in rea
   const navigation = VISIBILITY_NAVIGATION.make(spec, VISIBILITY_NAVIGATION.defaults);
   const view = { time: 0, reading: { stamp: 0 }, senses: { side: "party", others: [lie("foe", 0), lie("other", 1.15)], solids: [] },
     legs: { centre: new Vector3(.5, 1, 1), velocity: new Vector3(), facing: 0, support: { y: 0 }, ends: {} } };
-  const spot = windowSpot(view, window, 0, 1, navigation);
+  const spot = windowSpot(view, window, placed(navigation, 1));
   assert.ok(spot, "there is a place between them");
-  const alone = windowSpot({ ...view, reading: { stamp: 1 }, senses: { ...view.senses, others: [lie("foe", 0)] } }, window, 0, 1, navigation);
+  const alone = windowSpot({ ...view, reading: { stamp: 1 }, senses: { ...view.senses, others: [lie("foe", 0)] } }, window, placed(navigation, 1));
   const off = ({ x, z }) => +Math.hypot(x - window.at[0], z - window.at[2]).toFixed(3);
   assert.ok(off(spot) <= off(alone) + .1, `${off(spot)} m off the target, ${off(alone)} with no other body there`);
   const request = { kind: "place", points: spot.route, near: spot.near, by: spot.by };
@@ -818,7 +841,7 @@ test("a body shut in between two fallen ones has a way out to a third", () => {
   const view = { time: 0, reading: { stamp: 0 }, senses: { side: "party", others, solids: [] },
     legs: { centre: new Vector3(0, 1, 0), velocity: new Vector3(), facing: 0, support: { y: 0 }, ends: {} } };
   const window = { at: [2.5, .1, 0], along: [.26, .54], across: [-.1, .1], facing: .45, speed: 1, on: "foe" };
-  const spot = windowSpot(view, window, 0, null, VISIBILITY_NAVIGATION.make(spec, VISIBILITY_NAVIGATION.defaults));
+  const spot = windowSpot(view, window, placed(VISIBILITY_NAVIGATION.make(spec, VISIBILITY_NAVIGATION.defaults), null));
   assert.ok(spot, "there is a way");
   assert.ok(Math.abs(spot.route[0].x) < .3 && Math.abs(spot.route[0].z) > .5, `out along the lane, not over a body: ${JSON.stringify(spot.route)}`);
 });
@@ -878,7 +901,7 @@ test("a walk to a place goes past a fallen body on the way", () => {
 test("a body down has a spot to strike a foe other than the one it last stood to", () => {
   const window = { at: [0, 1, 2], along: [.5, .7], across: [-.1, .1], facing: .2, speed: 1 };
   const option = strike({
-    action: { name: "blow", effectors: ["hand"], regions: [{ kind: "segment", segment: "torso" }] }, skill: "blow", walk: null, throws: 1,
+    action: { name: "blow", effectors: ["hand"], regions: [{ kind: "segment", segment: "torso" }] }, skill: "blow", walk: { round: "body" }, throws: 1,
     measure: { spec: {}, measured: {}, act: null, fitted: null, falls: null }, guesses: { entries: {} }, name: "blow", foe: null, carried: false,
   });
   const at = (time, down, id, x, z) => ({

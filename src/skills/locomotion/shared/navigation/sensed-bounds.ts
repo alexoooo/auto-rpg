@@ -245,16 +245,29 @@ export function stepObstacle(view: BodyView, foe: BodySense): SensedObstacle {
   return obstacle;
 }
 
+/** How far beyond touching a box a sweep passes it by, m: more than the rounding of what is swept exactly. */
+const PASS_SLACK = 1e-6;
+
+/** Whether a sweep of `radius` from `from` to `to` stays off the box along some axis, so off what the box holds. */
+function passes({ centre, size }: Extract<SolidSense, { kind: "box" }>, from: Vec3, to: Vec3, radius: number): boolean {
+  for (let k = 0; k < 3; k++) {
+    const half = size[k]! / 2 + radius + PASS_SLACK;
+    if (Math.max(from[k]!, to[k]!) < centre[k]! - half || Math.min(from[k]!, to[k]!) > centre[k]! + half) return true;
+  }
+  return false;
+}
+
 /**
- * The foot's sweep against `shapes`, a polyhedral one swept against its bounds in `bounds`
- * (`boundsOf`, found once) as `clearStep` sweeps one solid, in a work array made once.
+ * The foot's sweep against `shapes`, one whose box it stays off passed by (`passes`), a polyhedral one swept against its bounds
+ * in `bounds` (`boundsOf`, found once) as `clearStep` sweeps one solid, in a work array made once.
  */
 function footClearanceOf(shapes: readonly WorldShape[], bounds: readonly SolidSense[]): FootClearance {
   const work = new Float64Array(SWEEP);
   return (from: Vec3, to: Vec3, radius: number): boolean => shapes.every((shape, i) => {
+    const box = bounds[i]!;
+    if (box.kind !== "box") throw new Error("collider bounds must be boxes");
+    if (passes(box, from, to, radius)) return true;
     if (!shape.radius) {
-      const box = bounds[i]!;
-      if (box.kind !== "box") throw new Error("collider bounds must be boxes");
       if (from.every((v, k) => v === to[k])) return [0, 1, 2].some(k => Math.abs(from[k]! - box.centre[k]!) >= box.size[k]! / 2 + radius);
       if (!(radius >= 0) || !Number.isFinite(radius)) throw new Error("invalid body clearance radius");
       return !blocks(work, box, from[0], from[1], from[2], to[0], to[1], to[2], radius);
