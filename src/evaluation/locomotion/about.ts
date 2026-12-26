@@ -1,6 +1,6 @@
 import type { BuiltLone } from "../lone.ts";
 import type { GroundPoint } from "../../skills/framework/movement.ts";
-import { atan2, hypot } from "../../core/math/real.ts";
+import { atan2, cos, hypot, sin } from "../../core/math/real.ts";
 import { wrap } from "../../core/math/turn.ts";
 import type { Vector3 } from "../../core/math/vector.ts";
 import { facingOf, footStatesOf, landingHeading, type FootState } from "../../control/support.ts";
@@ -21,7 +21,8 @@ const GOING = .2;
  * (`given`); how far a catch's held facing lay from that (`caught`); how far the bearing hip's stop kept the landing from facing so
  * (`hip`, `landingHeading`); how far the foot came down from the landing's heading (`missed`); and how far it turned back under him
  * while it bore (`slipped`, null where the trial or a fall ended first). `at` is s from the order, `short` how far from the place it
- * wanted the leg's reach made it land, m (null, a step that wants none).
+ * wanted the leg's reach made it land, m (null, a step that wants none). `carried` is how fast the body then went ahead of the way
+ * the step was to face, and to the right of it, m/s.
  */
 export type AboutLanding = {
   readonly at: number;
@@ -32,6 +33,7 @@ export type AboutLanding = {
   readonly missed: number;
   slipped: number | null;
   readonly short: number | null;
+  readonly carried: readonly [ahead: number, right: number];
 };
 
 /**
@@ -105,6 +107,8 @@ export function aboutReader(
     const hip = degrees(landed.held - landed.planned);
     const missed = degrees(landed.planned - facing);
     const turning = given + caught + hip + missed < 0 ? -1 : 1;
+    const { x: vx, z: vz } = view.balance.velocity;
+    const [fx, fz] = [sin(landed.planned), cos(landed.planned)];
     const landing: AboutLanding = {
       at: hundredth(at),
       foot: landed.foot.side,
@@ -114,6 +118,7 @@ export function aboutReader(
       missed: turning * missed,
       slipped: null,
       short: landed.short,
+      carried: [hundredth(vx * fx + vz * fz), hundredth(vx * fz - vz * fx)],
     };
     landings.push(landing);
     borne.set(landed.foot.name, { landing, facing, turning });
