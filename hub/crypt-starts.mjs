@@ -34,6 +34,16 @@ async function saidBy(file) {
   return null;
 }
 
+/** What the log `file` of a set was asked, and what the set came to (`readMixed`), null for one not played to its end. */
+export async function cryptRead(file) {
+  let asked = null, read = null;
+  if (existsSync(file)) for await (const line of linesOf(file)) {
+    if (!asked) asked = JSON.parse(line);
+    else if (line.startsWith("{\"read\":")) ({ read } = JSON.parse(line));
+  }
+  return { asked, read };
+}
+
 /** A start's name by what it plays: the code, the fighter with the changes on in it (`mixes`), and the start itself. */
 function naming({ code, mind = null, skills = null, party = null, changes }) {
   const played = new Map((changes ? mixes({ mind, skills, party }, changes) : []).map(({ on, ...made }) => [on.join("\n"), made]));

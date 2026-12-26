@@ -10,7 +10,7 @@ import { fighterId } from "../hub/fighter.mjs";
 import { FIGHT_BOUTS, fightMatchups, fightReader, subjectsOf } from "../hub/fights.mjs";
 import { watchLapses } from "../hub/lapses.mjs";
 import { compareRises } from "../hub/rises.mjs";
-import { nextOf, notWinning, orderRefusal, stagesOf } from "../hub/recipe.mjs";
+import { nextOf, notWinning, openingRefusal, orderRefusal, SAME_MOST, stagesOf, stopOf } from "../hub/recipe.mjs";
 import { scheduler } from "../hub/schedule.mjs";
 import { repository } from "../hub/code.mjs";
 import { fielded } from "../hub/search.mjs";
@@ -46,6 +46,29 @@ test("a variation that has not landed waits for the reading before the one asked
   assert.deepEqual(said(facts).map((why) => why && /whole bouts read comes before/.test(why)), [null, null, true]);
   facts.push({ type: "lapses", at: "2026-01-06", by: "a", fighter: "h", configurations: { h: turn } });
   assert.deepEqual(said(facts), [null, null, null]);
+});
+
+// The run's balance had its last change on its first day, was measured for a week and 18 machine hours more, and nothing asked whether to go on.
+test("a task says what it is worth and what fails, stops at a run of changes none better, and is taken over by a new count", () => {
+  const worth = { goal: "time to clear the Crypt", gained: 20, unit: "s", from: "one" }, cause = { what: "a swing late to land", count: 9, of: 20, from: ["one"] };
+  const read = (set) => ({ type: "crypt", at: "2026-01-01", by: "a", commit: "c", set, asked: {}, read: {} });
+  const opening = { body: "man", variation: "run/balance", worth, cause }, facts = [read("one"), read("two")];
+  assert.match(openingRefusal(facts, { ...opening, worth: undefined }), /^worth:/);
+  assert.match(openingRefusal(facts, { ...opening, cause: { ...cause, from: ["three"] } }), /not three$/);
+  assert.equal(openingRefusal(facts, opening), null);
+  facts.push({ type: "skill-task", at: "2026-01-02", by: "a", task: "t", hub: HUB, cell: "run", panel: ["f"], ...opening });
+  const state = () => skillTasks(facts).at(-1);
+  const change = (k, judged) => facts.push({ type: "changed", at: `2026-01-03T00:${10 + k}`, by: "a", task: "t", commit: `c${k}`, note: `try ${k}` },
+    { type: "judged", at: `2026-01-03T00:${10 + k}:30`, task: "t", commit: `c${k}`, ...judged });
+  change(0, { kept: true, progress: "better" });
+  for (let k = 1; k < SAME_MOST; k++) change(k, { kept: true, did: "same", progress: "same" });
+  change(20, { kept: false, why: "the code moved past it" });
+  assert.equal(stopOf(state()), null);
+  change(21, { kept: true, did: "worse", progress: "same" });
+  assert.deepEqual([stopOf(state()).why, stopOf(state()).tried.length], [`${SAME_MOST} changes in a row and none better`, SAME_MOST + 1]);
+  facts.push({ type: "closed", at: "2026-01-04", by: "a", task: "t", met: false, note: "learnt" });
+  assert.match(openingRefusal(facts, opening), /with a new count of the cause/);
+  assert.equal(openingRefusal(facts, { ...opening, cause: { ...cause, from: ["one", "two"] } }), null);
 });
 
 // On a bench a recovery was already moving when the referee first read a fall.

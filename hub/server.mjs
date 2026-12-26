@@ -207,7 +207,7 @@ import { rowNames, sized, sizeFaults } from "./sizes.mjs";
 import { COPY_EVERY, openRecord, RECORD } from "./record.mjs";
 import { LoggedRuns } from "./logged-runs.mjs";
 import { mixFault } from "./mixed.mjs";
-import { DRIVER, LOADS } from "./crypt-starts.mjs";
+import { cryptRead, DRIVER, LOADS } from "./crypt-starts.mjs";
 import { argumentOf } from "../research/minds/entrants.mjs";
 import { HUB, skillWorkflow } from "./skill.mjs";
 import { BUDGET_HOURS, INSTALL, orderRefusal } from "./recipe.mjs";
@@ -568,6 +568,16 @@ async function keepMoments(asked, configurations) {
   } finally { drilling.splice(drilling.indexOf(asked), 1); }
 }
 
+/** Record what the crypt set in log `set` came to (`CryptRead`), as `by` asked it: its log's reading, once. False where the log holds none. */
+async function recordCrypt(set, by) {
+  if (facts().some((e) => e.type === "crypt" && e.set === set)) return true;
+  const { asked, read } = await cryptRead(join(ROOT, ".tmp/rootbound", `${set}.log`));
+  if (!read) return false;
+  const { commit, code: _, ...played } = asked;
+  record({ type: "crypt", at: now(), by, commit, set, asked: played, read });
+  return true;
+}
+
 /** Set `set`'s moments (its `moments` fact), or null. */
 const momentsOf = (set) => facts().findLast((e) => e.type === "moments" && e.set === set) ?? null;
 
@@ -776,8 +786,8 @@ const WAIT_MOST = 600;
  * the one thing it waits on (`next`), its code's look and fight reading, and
  * its last few facts; the head punch's whole task was 133 KB, read each turn.
  */
-const brief = ({ id, step, holder, error, measuring, measuringSaid, next, input: { body, variation, cell, hub, bar, maxUntouched, regression, rising, feet, trade, with: held }, looked, strips, shows, fights, facts: all }) => ({
-  id, body, variation, cell, hub, maxUntouched, regression, rising, ...(bar ? { bar } : {}), ...(feet ? { feet } : {}), ...(trade !== null && trade !== undefined ? { trade } : {}), ...(held?.length ? { with: held } : {}), step, holder, error, measuring, measuringSaid, next, looked, strips, shows,
+const brief = ({ id, step, holder, error, measuring, measuringSaid, next, stopped, follows, input: { body, variation, cell, hub, worth, cause, bar, maxUntouched, regression, rising, feet, trade, with: held }, looked, strips, shows, fights, facts: all }) => ({
+  id, body, variation, cell, hub, worth, cause, ...(stopped ? { stopped } : {}), ...(follows ? { follows } : {}), maxUntouched, regression, rising, ...(bar ? { bar } : {}), ...(feet ? { feet } : {}), ...(trade !== null && trade !== undefined ? { trade } : {}), ...(held?.length ? { with: held } : {}), step, holder, error, measuring, measuringSaid, next, looked, strips, shows,
   fights, facts: all.slice(-5), more: `GET /tasks/${id}?full: its instruction, its ${all.length} facts and its stages`,
 });
 /** What a look's file is served as: its strips and its counts. */
@@ -810,11 +820,14 @@ createServer(async (request, response) => {
           "In the Crypt, swings: true keeps every step his feet take, how far its path bends round the foot that bears and what it asks: more log.",
           "The set saves plays two starts beside runs loaded from saves of them, and says whether and where the two part.",
           "A start a kept log holds, the same fighter on the same code, is read from it; one asked to keep more than it did is played.",
-          "Read the returned log for each case's observations and result."],
+          "Read the returned log for each case's observations and result. What a set came to is in the record as it ends, named by its log: a task's worth and cause name it.",
+          "POST /tasks/rootbound { by, record: <a log's name> } records what a set played before came to."],
       });
       if (request.method === "POST") {
-        const { by, set, mind, skills, party, changes, places, swings, tree = "." } = await bodyOf(request);
+        const { by, set, mind, skills, party, changes, places, swings, record: past, tree = "." } = await bodyOf(request);
         if (!named(by)) return send(response, 400, WHO);
+        if (past !== undefined) return /^[0-9a-f]{12}$/.test(past) && await recordCrypt(past, by) ? send(response, 200, facts().find((e) => e.type === "crypt" && e.set === past))
+          : send(response, 400, { error: `record: a log of a set played to its end with its reading, not ${past}` });
         if (!sets.includes(set) && !/^\d+(,\d+)*$/.test(set)) return send(response, 400, { error: "Neither a Rootbound set nor seeds, 1112,1147", sets });
         if (skills && set === "arena") return send(response, 400, { error: "The Arena pairs are played with the Warrior's own skills" });
         if (party && set === "arena") return send(response, 400, { error: "The Arena pairs have no Commander" });
@@ -841,6 +854,8 @@ createServer(async (request, response) => {
           const asked = { code, mind, skills, party, changes, places, swings };
           log.say(JSON.stringify({ commit, set, ...asked }));
           await log.play(["hub/rootbound.mjs", set, pathToFileURL(join(checkout.path, "/")).href, JSON.stringify(asked), join(ROOT, ".tmp/rootbound")], ROOT);
+          await log.written();
+          await recordCrypt(basename(log.file, ".log"), by);
         });
         return send(response, 202, job);
       }

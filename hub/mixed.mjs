@@ -86,7 +86,7 @@ export function mixFault(fighter, changes, starts, refused) {
 
 /**
  * **Each change of `names` read from `rows`**, `{ on, ...measures }` a start: by measure, its mean with the change and
- * without, and the difference with its 95 in 100 interval, over the spread the changes together leave unexplained.
+ * without, and the difference with its 95 in 100 interval, over the spread the changes together leave unexplained; and each measure's mean over all.
  */
 export function readMixed(names, rows) {
   const mean = (values) => values.reduce((sum, value) => sum + value, 0) / values.length, round = (value) => +value.toFixed(4);
@@ -98,5 +98,5 @@ export function readMixed(names, rows) {
     const wide = 1.96 * 2 * Math.sqrt(left.reduce((sum, one) => sum + one * one, 0) / (rows.length - 1 - names.length) / rows.length);
     return [measure, sides.map(([on, off]) => ({ on: round(on), off: round(off), by: round(on - off), from: round(on - off - wide), to: round(on - off + wide) }))];
   }));
-  return { starts: rows.length, changes: names.map((name, k) => ({ name, ...Object.fromEntries(measures.map((measure) => [measure, read[measure][k]])) })) };
+  return { starts: rows.length, all: Object.fromEntries(measures.map((measure) => [measure, round(mean(rows.map((row) => row[measure])))])), changes: names.map((name, k) => ({ name, ...Object.fromEntries(measures.map((measure) => [measure, read[measure][k]])) })) };
 }

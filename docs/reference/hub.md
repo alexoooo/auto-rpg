@@ -32,7 +32,7 @@ body). `GET /tasks/<id>/entangled` gives the latest.
 ## An installed strike's falls
 
 1. On clean main, `POST /lapses` with the holder, the opponent and `starts`.
-2. Open the task with `maxUntouched` and `regression: { commit, fighter, against, starts, stage }`, or pin
+2. Open the task with its `worth` and `cause`, `maxUntouched` and `regression: { commit, fighter, against, starts, stage }`, or pin
    it once on an open task with `POST /tasks/<id>/regression` (`by: "owner"`).
 3. Commit the fix and post the same `/lapses`.
 4. `GET /tasks/<id>/regression` reads both sets, as the close does: falls with nothing touching fewer and

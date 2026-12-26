@@ -182,8 +182,8 @@ export function foretold(changes: readonly (readonly Said[])[]): Foretold[] {
 
 /**
  * Where a skill task is: the hub measuring, a look's verdict awaited, an agent's change awaited,
- * the skill's search running or its best being written, or closed. No task is stopped for its
- * changes: it is worked until its skill is done.
+ * the skill's search running or its best being written, or closed. A task past
+ * its changes or its hours (`stopOf`, `hub/recipe.mjs`) is at its change, and told to stop there.
  */
 type SkillStep = "measure" | "look" | "change" | "tune" | "closed";
 

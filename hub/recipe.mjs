@@ -47,6 +47,65 @@ export const WAIT = 100;
 export const STALL = 12, BUDGET_HOURS = 4;
 
 /**
+ * **When a task stops**: at this many changes measured in a row with none of them better, or this many machine hours, where it
+ * was opened with none of its own. Of the 15 tasks with a change reported before it, 5 would have stopped so: what they did after
+ * took 57 machine hours and gave none of the 32 better changes; after five in a row it still gave 6 of them.
+ */
+export const SAME_MOST = 8, TASK_HOURS = 16;
+
+/**
+ * Why task state `s` takes no more changes, and what it learnt, or null: `{ why, best, tried }`, `tried` each change
+ * measured since it was last opened, what it was and what was said of it. A change the code moved past was never
+ * measured and counts for nothing, and neither does what a run of the hub's wrote or a move of the code no one reported.
+ */
+export function stopOf(s) {
+  const since = s.facts.slice(s.facts.findLastIndex((f) => f.type === "reopened") + 1), changed = new Map(), tried = [];
+  let same = 0, seconds = 0;
+  for (const f of since) {
+    seconds += f.seconds ?? 0;
+    if (f.type === "changed") changed.set(f.commit, f);
+    const change = f.type === "judged" && f.kept ? changed.get(f.commit) : null;
+    if (!change || ["run", "moved"].includes(change.by)) continue;
+    const did = f.did ?? "better";
+    tried.push({ commit: f.commit, note: change.note, did });
+    same = did === "better" || f.progress === "better" ? 0 : same + 1;
+  }
+  const most = s.task.hours ?? TASK_HOURS, hours = seconds / 3600;
+  const why = same >= SAME_MOST ? `${same} changes in a row and none better` : hours >= most ? `${hours.toFixed(1)} machine hours spent of its ${most}` : null;
+  return why && { why, best: s.best?.commit ?? null, tried };
+}
+
+/** Whether `events` hold the reading `name`: a set of crypt runs or of moments, or a fighter's bouts with their lapses. */
+const readingOf = (events, name) => events.some((e) => (e.type === "crypt" || e.type === "moments") && e.set === name || e.type === "lapses" && e.fighter === name);
+
+/**
+ * Why a task on `body`'s `variation` does not open with the `worth`, `cause` and `hours` given (`Worth`, `Cause`), or null. One
+ * that follows a stopped task (`stoppedBefore`) brings a count that task did not have.
+ */
+export function openingRefusal(events, { body, variation, worth, cause, hours }) {
+  const said = (x) => typeof x === "string" && x.trim() !== "", unknown = (name) => !said(name) || !readingOf(events, name);
+  const readings = "a reading of the record: a set of crypt runs or of moments, or a fighter whose bouts kept their lapses";
+  if (!worth || !said(worth.goal) || !said(worth.unit) || !(Number.isFinite(worth.gained) && worth.gained > 0) || ![undefined, true].includes(worth.atMost))
+    return "worth: { goal, gained, unit, atMost?, from }: the goal the skill serves and what the goal gained, above 0, with the skill faked; or, atMost true, all that its failures cost the goal";
+  if (unknown(worth.from)) return `worth.from: ${readings}, not ${worth.from}`;
+  if (!cause || !said(cause.what) || !Number.isInteger(cause.count) || !Number.isInteger(cause.of) || cause.count < 1 || cause.of < cause.count || !Array.isArray(cause.from) || !cause.from.length)
+    return "cause: { what, count, of, from: [...] }: what fails, and how many of the failures looked at come of it";
+  const strange = cause.from.find(unknown);
+  if (strange !== undefined) return `cause.from: each ${readings}, not ${strange}`;
+  if (hours !== undefined && !(Number.isFinite(hours) && hours > 0)) return `hours: the machine hours it may spend, or none for ${TASK_HOURS}`;
+  const before = stoppedBefore(events, body, variation);
+  if (before && cause.from.every((name) => before.task.cause?.from.includes(name)))
+    return `${before.task.task} stopped on this skill, ${stopOf(before).why}: a task takes it over with a new count of the cause, from a reading that one did not have`;
+  return null;
+}
+
+/** The last task closed on `body`'s `variation`, where it had come to its stop, or null: a new one takes over its changes. */
+export function stoppedBefore(events, body, variation) {
+  const last = skillTasks(events).findLast((s) => s.closed && s.task.body === body && s.task.variation === variation);
+  return last && stopOf(last) ? last : null;
+}
+
+/**
  * **The recipe's install runs** (its step 5), in its order: each a script the hub runs for a task
  * past its development (`stagesOf`; `POST /tasks/<id>/run { by, run }`), or one that prices it (`prices`: the Mind's
  * price of the skill fitted again on the code as it stands) at any time it is looked at, its
@@ -195,7 +254,7 @@ export function orderRefusal(events, configurations, kind) {
   for (const c of configurations) for (const variation of unlanded(events, c)) {
     const s = skillTasks(events).find((one) => !one.closed && one.task.body === c.body && one.task.variation === variation);
     const said = `${c.body}'s ${variation} has not landed`;
-    if (!s) return `${said} and has no open task: POST /tasks { by, workflow: "skill", body, variation, cell } opens one`;
+    if (!s) return `${said} and has no open task: POST /tasks { by, workflow: "skill", body, variation, cell, worth, cause } opens one`;
     const missing = asked.find((step) => !ORDER[step].has(s, events));
     if (missing) return `${said}, and ${ORDER[missing].needs} comes before its ${kind}: ${ORDER[missing].by(s.task.task)}`;
   }
@@ -282,13 +341,14 @@ export function stagesOf(s, step, code, { doing = null, queued = () => false, wi
  * its method, path and body, `by` the caller), preceded by a take (`then` the call after it) where
  * no one holds it. The instruction says why; this says what, so an agent reads one line a turn.
  */
-export function nextOf(id, step, stages, { holder = null, fights, trade, paired, error = null, probing = false, best = null, unready = null, asked = true, measuring = null } = {}) {
+export function nextOf(id, step, stages, { holder = null, fights, trade, paired, error = null, probing = false, best = null, unready = null, asked = true, measuring = null, stopped = null } = {}) {
   const post = (action, body = {}) => ({ method: "POST", path: `/tasks/${id}/${action}`, body: { by: "<you>", ...body } });
   const hub = (say) => ({ who: "hub", say: `${say}: GET /tasks/${id}?wait=${WAIT} returns once it moves`, call: null });
-  // The hub stops no task and reverts nothing, so a run of changes short of the best is said here, where the next one is chosen.
+  // The hub reverts nothing, so a run of changes short of the best is said here, where the next one is chosen.
   const back = best ? `. The code as it stands made no progress on the task's best, ${best.commit.slice(0, 9)}${best.fights?.gap === undefined ? "" : ` (${best.fights.gap >= 0 ? "+" : ""}${best.fights.gap} ± ${best.fights.se} in fights)`}: `
     + "go back to that code first (git revert, reported as a change; a code measured before is not measured again), unless the change you make next needs this one under it, and then say in its note why" : "";
-  const change = (why) => ({ who: "you", say: `${why}${back}. Make one change you can say in a sentence, commit it on main when no task is being measured or a measure has just begun (GET /tasks: a commit moves every task's code, and a measure under way is begun again), and report it`,
+  const change = (why) => stopped ? { who: "you", say: `stop: ${stopped}, and ${why}. It takes no more changes: close it, its note what was learnt. A new count of the cause opens a task that takes over its changes and its best code`,
+    call: post("close", { note: "<what was learnt, and why it ends here>" }) } : ({ who: "you", say: `${why}${back}. Make one change you can say in a sentence, commit it on main when no task is being measured or a measure has just begun (GET /tasks: a commit moves every task's code, and a measure under way is begun again), and report it`,
     call: post("result", { commit: "<its hash>", note: "<what it changes and why>" }) });
   const yours = (next) => holder ? next : { ...next, say: `take it, then: ${next.say}`, call: post("take"), then: next.call };
   if (step === "closed") return { who: "none", say: "it is closed", call: null };
@@ -336,7 +396,7 @@ export const instruction = (id, { bar = null, maxUntouched, feet = null, search 
     + `A change is better where one of ${feet.join(", ")} moved the better way past its error times the many readings' bar (beyondOf: 2 for one, 2.53 for four), and worse where one of them or its falls moved the worse way so, or its fights read worse by twice their error: a probe to its cell reads its feet in minutes.`] : []),
   `1. GET /tasks/${id}: the task in brief, its "next" the one thing it waits on (whose turn, what to do, and the call that does it, "<you>" your name), worked out by the hub from its state; this instruction says why. `
     + `Its step says whose turn it is, and while the hub measures it its "measuringSaid" says which commit, what of it (its look, its fights) and since when. At "measure"${search ? ' or "tune"' : ""}, and while it probes or runs a run, the hub is working (a look a few minutes, its fights about an hour, each fact's \"seconds\" what it took${search ? "; a search until its readings stop rising or its budget is spent, the hub ending it" : ""}): GET /tasks/${id}?wait=${WAIT} returns once it moves, or after that many seconds, to be asked again. `
-    + `At "look" or "change", where its holder is null or you, POST /tasks/${id}/take { "by": <your name> }. At "closed" it is done. The hub stops no task for its changes: it is worked until its skill fights better and is installed.`,
+    + `At "look" or "change", where its holder is null or you, POST /tasks/${id}/take { "by": <your name> }. At "closed" it is done. It stops at ${SAME_MOST} changes measured in a row with none better, or once its machine hours are spent: "next" then says so, and its "stopped" gives every change tried and what was said of it.`,
   `2. At "look": its look is judged by one that has neither changed the skill nor probed it, the hub refusing a verdict by one that has: give a fresh agent (a sub-agent, its own name) only the images its "strips" name `
     + "(files under research/looks/, never committed), what each is a trial of (its \"shows\", word for word: a look draws the first trial of each way one came out, so each failure is seen, "
     + "and a strip of a way 2 of 32 came out is not how the skill goes) and how a person does the motion, nothing of what you changed or hope for, and have it read them against the motion and "

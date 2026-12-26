@@ -574,7 +574,7 @@ if (isMainThread) {
     for (const row of observations) console.log(JSON.stringify({ ...job, ...row }));
     console.log(JSON.stringify({ result, ...job }));
     const won = result.status === "won";
-    if (mixed) rows.push({ on: job.on, won: Number(won), seconds: result.exit ?? WATCHED, falls: result.falls.length, unbroken: Number(won && !result.gaps.length) });
+    if (result.falls) rows.push({ on: job.on ?? [], won: Number(won), seconds: result.exit ?? WATCHED, falls: result.falls.length, unbroken: Number(won && !result.gaps.length) });
   };
   const kept = folder ? await keptStarts(folder, asked, jobs) : new Map();
   if (kept.size) console.log(JSON.stringify({ kept: [...kept].map(([job, { log }]) => ({ log, ...job })) }));
@@ -587,7 +587,7 @@ if (isMainThread) {
       tell(answer, job);
     },
   });
-  if (mixed) console.log(JSON.stringify({ read: readMixed(changes.map(({ name }) => name), rows) }));
+  if (rows.length) console.log(JSON.stringify({ read: readMixed((changes ?? []).map(({ name }) => name), rows) }));
 } else {
   parentPort.on("message", async ({ job, id }) => {
     try { parentPort.postMessage({ id, ...await (job.right ? arena : job.resumed ? resumed : dungeon)(job) }); }

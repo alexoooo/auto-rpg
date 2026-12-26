@@ -85,6 +85,11 @@ export class RunLog {
     return late ? null : exit;
   }
 
+  /** Once everything said so far is in the file. */
+  written() {
+    return new Promise((done) => this.stream.write("", done));
+  }
+
   /** Ends the log, once everything said is written. */
   close() {
     return new Promise((done) => this.stream.end(done));

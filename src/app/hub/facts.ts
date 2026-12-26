@@ -620,6 +620,47 @@ export interface SkillTask {
    * (`judge`).
    */
   readonly feet?: readonly FeetMeasure[];
+  /** What its skill is worth and what fails of it, fixed as it opened; a task opened before either was asked has neither. */
+  readonly worth?: Worth;
+  readonly cause?: Cause;
+  /** The machine hours it may spend, where it was opened with its own (`stopOf`, `hub/recipe.mjs`). */
+  readonly hours?: number;
+  /** The stopped task on the same skill it takes over. */
+  readonly follows?: string;
+}
+
+/**
+ * **What a task's skill is worth to the goal it serves**: how much the goal gained with the skill faked, or
+ * (`atMost`) all that its failures cost the goal, in the goal's own `unit`; and the reading that says so (`from`).
+ */
+export interface Worth {
+  readonly goal: string;
+  readonly gained: number;
+  readonly unit: string;
+  readonly atMost?: true;
+  readonly from: string;
+}
+
+/** **What fails, counted**: `count` of the `of` failures looked at in the readings `from` come of `what`. */
+export interface Cause {
+  readonly what: string;
+  readonly count: number;
+  readonly of: number;
+  readonly from: readonly string[];
+}
+
+/**
+ * **A set of crypt runs read** (`POST /tasks/rootbound`), named by its log (`set`): the fighter, the changes on in half its
+ * starts each, and what each brought (`readMixed`, `hub/mixed.mjs`).
+ */
+export interface CryptRead {
+  readonly type: "crypt";
+  readonly at: string;
+  readonly by: string;
+  readonly commit: string;
+  readonly set: string;
+  readonly asked: Readonly<Record<string, unknown>>;
+  readonly read: Readonly<Record<string, unknown>>;
 }
 
 /**
@@ -1195,7 +1236,7 @@ export interface Limp {
   readonly note?: string;
 }
 
-export type HubEvent = Tried | ComputeReading | Limp | LapsesRead | MomentsKept | Drilled | SkillEvent;
+export type HubEvent = Tried | ComputeReading | Limp | LapsesRead | MomentsKept | Drilled | CryptRead | SkillEvent;
 
 /**
  * The turns of a compute reading that count: all but the first, which warms the thread. Over the first 14 readings the first was the
