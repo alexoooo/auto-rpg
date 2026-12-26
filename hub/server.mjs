@@ -799,7 +799,7 @@ createServer(async (request, response) => {
     if (request.method === "GET" && path === "/") return send(response, 200, readFileSync(PAGE), "text/html; charset=utf-8");
     if (request.method === "GET" && path === "/tasks") return send(response, 200, [task, ...skills.list().map(listed)]);
     if (path === "/tasks/rootbound") {
-      const sets = ["diagnosis", "development", "wide", "reserved", "additional", "fresh", "arena", "cover", "single"];
+      const sets = ["diagnosis", "development", "wide", "reserved", "additional", "fresh", "arena", "cover", "single", "saves"];
       if (request.method === "GET") return send(response, 200, {
         id: "rootbound", sets, running: logged.running("rootbound"),
         steps: ["POST /tasks/rootbound { by, set, tree?, mind?, skills?, party?, changes?, places?, swings? }",
@@ -808,6 +808,7 @@ createServer(async (request, response) => {
           "is on in half the starts, and is read at the log's end as wins, time to clear (180 s where not won), falls and wins with no gap over 10 s, with it and without. Play those that win together once after.",
           "In the Crypt, places: true keeps, by decision, his places beside a body lying, the ways there and how each body lies: more log.",
           "In the Crypt, swings: true keeps every step his feet take, how far its path bends round the foot that bears and what it asks: more log.",
+          "The set saves plays two starts beside runs loaded from saves of them, and says whether and where the two part.",
           "A start a kept log holds, the same fighter on the same code, is read from it; one asked to keep more than it did is played.",
           "Read the returned log for each case's observations and result."],
       });

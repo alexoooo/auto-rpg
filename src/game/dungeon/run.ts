@@ -18,7 +18,8 @@ import { rulebook } from "../../combat/rulebook.ts";
 import { seedOf } from "../../core/math/random.ts";
 import { phaseOf } from "../../minds/seat/host.ts";
 import { cryptModel } from "./actors.ts";
-import { createWorld, type World } from "../../core/world/world.ts";
+import { saveState } from "../../core/state.ts";
+import { createWorld, loadWorld, type World, type WorldSave } from "../../core/world/world.ts";
 import type { MindPlace } from "../../minds/seat/apart.ts";
 import { isBody } from "../../core/bodies/read-body.ts";
 import { atExit, canSee, clearSegment, distance, explorationGoal, findPath, knownExit, reveal, sightIndex, walkable,
@@ -277,6 +278,12 @@ export function createDungeonRun(options: DungeonRunOptions, context: GameContex
   return new DungeonRun({ ...options, layout, prepared }, context);
 }
 
+/** A run as a step left it (`DungeonRun.save`), plain data: whose bodies were built, in their order, and the ids of the doors open. */
+export interface DungeonSave extends WorldSave {
+  readonly built: readonly string[];
+  readonly opened: readonly number[];
+}
+
 interface ActorMemory {
   outAt: number | null;
   readonly home: Point;
@@ -328,6 +335,9 @@ export class DungeonRun {
   private get given(): Map<string, Orders> { return this.state.given; }
   /** The levels' rule with its lines that let a fixed body go `AHEAD_METRES` farther: where an enemy is built (`wake`). */
   private readonly ahead: LevelRule;
+
+  /** Who has a body, by id, in the order they were built, which is the physics' own. */
+  private readonly built: string[] = [];
 
   private readonly lifetime = constructionScope();
   private readonly context: GameContext;
@@ -441,6 +451,7 @@ export class DungeonRun {
       orders: () => this.given.get(actor.id) ?? STAND_ORDERS,
     });
     this.lifetime.own(actor.fighter.body);
+    this.built.push(actor.id);
     this.state.actors[actor.id]!.fighter = {
       body: actor.fighter.body.state,
       mind: actor.fighter.minded.state,
@@ -677,6 +688,28 @@ export class DungeonRun {
     for (const door of this.map.doors) if (door.open) opened++;
     if (this.seeing?.opened !== opened) this.seeing = { index: sightIndex(this.map), opened };
     return this.seeing.index;
+  }
+
+  /** The run as the last step left it: what `load` puts back. */
+  save(): DungeonSave {
+    return {
+      built: [...this.built],
+      opened: this.map.doors.filter((door) => door.open).map((door) => door.id),
+      physics: this.world.physics.save(),
+      state: saveState(this.state),
+    };
+  }
+
+  /**
+   * Put the run where `saved` left one of its options, so that the next step is the step that followed
+   * the save. It loads a run that has not stepped: the enemies built and the doors opened since the
+   * start are built and opened here first, as the physics is loaded into a world of the same bodies and colliders.
+   */
+  load(saved: DungeonSave): void {
+    if (this.clock > 0) throw new Error("a crypt run is loaded before its first step");
+    for (const id of saved.built.slice(this.built.length)) this.build(this.actors.find((actor) => actor.id === id)!);
+    this.level.opened(saved.opened);
+    loadWorld(this.world, saved, { root: this.state, senses: this.senses, kept: [] });
   }
 
   /** `n` steps of the world, each running the run's plan and then every body. */

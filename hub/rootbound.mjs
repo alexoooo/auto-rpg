@@ -1,6 +1,8 @@
 /** POST /tasks/rootbound. The clock limits observation only. A run still playing is incomplete.
  * The Arena pairs and single-foe cover probe never count towards the stock Dungeon results. */
+import { deserialize, serialize } from "node:v8";
 import { isMainThread, parentPort, workerData } from "node:worker_threads";
+import { gunzipSync, gzipSync } from "node:zlib";
 import { workerJobs } from "../research/worker-jobs.mjs";
 import { defaultLanes, simulationWorker } from "../scripts/lanes.mjs";
 import { GAME, keptStarts, PRELOAD } from "./crypt-starts.mjs";
@@ -478,6 +480,64 @@ async function dungeon({ seed, cover, single, mind, skills, party, fakes, places
   } finally { run.dispose(); }
 }
 
+/** How far apart a run is saved, how long it is played on beside a run loaded from the save, and how often the two are compared, s. */
+const SAVED = { every: 10, on: 5, read: .25 };
+
+/** The first `most` places where two saved states differ, each its path and the two values. */
+function differing(one, two, most = 8) {
+  const found = [], seen = new Set();
+  const walk = (a, b, path) => {
+    if (found.length >= most || Object.is(a, b)) return;
+    if (a === null || b === null || typeof a !== "object" || typeof b !== "object") return void found.push([path, a, b].map(x => typeof x === "object" && x ? "an object" : x));
+    if (seen.has(a)) return;
+    seen.add(a);
+    if (a instanceof Map && b instanceof Map) { [a, b] = [Object.fromEntries(a), Object.fromEntries(b)]; }
+    if (a instanceof Set && b instanceof Set) { [a, b] = [[...a], [...b]]; }
+    for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) walk(a[key], b[key], `${path}.${key}`);
+  };
+  walk(one, two, "state");
+  return found;
+}
+
+/**
+ * Whether a start plays on from a save as it did: every `SAVED.every` s it is saved as a file would hold it, a new run is loaded from
+ * that, and the two are stepped side by side. Of each save: what stood and lay in it, its size, what the new run took to build and
+ * load, and the first moment the two differ, how long after the save and where, or null.
+ */
+async function resumed({ seed, mind, skills, party }) {
+  const enter = async () => {
+    const run = createDungeonRun({ engine: await loadEngine(DEFAULT_ENGINE), layout: referenceChamber(seed), seed,
+      ...mind && { mind: actor => actor.id === "hero" ? mind : null }, ...skills && { skills: actor => actor.id === "hero" ? skills : null }, ...party && { party } });
+    if (run.refused) throw new Error(run.refused);
+    return run;
+  };
+  const run = await enter(), saves = [], steps = s => Math.round(s / run.world.dt);
+  try {
+    while (run.status === "playing" && run.clock < WATCHED) {
+      run.step(steps(SAVED.every) - (saves.length ? steps(SAVED.on) : 0));
+      if (run.status !== "playing") break;
+      const from = run.clock, bytes = gzipSync(serialize(run.save()));
+      const held = run.actors.map(({ id, fighter, outAt }) => [id, fighter?.body.level ?? null, fighter?.body.down ?? null, outAt !== null]);
+      const began = performance.now(), again = await enter();
+      try {
+        again.load(deserialize(gunzipSync(bytes)));
+        const took = performance.now() - began;
+        let parted = null;
+        for (let k = 0; !parted; k++) {
+          const [a, b] = [run.save(), again.save()], places = differing(a.state, b.state), physics = Buffer.compare(a.physics, b.physics) === 0;
+          if (places.length || !physics) parted = { after: seconds(run.clock - from), physics, places };
+          if (run.clock - from >= SAVED.on - 1e-6 || run.status !== "playing") break;
+          // Side by side at once, after one step, then every `SAVED.read` s.
+          for (let n = k === 0 ? 1 : k === 1 ? steps(SAVED.read) - 1 : steps(SAVED.read); n > 0; n--) { run.step(); again.step(); }
+        }
+        saves.push({ at: seconds(from), held, doors: run.map.doors.filter(door => door.open).length, bytes: bytes.length, ms: Math.round(took), played: seconds(run.clock - from), parted });
+        if (parted) run.step(Math.max(0, steps(SAVED.on) - steps(run.clock - from)));
+      } finally { again.dispose(); }
+    }
+    return { observations: [], result: { status: run.status, observed: seconds(run.clock), hero: run.hero.vitality, saves } };
+  } finally { run.dispose(); }
+}
+
 /** The orders that name his foe and nothing else, step after step. */
 const AT_HIM = { kind: "beats", beats: [{ seconds: 1, move: { kind: "strike" } }] };
 
@@ -503,7 +563,7 @@ if (isMainThread) {
   const { mind = null, skills = null, party = null, changes = null, places = false, swings = false } = asked;
   // What each place of the set plays, by the names of the changes on there (`mixed.mjs`).
   const mixed = changes && mixes({ mind, skills, party }, changes), played = new Map(mixed?.map(({ on, ...made }) => [on, made])), rows = [];
-  const jobs = set === "arena" ? ["skeleton", "man"].flatMap(right => [3, 5].flatMap(gap =>
+  const jobs = set === "saves" ? [1201, 1202].map(seed => ({ seed, resumed: true })) : set === "arena" ? ["skeleton", "man"].flatMap(right => [3, 5].flatMap(gap =>
     [false, true].map(command => ({ right, gap, command }))))
     : set === "cover" ? [{ seed: STARTS.diagnosis[0], cover: true }]
     : set === "single" ? STARTS.diagnosis.map(seed => ({ seed, single: true }))
@@ -530,7 +590,7 @@ if (isMainThread) {
   if (mixed) console.log(JSON.stringify({ read: readMixed(changes.map(({ name }) => name), rows) }));
 } else {
   parentPort.on("message", async ({ job, id }) => {
-    try { parentPort.postMessage({ id, ...await (job.right ? arena(job) : dungeon(job)) }); }
+    try { parentPort.postMessage({ id, ...await (job.right ? arena : job.resumed ? resumed : dungeon)(job) }); }
     catch (error) { parentPort.postMessage({ id, error: error.stack }); }
   });
 }
