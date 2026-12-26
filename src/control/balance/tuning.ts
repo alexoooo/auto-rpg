@@ -104,6 +104,13 @@ export interface BalanceTuning {
    * goal's heading, and a catch holds the facing it began at. Who gives the goal then asks the heading at once (`Body.stepwise`).
    */
   readonly stepwise?: boolean;
+  /**
+   * Whether a walk's step is taken as its foot lifts (`StepState.stride`): one put off before it leaves the turn as it was, and
+   * only one from a stand is put off for a walk asked turned round, the pace of a walk under way coming round over its steps. None, it
+   * is taken as it is planned: put off, the next is the other foot's, the one just landed, and lifted from beside a wide stride
+   * it drops him.
+   */
+  readonly lifted?: boolean;
 }
 
 /** A walk's steady steps' launch (`BalanceTuning.launch`). */
@@ -487,6 +494,7 @@ export interface ResolvedBalance {
   readonly landings: number;
   readonly launch: Launch | null;
   readonly stepwise: boolean;
+  readonly lifted: boolean;
 }
 
 export function resolveBalance(tuning: BalanceTuning): ResolvedBalance {
@@ -504,6 +512,7 @@ export function resolveBalance(tuning: BalanceTuning): ResolvedBalance {
     landings: tuning.landings ?? 0,
     launch: tuning.launch ?? null,
     stepwise: tuning.stepwise ?? false,
+    lifted: tuning.lifted ?? false,
   };
 }
 
