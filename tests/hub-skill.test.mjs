@@ -10,7 +10,7 @@ import { fighterId } from "../hub/fighter.mjs";
 import { FIGHT_BOUTS, fightMatchups, fightReader, subjectsOf } from "../hub/fights.mjs";
 import { watchLapses } from "../hub/lapses.mjs";
 import { compareRises } from "../hub/rises.mjs";
-import { nextOf, notWinning, openingRefusal, orderRefusal, SAME_MOST, stagesOf, stopOf } from "../hub/recipe.mjs";
+import { nextOf, notWinning, orderRefusal, SAME_MOST, stagesOf, stopOf } from "../hub/recipe.mjs";
 import { scheduler } from "../hub/schedule.mjs";
 import { repository } from "../hub/code.mjs";
 import { fielded } from "../hub/search.mjs";
@@ -50,14 +50,8 @@ test("a variation that has not landed waits for the reading before the one asked
 });
 
 // The run's balance had its last change on its first day, was measured for a week and 18 machine hours more, and nothing asked whether to go on.
-test("a task says what it is worth and what fails, stops at a run of changes none better, and is taken over by a new count", () => {
-  const worth = { goal: "time to clear the Crypt", gained: 20, unit: "s", from: "one" }, cause = { what: "a swing late to land", count: 9, of: 20, from: ["one"] };
-  const read = (set) => ({ type: "crypt", at: "2026-01-01", by: "a", commit: "c", set, asked: {}, read: {} });
-  const opening = { body: "man", variation: "run/balance", worth, cause }, facts = [read("one"), read("two")];
-  assert.match(openingRefusal(facts, { ...opening, worth: undefined }), /^worth:/);
-  assert.match(openingRefusal(facts, { ...opening, cause: { ...cause, from: ["three"] } }), /not three$/);
-  assert.equal(openingRefusal(facts, opening), null);
-  facts.push({ type: "skill-task", at: "2026-01-02", by: "a", task: "t", hub: HUB, cell: "run", panel: ["f"], ...opening });
+test("a task stops at a run of changes none better", () => {
+  const facts = [{ type: "skill-task", at: "2026-01-02", by: "a", task: "t", hub: HUB, body: "man", variation: "run/balance", cell: "run", panel: ["f"] }];
   const state = () => skillTasks(facts).at(-1);
   const change = (k, judged) => facts.push({ type: "changed", at: `2026-01-03T00:${10 + k}`, by: "a", task: "t", commit: `c${k}`, note: `try ${k}` },
     { type: "judged", at: `2026-01-03T00:${10 + k}:30`, task: "t", commit: `c${k}`, ...judged });
@@ -67,9 +61,38 @@ test("a task says what it is worth and what fails, stops at a run of changes non
   assert.equal(stopOf(state()), null);
   change(21, { kept: true, did: "worse", progress: "same" });
   assert.deepEqual([stopOf(state()).why, stopOf(state()).tried.length], [`${SAME_MOST} changes in a row and none better`, SAME_MOST + 1]);
-  facts.push({ type: "closed", at: "2026-01-04", by: "a", task: "t", met: false, note: "learnt" });
-  assert.match(openingRefusal(facts, opening), /with a new count of the cause/);
-  assert.equal(openingRefusal(facts, { ...opening, cause: { ...cause, from: ["one", "two"] } }), null);
+});
+
+// Of 35 tasks closed before tasks had clocks, 16 were open over a day and one 17 days, and nothing had said how long any was to take.
+test("a skill task opens with the hours it is to take, and once they are up the hub closes it, whoever holds it, its own work ended first", async () => {
+  const root = mkdtempSync(join(tmpdir(), "hub-clock-")), git = (...args) => execFileSync("git", args, { cwd: root });
+  try {
+    git("init", "-q");
+    mkdirSync(join(root, "research"));
+    writeFileSync(join(root, "research/look.mjs"), "export default 1;\n");
+    git("add", "-A");
+    git("-c", "user.email=test@hub.invalid", "-c", "user.name=test", "commit", "--no-gpg-sign", "-qm", "start");
+    let at = "2026-01-02T00:00:00.000Z";
+    const jobs = [], child = Object.assign(new EventEmitter(), { stdout: new EventEmitter(), stderr: new EventEmitter(), kill() {} });
+    const facts = [{ type: "skill-task", at, by: "a", task: "t", hub: HUB, body: "man", variation: "walk/staggered", cell: "walk", panel: ["f"], due: "2026-01-02T06:00:00.000Z" }];
+    const hub = skillWorkflow({ root, facts: () => facts, record: (e) => facts.push(e), commitRecord() {}, run: (job) => jobs.push(job), now: () => at, exported: () => ({}), node: () => child });
+    assert.match(hub.open({ by: "a", body: "man", variation: "run/balance", cell: "run" }).body.error, /^hours:/);
+    hub.get("t");
+    const measuring = jobs.shift()();
+    hub.overdue();
+    at = "2026-01-02T06:00:00.000Z";
+    hub.overdue();
+    assert.equal(facts.length, 1, "neither before its time nor under the hub's own work");
+    child.emit("close", 1);
+    await measuring.catch(() => {});
+    hub.overdue();
+    hub.overdue();
+    assert.deepEqual(facts.filter(({ type }) => type === "closed").map(({ by, met, note }) => [by, met, note]), [["hub", false, "its time was up at 2026-01-02T06:00:00.000Z"]]);
+    assert.match(hub.end("t", { by: "a" }, "reopened").body.error, /^hours:/);
+    hub.end("t", { by: "a", hours: 2 }, "reopened");
+    hub.overdue();
+    assert.deepEqual([skillTasks(facts)[0].closed, skillTasks(facts)[0].task.due], [false, "2026-01-02T08:00:00.000Z"]);
+  } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
 // On a bench a recovery was already moving when the referee first read a fall.

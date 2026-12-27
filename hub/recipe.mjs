@@ -45,12 +45,8 @@ export const WAIT = 100;
  */
 export const STALL = 12, BUDGET_HOURS = 4;
 
-/**
- * **When a task stops**: at this many changes measured in a row with none of them better, or this many machine hours, where it
- * was opened with none of its own. Of the 15 tasks with a change reported before it, 5 would have stopped so: what they did after
- * took 57 machine hours and gave none of the 32 better changes; after five in a row it still gave 6 of them.
- */
-export const SAME_MOST = 8, TASK_HOURS = 16;
+/** **When a task stops**: at this many changes measured in a row with none of them better. After five in a row, tasks still gave 6 of their 32 better changes. */
+export const SAME_MOST = 8;
 
 /**
  * Why task state `s` takes no more changes, and what it learnt, or null: `{ why, best, tried }`, `tried` each change
@@ -59,9 +55,8 @@ export const SAME_MOST = 8, TASK_HOURS = 16;
  */
 export function stopOf(s) {
   const since = s.facts.slice(s.facts.findLastIndex((f) => f.type === "reopened") + 1), changed = new Map(), tried = [];
-  let same = 0, seconds = 0;
+  let same = 0;
   for (const f of since) {
-    seconds += f.seconds ?? 0;
     if (f.type === "changed") changed.set(f.commit, f);
     const change = f.type === "judged" && f.kept ? changed.get(f.commit) : null;
     if (!change || ["run", "moved"].includes(change.by)) continue;
@@ -69,33 +64,7 @@ export function stopOf(s) {
     tried.push({ commit: f.commit, note: change.note, did });
     same = did === "better" || f.progress === "better" ? 0 : same + 1;
   }
-  const most = s.task.hours ?? TASK_HOURS, hours = seconds / 3600;
-  const why = same >= SAME_MOST ? `${same} changes in a row and none better` : hours >= most ? `${hours.toFixed(1)} machine hours spent of its ${most}` : null;
-  return why && { why, best: s.best?.commit ?? null, tried };
-}
-
-/** Whether `events` hold the reading `name`: a set of crypt runs or of moments, or a fighter's bouts with their lapses. */
-const readingOf = (events, name) => events.some((e) => (e.type === "crypt" || e.type === "moments") && e.set === name || e.type === "lapses" && e.fighter === name);
-
-/**
- * Why a task on `body`'s `variation` does not open with the `worth`, `cause` and `hours` given (`Worth`, `Cause`), or null. One
- * that follows a stopped task (`stoppedBefore`) brings a count that task did not have.
- */
-export function openingRefusal(events, { body, variation, worth, cause, hours }) {
-  const said = (x) => typeof x === "string" && x.trim() !== "", unknown = (name) => !said(name) || !readingOf(events, name);
-  const readings = "a reading of the record: a set of crypt runs or of moments, or a fighter whose bouts kept their lapses";
-  if (!worth || !said(worth.goal) || !said(worth.unit) || !(Number.isFinite(worth.gained) && worth.gained > 0) || ![undefined, true].includes(worth.atMost))
-    return "worth: { goal, gained, unit, atMost?, from }: the goal the skill serves and what the goal gained, above 0, with the skill faked; or, atMost true, all that its failures cost the goal";
-  if (unknown(worth.from)) return `worth.from: ${readings}, not ${worth.from}`;
-  if (!cause || !said(cause.what) || !Number.isInteger(cause.count) || !Number.isInteger(cause.of) || cause.count < 1 || cause.of < cause.count || !Array.isArray(cause.from) || !cause.from.length)
-    return "cause: { what, count, of, from: [...] }: what fails, and how many of the failures looked at come of it";
-  const strange = cause.from.find(unknown);
-  if (strange !== undefined) return `cause.from: each ${readings}, not ${strange}`;
-  if (hours !== undefined && !(Number.isFinite(hours) && hours > 0)) return `hours: the machine hours it may spend, or none for ${TASK_HOURS}`;
-  const before = stoppedBefore(events, body, variation);
-  if (before && cause.from.every((name) => before.task.cause?.from.includes(name)))
-    return `${before.task.task} stopped on this skill, ${stopOf(before).why}: a task takes it over with a new count of the cause, from a reading that one did not have`;
-  return null;
+  return same < SAME_MOST ? null : { why: `${same} changes in a row and none better`, best: s.best?.commit ?? null, tried };
 }
 
 /** The last task closed on `body`'s `variation`, where it had come to its stop, or null: a new one takes over its changes. */
@@ -255,7 +224,7 @@ export function orderRefusal(events, configurations, kind) {
   for (const c of configurations) for (const variation of unlanded(events, c)) {
     const s = skillTasks(events).find((one) => !one.closed && one.task.body === c.body && one.task.variation === variation);
     const said = `${c.body}'s ${variation} has not landed`;
-    if (!s) return `${said} and has no open task: POST /tasks { by, workflow: "skill", body, variation, cell, worth, cause } opens one`;
+    if (!s) return `${said} and has no open task: POST /tasks { by, workflow: "skill", body, variation, cell, hours } opens one`;
     const missing = asked.find((step) => !ORDER[step].has(s, events));
     if (missing) return `${said}, and ${ORDER[missing].needs} comes before its ${kind}: ${ORDER[missing].by(s.task.task)}`;
   }

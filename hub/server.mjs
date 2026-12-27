@@ -875,6 +875,11 @@ const CHECKS = {
 const skills = skillWorkflow({ root: ROOT, facts, boutsOf: keptBouts, record, commitRecord: commit, run, now, fight, spar });
 /** The plain faults mended, each to be applied or refused (`hub/fix.mjs`). */
 const mends = fixWorkflow({ facts, record, repo: played, now, plays: CHECKS, playing: (id) => [...run.running(), ...run.waiting()].some(({ what }) => what === id), resume: run.resume });
+
+/** Each skill task whose time is up is closed (`hub/clock.mjs`), looked for every minute. */
+setInterval(() => {
+  try { skills.overdue(); } catch (error) { console.error(`a task whose time is up was not closed: ${error.stack ?? error}`); }
+}, 60e3).unref();
 /** What may still be asked of a task while a fix stands to be applied: nothing that plays. */
 const QUIET = ["applied", "drop", "take", "withdraw", "report", "stop", "close"];
 
@@ -885,8 +890,8 @@ const WAIT_MOST = 600;
  * the one thing it waits on (`next`), its code's look and fight reading, and
  * its last few facts; the head punch's whole task was 133 KB, read each turn.
  */
-const brief = ({ id, step, holder, error, measuring, measuringSaid, next, stopped, follows, input: { body, variation, cell, hub, worth, cause, bar, maxUntouched, regression, rising, feet, trade, with: held }, looked, strips, shows, fights, facts: all }) => ({
-  id, body, variation, cell, hub, worth, cause, ...(stopped ? { stopped } : {}), ...(follows ? { follows } : {}), maxUntouched, regression, rising, ...(bar ? { bar } : {}), ...(feet ? { feet } : {}), ...(trade !== null && trade !== undefined ? { trade } : {}), ...(held?.length ? { with: held } : {}), step, holder, error, measuring, measuringSaid, next, looked, strips, shows,
+const brief = ({ id, step, holder, error, measuring, measuringSaid, next, stopped, follows, input: { body, variation, cell, hub, due, worth, cause, bar, maxUntouched, regression, rising, feet, trade, with: held }, looked, strips, shows, fights, facts: all }) => ({
+  id, body, variation, cell, hub, due, worth, cause, ...(stopped ? { stopped } : {}), ...(follows ? { follows } : {}), maxUntouched, regression, rising, ...(bar ? { bar } : {}), ...(feet ? { feet } : {}), ...(trade !== null && trade !== undefined ? { trade } : {}), ...(held?.length ? { with: held } : {}), step, holder, error, measuring, measuringSaid, next, looked, strips, shows,
   fights, facts: all.slice(-5), more: `GET /tasks/${id}?full: its instruction, its ${all.length} facts and its stages`,
 });
 /** What a look's file is served as: its strips and its counts. */
@@ -923,7 +928,7 @@ createServer(async (request, response) => {
           "moments: <the log of such a set> plays those kept of the starts listed on for some seconds and says whether he fell, or, of kicks, with one of changes beside without, the life he took too; draws: 2 to 8 plays each as often, his body nudged another way round each time.",
           "The set saves plays two starts beside runs loaded from saves of them, and says whether and where the two part.",
           "A start a kept log holds, the same fighter on the same code, is read from it; one asked to keep more than it did is played.",
-          "Read the returned log for each case's observations and result. What a set came to is in the record as it ends, named by its log: a task's worth and cause name it.",
+          "Read the returned log for each case's observations and result. What a set came to is in the record as it ends, named by its log.",
           "POST /tasks/rootbound { by, record: <a log's name> } records what a set played before came to."],
       });
       if (request.method === "POST") {

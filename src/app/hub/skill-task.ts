@@ -359,6 +359,7 @@ export function skillTasks(events: readonly HubEvent[]): SkillTaskState[] {
       case "priced": case "probed": case "ran": case "reported": break;
       case "reopened":
         t.closed = false;
+        if (e.due) t.task = { ...t.task, due: e.due };
         break;
       case "closed":
         t.closed = true;

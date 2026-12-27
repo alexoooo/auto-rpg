@@ -620,10 +620,12 @@ export interface SkillTask {
    * (`judge`).
    */
   readonly feet?: readonly FeetMeasure[];
-  /** What its skill is worth and what fails of it, fixed as it opened; a task opened before either was asked has neither. */
+  /** When its time is up, fixed as it opened or was opened again (`hub/clock.mjs`); a task opened before tasks had clocks has none. */
+  readonly due?: string;
+  /** What its skill is worth and what fails of it, where it was opened while both were asked. */
   readonly worth?: Worth;
   readonly cause?: Cause;
-  /** The machine hours it may spend, where it was opened with its own (`stopOf`, `hub/recipe.mjs`). */
+  /** The machine hours it might spend, where it was opened while a task was held to those. */
   readonly hours?: number;
   /** The stopped task on the same skill it takes over. */
   readonly follows?: string;
@@ -1212,6 +1214,8 @@ export interface Ended {
   readonly at: string;
   readonly by: string;
   readonly task: string;
+  /** When the time of one opened again is up (`SkillTask.due`). */
+  readonly due?: string;
   /**
    * Whether all install runs and the finish passed, or a regression repair passed its check.
    * Closes before this field said only the finish's `met`.
