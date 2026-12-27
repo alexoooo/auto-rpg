@@ -14,13 +14,16 @@ const WATCHED = 90;
 /** How fast the skeleton is knocked over, m/s. */
 const KNOCKED = 2.4;
 
-/** What each of a start's figures is, and which way is better. */
+/**
+ * What each of a start's figures is, and which way is better. Kicks are told a minute: a start ends as the skeleton
+ * dies, so counted whole, three ideas that killed it sooner read as kicking less and were closed for it.
+ */
 export const FIGURES = {
   life: { says: `life he took from it within ${WATCHED} s, HP`, better: "higher" },
   seconds: { says: `time until it was dead, s, ${WATCHED} where it lived`, better: "lower" },
   falls: { says: "times he went down", better: "lower" },
   down: { says: "time he lay on the ground, s", better: "lower" },
-  kicks: { says: "low kicks begun", better: null },
+  kicks: { says: "low kicks begun a minute", better: null },
   given: { says: "low kicks ended before the leg drove", better: "lower" },
 };
 
@@ -61,7 +64,7 @@ export async function fallen({ seed, mind, skills }) {
     if (kicking) kicks.at(-1).life = seconds(life - kicks.at(-1).life);
     return { observations: [], result: { kicks, falls, figures: {
       life: seconds(life), seconds: seconds(world.time), falls: falls.length, down: seconds(falls.reduce((sum, { down }) => sum + down, 0)),
-      kicks: kicks.length, given: kicks.filter(({ stages }) => !stages.includes("extend")).length,
+      kicks: seconds(kicks.length * 60 / world.time), given: kicks.filter(({ stages }) => !stages.includes("extend")).length,
     } } };
   } finally {
     watch.dispose();

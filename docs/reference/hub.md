@@ -68,7 +68,7 @@ confirms has still to be shown in the Crypt and in ordinary bouts, as a fix with
    closed before on this contest (`tried`). Its `next` says how many starts `worth` needs and how many the hours left play.
 3. `POST /tasks/<id>/propose { by, hypotheses: [{ claim, evidence, change, mechanism: { figure, change }, gain }] }`, up to 16 open at once,
    and they share the starts, so propose several. `change` is the settings it makes, `{ mind?, skills?, party? }` on the Crypt; `mechanism` what it does directly,
-   by one of the other figures; `gain` how much better the deciding figure gets, at least `worth`. A change closed before is refused without
+   by one of the other figures (a count falls too where the fight ends sooner); `gain` how much better the deciding figure gets, at least `worth`. A change closed before is refused without
    `revisits`: what is different now. More may be proposed while a set plays; they join the next.
 4. The hub plays sets of 96 new starts, every open idea on in half of each. **Screening**, an idea is refuted once its readings rule out
    `worth` or its mechanism, or break a guard, and picked once they read well. **Confirming**, only starts since then count: confirmed, it
