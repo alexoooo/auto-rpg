@@ -1,13 +1,14 @@
 /**
- * **The Rootbound Crypt as a study plays it** (`Contest`, `model.ts`): the empty-handed Warrior against its three skeletons, a start
- * a seed, a set of them one of `POST /tasks/rootbound`'s.
+ * **What a study plays the empty-handed Warrior on** (`Contest`, `model.ts`): the Rootbound Crypt, or one skeleton lying limp on open
+ * ground (`fallen-play.mjs`), a start a seed, a set of them one of `POST /tasks/rootbound`'s.
  */
 import { changed } from "./crypt-play.mjs";
+import { FIGURES as FALLEN } from "./fallen-play.mjs";
 import { mixFault } from "./mixed.mjs";
 import { SET } from "./study.ts";
 
-/** What each of a start's figures (`figuresOf`) is, and which way is better. */
-const FIGURES = {
+/** What each of a Crypt start's figures (`figuresOf`) is, and which way is better. */
+const CRYPT = {
   won: { says: "all three killed and the door reached within 180 s: 1, else 0", better: "higher" },
   seconds: { says: "time to clear, s, 180 where not won", better: "lower" },
   falls: { says: "times he went down", better: "lower" },
@@ -24,12 +25,13 @@ const FIGURES = {
 const FROM = 20000;
 
 /**
- * The Crypt for the hub's studies. `fighter` is the Warrior as the game has him, `{ mind, skills, party }`, `refused` says why the game
- * does not take one, and `ask(asked, ended)` has a set played, answers as its route does, and calls `ended` once it is over with its
- * log's name, its commit, its hours and its plays, null where it did not end.
+ * One of them for the hub's studies, its starts read for `figures` and asked with `scene` beside. `fighter` is the Warrior as the game has
+ * him, `{ mind, skills }` and in the Crypt his `party`, `refused` says why the game does not take one, and `ask(asked, ended)` has a set
+ * played, answers as its route does, and calls `ended` once it is over with its log's name, its commit, its hours and its plays, null
+ * where it did not end.
  */
-export const cryptContest = ({ fighter, refused, ask }) => ({
-  from: FROM, fighter, figures: FIGURES,
+const contest = (figures, scene) => ({ fighter, refused, ask }) => ({
+  from: FROM, fighter, figures,
   changed: (base, change) => changed(base, [change]),
   fault(base, changes) {
     const list = Object.entries(changes).map(([name, change]) => ({ name, ...change })), fake = list.find(change => change.fakes);
@@ -39,8 +41,11 @@ export const cryptContest = ({ fighter, refused, ask }) => ({
   },
   play: ({ fighter: base, changes, starts }, by) => new Promise(done => {
     const list = Object.entries(changes).map(([name, change]) => ({ name, ...change }));
-    const { status, body } = ask({ by, set: starts.join(","), ...base, ...list.length && { changes: list } }, ({ plays, ...ended }) =>
+    const { status, body } = ask({ by, set: starts.join(","), ...scene, ...base, ...list.length && { changes: list } }, ({ plays, ...ended }) =>
       done(plays ? { ...ended, plays } : { stopped: `it did not play to its end, see .tmp/rootbound/${ended.log}.log` }));
     if (status !== 202) done({ stopped: body.error });
   }),
 });
+
+export const cryptContest = contest(CRYPT, {});
+export const fallenContest = contest(FALLEN, { fallen: true });

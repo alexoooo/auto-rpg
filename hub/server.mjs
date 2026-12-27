@@ -213,7 +213,7 @@ import { mixFault, worseMixed } from "./mixed.mjs";
 import { KEPT, kindIn } from "./crypt-moments.mjs";
 import { LOADS, mixes } from "./crypt-play.mjs";
 import { cryptRead, DRIVER, startsIn } from "./crypt-starts.mjs";
-import { cryptContest } from "./crypt-contest.mjs";
+import { cryptContest, fallenContest } from "./crypt-contest.mjs";
 import { studies } from "./studies.ts";
 import { argumentOf } from "../research/minds/entrants.mjs";
 import { HUB, skillWorkflow } from "./skill.mjs";
@@ -796,9 +796,9 @@ const spar = (configuration, opponent, starts) => bouts(configuration, [opponent
 /** The sets of the Crypt and its controls a request may name; one may list seeds instead. */
 const SETS = ["diagnosis", "development", "wide", "reserved", "additional", "fresh", "arena", "cover", "single", "saves"];
 
-/** Has a set of the Crypt played in its turn, as `POST /tasks/rootbound` asks it; as the check of the fix `fix`, before all that waits. The route's answer.
+/** A set of the Crypt as `POST /tasks/rootbound` asks it, not yet played: the route's refusal, or `start`, which has it played in its turn and answers; as a check of the fix `fix`, before all that waits.
  * `ended` is called once the set is over: its log's name, its commit, its hours and its `plays`, null where it did not end. */
-function askCrypt({ by, set, mind, skills, party, changes, places, swings, moments, draws, tree = "." }, fix, ended = () => {}) {
+function askCrypt({ by, set, mind, skills, party, changes, places, swings, fallen, moments, draws, tree = "." }, fix, ended = () => {}) {
   const answered = (status, body) => ({ status, body });
   if (!SETS.includes(set) && !/^\d+(,\d+)*$/.test(set)) return answered(400, { error: "Neither a Rootbound set nor seeds, 1112,1147", sets: SETS });
   if (skills && set === "arena") return answered(400, { error: "The Arena pairs are played with the Warrior's own skills" });
@@ -808,6 +808,8 @@ function askCrypt({ by, set, mind, skills, party, changes, places, swings, momen
   if (draws !== undefined && !(of && Number.isInteger(draws) && draws >= 2 && draws <= 8)) return answered(400, { error: "draws: 2 to 8, and only of moments kept" });
   if ([places, swings, of || kind ? true : moments].some(asked => asked !== undefined && (typeof asked !== "boolean" || set === "arena")))
     return answered(400, { error: "places, swings, moments: true or false, and only in the Crypt" });
+  if (fallen !== undefined && (fallen !== true || SETS.includes(set) || !mind || party || places || swings || moments || fix))
+    return answered(400, { error: "fallen: true, of listed seeds and a whole mind, with no party, no recording and as no check of a fix" });
   const beside = of !== null && kindIn(join(ROOT, ".tmp/rootbound"), of) === "kicks";
   if (moments && (SETS.includes(set) || places || swings || (beside ? !Array.isArray(changes) : changes)))
     return answered(400, { error: "moments: of listed seeds and no other recording; kicks kept are played with each change alone beside none, any other with no change" });
@@ -821,7 +823,7 @@ function askCrypt({ by, set, mind, skills, party, changes, places, swings, momen
   }
   // A fix is held to its own check alone, and so to none of a skill's readings before.
   const early = !fix && orderRefusal(facts(), [skills, ...Array.isArray(changes) ? changes.map((change) => change?.skills) : []]
-    .filter(Array.isArray).map((held) => ({ ...WARRIOR, skills: held })), of ? "kept" : "crypt");
+    .filter(Array.isArray).map((held) => ({ ...WARRIOR, skills: held })), of || fallen ? "kept" : "crypt");
   if (early) return answered(409, { error: early });
   const checkout = logged.checkout(tree);
   const refusal = checkout ? checkout.refusal() : `no checkout ${tree}`;
@@ -831,21 +833,22 @@ function askCrypt({ by, set, mind, skills, party, changes, places, swings, momen
     if (checkout.commit() !== commit || checkout.refusal()) return log.say("Stopped: the checkout changed while waiting.");
     // The game the checkout plays, this hub's own driver, which says what a start keeps, and the Node that runs both.
     const code = [repository(checkout.path, LOADS).codeKey(), ...played.git(["hash-object", ...DRIVER, ...moments ? ["hub/crypt-moments.mjs"] : []]).split(/\s+/), process.version].join(" ");
-    const asked = { code, mind, skills, party, changes, places, swings, moments: moments && { of, kind, folder: join(ROOT, CRYPT_MOMENTS, of ? "" : basename(log.file, ".log")) }, draws };
+    const asked = { code, mind, skills, party, changes, places, swings, fallen, moments: moments && { of, kind, folder: join(ROOT, CRYPT_MOMENTS, of ? "" : basename(log.file, ".log")) }, draws };
     log.say(JSON.stringify({ commit, set, fix, ...asked }));
     await log.play(["hub/rootbound.mjs", set, pathToFileURL(join(checkout.path, "/")).href, JSON.stringify(asked), join(ROOT, ".tmp/rootbound")], ROOT);
     await log.written();
-    return await recordCrypt(basename(log.file, ".log"), by) ? startsIn(log.file) : null;
+    // The record keeps the Crypt's sets; one at a fallen skeleton is a study's, which records what it read of it.
+    const read = fallen ? (await cryptRead(log.file)).read !== null : await recordCrypt(basename(log.file, ".log"), by);
+    return read ? startsIn(log.file) : null;
   };
-  const job = logged.start("rootbound", { by, set, tree, commit }, BUDGET_HOURS, async log => {
+  return { start: () => answered(202, logged.start("rootbound", { by, set, tree, commit }, BUDGET_HOURS, async log => {
     const began = Date.now();
     let plays = null;
     try { plays = await play(log) ?? null; } finally { ended({ log: basename(log.file, ".log"), commit, hours: (Date.now() - began) / 3600e3, plays }); }
-  }, { fix });
-  return answered(202, job);
+  }, { fix })) };
 }
 
-/** Has a set of bouts played in its turn, as `POST /lapses` asks it; as the check of the fix `fix`, before all that waits. The route's answer. */
+/** A set of bouts as `POST /lapses` asks it, not yet played: the route's refusal, or `start`, which has it played in its turn and answers; as a check of the fix `fix`, before all that waits. */
 function askLapses(body, fix) {
   const answered = (status, body) => ({ status, body }), { fighters } = pool(facts()), asConfiguration = (one) => configurationIn(fighters, one);
   const all = [body.fighter, ...Array.isArray(body.opponents) ? body.opponents : []].map(asConfiguration);
@@ -868,22 +871,27 @@ function askLapses(body, fix) {
     stoppers.set(one, entry);
     entry.withdraw = run(() => readLapses(one, configurations), LAPSES, fix ? "fixes" : LAPSES, fix);
   };
-  if (!base) { ask({ by: body.by, fighter, opponents, starts, ...(tree ? { tree } : {}), since: now() }); return answered(202, { reading, then: `GET /lapses/${fighter}` }); }
-  // Its baseline's plays on the main tree's code as it stands, those not kept or coming played first; the set itself, unless it is the first of them.
-  const id = fighterId(base), code = played.worktreeKey(), { plays, coming } = playsOf(id, opponents, starts, code);
-  const missing = DITHERS.filter((dither, k) => !plays[k] && !coming.includes(dither)), count = missing.length * opponents.length * gapsOf(starts).length * 2;
-  for (const dither of missing) ask({ by: body.by, fighter: id, opponents, starts, dither, code, since: now() });
-  const itself = !tree && fighter === id;
-  if (!itself) ask({ by: body.by, fighter, opponents, starts, ...(tree ? { tree } : {}), beside: { fighter: id, code }, ...(fix ? { fix } : {}), since: now() });
-  return answered(202, { reading, baseline: { fighter: id, code, kept: plays.filter(Boolean).length, coming: coming.length, playing: missing.length, bouts: count, minutes: count ? minutesFor(count, count / missing.length) : 0,
-    said: `its baseline's three plays on the main tree's code: ${plays.filter(Boolean).length} kept, ${coming.length} coming, ${missing.length} played first (${count} bouts${!count ? "" : minutesFor(count, count / missing.length) === null ? ", how long not known until a reading of a play's size says how long it took" : `, about ${minutesFor(count, count / missing.length)} minutes`})${itself ? "; the set is the first of them" : ""}` },
-    then: `GET /lapses/${fighter}` });
+  return { start: () => {
+    if (!base) { ask({ by: body.by, fighter, opponents, starts, ...(tree ? { tree } : {}), since: now() }); return answered(202, { reading, then: `GET /lapses/${fighter}` }); }
+    // Its baseline's plays on the main tree's code as it stands, those not kept or coming played first; the set itself, unless it is the first of them.
+    const id = fighterId(base), code = played.worktreeKey(), { plays, coming } = playsOf(id, opponents, starts, code);
+    const missing = DITHERS.filter((dither, k) => !plays[k] && !coming.includes(dither)), count = missing.length * opponents.length * gapsOf(starts).length * 2;
+    for (const dither of missing) ask({ by: body.by, fighter: id, opponents, starts, dither, code, since: now() });
+    const itself = !tree && fighter === id;
+    if (!itself) ask({ by: body.by, fighter, opponents, starts, ...(tree ? { tree } : {}), beside: { fighter: id, code }, ...(fix ? { fix } : {}), since: now() });
+    return answered(202, { reading, baseline: { fighter: id, code, kept: plays.filter(Boolean).length, coming: coming.length, playing: missing.length, bouts: count, minutes: count ? minutesFor(count, count / missing.length) : 0,
+      said: `its baseline's three plays on the main tree's code: ${plays.filter(Boolean).length} kept, ${coming.length} coming, ${missing.length} played first (${count} bouts${!count ? "" : minutesFor(count, count / missing.length) === null ? ", how long not known until a reading of a play's size says how long it took" : `, about ${minutesFor(count, count / missing.length)} minutes`})${itself ? "; the set is the first of them" : ""}` },
+      then: `GET /lapses/${fighter}` });
+  } };
 }
 
-/** What a fix may be checked by, by its route (`fixWorkflow`'s `plays`): each a play that reads a fighter with a change beside one without. */
+/** What asking for a play came to: its refusal, or its answer once started. */
+const started = (asked) => asked.start?.() ?? asked;
+
+/** What a fix may be checked by, by its route (`fixWorkflow`'s `plays`): each a play that reads a fighter with a change beside one without, and the `type` of the fact that says what it read. */
 const CHECKS = {
-  "/tasks/rootbound": { ask: askCrypt, tried: ({ mind, skills, party, changes }) => mixes({ mind, skills, party }, changes).filter(({ on }) => on.length).map(warriorRefusal) },
-  "/lapses": { ask: askLapses, tried: ({ fighter }) => [ratings.panelRefusal(configurationIn(pool(facts()).fighters, fighter))] },
+  "/tasks/rootbound": { type: "crypt", ask: askCrypt, tried: ({ mind, skills, party, changes }) => mixes({ mind, skills, party }, changes).filter(({ on }) => on.length).map(warriorRefusal) },
+  "/lapses": { type: "lapses", ask: askLapses, tried: ({ fighter }) => [ratings.panelRefusal(configurationIn(pool(facts()).fighters, fighter))] },
 };
 
 const skills = skillWorkflow({ root: ROOT, facts, boutsOf: keptBouts, record, commitRecord: commit, run, now, fight, spar });
@@ -893,7 +901,9 @@ const mends = fixWorkflow({ facts, record, repo: played, now, plays: CHECKS, pla
 /** The Warrior of the Crypt as the game has him, whole. */
 const HERO = { mind: defaultMind("man", EMPTY_LOADOUT), skills: characterNamed(modelCharacter("man")).skills, party: REFERENCE_BATTLE.party };
 /** The studies: hypotheses tried towards a goal, on whichever contest it names (`hub/studies.ts`). */
-const study = studies({ facts, record, now, contests: { crypt: cryptContest({ fighter: HERO, refused: warriorRefusal, ask: (asked, ended) => askCrypt(asked, undefined, ended) }) } });
+const askSet = (asked, ended) => started(askCrypt(asked, undefined, ended));
+const study = studies({ facts, record, now, contests: { crypt: cryptContest({ fighter: HERO, refused: warriorRefusal, ask: askSet }),
+  fallen: fallenContest({ fighter: { mind: HERO.mind, skills: HERO.skills }, refused: warriorRefusal, ask: askSet }) } });
 
 /** Each skill task whose time is up is closed (`hub/clock.mjs`), looked for every minute. */
 setInterval(() => {
@@ -936,12 +946,13 @@ createServer(async (request, response) => {
     if (path === "/tasks/rootbound") {
       if (request.method === "GET") return send(response, 200, {
         id: "rootbound", sets: SETS, running: logged.running("rootbound"),
-        steps: ["POST /tasks/rootbound { by, set, tree?, mind?, skills?, party?, changes?, places?, swings?, moments?, draws? }",
+        steps: ["POST /tasks/rootbound { by, set, tree?, mind?, skills?, party?, changes?, places?, swings?, fallen?, moments?, draws? }",
           "Optionally choose a worktree on a commit of main, a Warrior Mind config and, in the Crypt, all the skills he has and his party's Commander config.",
           "changes: [{ name, mind?, skills?, party? }] reads many changes from one set of listed seeds: each is what it sets of the mind, skills or party the request gives whole,",
           "is on in half the starts, and is read at the log's end as wins, time to clear (180 s where not won), falls and wins with no gap over 10 s, with it and without. Play those that win together once after.",
           "In the Crypt, places: true keeps, by decision, his places beside a body lying, the ways there and how each body lies: more log.",
           "In the Crypt, swings: true keeps every step his feet take, how far its path bends round the foot that bears and what it asks: more log.",
+          "fallen: true plays the Warrior's whole mind against one skeleton lying limp on open ground, 90 s a start, and reads the life he takes from it, his falls and his kicks: far less luck in it than the Crypt.",
           "In the Crypt, moments: \"steps\" keeps a save from before each walk's step that lifts the foot just landed, and before a few ordinary ones, and says whose turn it was and why;",
           "moments: \"kicks\" keeps one from before each time he sets out to a low kick at a foe that is down.",
           "moments: <the log of such a set> plays those kept of the starts listed on for some seconds and says whether he fell, or, of kicks, with one of changes beside without, the life he took too; draws: 2 to 8 plays each as often, his body nudged another way round each time.",
@@ -955,7 +966,7 @@ createServer(async (request, response) => {
         if (!named(by)) return send(response, 400, WHO);
         if (past !== undefined) return /^[0-9a-f]{12}$/.test(past) && await recordCrypt(past, by) ? send(response, 200, facts().find((e) => e.type === "crypt" && e.set === past))
           : send(response, 400, { error: `record: a log of a set played to its end with its reading, not ${past}` });
-        const answer = askCrypt(asked);
+        const answer = started(askCrypt(asked));
         return send(response, answer.status, answer.body);
       }
     }
@@ -1253,7 +1264,7 @@ createServer(async (request, response) => {
       if (!named(body.by)) return send(response, 400, WHO);
       const asConfiguration = (one) => configurationIn(fighters, one);
       if (path === "/lapses") {
-        const answer = askLapses(body);
+        const answer = started(askLapses(body));
         return send(response, answer.status, answer.body);
       }
       const drawn = (asked) => {

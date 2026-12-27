@@ -13,6 +13,9 @@ export const GAME = [
   "src/skills/intent/action-window.ts", "src/skills/locomotion/shared/navigation/crowd.ts",
   "src/skills/locomotion/shared/navigation/sensed-bounds.ts", "src/skills/locomotion/shared/navigation/route-search.ts",
   "hub/lapses.mjs", "src/control/support.ts", "src/control/swing-path.ts", "src/control/balance/tuning.ts",
+  // What the fallen skeleton's starts are made of (`fallen-play.mjs`).
+  "src/app/node/context.ts", "src/combat/rulebook.ts", "src/combat/blows.ts", "src/core/bodies/models.ts", "src/core/math/vector.ts",
+  "src/core/world/senses.ts", "src/core/world/world.ts", "src/game/combatant.ts",
 ];
 
 /** What makes the data ready before the game loads. */

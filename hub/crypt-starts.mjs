@@ -8,7 +8,7 @@ import { createInterface } from "node:readline";
 import { mixes, WATCHED } from "./crypt-play.mjs";
 
 /** The hub's own that a start's play goes by: what it plays and records, with what its changes make of him, and the fakes. */
-export const DRIVER = ["hub/crypt-play.mjs", "hub/fakes.mjs"];
+export const DRIVER = ["hub/crypt-play.mjs", "hub/fallen-play.mjs", "hub/fakes.mjs"];
 
 /** The lines of the log `file`, in order. */
 const linesOf = file => createInterface({ input: createReadStream(file), crlfDelay: Infinity });
@@ -30,7 +30,9 @@ export async function cryptRead(file) {
 }
 
 /** What a start's `result` comes to, each a number: what a set is read by (`readMixed`) and a study judges and predicts (`cryptContest`). */
-export function figuresOf({ status, exit, lastKill, falls, gaps, longest, launches, kickWalks, hero }) {
+export const figuresOf = (result) => result.figures ?? cryptFigures(result);
+
+function cryptFigures({ status, exit, lastKill, falls, gaps, longest, launches, kickWalks, hero }) {
   const won = status === "won", sum = (values) => values.reduce((all, value) => all + value, 0);
   return { won: Number(won), seconds: exit ?? WATCHED, falls: falls.length, unbroken: Number(won && !gaps.length),
     killed: lastKill ?? WATCHED, down: sum(falls.map(fall => fall.down)), longest, kicks: launches.length,

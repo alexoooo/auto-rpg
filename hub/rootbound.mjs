@@ -8,6 +8,7 @@ import { defaultLanes, simulationWorker } from "../scripts/lanes.mjs";
 import { enter, kick, kindIn, moment, moments, momentsIn, readKicks, readMoments, sidesOf } from "./crypt-moments.mjs";
 import { dungeon, game, mixes, observation, seconds, WATCHED } from "./crypt-play.mjs";
 import { figuresOf, keptStarts } from "./crypt-starts.mjs";
+import { fallen } from "./fallen-play.mjs";
 import { readMixed } from "./mixed.mjs";
 
 const { buildBout, EMPTY_LOADOUT, defaultMind } = game;
@@ -95,7 +96,7 @@ async function arena({ right, gap, command, mind }) {
 
 if (isMainThread) {
   const [, , set, tree, said, folder] = process.argv, asked = JSON.parse(said ?? "{}");
-  const { mind = null, skills = null, party = null, changes = null, places = false, swings = false, moments: keeps = null, draws = 1 } = asked;
+  const { mind = null, skills = null, party = null, changes = null, places = false, swings = false, fallen: lies = false, moments: keeps = null, draws = 1 } = asked;
   // What each place of the set plays, by the names of the changes on there (`mixes`).
   const kicks = keeps?.of && kindIn(folder, keeps.of) === "kicks";
   const mixed = kicks ? sidesOf({ mind, skills, party }, changes ?? []) : changes && mixes({ mind, skills, party }, changes), played = new Map(mixed?.map(({ on, ...made }) => [on, made])), rows = [];
@@ -105,7 +106,7 @@ if (isMainThread) {
     : set === "single" ? STARTS.diagnosis.map(seed => ({ seed, single: true }))
     : keeps?.of ? momentsIn(folder, keeps.of, set.split(",").map(Number), draws, mixed)
     // A set is one of the named ones, or the seeds of some starts to look into, `1112,1147`.
-    : (STARTS[set] ?? set.split(",").map(Number)).map((seed, place) => ({ seed, ...keeps && { moments: keeps.kind }, ...mixed && { on: mixed[place % mixed.length].on } }));
+    : (STARTS[set] ?? set.split(",").map(Number)).map((seed, place) => ({ seed, ...lies && { fallen: true }, ...keeps && { moments: keeps.kind }, ...mixed && { on: mixed[place % mixed.length].on } }));
   /** What `job` came to, said to the log. */
   const tell = ({ result, observations }, job) => {
     for (const row of observations) console.log(JSON.stringify({ ...job, ...row }));
@@ -127,7 +128,7 @@ if (isMainThread) {
   if (rows.length) console.log(JSON.stringify({ read: kicks ? readKicks((changes ?? []).map(({ name }) => name), rows) : keeps ? readMoments(rows) : readMixed((changes ?? []).map(({ name }) => name), rows) }));
 } else {
   parentPort.on("message", async ({ job, id }) => {
-    try { parentPort.postMessage({ id, ...await (job.right ? arena : job.resumed ? resumed : job.moments ? moments : job.out !== undefined ? kick : job.moment ? moment : dungeon)(job.moments ? { ...job, kind: job.moments } : job) }); }
+    try { parentPort.postMessage({ id, ...await (job.right ? arena : job.resumed ? resumed : job.fallen ? fallen : job.moments ? moments : job.out !== undefined ? kick : job.moment ? moment : dungeon)(job.moments ? { ...job, kind: job.moments } : job) }); }
     catch (error) { parentPort.postMessage({ id, error: error.stack }); }
   });
 }

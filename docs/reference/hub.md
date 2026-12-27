@@ -44,18 +44,21 @@ with `commit`, `gaps` (comma-separated), `within` (seconds) and `minimum` (openi
 ## A plain fault mended
 
 1. Commit the mend on main as a setting, its default unmoved, with a test that fails without it.
-2. `POST /tasks { workflow: "fix", by, broken, commit, test, check }`: `broken` in a sentence, and `check: { play, ... }` the one play
-   that decides it, `play` its route (`/lapses` with `beside`, `/tasks/rootbound` with `changes`) and the rest what that route is asked.
-3. The hub plays that check before all else that waits, nothing in its place, and refuses the mend where the play reads it surely worse:
-   in score or falls in bouts, in wins, time to clear or falls in a set of the Crypt.
-4. Where it is not, commit the mend as the only code, start the hub on it, then `POST /tasks/<id>/applied { by, commit }`: taken once
+2. `POST /tasks { workflow: "fix", by, broken, commit, test, checks }`: `broken` in a sentence, and `checks: [{ play, ... }]` the plays
+   that decide it, `play` a route (`/lapses` with `beside`, `/tasks/rootbound` with `changes`), each at most once, and the rest what
+   that route is asked. A mend met both in the Crypt and in ordinary bouts names both.
+3. The hub plays those checks before all else that waits, nothing in their place, and refuses the mend at the first that reads it surely
+   worse: in score or falls in bouts, in wins, time to clear or falls in a set of the Crypt.
+4. Where none does, commit the mend as the only code, start the hub on it, then `POST /tasks/<id>/applied { by, commit }`: taken once
    its setting can no longer be picked. Until then nothing else is played.
 5. `POST /tasks/<id>/drop { by, why }` closes it as not done.
 
 ## A study: many ideas towards one goal
 
 What a study is made of is in [`hub/model.ts`](../../hub/model.ts), how it decides in [`hub/study.ts`](../../hub/study.ts).
-One is open at a time on a contest; the Crypt (`"crypt"`) is the only contest so far.
+One is open at a time on a contest: the Crypt (`"crypt"`), or one skeleton lying limp on open ground (`"fallen"`), 90 s a start, for
+his kick at a fallen foe. The second has far less luck in it, so a change to the kick is found there in far fewer starts; what it
+confirms has still to be shown in the Crypt and in ordinary bouts, as a fix with both checks.
 
 1. `POST /tasks { workflow: "study", by, question, contest, figure, worth, hours, guards, target, fighter }`. `figure` is the one that
    decides, `worth` the smallest gain worth finding in its unit, `hours` the machine hours it may spend. Optional: `guards`, figures

@@ -668,7 +668,8 @@ export interface CryptRead extends Checked {
 
 /**
  * **A plain fault mended, opened to be applied** (`hub/fix.mjs`): what is `broken`, the `commit` that mends it as a setting, the `test`
- * that fails without it, and its `check`: the route of the play that decides it (`play`) and what that route is asked.
+ * that fails without it, and its `checks`: of each play that decides it, its route (`play`) and what that route is asked. Older
+ * records have one, as `check`.
  */
 export interface FixOpened {
   readonly type: "fix";
@@ -678,8 +679,12 @@ export interface FixOpened {
   readonly broken: string;
   readonly commit: string;
   readonly test: string;
-  readonly check: Readonly<Record<string, unknown>> & { readonly play: string };
+  readonly checks?: readonly FixCheck[];
+  readonly check?: FixCheck;
 }
+
+/** One play that decides a fix: its route, and what that route is asked. */
+export type FixCheck = Readonly<Record<string, unknown>> & { readonly play: string };
 
 /** That `commit` made the mend of `fix` the only code. */
 export interface FixApplied {
