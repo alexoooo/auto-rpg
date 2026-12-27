@@ -8,7 +8,7 @@ import { BODY_MODELS, modelSpec } from "../../../src/core/bodies/models.ts";
 import { createSenses } from "../../../src/core/world/senses.ts";
 import { createWorld } from "../../../src/core/world/world.ts";
 import { enlist } from "../../../src/game/combatant.ts";
-import { placeSeconds } from "../../../src/skills/locomotion/shared/travel.ts";
+import { legSeconds } from "../../../src/skills/locomotion/shared/travel.ts";
 import { freshEngine } from "../../harness/core-stand.mjs";
 
 /**
@@ -31,7 +31,7 @@ test("a walk begun farther back is never priced quicker, and its price does not 
       // Its end straight on, round a corner, and round two, the second turned nearly back, with a leg shorter than a piece.
       for (const after of [[], [[.6, .5]], [[.1, .1], [-.7, .3]]]) for (const near of [.05, .145]) for (const ceiling of [Infinity, .4])
         for (const face of [0, 2.5]) for (const on of [0, .02, .3, 1.4, -.8]) {
-          const seconds = (back) => placeSeconds(gait, { from: { x: 0, z: -back }, way: [[0, 0], ...after].map(([x, z]) => ({ x, z })),
+          const seconds = (back) => legSeconds(gait, { from: { x: 0, z: -back }, way: [[0, 0], ...after].map(([x, z]) => ({ x, z })),
             frame: (x, z) => [x * Math.sin(face) + z * Math.cos(face), x * Math.cos(face) - z * Math.sin(face)], on, ceiling, near })
             .reduce((sum, one) => sum + one, 0);
           const one = `${BODY_MODELS[i]}'s gait ${g}, ${after.length} corners, near ${near}, ceiling ${ceiling}, facing ${face}, from ${on} m/s`;

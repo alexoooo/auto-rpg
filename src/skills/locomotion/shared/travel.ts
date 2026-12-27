@@ -181,56 +181,6 @@ export function cornersOf(from: GroundPoint, way: readonly GroundPoint[]): Corne
 const PIECE = .25;
 
 /**
- * How long each leg of the way from `from` through `way` takes, s, the body going at the speed
- * rule's speed for `gait` all along it (`travelSpeed`: what it holds the way each leg goes, `frame`
- * giving that way, forward and to the right, of a leg's ground direction; stopping at the way's end
- * and slowing for its corners), from `on` m/s, under `ceiling`, standing within `near` m of its end: each piece of `PIECE` m crossed at
- * the mean of the speed it is entered at and the speed asked at its middle. Infinity for a leg the
- * gait does not go.
- */
-export function legSeconds(gait: GaitLimits, { from, way, frame, on, ceiling, near }: {
-  readonly from: GroundPoint; readonly way: readonly GroundPoint[]; readonly frame: (x: number, z: number) => readonly [number, number];
-  readonly on: number; readonly ceiling: number; readonly near: number;
-}): number[] {
-  const corners = cornersOf(from, way);
-  const seconds: number[] = [];
-  let total = 0;
-  let at = from;
-  for (const point of way) {
-    total += hypot(point.x - at.x, point.z - at.z);
-    at = point;
-  }
-  let gone = 0;
-  let speed = on;
-  const going: Going = { way: [1, 0], left: total, corners, gone: 0, on, ceiling, near };
-  at = from;
-  for (const point of way) {
-    const x = point.x - at.x;
-    const z = point.z - at.z;
-    const length = hypot(x, z);
-    const pieces = Math.max(1, Math.ceil(length / PIECE));
-    const step = length / pieces;
-    going.way = length > 0 ? frame(x / length, z / length) : [1, 0] as const;
-    let time = 0;
-    for (let i = 0; i < pieces; i++) {
-      const middle = gone + (i + .5) * step;
-      // A piece is crossed at the mean of the speed it is entered at and the speed asked at its middle:
-      // near the end the speed asked comes to 0, and the body brakes across the piece from what it had.
-      const entered = speed;
-      going.left = total - middle;
-      going.gone = middle;
-      going.on = speed;
-      speed = travelSpeed(gait, going);
-      time += entered + speed > 0 ? 2 * step / (entered + speed) : Infinity;
-    }
-    seconds.push(length > 0 ? time : 0);
-    gone += length;
-    at = point;
-  }
-  return seconds;
-}
-
-/**
  * How long each leg of the way from `from` through `way` takes, s, by the speed rule for `gait`
  * (`travelSpeed`; `frame` gives the way a leg goes, forward and to the right, of its ground
  * direction), under `ceiling`, coming to its end within `near` m. A body going `on` m/s along the
@@ -244,7 +194,7 @@ export function legSeconds(gait: GaitLimits, { from, way, frame, on, ceiling, ne
  * more to cross. So that the places stay the same too, a leg's pieces of `PIECE` m are counted back
  * from its end, each crossed at the speed of its middle. Infinity for a leg the gait does not go.
  */
-export function placeSeconds(gait: GaitLimits, { from, way, frame, on, ceiling, near }: {
+export function legSeconds(gait: GaitLimits, { from, way, frame, on, ceiling, near }: {
   readonly from: GroundPoint; readonly way: readonly GroundPoint[]; readonly frame: (x: number, z: number) => readonly [number, number];
   readonly on: number; readonly ceiling: number; readonly near: number;
 }): number[] {
