@@ -3,8 +3,10 @@
  * arithmetic on the facts, and plays nothing itself.
  *
  * Every set mixes all the open hypotheses. A hypothesis is first screened: it is refuted as soon as
- * its readings show it is not worth having, and picked once they read well. Picked, it is
+ * its readings show it harms or does not do what it said, and picked once they read well. Picked, it is
  * confirmed: only starts played after that count, so the luck that got it picked does not.
+ * It is kept for any figure of the goal's it surely betters and none it surely worsens past what is let pass (`helps`): `worth`
+ * says only how small a gain is looked for, not how small a one is had.
  */
 import type { Difference, Goal, Hypothesis, MixedSet, Outcome, Play, Settings, Step, StudyFact, Workflow } from "./model.ts";
 
@@ -105,9 +107,18 @@ export function needed(goal: Goal, sets: readonly (readonly Play[])[]): number {
   return SET * Math.max(1, Math.ceil(starts / SET));
 }
 
-/** Why the readings of `one` show it is not worth having, by intervals of quantile `sure`, or null while they do not. */
+const said = (value: number): number => +value.toFixed(3);
+
+/** The figures `one` surely betters, the deciding one or a guard's, or none where it surely worsens one past what is let pass. */
+function helps(goal: Goal, { hypothesis: { id }, sets }: Open): string[] {
+  const held = { ...goal.guards, [goal.figure]: { better: goal.better, allow: 0 } };
+  const all = Object.entries(held)
+    .map(([figure, { better, allow }]) => ({ figure, allow, by: turned(difference(sets, id, figure), better) }));
+  return all.some(({ allow, by }) => by.high < -allow) ? [] : all.filter(({ by }) => by.low > 0).map(({ figure }) => figure);
+}
+
+/** Why the readings of `one` show it harms or does not do what it said, by intervals of quantile `sure`, or null while they do not. */
 function against(goal: Goal, { hypothesis: { id, mechanism }, sets }: Open, sure: number): string | null {
-  const said = (value: number) => +value.toFixed(3);
   for (const [figure, { better, allow }] of Object.entries(goal.guards)) {
     const guard = turned(difference(sets, id, figure, sure), better);
     if (guard.high < -allow) return `${figure} gets worse by ${said(-guard.value)}, surely more than the ${allow} let pass`;
@@ -116,7 +127,7 @@ function against(goal: Goal, { hypothesis: { id, mechanism }, sets }: Open, sure
   if (did.low <= 0 && did.high < Math.abs(mechanism.change))
     return `it does not do what it said: ${mechanism.figure} was to move by ${mechanism.change}, and that is ruled out`;
   const gain = turned(difference(sets, id, goal.figure, sure), goal.better);
-  return gain.high < goal.worth ? `its gain is at most ${said(gain.high)}, under the ${goal.worth} worth having` : null;
+  return gain.high < 0 ? `${goal.figure} gets worse, by ${said(-gain.high)} or more` : null;
 }
 
 /** `one` closed. */
@@ -134,20 +145,26 @@ function decided(state: StudyState, goal: Goal, one: Open, most: number, changed
   const raw = difference(one.sets, one.hypothesis.id, goal.figure);
   const gain = turned(raw, goal.better);
   const enough = gain.starts >= most;
-  const fault = against(goal, one, enough ? Z95 : Z99);
+  const good = helps(goal, one);
+  const fault = good.length > 0 ? null : against(goal, one, enough ? Z95 : Z99);
   if (fault !== null) return closing(state, goal, one, "refuted", fault);
+  const atMost = turned(difference(one.sets, one.hypothesis.id, goal.figure, enough ? Z95 : Z99), goal.better).high;
+  if (good.length === 0 && atMost < goal.worth) {
+    const why = `its gain is at most ${said(atMost)}, too small to look for by a worth of ${goal.worth}`;
+    return closing(state, goal, one, "unresolved", why);
+  }
   if (!one.picked) {
-    if (gain.low > 0 || enough && gain.value >= goal.worth / 2) return { type: "picked", hypothesis: one.hypothesis.id, gain: raw };
+    if (good.length > 0 || enough && gain.value >= goal.worth / 2) return { type: "picked", hypothesis: one.hypothesis.id, gain: raw };
     if (!enough) return null;
     return closing(state, goal, one, "unresolved", "it reads under half of what is worth having, and more is not ruled out");
   }
   // Read for a gain once, when all its starts are in: looked at after every set, luck would pass it sooner or later.
   if (!enough) return null;
-  if (gain.low <= 0) {
+  if (good.length === 0) {
     return closing(state, goal, one, "unresolved", "on new starts no gain is shown, and one worth having is not ruled out");
   }
   const best = changed(state.best, one.hypothesis.change);
-  return closing(state, goal, one, "confirmed", "better on starts played since it was picked", best);
+  return closing(state, goal, one, "confirmed", `better on starts played since it was picked: ${good.join(", ")}`, best);
 }
 
 /** The first start no set of the study has played. */

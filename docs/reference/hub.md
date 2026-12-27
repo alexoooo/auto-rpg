@@ -77,8 +77,10 @@ confirms has still to be shown in the Crypt and in ordinary bouts, as a fix with
    by one of the other figures (a count falls too where the fight ends sooner); `gain` how much better the deciding figure gets, at least `worth`. A change closed before is refused without
    `revisits`: what is different now. More may be proposed while a set plays; they join the next.
 4. The hub plays sets of 96 new starts, every open idea on in half of each. **Screening**, an idea is refuted once its readings rule out
-   `worth` or its mechanism, or break a guard, and picked once they read well. **Confirming**, only starts since then count: confirmed, it
-   joins the fighter the next are laid over. One the starts could not tell is unresolved, which is no evidence against it.
+   its mechanism, show the deciding figure worse or break a guard, and picked once they read well. **Confirming**, only starts since then count: confirmed, it
+   joins the fighter the next are laid over. It is confirmed for whatever it surely betters, the deciding figure or a guard's, where none gets worse past
+   what is let pass. `worth` only stops the looking: an idea that betters nothing surely and whose gain is surely under it is unresolved, as is
+   one the starts could not tell, and neither is evidence against it.
    A `gain` it answers with is the figure with the idea on less with it off, so on seconds to clear one below zero is sooner.
 5. It ends when the target is read, the hours are spent, or `POST /tasks/<id>/close { by, why }`.
    `POST /tasks/<id>/withdraw { by, hypothesis, why }` takes one idea out.
