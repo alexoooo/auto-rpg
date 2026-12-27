@@ -85,6 +85,7 @@ interface SearchConfig {
   readonly horizon?: number;
   readonly carry?: number;
   readonly keep?: number;
+  readonly gains?: number;
   readonly beside?: "above-rest";
   readonly obedience?: ObedienceLevel;
   readonly margin?: number;
@@ -102,7 +103,8 @@ interface ValuedConfig extends SearchConfig {
  * none where it is what a config that leaves it out means: its obedience (`OBEDIENCE`, steady),
  * how far ahead it looks (`horizon`, `HORIZON` s), how long the focus keeps moving in the states
  * it reads (`carry`, s: none, standing where it is), how long a running Option's target is
- * kept before another may be taken (`keep`, `KEEP` s), and which Options run beside others (`beside`:
+ * kept before another may be taken (`keep`, `KEEP` s), how much more another must then be worth
+ * (`gains`, life: anything more), and which Options run beside others (`beside`:
  * every one whose claims are free).
  */
 function searchFields<C extends SearchConfig>(): readonly PartField<C>[] {
@@ -119,6 +121,14 @@ function searchFields<C extends SearchConfig>(): readonly PartField<C>[] {
       preset: KEEP,
       holds: NOT_NEGATIVE,
     }),
+    number<C, "gains">("gains", "Leaves it for one worth more by", {
+      least: 0,
+      most: 1,
+      step: .01,
+      unit: "",
+      preset: 0,
+      holds: NOT_NEGATIVE,
+    }),
     optionalChoice<C, "beside">("beside", "Runs beside another", "Whatever is free to run", () =>
       [["above-rest", "A punch only where worth more than resting"]]),
   ];
@@ -130,7 +140,7 @@ const searchFaults = (config: SearchConfig): readonly string[] =>
 
 /** When a searching chooser decides and what it then runs (`Deciding`), as `config` says. */
 const decidingBy = (config: SearchConfig, rethink: number): Deciding =>
-  ({ rethink, keep: config.keep ?? KEEP, aboveRest: config.beside === "above-rest" });
+  ({ rethink, keep: config.keep ?? KEEP, gains: config.gains ?? 0, aboveRest: config.beside === "above-rest" });
 
 /** A searching chooser's slots: the objective it prices a path by, the few terms (`FEW_TERMS_PART`) where empty. */
 const OBJECTIVE_SLOTS = Object.freeze([slotOne("objective", "Objective", "objective", true)]);
@@ -156,7 +166,8 @@ export const VALUED_CHOOSER = deepFreeze<ChooserPart<ValuedConfig>>({
   fields: searchFields<ValuedConfig>(),
   slots: OBJECTIVE_SLOTS, supplies: objectiveSupplied,
   defaults: { kind: "valued", depth: 2 },
-  keys: { kind: true, depth: true, horizon: true, carry: true, keep: true, beside: true, obedience: true, margin: true, objective: true },
+  keys: { kind: true, depth: true, horizon: true, carry: true, keep: true, gains: true, beside: true,
+    obedience: true, margin: true, objective: true },
   fits: anyBody,
   faults: (config: ValuedConfig) => [...depthFaults(config.depth), ...searchFaults(config)],
   make: ({ config, options, seed, parts, exchange, rethink }) => {
@@ -298,7 +309,7 @@ export const TREE_CHOOSER = deepFreeze<ChooserPart<TreeConfig>>({
   keys: {
     kind: true, runs: true, exploration: true, leaf: true, tail: true, ends: true, first: true,
     keeps: true, best: true, prior: true,
-    horizon: true, carry: true, keep: true, beside: true, obedience: true, margin: true, objective: true,
+    horizon: true, carry: true, keep: true, gains: true, beside: true, obedience: true, margin: true, objective: true,
   },
   fits: anyBody,
   faults: searchFaults,
@@ -342,7 +353,7 @@ export const UNSEARCHED_CHOOSER = deepFreeze<ChooserPart<UnsearchedConfig>>({
   role: "chooser", label: "Learned, no search",
   fields: searchFields<UnsearchedConfig>(), slots: OBJECTIVE_SLOTS, supplies: objectiveSupplied,
   defaults: { kind: "unsearched" }, reads: () => ["search-order-prior"],
-  keys: { kind: true, horizon: true, carry: true, keep: true, beside: true, obedience: true, objective: true },
+  keys: { kind: true, horizon: true, carry: true, keep: true, gains: true, beside: true, obedience: true, objective: true },
   fits: anyBody, faults: searchFaults,
   make: ({ config, options, seed, parts, body, exchange, rethink, data }) => {
     const { obedience, objective } = pricing(config, parts);
@@ -371,7 +382,7 @@ export const RANKED_CHOOSER = deepFreeze<ChooserPart<RankedConfig>>({
   make: ({ options, seed, rethink }) =>
     chooser({ options, appraise: (option, i, _now, target) =>
       ({ name: option.name(target), kind: option.kind, worth: options.length - i, terms: null, moves: null, letGo: 0 }),
-      deciding: { rethink, keep: 0 }, chance: { margin: 0, seed }, objective: null, holding: null, own: {} }),
+      deciding: { rethink, keep: 0, gains: 0 }, chance: { margin: 0, seed }, objective: null, holding: null, own: {} }),
 });
 
 declare module "../contract/parts.ts" {

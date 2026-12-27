@@ -16,7 +16,8 @@ import { NOTHING } from "../options/readiness.ts";
  * side. A running choice with targets keeps the
  * one it runs at for `keep` s: it, and each choice that claims what it claims, is priced at that
  * target alone (by name) where it has it on offer, so two targets near alike are not taken by
- * turns, nor one target and another by two choices with both. With `aboveRest`, a choice
+ * turns, nor one target and another by two choices with both. After that it leaves its target for
+ * another of its own only where that is worth over `gains` more. With `aboveRest`, a choice
  * that no rest choice on offer (`Option.rest`) shares a claim with is run only where it is worth more
  * than the best of them: none claims a hand, so without it every punch on offer runs. One that shares
  * a claim is weighed against that rest choice by the claim, and beside the others: a body walks in
@@ -25,6 +26,7 @@ import { NOTHING } from "../options/readiness.ts";
 export interface Deciding {
   readonly rethink: number;
   readonly keep: number;
+  readonly gains: number;
   readonly aboveRest?: boolean;
 }
 
@@ -427,7 +429,9 @@ export class Selection implements Chooser {
     if (this.chosen.includes(i)) return;
     const targets = choice.targets.length;
     const kept = targets > 0 ? this.keptTarget(i, now) : -1;
+    const own = state.running.includes(i) ? state.aims[i]! : -1;
     let best = -Infinity;
+    let most = -Infinity;
     let at = -1;
     let way = -1;
     for (let pass = kept >= 0 ? 0 : 1; pass < 2 && at < 0; pass++) {
@@ -439,7 +443,9 @@ export class Selection implements Chooser {
         if (!offer) continue;
         const value = offer.worth + this.letGoAt(offer, choice, i, k);
         state.offers.push(offer);
-        if (!(value > best)) continue;
+        const ranked = k === own ? value + this.deciding.gains : value;
+        if (!(ranked > most)) continue;
+        most = ranked;
         best = value;
         at = k;
         way = offer.way ?? -1;

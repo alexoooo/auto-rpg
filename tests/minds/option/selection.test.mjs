@@ -23,7 +23,7 @@ const CHOICES = [option("punch", HAND), option("walk", LEGS), option("hold", LEG
 function run(worths, deciding, chance = { margin: 0, seed: 1 }) {
   const appraise = ({ kind }) => kind in worths ? { name: kind, kind, worth: worths[kind], terms: null, moves: null, letGo: 0 } : null;
   const selection = new Selection({
-    choices: CHOICES, appraise, deciding: { rethink: 1, keep: 0, ...deciding }, cue: { event: () => "" },
+    choices: CHOICES, appraise, deciding: { rethink: 1, keep: 0, gains: 0, ...deciding }, cue: { event: () => "" },
     chance, memory: {}, holding: null,
   });
   return selection.decide({ time: 0 }).set.map(({ option: { kind } }) => kind).sort();
@@ -61,7 +61,7 @@ test("a running choice is told when its price is of another way, and keeps its t
   let way = 1;
   const walk = { ...option("walk", LEGS), targets: ["there"], begin: (_now, target, by) => told.push([target, by]) };
   const selection = new Selection({
-    choices: [walk], deciding: { rethink: .1, keep: 0 }, cue: { event: () => "" }, chance: { margin: 0, seed: 1 }, memory: {}, holding: null,
+    choices: [walk], deciding: { rethink: .1, keep: 0, gains: 0 }, cue: { event: () => "" }, chance: { margin: 0, seed: 1 }, memory: {}, holding: null,
     appraise: ({ kind }) => ({ name: kind, kind, worth: 1, terms: null, moves: null, letGo: 0, ...way === null ? {} : { way } }),
   });
   selection.decide({ time: 0 });
@@ -88,7 +88,7 @@ test("a strike carried through keeps its legs in its wind-up from a walk worth m
     const now = (time, running) => ({ time, focus: { id: "foe", spec: MAN }, sight: { actions, view: { reading: { stamp: time } }, report: { actions: running } } });
     let walk = 1;
     const selection = new Selection({
-      choices: [kick, option("walk", LEGS)], deciding: { rethink: 1, keep: 0 }, cue: { event: () => `${walk}` },
+      choices: [kick, option("walk", LEGS)], deciding: { rethink: 1, keep: 0, gains: 0 }, cue: { event: () => `${walk}` },
       appraise: ({ kind }) => ({ name: kind, kind, worth: kind === "walk" ? walk : 2, terms: null, moves: null, letGo: 0 }),
       chance: { margin: 0, seed: 1 }, memory: {}, holding: null,
     });
