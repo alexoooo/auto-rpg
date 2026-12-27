@@ -542,13 +542,16 @@ export function panelRefusal(c: Configuration): string | null {
  * (`subjectsOf`, `hub/fights.mjs`). Fixed, because
  * every trial and finish adds bouts the ratings are fitted to again: read from them each time, a
  * task's opponents would change under it, and a change could not be set beside the code it
- * changed.
+ * changed. `among` says whom it may seat.
  */
-export function strongest(events: readonly HubEvent[], body: string, against: string | null = null, size = PANEL_SIZE): string[] {
+export function strongest(
+  events: readonly HubEvent[], body: string, against: string | null = null, among: (one: Configuration) => boolean = () => true,
+): string[] {
   const limp = new Set(events.filter((e): e is Limp => e.type === "limp").map((e) => e.fighter));
-  let left = rated(events).filter((e) => !limp.has(e.fighter) && !passive(e.configuration) && !panelRefusal(e.configuration));
+  let left = rated(events).filter((e) => !limp.has(e.fighter) && among(e.configuration)
+    && !passive(e.configuration) && !panelRefusal(e.configuration));
   const front: FrontierFighter[] = [];
-  while (left.length && front.length < size) {
+  while (left.length && front.length < PANEL_SIZE) {
     front.push(...frontOf(left));
     left = left.filter((e) => !front.includes(e));
   }
@@ -556,7 +559,7 @@ export function strongest(events: readonly HubEvent[], body: string, against: st
   const ranked = front.map((e) => e.fighter);
   const own = front.find((e) => e.configuration.body === body && e.fighter !== against)?.fighter;
   const seated = [against, own].filter((one): one is string => typeof one === "string");
-  const others = ranked.filter((id) => !seated.includes(id)).slice(0, Math.max(0, size - seated.length));
+  const others = ranked.filter((id) => !seated.includes(id)).slice(0, Math.max(0, PANEL_SIZE - seated.length));
   return [...ranked.filter((id) => others.includes(id) || seated.includes(id)), ...seated.filter((id) => !ranked.includes(id))];
 }
 

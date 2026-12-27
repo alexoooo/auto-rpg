@@ -29,6 +29,8 @@ node scripts/inventory.mjs --json <file>     # what each Mind reads to price a f
   added only for a test, which goes once the test is read.
 - **A change to a skill or a Mind is a task of the hub**, and the hub plays whatever research needs
   played. `.claude/settings.json` refuses those scripts in an agent's shell.
+- **Work is on the fighters of `hub/focus.json` alone**, the owner's to change: the hub refuses any other, and nothing
+  played outside it, a bench or a trial, is on another either.
 - **Port 5180 may be the owner's**: never restart or kill it. Serve with `npm run preview` on another
   port, and stop it by its PID.
 - **Temporary files go in `.tmp/<task>/`** and are deleted when the task lands.

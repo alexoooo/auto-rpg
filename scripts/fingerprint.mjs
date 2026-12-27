@@ -31,7 +31,8 @@ import { rulebook } from "../src/combat/rulebook.ts";
  * played: the reading before a change is the one the change before it left. `--fresh` plays
  * them again.
  *
- * `--only` runs the cases whose names match. `--json` writes each case's record as well, and
+ * `--only` runs the cases whose names match, `--only .` every one; where it is left out, those of whom the
+ * work is on run (`cases`, `hub/focus.json`). `--json` writes each case's record as well, and
  * `--compare` reads such a file and names every case whose record differs: it fails on a pose,
  * and names a state or physics difference without failing, since a change may reshape what a
  * bout keeps and still play it to the bit. A fight's record names the variations its bodies run
@@ -780,8 +781,11 @@ const CASES = [
   ...Object.keys(CHARACTERS).map((id) => ({ name: `character ${id}`, character: true, run: () => character(id) })),
 ];
 
+/** Whom the work is on, and the cases that are theirs (`hub/focus.mjs`). */
+const FOCUS = new URL("../hub/focus.json", import.meta.url);
+
 if (isMainThread) {
-  const only = ASKED.only === undefined ? null : new RegExp(ASKED.only);
+  const only = ASKED.character && !ASKED.only ? null : new RegExp(ASKED.only ?? JSON.parse(await readFile(FOCUS, "utf8")).cases);
   const chosen = CASES.keys().filter((id) => !!CASES[id].character === !!ASKED.character && (FULL || !CASES[id].full) && (!only || only.test(CASES[id].name))).toArray();
   // A relay plays each fight for its second save, and a character case reads a model no import names: neither is read back.
   const file = ASKED.character ? null : keptFile(), stored = file ? await readFile(file, "utf8").then(JSON.parse, () => ({})) : {};

@@ -232,6 +232,7 @@ import { askStepTimes } from "./step-times.mjs";
 import { fixWorkflow, standing } from "./fix.mjs";
 import { scheduler } from "./schedule.mjs";
 import { freshPanel, frontierSearch, SEARCH_FILE } from "./search.mjs";
+import { inFocus, outside } from "./focus.mjs";
 
 const PORT = Number(process.env.AUTO_RPG_HUB_PORT ?? 5190);
 if (!Number.isInteger(PORT) || PORT <= 0) throw new Error(`AUTO_RPG_HUB_PORT is a port, not ${process.env.AUTO_RPG_HUB_PORT}`);
@@ -395,8 +396,8 @@ async function measureBaselines() {
  * era; each with its configuration.
  */
 function opponentsOf(configuration) {
-  const id = fighterId(configuration), { fighters } = pool(facts()), front = frontierOf(facts(), () => "");
-  const panel = front.length ? panelOf(front, id, PANEL_SIZE, 0, guessedRating(facts(), id, configuration), groundsOf(facts())) : [...pool(ofEra(facts())).fighters.keys()].filter((f) => f !== id);
+  const id = fighterId(configuration), { fighters } = pool(facts()), front = frontierOf(facts(), () => "").filter((e) => inFocus(e.configuration));
+  const panel = front.length ? panelOf(front, id, PANEL_SIZE, 0, guessedRating(facts(), id, configuration), groundsOf(facts())) : [...pool(ofEra(facts())).fighters].filter(([f, c]) => f !== id && inFocus(c)).map(([f]) => f);
   return panel.map((o) => ({ id: o, configuration: fighters.get(o) }));
 }
 
@@ -441,7 +442,7 @@ async function tryFighter({ configuration, by, commit: proposedAt, opponents: na
  */
 async function play() {
   const { configuration, opponents } = task.proposal, id = fighterId(configuration);
-  const fresh = opponents || !ratingsOf(facts()).has(id) ? [] : freshPanel(facts(), id, 0);
+  const fresh = opponents || !ratingsOf(facts()).has(id) ? [] : freshPanel(facts(), id, 0, inFocus);
   const tried = await tryFighter(fresh.length ? { ...task.proposal, opponents: fresh } : task.proposal);
   Object.assign(task, { step: "propose", holder: null, proposal: null });
   if (tried.games && !tried.same && tried.compute === undefined) await measure(tried.fighter, configuration);
@@ -932,10 +933,17 @@ const send = (response, status, body, type = "application/json") => {
   response.writeHead(status, { "Content-Type": type, "Cache-Control": "no-store" });
   response.end(type === "application/json" ? JSON.stringify(body) : body);
 };
+/** A request for a fighter the work is not on (`hub/focus.mjs`). */
+class Unfocused extends Error {
+  constructor(who) { super(`the work is not on ${who}, so nothing is played for it: whom it is on is the owner's to change, in hub/focus.json`); }
+}
+/** What a request says, refused where it names a fighter the work is not on. */
 const bodyOf = async (request) => {
   let text = "";
   for await (const chunk of request) text += chunk;
-  return JSON.parse(text || "{}");
+  const asked = JSON.parse(text || "{}"), other = outside(asked, pool(facts()).fighters);
+  if (other) throw new Unfocused(other);
+  return asked;
 };
 
 createServer(async (request, response) => {
@@ -945,6 +953,8 @@ createServer(async (request, response) => {
     if (request.method === "GET" && path === "/tasks") return send(response, 200, [...mends.list(), ...study.list(), task, ...skills.list().map(listed)]);
     const due = request.method === "POST" ? standing(facts()) : null;
     if (due && !(first === "tasks" && QUIET.includes(action))) return send(response, 409, { error: `${due.id} harms nothing and is not applied: "${due.broken}". Nothing else is played until it is: GET /tasks/${due.id}` });
+    const of = request.method === "POST" && first === "tasks" && !QUIET.includes(action) ? skills.list().find((one) => one.id === id)?.input : null;
+    if (of && !inFocus({ body: of.body })) throw new Unfocused(of.body);
     if (path === "/tasks/rootbound") {
       if (request.method === "GET") return send(response, 200, {
         id: "rootbound", sets: SETS, running: logged.running("rootbound"),
@@ -1353,7 +1363,7 @@ createServer(async (request, response) => {
       return send(response, 200, shown());
     }
     send(response, 404, { error: "not found" });
-  } catch (error) { send(response, 500, { error: String(error.message ?? error) }); }
+  } catch (error) { send(response, error instanceof Unfocused ? 409 : 500, { error: String(error.message ?? error) }); }
 }).on("error", (error) => {
   console.error(error.code === "EADDRINUSE" ? `a hub is already running at http://localhost:${PORT}` : error.message);
   process.exit(1);

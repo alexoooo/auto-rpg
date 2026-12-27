@@ -1,0 +1,4 @@
+{
+  "fighters": [{ "body": "man", "loadout": ["empty", "empty"] }],
+  "cases": "^(mirror man|table man|tape: man v man|crypt|data)"
+}

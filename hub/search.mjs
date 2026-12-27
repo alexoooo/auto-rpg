@@ -31,6 +31,7 @@ import { characterNamed, isBodyModel, modelCharacter, modelHolding } from "../sr
 import { randomStream, seedOf } from "../src/core/math/random.ts";
 import { boutRefusal, mindOf, namedMind } from "../src/app/hub/facts.ts";
 import { computeOf, developing, fittedPool, frontierOf, groundsOf, ofEra, PANEL_SIZE, panelOf, passive, pool, ratingsOf } from "../src/app/hub/ratings.ts";
+import { inFocus } from "./focus.mjs";
 import { partsOf, partValuesOf } from "../src/app/hub/parts.ts";
 import { CHOOSERS } from "../src/app/registration/option-choosers.ts";
 import { FEW_TERMS_PART } from "../src/minds/option/choosers/objectives.ts";
@@ -243,15 +244,15 @@ function metBy(facts, id) {
  * **A fresh panel for `id`** (`seed`, a draw of its own): up to `PANEL_SIZE` fighters of the era it
  * has not met, from the frontier of every body, those rated nearest its own rating beside the
  * opponents that ground the scale (`groundsOf`), filled where it holds too few from the other fighters rated, the
- * nearest it.
+ * nearest it. `among` says whom it may hold.
  */
-export function freshPanel(facts, id, seed) {
-  const met = metBy(facts, id), unmet = (fighter) => fighter !== id && !met.has(fighter), ratings = ratingsOf(facts), near = ratings.get(id);
+export function freshPanel(facts, id, seed, among = () => true) {
+  const met = metBy(facts, id), ratings = ratingsOf(facts), near = ratings.get(id);
+  // A rating of a fighter as it stood on data replaced since (`DATA_SINCE`) names none that can be played.
+  const held = pool(facts).fighters, unmet = (fighter) => fighter !== id && !met.has(fighter) && held.has(fighter) && among(held.get(fighter));
   const front = frontierOf(facts, () => "").filter((e) => unmet(e.fighter)), on = new Set(front.map((e) => e.fighter));
   const first = panelOf(front, id, PANEL_SIZE, seed, near, groundsOf(facts).filter(unmet));
-  // A rating of a fighter as it stood on data replaced since (`DATA_SINCE`) names none that can be played.
-  const held = pool(facts).fighters;
-  const rest = [...ratings].filter(([fighter]) => held.has(fighter) && unmet(fighter) && !on.has(fighter)).sort(([a], [b]) => a.localeCompare(b)).map(([fighter, rating]) => ({ fighter, rating }));
+  const rest = [...ratings].filter(([fighter]) => unmet(fighter) && !on.has(fighter)).sort(([a], [b]) => a.localeCompare(b)).map(([fighter, rating]) => ({ fighter, rating }));
   return [...first, ...panelOf(rest, id, PANEL_SIZE - first.length, seed, near)];
 }
 
@@ -294,7 +295,7 @@ export function frontierSearch({ file, facts, plays, now = () => new Date().toIS
   function next() {
     const all = facts(), front = bases(all);
     // Played again once the era holds a whole panel it has not met: before that, a second play is a no-op, and it is proposed from.
-    const again = front.find((e) => !state.confirmed.includes(e.fighter) && freshPanel(all, e.fighter, state.seed + 1 >>> 0).length >= PANEL_SIZE);
+    const again = front.find((e) => !state.confirmed.includes(e.fighter) && freshPanel(all, e.fighter, state.seed + 1 >>> 0, inFocus).length >= PANEL_SIZE);
     if (again) return { kind: "again", fighter: again.fighter, configuration: again.configuration, change: "played again against a fresh panel" };
     if (played() >= state.proposals) return { end: `its budget: ${state.proposals} proposals played` };
     const entries = ofEra(all).filter((e) => e.type === "tried");
@@ -326,7 +327,7 @@ export function frontierSearch({ file, facts, plays, now = () => new Date().toIS
 
   /** Play `step` through the ratings workflow and log what it read: its rating, compute and place on the frontier. */
   async function play(step) {
-    const began = Date.now(), opponents = step.kind === "again" ? freshPanel(facts(), step.fighter, state.seed + 1 >>> 0) : null;
+    const began = Date.now(), opponents = step.kind === "again" ? freshPanel(facts(), step.fighter, state.seed + 1 >>> 0, inFocus) : null;
     const entry = { at: now(), kind: step.kind, fighter: step.fighter, from: step.from ?? null, change: step.change };
     if (opponents && !opponents.length) {
       state.tried.push({ ...entry, read: "nothing played: it has met every fighter of the era" });

@@ -106,6 +106,7 @@ import { notCode, repository } from "./code.mjs";
 import { designOf, effectsOf, PLACE, pointOf } from "./design.mjs";
 import { FIGHTS, fightReader, inFights, inMoments, momentsReader, pairedOver, subjectsOf } from "./fights.mjs";
 import { GAPS } from "./bout.mjs";
+import { inFocus } from "./focus.mjs";
 import { finish, mirror, mirrorRefusal } from "./finish.mjs";
 import { pinRegression, readRegression } from "./regression.mjs";
 import { dueOf, NO_HOURS, upOf } from "./clock.mjs";
@@ -1441,7 +1442,7 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
       if (rising != null && (typeof rising !== "object" || Array.isArray(rising))) return refuse(400, "Give rising as an object");
       const plan = rising && risePlan({ ...opening, bar, maxUntouched, feet, regression }, by, rising);
       if (plan && plan.status !== 200) return plan;
-      const panel = plan ? [] : strongest([...facts(), opening], body, bar?.against);
+      const panel = plan ? [] : strongest([...facts(), opening], body, bar?.against, inFocus);
       if (!plan && !subjectsOf(facts(), { body, variation, panel, bar }).length)
         return refuse(409, `no fighter on ${body} is on the frontier beside another to fight: a skill is read on one with it and without it, against the frontier's strongest; propose them in the ratings task first`);
       const task = { ...opening, panel, ...(feet ? { feet } : {}), ...(bar ? { bar: { against: bar.against, within: bar.within, share: bar.share } } : {}),
@@ -1832,7 +1833,7 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
       const { body, variation, bar } = s.task;
       const unfit = bar && barRefusal(known, bar.against, variation);
       if (unfit) return refuse(409, unfit);
-      const panel = strongest(known, body, bar?.against);
+      const panel = strongest(known, body, bar?.against, inFocus);
       if (panel.join() === s.task.panel.join()) return refuse(409, "its panel is as a task opened now would have it");
       if (!subjectsOf(known, { body, variation, panel, bar: s.task.bar }).length) return refuse(409, `no fighter of ${body} on the frontier with another to fight`);
       for (const fact of marked) record(fact);
