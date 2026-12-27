@@ -2,7 +2,6 @@ import type { GaitName } from "../../../skills/framework/skill.ts";
 import { atan2, cos, hypot, sin } from "../../../core/math/real.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import { envelopePace, steeredPace } from "../../../control/balance/walk-envelope.ts";
-import { legSeconds } from "../../../skills/locomotion/shared/travel.ts";
 import type { RoundName } from "../../../skills/perception/downed/route.ts";
 import type { GroundPoint } from "../../../skills/framework/movement.ts";
 import { keepOut } from "../../../skills/locomotion/shared/navigation/clear-step.ts";
@@ -54,8 +53,8 @@ export function walker(_spec: BodySpec, start: WalkStart, arrivals: WalkArrivalT
       });
     }
     // A walk sets off in the first stretch of its gait's speeds, so it goes on for that stretch's lag.
-    const { from, on, before } = WALK_STARTS[start].start({ x: where.x, z: where.z }, way, v, limits.stops[0]?.lag ?? 0);
-    const legs = legSeconds(limits, { from, way, frame: frameOf(face), on, ceiling: most, near });
+    const { from, on, before, legs: timed } = WALK_STARTS[start].start({ x: where.x, z: where.z }, way, v, limits.stops[0]?.lag ?? 0);
+    const legs = timed(limits, { from, way, frame: frameOf(face), on, ceiling: most, near });
     if (before > 0) legs[0]! += before;
     return legs;
   };
