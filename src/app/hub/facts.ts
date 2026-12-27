@@ -659,8 +659,38 @@ export interface CryptRead {
   readonly by: string;
   readonly commit: string;
   readonly set: string;
+  /** The fix it is the check of, where it is one's (`FixOpened`). */
+  readonly fix?: string;
   readonly asked: Readonly<Record<string, unknown>>;
   readonly read: Readonly<Record<string, unknown>>;
+}
+
+/**
+ * **A plain fault mended, opened to be applied** (`hub/fix.mjs`): what is `broken`, the `commit` that mends it as a setting and
+ * the `test` that fails without it; the fighter it is played on and the `change` that puts the setting on; and the first of its starts.
+ */
+export interface FixOpened {
+  readonly type: "fix";
+  readonly id: string;
+  readonly at: string;
+  readonly by: string;
+  readonly broken: string;
+  readonly commit: string;
+  readonly test: string;
+  readonly mind?: unknown;
+  readonly skills?: readonly string[];
+  readonly party?: unknown;
+  readonly change: Readonly<Record<string, unknown>>;
+  readonly first: number;
+}
+
+/** That `commit` made the mend of `fix` the only code. */
+export interface FixApplied {
+  readonly type: "applied";
+  readonly at: string;
+  readonly by: string;
+  readonly fix: string;
+  readonly commit: string;
 }
 
 /**
@@ -1236,7 +1266,7 @@ export interface Limp {
   readonly note?: string;
 }
 
-export type HubEvent = Tried | ComputeReading | Limp | LapsesRead | MomentsKept | Drilled | CryptRead | SkillEvent;
+export type HubEvent = Tried | ComputeReading | Limp | LapsesRead | MomentsKept | Drilled | CryptRead | FixOpened | FixApplied | SkillEvent;
 
 /**
  * The turns of a compute reading that count: all but the first, which warms the thread. Over the first 14 readings the first was the

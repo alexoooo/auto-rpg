@@ -41,6 +41,15 @@ body). `GET /tasks/<id>/entangled` gives the latest.
 **Repeated hits in one opening**: `GET /tasks/<id>/repeats?fighter=<holder>&against=<foe>&stage=<drive stage>`,
 with `commit`, `gaps` (comma-separated), `within` (seconds) and `minimum` (openings) where wanted.
 
+## A plain fault mended
+
+1. Commit the mend on main as a setting, its default unmoved, with a test that fails without it.
+2. `POST /tasks { workflow: "fix", by, broken, commit, test, mind, skills, party, change }`: `broken` in a sentence, and the fighter
+   and the `change` that puts the setting on, as a set of the Crypt takes them. It takes no mark of its own.
+3. The hub plays 144 starts of the Crypt with it and without, before all else that waits, and refuses it where it is surely worse in
+   wins, time to clear or falls.
+4. Where it is not, commit the mend as the only code, then `POST /tasks/<id>/applied { by, commit }`. Until then nothing else is played.
+
 ## What an opponent costs
 
 The foe-pressure estimate, measured in bouts and fitted (`GET /tasks/pressure`):
