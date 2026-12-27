@@ -518,7 +518,8 @@ test("a kick set so brings the weight over its standing foot where that foot is 
       assert.equal(kick.state.live.stage, "transfer", "his weight is on its way");
       return kick.command(moved, 1, { lower: 0 }).legs.centre[0] - left.middle.x;
     };
-    assert.deepEqual([{}, { follows: 1 }, { lands: 1 }].map((set) => +goes(set).toFixed(6)), [0, .1, .1]);
+    const began = goes({});
+    assert.deepEqual([{ follows: 1 }, { lands: 1 }].map((set) => +(goes(set) - began).toFixed(6)), [.1, .1]);
   } finally { hub.dispose(); body.dispose(); stand.dispose(); }
 });
 
@@ -527,14 +528,14 @@ test("a kick set so brings the weight over its standing foot where that foot is 
  * standing foot, his weight went past its outer edge, where no step of the kicking foot catches it but one across. No other test
  * reads to which side of that foot his weight is asked.
  */
-test("a kick set so holds the weight on the kicking foot's side of its standing foot's middle", async () => {
+test("a kick holds the weight on the kicking foot's side of its standing foot's middle", async () => {
   const stand = await coreStand(stock), body = stockBody(stand.built, stand.world, { servoSeconds: .1 }), hub = createSenses(stand.world);
   try {
     hub.add({ id: "foe", side: "foe", built: stand.built, out: () => false });
     const senses = hub.add({ id: "kicker", side: "kicker", built: stand.built, out: () => false })();
     const view = { ...body.commanded.view, down: false, senses }, { ends } = view.legs;
-    const inward = (set, foot, standing) => {
-      const kick = LOW_KICK_PART.make({ body: body.commanded, aim: () => ({ at: [0, 0, 1] }) }, { kind: "low-kick", ...set }, [{ name: "low-kick" }]);
+    const inward = (foot, standing) => {
+      const kick = LOW_KICK_PART.make({ body: body.commanded, aim: () => ({ at: [0, 0, 1] }) }, { kind: "low-kick" }, [{ name: "low-kick" }]);
       const request = { id: 1, action: "low-kick", effector: foot, target: { kind: "body", body: "foe", region: { kind: "segment", segment: "upperTrunk" } } };
       kick.start(view, request, { lower: 0 });
       kick.update(view, [request], { lower: 0 }, 1 / 120);
@@ -542,8 +543,7 @@ test("a kick set so holds the weight on the kicking foot's side of its standing 
       const [x] = kick.command(view, 1, { lower: 0 }).legs.centre, from = ends[standing].middle.x;
       return +((x - from) * Math.sign(ends[foot].middle.x - from)).toFixed(4);
     };
-    const both = (set) => [inward(set, "foot.right", "foot.left"), inward(set, "foot.left", "foot.right")];
-    assert.deepEqual([{}, { inside: .02 }].map(both), [[0, 0], [.02, .02]]);
+    assert.deepEqual([inward("foot.right", "foot.left"), inward("foot.left", "foot.right")], [.02, .02]);
   } finally { hub.dispose(); body.dispose(); stand.dispose(); }
 });
 
@@ -551,7 +551,7 @@ test("a kick set so holds the weight on the kicking foot's side of its standing 
  * At a fallen skeleton a kick swung on by the clock, its leg still short of the fold it was asked, and took .4 HP less of him in 90 s
  * than one that waits for its leg. The kick drill scores the blow, not when a stage ends.
  */
-test("a kick set so drives once its leg is folded, not as the fold's time is over", async () => {
+test("a kick drives once its leg is folded, not as the fold's time is over", async () => {
   const stand = await coreStand(stock), body = stockBody(stand.built, stand.world, { servoSeconds: .1 }), hub = createSenses(stand.world);
   try {
     hub.add({ id: "foe", side: "foe", built: stand.built, out: () => false });
@@ -560,8 +560,8 @@ test("a kick set so drives once its leg is folded, not as the fold's time is ove
     const { legs, angles } = body.commanded.view, sole = legs.ends["foot.left"].middle;
     const over = { ...legs, centre: new Vector3(sole.x, legs.centre.y, sole.z), velocity: new Vector3(), own: null, phase: "stand" };
     const view = { ...body.commanded.view, down: false, senses, legs: over };
-    const drives = (set, folds) => {
-      const kick = LOW_KICK_PART.make({ body: body.commanded, aim: () => ({ at: [0, 0, 1] }) }, { kind: "low-kick", ...set }, [{ name: "low-kick" }]);
+    const drives = (folds) => {
+      const kick = LOW_KICK_PART.make({ body: body.commanded, aim: () => ({ at: [0, 0, 1] }) }, { kind: "low-kick" }, [{ name: "low-kick" }]);
       const request = { id: 1, action: "low-kick", effector: "foot.right", target: { kind: "body", body: "foe", region: { kind: "segment", segment: "upperTrunk" } } };
       const { state } = kick;
       kick.start(view, request, { lower: 0 });
@@ -572,10 +572,8 @@ test("a kick set so drives once its leg is folded, not as the fold's time is ove
       while (state.live.stage === "chamber" && ticks < 20) ticks++, kick.update(seen, [request], { lower: 0 }, dt);
       return [state.live.stage, ticks];
     };
-    const [clock, waits, folded] = [drives({}, false), drives({ posed: 1 }, false), drives({ posed: 1 }, true)];
-    assert.equal(clock[0], "extend", "by the clock it drives with its leg not folded");
-    assert.deepEqual(waits, ["chamber", 20], "it waits for its leg");
-    assert.deepEqual(folded, ["extend", 1], "its leg folded, it drives at once");
+    assert.deepEqual(drives(false), ["chamber", 20], "it waits for its leg");
+    assert.deepEqual(drives(true), ["extend", 1], "its leg folded, it drives at once");
   } finally { hub.dispose(); body.dispose(); stand.dispose(); }
 });
 
