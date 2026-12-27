@@ -932,6 +932,12 @@ export interface Verdict {
    * look like it: the bar its search and its learned actor wait on (the skill recipe's step 3).
    */
   readonly motion?: boolean;
+  /**
+   * The two looks a change was judged from, by id, its own and the one before it, and the one that shows the motion better, null for
+   * neither: what the change did to the look, where `looks` is of all that is still wrong with it. None where no look came before.
+   */
+  readonly pair?: readonly string[];
+  readonly better?: string | null;
   readonly note: string;
   readonly reverted?: string;
   readonly candidate?: true;

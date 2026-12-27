@@ -940,6 +940,31 @@ test("a look that shows strips already judged is given the whole verdict, the mo
   }
 });
 
+// A fault mended in a motion that still looked bad was looked at alone and told no, with nothing kept of whether the mend had made it better.
+test("a change is looked at beside the look before it, and its verdict says which is better", () => {
+  const { root, facts, started } = listFixture("hub-pair-");
+  try {
+    const drawn = (name) => {
+      const look = `.tmp/looks/${name}`;
+      mkdirSync(join(root, look), { recursive: true });
+      writeFileSync(join(root, look, "strip-0.png"), `the frames of ${name}`);
+      writeFileSync(join(root, look, "look.json"), JSON.stringify({ strips: [{ strip: "strip-0.png", outcome: "landed" }], trials: 12 }));
+      return look;
+    };
+    const measured = { ...facts.pop(), fights: { waits: true }, look: drawn("b-first") }, { at, code } = measured;
+    facts.push(measured, { type: "verdict", at, by: "looker", task: "t", look: measured.look, looks: false, motion: false, note: "bad" });
+    const { hub } = started(), said = { by: "looker", looks: false, motion: false, note: "still bad" };
+    assert.deepEqual(hub.get("t").body.pair, []);
+    facts.push({ type: "changed", at, by: "a", task: "t", commit: "c", note: "a mend" }, { ...measured, of: "change", code, look: drawn("a-second") }, { type: "judged", at, task: "t", commit: "c", kept: true });
+    assert.deepEqual(hub.get("t").body.pair.map(({ look }) => look), ["a-second", "b-first"]);
+    assert.equal(hub.verdict("t", said).status, 400);
+    assert.equal(hub.verdict("t", { ...said, better: "a-second" }).status, 200);
+    assert.deepEqual([facts.at(-1).better, facts.at(-1).looks], ["a-second", false]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 // Three measures reading fights held every worker's probe for an hour and a half, the probes counted among the hub's three jobs.
 test("the workers' probes are counted apart from the hub's own jobs", async () => {
   const run = scheduler(2), started = [], ends = [];
