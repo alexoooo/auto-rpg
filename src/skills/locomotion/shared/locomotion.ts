@@ -164,6 +164,13 @@ interface LegsMemory {
   carriage: CarriageName;
 }
 
+/**
+ * The pace at which a walk that rises (`WalkOptions.upright`) stands at the square balance's height, m/s, a slower one risen by
+ * its share. Risen whole at any pace, the Warrior sent elsewhere as he walked fell in 7 of 84 trials, and in 7 of 288 walks from a
+ * stand; whole at 1 to 2.2 m/s, in 5 of 210 and none of 720.
+ */
+const RISEN_AT = 1.2;
+
 function balanceLegs(state: LegsMemory, feet: readonly BearingEnd[], upright: boolean): BalanceLegs {
   return {
     goal(view, heading, walk, asked, walkHeading = heading) {
@@ -172,7 +179,9 @@ function balanceLegs(state: LegsMemory, feet: readonly BearingEnd[], upright: bo
         if (view.time <= view.born) return null;
         state.reference = supportHeight(view);
       }
-      let height = asked ?? state.reference - (upright && walk ? BALANCE_LOWER : CARRIAGES[state.carriage].lower);
+      const { lower } = CARRIAGES[state.carriage];
+      const risen = upright && walk ? (lower - BALANCE_LOWER) * Math.min(1, hypot(walk[0], walk[1]) / RISEN_AT) : 0;
+      let height = asked ?? state.reference - lower + risen;
       const rising = state.rising;
       if (rising) {
         const u = (view.time - rising.at) / RISING_SECONDS;
@@ -217,8 +226,8 @@ interface WalkOptions {
   /** The carriage it holds where a legs goal asks none, by name (`CARRIAGES`); square where none. */
   readonly carriage?: CarriageName;
   /**
-   * Whether it walks at the square balance's height (`BALANCE_LOWER`), its carriage's kept for standing; none, it walks as low
-   * as it stands.
+   * Whether it rises toward the square balance's height (`BALANCE_LOWER`) by how fast it walks (`RISEN_AT`), its carriage's kept
+   * for standing; none, it walks as low as it stands.
    */
   readonly upright?: boolean;
   /**

@@ -30,8 +30,8 @@ interface WalkRecord extends Pick<WalkLegsConfig, "carriage"> {
 /**
  * The walk's records, each a variation: square, the fighting step in the square carriage, and
  * staggered, with one foot ahead; and turning, the staggered walk that steps round where it turns on the spot;
- * and upright, the staggered walk that rises to walk and sinks into its guard as it stops: kept low, his knees never came straighter than
- * 30 degrees.
+ * and upright, the staggered walk that rises by its pace and sinks into its guard as it stops: kept low, his knees never
+ * came straighter than 30 degrees.
  */
 const RECORDS: Readonly<Record<string, WalkRecord>> = deepFreeze({
   "square": { carriage: "square" },
