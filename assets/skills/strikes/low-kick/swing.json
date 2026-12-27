@@ -10,6 +10,7 @@
       "capture": 0.5,
       "lean": 0,
       "ahead": 0,
+      "inside": 0,
       "landed": 0,
       "trunk": 0,
       "middle": 0,

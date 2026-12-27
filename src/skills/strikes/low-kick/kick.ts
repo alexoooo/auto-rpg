@@ -54,6 +54,11 @@ const KICK_STAGES = Object.freeze({
    */
   ahead: 0,
   /**
+   * How far inside the standing sole's middle, toward the kicking foot's side, the centre is held, m: past the outer edge no step of
+   * the kicking foot catches it but one across.
+   */
+  inside: 0,
+  /**
    * Whether the kick waits for its standing foot to land before it begins (1), or may begin while the balance still swings
    * that foot (0): the weight cannot go onto a foot in the air.
    */
@@ -582,13 +587,14 @@ export function lowKickExecutor(
           },
         };
       }
+      const inward = tuning.inside * (foot === "left" ? -1 : 1);
       const centred = live.stage === "recenter" && tuning.middle === 1 ? [middle.x, middle.z] as const : null;
       const standing: LegsGoal = {
         walk: null,
         feet: both ? [nameOf("left"), nameOf("right")] : [nameOf(other)],
         centre: own ? centred : [
-          live.bearing.sole[0] + tuning.ahead * sin(live.heading),
-          live.bearing.sole[2] + tuning.ahead * cos(live.heading),
+          live.bearing.sole[0] + tuning.ahead * sin(live.heading) + inward * cos(live.heading),
+          live.bearing.sole[2] + tuning.ahead * cos(live.heading) - inward * sin(live.heading),
         ],
         height: live.height,
         heading: live.heading,

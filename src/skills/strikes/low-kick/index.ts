@@ -22,7 +22,7 @@ declare module "../../../core/data/store.ts" {
  * preset the man's.
  */
 const HELD = [
-  "landed", "trunk", "middle", "posed", "lean", "ahead", "follows", "lands", "nears", "reaims", "settled", "through",
+  "landed", "trunk", "middle", "posed", "lean", "ahead", "inside", "follows", "lands", "nears", "reaims", "settled", "through",
   "extendSeconds", "chamberSeconds",
 ] as const;
 
@@ -48,6 +48,7 @@ export const LOW_KICK_PART: ExecutorPart<Config> = {
   // A boot from the side, over its sole.
   icon: "M8 2.5h6.5v9.8l4.6 2.5a3 3 0 0 1 1.6 2.6V19H8ZM6.5 20h15v1.8h-15Z",
   keys: { kind: true, variation: true, tuning: true, landed: true, trunk: true, middle: true, posed: true, lean: true, ahead: true,
+    inside: true,
     follows: true, lands: true, nears: true, reaims: true, settled: true, through: true, extendSeconds: true, chamberSeconds: true },
   fields: [
     number<Config, "landed">("landed", "Waits for its standing foot to land", { least: 0, most: 1, step: 1, unit: "", preset: 0 }),
@@ -56,6 +57,7 @@ export const LOW_KICK_PART: ExecutorPart<Config> = {
     number<Config, "posed">("posed", "Swings on once its leg is where it asked", { least: 0, most: 1, step: 1, unit: "", preset: 0 }),
     number<Config, "lean">("lean", "Leans forward by", { least: 0, most: .5, step: .05, unit: "rad", preset: 0 }),
     number<Config, "ahead">("ahead", "Weight held ahead of the foot by", { least: 0, most: .12, step: .01, unit: "m", preset: 0 }),
+    number<Config, "inside">("inside", "Weight held inside the foot by", { least: 0, most: .06, step: .01, unit: "m", preset: 0 }),
     number<Config, "follows">("follows", "Follows its standing foot with its weight", { least: 0, most: 1, step: 1, unit: "", preset: 0 }),
     number<Config, "lands">("lands", "Follows its standing foot until it bears", { least: 0, most: 1, step: 1, unit: "", preset: 0 }),
     number<Config, "nears">("nears", "Steps in beside its kicking foot", { least: 0, most: 1, step: 1, unit: "", preset: 0 }),
