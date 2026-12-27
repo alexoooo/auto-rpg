@@ -57,7 +57,7 @@ export function buildOptionMind(host: BodyHost, plan: OptionMindPlan): MindSurfa
       const record = optionRecord();
       const options = makeOptions(config.options, {
         spec, hz, rate, delay: body.delay, parts, walk, legs, guards, outcomes: predictors.outcomes, guesses: predictors.guesses,
-        falls: CLINCHED, strikes: predictors.strikeOutcomes, swings: predictors.swings, record,
+        falls: CLINCHED, strikes: predictors.strikeOutcomes, record,
       });
       const exchange = predictors.exchange;
       const reader = situationReader({

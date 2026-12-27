@@ -4,7 +4,6 @@ import { unpackedTrees } from "../../../../core/data/heap-trees.ts";
 import type { PressureModel } from "../exchange/pressure-model.ts";
 import type { ObservedPressure } from "../exchange/observed.ts";
 import type { StrikeOutcomeFit } from "../strike-outcome.ts";
-import type { SwingTakesFit } from "../swing-takes.ts";
 import type { WalkArrivalTimeFit } from "../walk-arrival-time.ts";
 import type { StateValueFit } from "../value/state-value.ts";
 import type { SearchOrderPriorFit } from "../search-order-prior.ts";
@@ -17,7 +16,6 @@ declare module "../../../../core/data/store.ts" {
     "moving-punch-outcome": StrikeOutcomeFit;
     "head-punch-outcome": StrikeOutcomeFit;
     "low-kick-outcome": StrikeOutcomeFit;
-    "low-kick-takes": SwingTakesFit;
     "walk-arrival-time": WalkArrivalTimeFit;
     "state-value": StateValueFit;
     "search-order-prior": SearchOrderPriorFit;
@@ -41,11 +39,6 @@ export const STRIKE_OUTCOME_DATA = {
   "head-punch-outcome": () =>
     dataAsset(new URL("../../../../../assets/minds/head-punch-outcome.json", import.meta.url)).then(unpackedTrees),
   "low-kick-outcome": () => dataAsset(new URL("../../../../../assets/minds/low-kick-outcome.json", import.meta.url)).then(unpackedTrees),
-} satisfies DataLoaders;
-
-/** Where each strike's swings went and what they took (`SwingTakesFit`), read by a strike at a foe lying: every body's (no `identity`). */
-export const SWING_TAKES_DATA = {
-  "low-kick-takes": () => dataAsset(new URL("../../../../../assets/minds/low-kick-takes.json", import.meta.url)),
 } satisfies DataLoaders;
 
 /** How long walks took to arrive (`WalkArrivalTimeFit`), read by a walk whose arrival time is measured: every body's (no `identity`). */
