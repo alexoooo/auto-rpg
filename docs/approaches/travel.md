@@ -1,6 +1,6 @@
 # Travel
 
-**Where it stands.** The Warrior walks staggered on `balance/thrown` and holds no run by default; the Rogue and the
+**Where it stands.** The Warrior walks staggered on `balance/stepwise` and holds no run by default; the Rogue and the
 Skeleton walk square on `balance/push` and run on the clip cycle `cycle-run` under one learned actor. That run
 reaches 4 m/s from rest and holds 4.73, but cannot start by itself, go under 2.75 m/s or stop quickly; `sprint`, the
 authored flying run, does all three and is pickable. In bouts the walk is not a person's: it crouches with the trunk
@@ -89,7 +89,7 @@ down of 160 plays of the dash where under 3 is asked. Half its falls are in the 
 
 ## Where the feet go
 
-`balance/thrown` is `balance/push` and one rule more; each body has its own calibration. **A body needs its turns
+`balance/thrown` is `balance/push` and one rule more, and `balance/stepwise` is `thrown` turned by its steps; each body has its own calibration. **A body needs its turns
 measured**: without that table the Rogues stood two minutes without a strike.
 
 **Works** (bouts, 1,200 or more a side, unless said otherwise)
@@ -106,6 +106,9 @@ measured**: without that table the Rogues stood two minutes without a strike.
   bouts, though the newer Minds do not show the saving. *Shown.*
 - **A walk's step is taken as its foot lifts** (`92ceb0cbc`): one put off before that is not given to the foot just landed.
   Falls 1.13 a run of the Crypt for 1.85 over 144 starts, half with it. *Shown*, on the man alone.
+- **A walk turned by its steps, each as far round as the hips and his speed allow** (`balance/stepwise`): sent a quarter round he faces
+  the way in .39 of the time, 2 falls in 576 turns for 7, and wins .583 of 1152 bouts against `thrown` (.554 to .611), 666 by kills for
+  478, though he falls .280 times a bout for .234. Winning counts before not falling, so it is his default. *Shown*, empty-handed.
 
 **Does not work, and why**
 

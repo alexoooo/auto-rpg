@@ -14,7 +14,7 @@
         "move/move",
         "walk/staggered",
         "back-step/back-step",
-        "balance/thrown",
+        "balance/stepwise",
         "flatten/flatten",
         "brace/brace",
         "kip-up/kip-up",

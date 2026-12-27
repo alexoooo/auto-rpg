@@ -35,11 +35,11 @@ import { FIRST_RUNS, foretold, judge, saidOf, skillTasks } from "../src/app/hub/
 test("a variation that has not landed waits for the reading before the one asked, and a landed one does not", () => {
   const holding = (...skills) => ({ body: "man", physique: {}, attributes: {}, loadout: ["empty", "empty"], skills, mind: "option" });
   const rated = { type: "tried", at: "2026-01-01", by: "a", commit: "c", fighter: "f", configuration: holding("walk/square"), games: { g: [1, 0, 1] } };
-  const own = characterNamed(modelCharacter("man")).skills, turn = holding("balance/stepwise"), kinds = ["kept", "moments", "bouts", "crypt"];
+  const own = characterNamed(modelCharacter("man")).skills, turn = holding("balance/thrown"), kinds = ["kept", "moments", "bouts", "crypt"];
   const said = (facts) => kinds.map((kind) => orderRefusal([rated, ...facts], [turn], kind));
   for (const kind of kinds) assert.equal(orderRefusal([rated], [holding(...own), holding("walk/square")], kind), null);
   assert.ok(said([]).every((why) => /no open task/.test(why)));
-  const facts = [{ type: "skill-task", at: "2026-01-02", by: "a", task: "t", hub: HUB, body: "man", variation: "balance/stepwise", cell: "balance", panel: ["f"] }];
+  const facts = [{ type: "skill-task", at: "2026-01-02", by: "a", task: "t", hub: HUB, body: "man", variation: "balance/thrown", cell: "balance", panel: ["f"] }];
   assert.deepEqual(said(facts).map((why) => why && /its drill measured and looked at comes before/.test(why)), [null, true, true, true]);
   facts.push({ type: "measured", at: "2026-01-03", task: "t", of: "baseline", commit: "c", code: "k", look: "l", trials: 1, passed: 1, down: 0, value: 1 },
     { type: "verdict", at: "2026-01-04", by: "b", task: "t", look: "l", looks: false, motion: false, note: "" });
