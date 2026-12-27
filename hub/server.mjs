@@ -218,7 +218,8 @@ import { studies } from "./studies.ts";
 import { argumentOf } from "../research/minds/entrants.mjs";
 import { HUB, skillWorkflow } from "./skill.mjs";
 import { BUDGET_HOURS, INSTALL, orderRefusal } from "./recipe.mjs";
-import { defaultMind } from "../src/app/catalog.ts";
+import { defaultMind, partLookup } from "../src/app/catalog.ts";
+import { optionsOf } from "../src/minds/option/assembly/config.ts";
 import { EMPTY_LOADOUT } from "../src/core/bodies/items/carried.ts";
 import { REFERENCE_BATTLE } from "../src/game/dungeon/reference.ts";
 import { COMMANDERS } from "../src/app/registration/commanders.ts";
@@ -898,8 +899,9 @@ const skills = skillWorkflow({ root: ROOT, facts, boutsOf: keptBouts, record, co
 /** The plain faults mended, each to be applied or refused (`hub/fix.mjs`). */
 const mends = fixWorkflow({ facts, record, repo: played, now, plays: CHECKS, playing: (id) => [...run.running(), ...run.waiting()].some(({ what }) => what === id), resume: run.resume });
 
-/** The Warrior of the Crypt as the game has him, whole. */
-const HERO = { mind: defaultMind("man", EMPTY_LOADOUT), skills: characterNamed(modelCharacter("man")).skills, party: REFERENCE_BATTLE.party };
+/** The Warrior of the Crypt as the game has him, whole, his Mind's Options written out for a change to name one. */
+const HERO_MIND = defaultMind("man", EMPTY_LOADOUT);
+const HERO = { mind: { ...HERO_MIND, options: optionsOf(HERO_MIND, partLookup) }, skills: characterNamed(modelCharacter("man")).skills, party: REFERENCE_BATTLE.party };
 /** The studies: hypotheses tried towards a goal, on whichever contest it names (`hub/studies.ts`). */
 const askSet = (asked, ended) => started(askCrypt(asked, undefined, ended));
 const study = studies({ facts, record, now, contests: { crypt: cryptContest({ fighter: HERO, refused: warriorRefusal, ask: askSet }),
