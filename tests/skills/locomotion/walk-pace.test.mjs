@@ -14,7 +14,7 @@ import { walkEnvelope } from "../../../src/skills/locomotion/shared/measured.ts"
  */
 test("a walk to a place it faces goes faster than the pace it turns at", async () => {
   const built = await loneWorld(CONTEXT).build({ kind: "lone", engine: DEFAULT_ENGINE, lone: {
-    floorSize: 400, model: "man", skills: characterSkills("man", ["balance/thrown", "walk/striding"]),
+    floorSize: 400, model: "man", skills: characterSkills("man", ["balance/thrown", "walk/staggered"]),
     mind: CONTEXT.catalog.minds["option-tuned"].config,
     script: [{ at: .5, orders: { move: { kind: "place", points: [{ x: 0, z: 8 }], near: .4 } } }],
   } });

@@ -21,22 +21,18 @@ interface WalkLegsConfig extends Varied {
 interface WalkRecord extends Pick<WalkLegsConfig, "carriage"> {
   /** How it turns on the spot (`WalkOptions.turns`): stepping round as it walks; by placements where none. */
   readonly turns?: "stepping";
-  /** Whether it keeps its pace while it nearly faces the way asked (`WalkOptions.keepsPace`); none, it slows for any turn left. */
-  readonly keepsPace?: boolean;
   /** The variation whose measured stops (`measuredStops`) and walk times it goes by, walking as that one does; its own where none. */
   readonly measured?: string;
 }
 
 /**
  * The walk's records, each a variation: square, the fighting step in the square carriage, and
- * staggered, with one foot ahead; turning, the staggered walk that steps round where it turns on the spot; and striding, the
- * staggered walk that keeps its pace while it nearly faces its way.
+ * staggered, with one foot ahead; and turning, the staggered walk that steps round where it turns on the spot.
  */
 const RECORDS: Readonly<Record<string, WalkRecord>> = deepFreeze({
   "square": { carriage: "square" },
   "staggered": { carriage: "staggered" },
   "turning": { carriage: "staggered", turns: "stepping", measured: "staggered" },
-  "striding": { carriage: "staggered", keepsPace: true, measured: "staggered" },
 });
 
 /** The carriage the walk of `variation` as `config` sets it stands in (`CARRIAGES`): its config's, else its record's. */
@@ -63,7 +59,6 @@ const walk = (variation: string) => (body: Body, config: WalkLegsConfig) => bala
   turns: RECORDS[variation]!.turns,
   carriage: carriageOf(config, variation),
   stands: config.stands,
-  keepsPace: RECORDS[variation]!.keepsPace,
   stops: measuredStops(body.built.spec, `walk/${measuredAs(variation)}`) ?? undefined,
 });
 
@@ -96,8 +91,7 @@ export const WALK_PART = deepFreeze<GaitPart<WalkLegsConfig>>({
   turnsStanding: () => true,
   gaits: [{ name: "square", label: "Square", legs: { kind: "walk", variation: "square" } },
     { name: "staggered", label: "Staggered", legs: { kind: "walk", variation: "staggered" } },
-    { name: "turning", label: "Turning", legs: { kind: "walk", variation: "turning" } },
-    { name: "striding", label: "Striding", legs: { kind: "walk", variation: "striding" } }],
+    { name: "turning", label: "Turning", legs: { kind: "walk", variation: "turning" } }],
   keys: { kind: true, variation: true, carriage: true, stands: true },
   ...varied({
     skill: "walk",

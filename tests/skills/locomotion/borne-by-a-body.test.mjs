@@ -12,7 +12,7 @@ import { loneWorld } from "../../../src/evaluation/lone.ts";
  * beside a body counts his landings on it and not whether he reads them.
  */
 test("a sole that a body lying bears reads as down", async () => {
-  for (const at of [[.45, .45], [.7, .6]]) {
+  for (const at of [[.4, .5], [.7, .6]]) {
     const built = await loneWorld(CONTEXT).build({ kind: "lone", engine: DEFAULT_ENGINE, lone: {
       floorSize: 400, model: "man", skills: characterSkills("man", ["balance/thrown"]), mind: CONTEXT.catalog.minds["option-tuned"].config,
       lying: { model: "skeleton", at, heading: Math.PI / 2 },
