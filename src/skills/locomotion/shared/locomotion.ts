@@ -214,6 +214,12 @@ interface WalkOptions {
    * way asked (`FACED`); by placements set about each step's heading (`turnStep`) where none.
    */
   readonly turns?: "stepping";
+  /**
+   * Whether a walk that nearly faces the way asked keeps its pace: it slows to the pace it turns at only once it is `TURNED_WITHIN`
+   * off that way, and from then on until it faces it (`FACED`). None, any turn left slows it: sent to a place 8 m off, whose way
+   * from him his own sway moves each step, the Warrior was asked .72 m/s at most and took 11 s, where he holds 1.56 forward.
+   */
+  readonly keepsPace?: boolean;
   /** The carriage it holds where a legs goal asks none, by name (`CARRIAGES`); square where none. */
   readonly carriage?: CarriageName;
   /**
@@ -270,7 +276,8 @@ export const balanceOf = (drive: LegsDrive): BalanceGoal | null => drive.kind ==
  *   (`WALK_STOPPING`), so a body braking from a faster walk turns as that walk does. The
  *   envelope's turns were measured from the walk's setting off as well as under way, at the pace
  *   asked. A heading still to turn at a pace the envelope turns none at is walked no faster
- *   than the fastest pace it turns at (`steeredPace`), or it would never turn.
+ *   than the fastest pace it turns at (`steeredPace`), or it would never turn; one that keeps its pace
+ *   (`WalkOptions.keepsPace`), only once it is far enough off.
  *
  * Without an envelope, the walk is uncapped and the heading follows the intent at once. Where the balance turns the walk by its
  * steps (`WalkOptions.stepwise`), it is asked the intent's facing at once, and the heading is its step's.
@@ -334,6 +341,7 @@ export function locomotion(
     gait,
     turnStep,
     turns,
+    keepsPace = false,
     carriage: own = "square",
     stands,
     builtFooting,
@@ -729,7 +737,11 @@ export function locomotion(
       const speed = hypot(walk[0], walk[1]);
       let most = envelope ? envelopePace(envelope, walk[0], walk[1]) : Infinity;
       // A heading still to turn at a pace the envelope turns none at is walked at the fastest pace it turns at.
-      if (envelope && !stepwise && wrap(face - state.heading) !== 0) most = Math.min(most, steeredPace(envelope, Math.min(speed, most)));
+      if (envelope && !stepwise) {
+        const steered = steeredPace(envelope, Math.min(speed, most));
+        const within = !keepsPace ? 0 : state.pace > steered ? TURNED_WITHIN : FACED;
+        if (Math.abs(wrap(face - state.heading)) > within) most = Math.min(most, steered);
+      }
       if (speed > most) walk = [walk[0] * most / speed, walk[1] * most / speed];
       state.pace = Math.min(speed, most);
       state.going = Math.max(state.pace, state.going - WALK_STOPPING * dt);

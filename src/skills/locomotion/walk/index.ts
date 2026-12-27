@@ -21,22 +21,29 @@ interface WalkLegsConfig extends Varied {
 interface WalkRecord extends Pick<WalkLegsConfig, "carriage"> {
   /** How it turns on the spot (`WalkOptions.turns`): stepping round as it walks; by placements where none. */
   readonly turns?: "stepping";
-  /** The variation whose measured stops it stops by (`measuredStops`), where it walks and stops as that one does; its own where none. */
-  readonly stops?: string;
+  /** Whether it keeps its pace while it nearly faces the way asked (`WalkOptions.keepsPace`); none, it slows for any turn left. */
+  readonly keepsPace?: boolean;
+  /** The variation whose measured stops (`measuredStops`) and walk times it goes by, walking as that one does; its own where none. */
+  readonly measured?: string;
 }
 
 /**
  * The walk's records, each a variation: square, the fighting step in the square carriage, and
- * staggered, with one foot ahead; and turning, the staggered walk that steps round where it turns on the spot.
+ * staggered, with one foot ahead; turning, the staggered walk that steps round where it turns on the spot; and striding, the
+ * staggered walk that keeps its pace while it nearly faces its way.
  */
 const RECORDS: Readonly<Record<string, WalkRecord>> = deepFreeze({
   "square": { carriage: "square" },
   "staggered": { carriage: "staggered" },
-  "turning": { carriage: "staggered", turns: "stepping", stops: "staggered" },
+  "turning": { carriage: "staggered", turns: "stepping", measured: "staggered" },
+  "striding": { carriage: "staggered", keepsPace: true, measured: "staggered" },
 });
 
 /** The carriage the walk of `variation` as `config` sets it stands in (`CARRIAGES`): its config's, else its record's. */
 const carriageOf = (config: WalkLegsConfig, variation: string): CarriageName => config.carriage ?? RECORDS[variation]!.carriage!;
+
+/** The variation whose measurements the walk of `variation` goes by (`WalkRecord.measured`). */
+const measuredAs = (variation: string): string => RECORDS[variation]!.measured ?? variation;
 
 /**
  * How far each placement of a turn on the spot turns, rad (`WalkOptions.turnStep`), authored: the
@@ -56,7 +63,8 @@ const walk = (variation: string) => (body: Body, config: WalkLegsConfig) => bala
   turns: RECORDS[variation]!.turns,
   carriage: carriageOf(config, variation),
   stands: config.stands,
-  stops: measuredStops(body.built.spec, `walk/${RECORDS[variation]!.stops ?? variation}`) ?? undefined,
+  keepsPace: RECORDS[variation]!.keepsPace,
+  stops: measuredStops(body.built.spec, `walk/${measuredAs(variation)}`) ?? undefined,
 });
 
 /** The walk's variations: one for each of its records, each walked by the one walk (`walk`). */
@@ -77,6 +85,10 @@ export const WALK_PART = deepFreeze<GaitPart<WalkLegsConfig>>({
     const variation = chosenVariation(spec, "walk", config);
     return variation !== undefined && Object.hasOwn(RECORDS, variation) ? carriageOf(config, variation) : null;
   },
+  times: (config, spec) => {
+    const variation = chosenVariation(spec, "walk", config);
+    return variation !== undefined && Object.hasOwn(RECORDS, variation) ? measuredAs(variation) : null;
+  },
   fields: [],
   slots: [],
   defaults: { kind: "walk" },
@@ -84,7 +96,8 @@ export const WALK_PART = deepFreeze<GaitPart<WalkLegsConfig>>({
   turnsStanding: () => true,
   gaits: [{ name: "square", label: "Square", legs: { kind: "walk", variation: "square" } },
     { name: "staggered", label: "Staggered", legs: { kind: "walk", variation: "staggered" } },
-    { name: "turning", label: "Turning", legs: { kind: "walk", variation: "turning" } }],
+    { name: "turning", label: "Turning", legs: { kind: "walk", variation: "turning" } },
+    { name: "striding", label: "Striding", legs: { kind: "walk", variation: "striding" } }],
   keys: { kind: true, variation: true, carriage: true, stands: true },
   ...varied({
     skill: "walk",

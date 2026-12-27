@@ -66,6 +66,8 @@ export interface GaitPart<C extends PartConfig = PartConfig> extends Part<C> {
    * `skills/locomotion/shared/locomotion.ts`); none for legs that stand in none.
    */
   readonly carriage?: (config: C, spec: BodySpec) => string | null;
+  /** The gait whose measured walk times its legs of `config` on a body of `spec` go by; none, or null, its own label's. */
+  readonly times?: (config: C, spec: BodySpec) => string | null;
   /** Whether its legs of `config` turn standing, asked to face another way with no walk; none, they do not. */
   readonly turnsStanding?: (config: C) => boolean;
   /** The legs of `config` for `body`; `parts` finds the parts its config names. */

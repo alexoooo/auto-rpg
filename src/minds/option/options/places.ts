@@ -26,8 +26,8 @@ import { GAIT_RULE, GAIT_RULES, type GaitRuleName } from "./gait-rules.ts";
 
 /**
  * A gait as Option Mind's legs go by it: its name, its label, its legs' config, whether they turn
- * standing (`GaitPart.turnsStanding`), and the carriage they stand in by name (`GaitPart.carriage`;
- * null for legs that stand in none).
+ * standing (`GaitPart.turnsStanding`), the carriage they stand in by name (`GaitPart.carriage`;
+ * null for legs that stand in none), and the gait whose walk times they go by (`WalkArrivalTimeFit.gaits`, `GaitPart.times`).
  */
 interface GaitOf {
   readonly name: GaitName;
@@ -35,6 +35,7 @@ interface GaitOf {
   readonly legs: PartConfig;
   readonly turns: boolean;
   readonly carriage: string | null;
+  readonly times: string;
 }
 
 /**
@@ -46,7 +47,8 @@ export const gaitsOf = (parts: PartLookup, legs: PartConfig, spec: BodySpec): re
     const part = parts.find("gait", gait.legs);
     return part !== null && part.fits(spec, gait.legs, parts) === null
       ? [{ ...gait, turns: "turnsStanding" in part && part.turnsStanding?.(gait.legs) === true,
-        carriage: "carriage" in part ? part.carriage?.(gait.legs, spec) ?? null : null }]
+        carriage: "carriage" in part ? part.carriage?.(gait.legs, spec) ?? null : null,
+        times: ("times" in part ? part.times?.(gait.legs, spec) : null) ?? gait.label.toLowerCase() }]
       : [];
   });
 
@@ -94,7 +96,7 @@ export function walkTerms(
   const legs = walk.seconds(at, gait.name, points, focus ? walk.facing(at) : null, spot.near);
   const ruled = legs.reduce((sum, one) => sum + one, 0);
   if (walk.measured && ruled === 0) return null;
-  const arrival = walk.measured ? walk.arrival(at, keyOf(gait.label), spot) : null;
+  const arrival = walk.measured ? walk.arrival(at, gait.times, spot) : null;
   const timed = arrival !== null && arrival.seconds > 0 && ruled > 0 && Number.isFinite(ruled);
   if (timed) for (let k = 0; k < legs.length; k++) legs[k] = legs[k]! * arrival.seconds / ruled;
   let duration = 0;
@@ -209,9 +211,6 @@ const awayAt = (sites: Sites["all"]) => (at: Situation, k: number): Spot | null 
   const where = at.where;
   return spot && !(still(at) && atSpot(spot, where.x, where.z, where.face)) ? spot : null;
 };
-
-/** A gait as walk arrival times are kept by (`WalkArrivalTimeFit.gaits`): its label, in lower case; made once a label. */
-const keyOf = remembered((label: string) => label.toLowerCase());
 
 /** No site to walk to. */
 const NOWHERE = blocked("no site to walk to");
