@@ -63,7 +63,7 @@ test("a task stops at a run of changes none better", () => {
   assert.deepEqual([stopOf(state()).why, stopOf(state()).tried.length], [`${SAME_MOST} changes in a row and none better`, SAME_MOST + 1]);
 });
 
-// Of 35 tasks closed before tasks had clocks, 16 were open over a day and one 17 days, and nothing had said how long any was to take.
+// Of 34 tasks closed before tasks had clocks, 16 were open over a day and one 17 days, and nothing had said how long any was to take.
 test("a skill task opens with the hours it is to take, and once they are up the hub closes it, whoever holds it, its own work ended first", async () => {
   const root = mkdtempSync(join(tmpdir(), "hub-clock-")), git = (...args) => execFileSync("git", args, { cwd: root });
   try {
