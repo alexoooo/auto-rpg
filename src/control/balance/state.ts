@@ -287,7 +287,10 @@ interface BalanceScratch {
   readonly accel: Vector3;
 }
 
-/** Whether a sole's contact with `other`, null for a fixed collider, may bear it. */
+/**
+ * Whether a sole's contact with `other`, null for a fixed collider, may bear it: asked of the ground alone, a sole come down on a body
+ * lying was still in the air to the balance, its swing pressing on down and the other foot not let lift.
+ */
 export type Bears = (other: ReadContact["other"]) => boolean;
 
 /**
@@ -300,7 +303,7 @@ export interface BalanceBody {
   /** What gives the root what the soles miss, within its ceiling (`Assist`); null, nothing does. */
   readonly assist: AssistReading | null;
   readonly tuning: ResolvedBalance;
-  /** What a sole stands on where it is pushed from below: the fixed ground, or anything but its own body (`BalanceTuning.borne`). */
+  /** What a sole stands on where it is pushed from below: anything but its own body. */
   readonly bears: Bears;
   /** The segment the legs hang from. */
   readonly pelvis: ReadSegment;
@@ -412,7 +415,7 @@ export function makeBalance(built: ReadBody, tuning: BalanceTuning, assist: Assi
   }));
   const own = new Set<ReadContact["other"]>([...built.segments.values()].map(({ body }) => body));
   return {
-    built, assist, tuning: resolved, bears: (other) => other === null || resolved.borne && !own.has(other),
+    built, assist, tuning: resolved, bears: (other) => !own.has(other),
     pelvis: feet[0]!.chain[0]!.parent, parts: partsOn(built),
     feet, names: Object.freeze(feet.map((foot) => foot.name)), rest: restWidth(feet), rise, limbs,
     ask: { aim: work.aim, limbs, lever: 0, turn: 0, pitch: { on: false, axis: new Vector3(), centre: new Vector3(), moment: 0, weight: 0 },

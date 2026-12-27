@@ -104,11 +104,6 @@ export interface BalanceTuning {
    * goal's heading, and a catch holds the facing it began at. Who gives the goal then asks the heading at once (`Body.stepwise`).
    */
   readonly stepwise?: boolean;
-  /**
-   * Whether a sole stands on whatever bears it from below, another body as well as the ground; none, on the ground alone: a sole come
-   * down on a body lying is still in the air to the balance, its swing pressing on down and the other foot not let lift.
-   */
-  readonly borne?: boolean;
 }
 
 /** A walk's steady steps' launch (`BalanceTuning.launch`). */
@@ -492,7 +487,6 @@ export interface ResolvedBalance {
   readonly landings: number;
   readonly launch: Launch | null;
   readonly stepwise: boolean;
-  readonly borne: boolean;
 }
 
 export function resolveBalance(tuning: BalanceTuning): ResolvedBalance {
@@ -510,7 +504,6 @@ export function resolveBalance(tuning: BalanceTuning): ResolvedBalance {
     landings: tuning.landings ?? 0,
     launch: tuning.launch ?? null,
     stepwise: tuning.stepwise ?? false,
-    borne: tuning.borne ?? false,
   };
 }
 

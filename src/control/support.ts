@@ -72,7 +72,7 @@ export interface FootMemory {
    * last pressed it (`FootReading.touching`) and the sole stood on neither end alone (`standingOn`):
    * a sole up on one edge bears ahead of its corners, which stand over the floor, and the man's toes
    * left it reading 1 cm high, his swing aiming to land there, late. A foot on one end, or in the
-   * air, keeps the ground it last stood on. Standing on another body (`BalanceTuning.borne`), it is that body's height, until
+   * air, keeps the ground it last stood on. Standing on another body, it is that body's height, until
    * nothing bears the sole: then the floor's (`floor`), or a foot slipped off it would be held up at its height.
    */
   ground: number;

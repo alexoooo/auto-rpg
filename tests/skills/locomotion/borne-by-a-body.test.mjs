@@ -14,7 +14,7 @@ import { loneWorld } from "../../../src/evaluation/lone.ts";
 test("a sole that a body lying bears reads as down", async () => {
   for (const at of [[.45, .45], [.7, .6]]) {
     const built = await loneWorld(CONTEXT).build({ kind: "lone", engine: DEFAULT_ENGINE, lone: {
-      floorSize: 400, model: "man", skills: characterSkills("man", ["balance/borne"]), mind: CONTEXT.catalog.minds["option-tuned"].config,
+      floorSize: 400, model: "man", skills: characterSkills("man", ["balance/thrown"]), mind: CONTEXT.catalog.minds["option-tuned"].config,
       lying: { model: "skeleton", at, heading: Math.PI / 2 },
       script: [{ at: 1, orders: { move: { kind: "direct", direction: { x: 0, z: 1 } }, pace: 1, face: 0 } }],
     } });
