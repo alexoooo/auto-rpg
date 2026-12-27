@@ -52,16 +52,21 @@ const STONE_LOOK = Object.freeze({
 /** The mask's byte for a cell of solid rock: too little for the shader to draw anything in the cell, and more than
  * the nothing of a cell not yet seen. */
 const SOLID = 2;
+/** The mask's byte for an unseen cell behind a closed door: as `SOLID` to a wall, which ends at the door's wall and does not fade
+ * toward it, and unseen to all else. */
+const BEHIND = 1;
 
-/** Which stone rules a material's fragments follow: a floor's, a wall's, or none (flat colour, and doors). */
-type StoneRole = "floor" | "wall" | null;
+/** Which stone rules a material's fragments follow: a floor's, a wall's, those of a wall whose stones are modelled, whose edges need no
+ * light painted on them, or none (flat colour, and doors). */
+type StoneRole = "floor" | "wall" | "modelled wall" | null;
 
 interface FogView {
   size: number;
   hero: Point;
   pitch: number;
   toward: Point;
-  texture: RawTexture
+  texture: RawTexture;
+  seeThrough: boolean
 }
 
 const f = (v: number) => v.toFixed(4);
@@ -72,8 +77,8 @@ const f = (v: number) => v.toFixed(4);
 // declared. The discards come first in `main`, before any lighting is paid for, and before the prepass writes, so
 // an unexplored or cut-away pixel leaves no trace in the ambient occlusion either.
 // The mask is read as `FOG_SAMPLE` in `fog.ts` says.
-// The cut-away is `cutAway` in `fog.ts`, with `fogBand.xy` the camera pitch's cosine and sine, and `fogToward` the
-// unit step on the ground toward the camera.
+// The cut-away is `cutAway` in `fog.ts`. `fogBand.xy` holds the camera pitch's cosine and sine, `fogBand.z` is 1 where
+// there is a cut-away and 0 where there is none, and `fogToward` is the unit step on the ground toward the camera.
 // `texelFetch` and a one-channel texture need WebGL2, as SSAO2 does.
 // What the template works out for itself (the 5 mm under the coping's bevel, the digits a value is printed to) is a
 // numeric setting. The look's numbers are `STONE_LOOK`'s, `FOG_LOOK`'s and `CUT_AWAY`'s; the few the shader's text
@@ -100,7 +105,9 @@ surfaceAlbedo *= mix(${f(STONE_LOOK.foot)}, 1.0, smoothstep(0.0, ${f(STONE_LOOK.
 float dungeonGrime = (1.0 - smoothstep(0.0, ${f(STONE_LOOK.grimeHeight)} * (0.4 + 0.6 * dungeonVary), vPositionW.y))
   * smoothstep(0.35, 0.75, dungeonNoise(vPositionW.xz / 1.3 + 5.0));
 surfaceAlbedo = mix(surfaceAlbedo, vec3(${STONE_LOOK.grime.map(f).join(", ")}), ${f(STONE_LOOK.grimeStrength)} * dungeonGrime);
-#ifdef NORMAL
+#if defined(NORMAL) && !defined(DUNGEON_COPING)
+surfaceAlbedo *= mix(1.0, ${f(STONE_LOOK.top)}, smoothstep(0.3, 1.0, vNormalW.y));
+#elif defined(NORMAL)
 if (vNormalW.y > ${f(STONE_LOOK.topFacing)}) surfaceAlbedo *= ${f(STONE_LOOK.top)};
 else if (vNormalW.y > 0.3 ? vPositionW.y > ${f(WALL_HEIGHT - MASONRY.copingBevel - 0.005)}
   : max(abs(vNormalW.x), abs(vNormalW.z)) > 0.99 && vPositionW.y > ${f(WALL_HEIGHT - STONE_LOOK.copingDepth)})
@@ -130,7 +137,12 @@ vec4 dungeonBeside = vec4(
   texelFetch(fogMaskSampler, clamp(dungeonBase + ivec2(1, 1), ivec2(0), dungeonLast), 0).r);
 vec4 dungeonNear = vec4((1.0 - dungeonFraction.x) * (1.0 - dungeonFraction.y), dungeonFraction.x * (1.0 - dungeonFraction.y),
   (1.0 - dungeonFraction.x) * dungeonFraction.y, dungeonFraction.x * dungeonFraction.y);
-float dungeonCoverage = dot(dungeonNear, step(vec4(${f(SOLID / 2 / 255)}), dungeonBeside));
+#ifdef DUNGEON_WALL
+float dungeonCoverage = dot(dungeonNear, step(vec4(${f(BEHIND / 2 / 255)}), dungeonBeside));
+#else
+// A floor ends sooner than a wall: past a shut door none of it is seen.
+float dungeonCoverage = dot(dungeonNear, step(vec4(${f((BEHIND + SOLID) / 2 / 255)}), dungeonBeside)) * 2.5 - 1.5;
+#endif
 // Its brightness is that of the seen cells it lies among: solid rock and the unseen have none of their own to blend in.
 vec4 dungeonSeen = dungeonNear * step(vec4(${f(FOG_SAMPLE.drawnFrom)}), dungeonBeside);
 float dungeonFog = dot(dungeonSeen, dungeonBeside) / max(dot(dungeonSeen, vec4(1.0)), 0.0001);
@@ -138,7 +150,7 @@ vec2 dungeonAhead = vPositionW.xz - fogHero;
 float dungeonAlong = dot(dungeonAhead, fogToward), dungeonAcross = dungeonAhead.x * fogToward.y - dungeonAhead.y * fogToward.x;
 float dungeonUp = (vPositionW.y - ${f(CUT_AWAY.centre)}) * fogBand.x - dungeonAlong * fogBand.y;
 float dungeonOut = length(vec2(dungeonAcross / ${f(CUT_AWAY.across)}, dungeonUp / ${f(CUT_AWAY.up)}));
-float dungeonCut = ${f(CUT_AWAY.most)} * (1.0 - smoothstep(${f(CUT_AWAY.soft)}, 1.0, dungeonOut))
+float dungeonCut = fogBand.z * ${f(CUT_AWAY.most)} * (1.0 - smoothstep(${f(CUT_AWAY.soft)}, 1.0, dungeonOut))
   * smoothstep(0.0, ${f(CUT_AWAY.ahead)}, dungeonAlong) * smoothstep(${f(CUT_AWAY.foot[0])}, ${f(CUT_AWAY.foot[1])}, vPositionW.y);
 if (dungeonBayer4(gl_FragCoord.xy) < dungeonCut) discard;
 #endif
@@ -165,7 +177,7 @@ class DungeonFogPlugin extends MaterialPluginBase {
   readonly stone: StoneRole;
 
   constructor(material: PBRMaterial, view: FogView, stone: StoneRole = null) {
-    super(material, "DungeonFog", 200, { DUNGEON_FOG: false, DUNGEON_STONE: false, DUNGEON_WALL: false });
+    super(material, "DungeonFog", 200, { DUNGEON_FOG: false, DUNGEON_STONE: false, DUNGEON_WALL: false, DUNGEON_COPING: false });
     this.view = view;
     this.stone = stone;
     this.doNotSerialize = true;
@@ -175,10 +187,11 @@ class DungeonFogPlugin extends MaterialPluginBase {
   override getClassName(): string { return "DungeonFogPlugin"; }
   override isCompatible(shaderLanguage: ShaderLanguage): boolean { return shaderLanguage === ShaderLanguage.GLSL; }
   override prepareDefines(defines: MaterialDefines): void {
-    const own = defines as MaterialDefines & { DUNGEON_FOG: boolean; DUNGEON_STONE: boolean; DUNGEON_WALL: boolean };
+    const own = defines as MaterialDefines & Record<"DUNGEON_FOG" | "DUNGEON_STONE" | "DUNGEON_WALL" | "DUNGEON_COPING", boolean>;
     own.DUNGEON_FOG = true;
     own.DUNGEON_STONE = this.stone !== null;
-    own.DUNGEON_WALL = this.stone === "wall";
+    own.DUNGEON_WALL = this.stone === "wall" || this.stone === "modelled wall";
+    own.DUNGEON_COPING = this.stone === "wall";
   }
   override getSamplers(samplers: string[]): void { samplers.push("fogMaskSampler"); }
   override getActiveTextures(activeTextures: BaseTexture[]): void { activeTextures.push(this.view.texture); }
@@ -193,9 +206,9 @@ class DungeonFogPlugin extends MaterialPluginBase {
     return shaderType === "fragment" && shaderLanguage === ShaderLanguage.GLSL ? FRAGMENT : null;
   }
   override bindForSubMesh(uniformBuffer: UniformBuffer, _scene: Scene, _engine: AbstractEngine, _subMesh: SubMesh): void {
-    const { hero, pitch, size, texture, toward } = this.view;
+    const { hero, pitch, size, texture, toward, seeThrough } = this.view;
     uniformBuffer.updateFloat2("fogHero", hero.x, hero.z);
-    uniformBuffer.updateFloat4("fogBand", Math.cos(pitch), Math.sin(pitch), 0, size);
+    uniformBuffer.updateFloat4("fogBand", Math.cos(pitch), Math.sin(pitch), Number(seeThrough), size);
     uniformBuffer.updateFloat2("fogToward", toward.x, toward.z);
     uniformBuffer.setTexture("fogMaskSampler", texture);
   }
@@ -212,6 +225,8 @@ export interface DungeonFog {
   update(visible: ReadonlySet<number>, explored: ReadonlySet<number>, pitch: number, toward: Point): void;
   /** Where the hero stands, which the cut-away is about. */
   setHero(hero: Point): void;
+  /** Whether what stands between the camera and the hero is seen through. A look that cuts its own walls has no need of it. */
+  setSeeThrough(on: boolean): void;
   dispose(): void;
 }
 
@@ -228,6 +243,12 @@ function solidCells(map: DungeonMap): readonly number[] {
   });
 }
 
+/** The cells next to `map`'s closed doors on either side, and next to the stones that a door stands between. */
+function behindDoors(map: DungeonMap): number[] {
+  return map.doors.filter(door => !door.open).flatMap(({ axis, point }) => [-1, 1].flatMap(ahead => [-2, -1, 0, 1, 2].map(across =>
+    axis === "x" ? (point.z + across) * map.size + point.x + ahead : (point.z + ahead) * map.size + point.x + across)));
+}
+
 /** One mask texture for a level, and the plugin on each material that reads it. */
 export function dungeonFog(scene: Scene, map: DungeonMap): DungeonFog {
   const bytes = new Uint8Array(map.size * map.size);
@@ -237,7 +258,7 @@ export function dungeonFog(scene: Scene, map: DungeonMap): DungeonFog {
   texture.name = "dungeon fog mask";
   texture.wrapU = texture.wrapV = Constants.TEXTURE_CLAMP_ADDRESSMODE;
   const view: FogView = { size: map.size, hero: { x: map.start.x, z: map.start.z }, pitch: Math.PI / 6,
-    toward: cameraToward(CAMERA_AZIMUTH), texture };
+    toward: cameraToward(CAMERA_AZIMUTH), texture, seeThrough: true };
   const plugins: DungeonFogPlugin[] = [];
   const solid = solidCells(map);
   const sceneryMemory = new Set<number>();
@@ -260,6 +281,7 @@ export function dungeonFog(scene: Scene, map: DungeonMap): DungeonFog {
       }
       fogMask(map, visible, sceneryMemory, bytes);
       for (const key of solid) bytes[key] = SOLID;
+      for (const key of behindDoors(map)) if (bytes[key] === 0) bytes[key] = BEHIND;
       texture.update(bytes);
       view.pitch = pitch;
       view.toward = { x: toward.x, z: toward.z };
@@ -268,6 +290,7 @@ export function dungeonFog(scene: Scene, map: DungeonMap): DungeonFog {
       view.hero.x = hero.x;
       view.hero.z = hero.z;
     },
+    setSeeThrough(on: boolean): void { view.seeThrough = on; },
     dispose(): void { texture.dispose(); },
   };
 }

@@ -6,7 +6,8 @@ import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
 import type { Scene } from "@babylonjs/core/scene.js";
-import { loadArtAssets } from "./art-assets.ts";
+import { loadArtAssets, type ArtAssets } from "./art-assets.ts";
+import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
 import { MeshoptCompression } from "@babylonjs/core/Meshes/Compression/meshoptCompression.js";
 import { parseSkeletonArt, SKELETON_PIECES, type SkeletonArt } from "../../../core/bodies/human/skeleton-art.ts";
 import type { DrawnBody, DrawnSegment } from "./drawn-body.ts";
@@ -53,19 +54,35 @@ function piecesOnSegments(built: DrawnBody): Map<string, { readonly segment: str
   return out;
 }
 
-/** The bone and rune tints, set by eye: ivory, and amber eyes. */
-const BONE = new Color3(0.80, 0.74, 0.62);
+/** The bone and rune tints, set by eye: old bone, browned by the earth, and amber eyes. */
+const BONE = new Color3(1.05, .84, .61);
+/** How much darker a hollow is than its shade: the power its light is raised to, set by eye. */
+const HOLLOW = 1.5;
 const RUNE = new Color3(0.72, 0.35, 0.12);
 /** The eye's diameter, m: a fifth of a 0.16 m head's width, scaled by 0.7. */
 const EYE = 0.16 * 0.2 * 0.7;
 
-/** Dress `built`, the skeleton, in `art`. The meshes and their materials are this view's own. */
-export function dressSkeleton(built: DrawnBody, art: SkeletonArt, scene: Scene): SkinView {
+/** What a skeleton is drawn with: its bones' shapes, and the delivered art its maps are of. */
+interface SkeletonDress {
+  readonly pieces: SkeletonArt;
+  readonly art: ArtAssets;
+}
+
+/** Dress `built`, the skeleton, in its art. The meshes and their materials are this view's own. */
+export function dressSkeleton(built: DrawnBody, { pieces, art }: SkeletonDress, scene: Scene): SkinView {
   const prefix = `${built.spec.model}.skin.`;
   const bone = new PBRMaterial(`${prefix}bone`, scene);
   bone.albedoColor = BONE;
   bone.metallic = 0;
   bone.roughness = 0.62;
+  // Ribs are finer than a pixel from across a room, and would glitter.
+  bone.enableSpecularAntiAliasing = true;
+  // Its stains, pores and cracks (`scripts/skeleton/build-maps.py`); how dark its hollows are is in its corners' colours.
+  bone.albedoTexture = new Texture(art.texture("skeleton/bone-color.png"), scene, false, false);
+  const relief = new Texture(art.texture("skeleton/bone-normal.png"), scene, false, false);
+  relief.gammaSpace = false;
+  bone.bumpTexture = relief;
+  bone.invertNormalMapX = true;
   const rune = new PBRMaterial(`${prefix}rune`, scene);
   rune.albedoColor = RUNE;
   rune.metallic = 0.42;
@@ -74,14 +91,19 @@ export function dressSkeleton(built: DrawnBody, art: SkeletonArt, scene: Scene):
   const rows: { mesh: Mesh; segment: DrawnSegment; onSegment: Matrix }[] = [];
   const meshes: Mesh[] = [];
   for (const [key, { segment, onSegment }] of piecesOnSegments(built)) {
-    const piece = art.get(key);
+    const piece = pieces.get(key);
     if (!piece) throw new Error(`the skeleton's art has no piece ${key}`);
     const mesh = new Mesh(prefix + key, scene);
     const vertex = new VertexData();
     vertex.positions = piece.positions;
     vertex.normals = piece.normals;
     vertex.uvs = piece.uvs;
-    vertex.colors = piece.colors;
+    // Dirt lies in the hollows: they are darker than their shade alone.
+    vertex.colors = piece.colors.slice();
+    for (let at = 0; at < vertex.colors.length; at += 4) {
+      const light = Math.max(vertex.colors[at]!, vertex.colors[at + 1]!, vertex.colors[at + 2]!);
+      for (let channel = at; channel < at + 3; channel++) vertex.colors[channel]! *= light ** (HOLLOW - 1);
+    }
     vertex.indices = piece.indices;
     vertex.applyToMesh(mesh, false);
     mesh.material = bone;

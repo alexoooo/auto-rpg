@@ -122,8 +122,14 @@ def shelter(p):
     return (1 - .35 * ramp(1.0 - near, 0, .5)) * (1 - .6 * ramp(out, 12.5, 13.05))
 
 
-def slab(sheet, moss_sheet, ring, rng, top):
-    """One stone: a chipped rim that falls away to the joint, and a flat face a hair out of level."""
+def damp(p):
+    """How far moss has the better of dirt in the joints at `p`: more of it toward the wall."""
+    return ramp(np.hypot(p[:, 0], p[:, 1]), 6, 13)
+
+
+def slab(sheet, moss_sheet, ring, rng, top, *, shelter=shelter, damp=damp, broken=1.0, joint=.012, rim_light=.6):
+    """One stone: a chipped rim that falls away to a `joint` m deep, and a flat face a hair out of level. `broken` is how much its rim is
+    chipped and leans, as a share of the Arena's, and `rim_light` how light it is beside the face."""
     ring = densify(ring, .115)
     p = np.array(ring)
     centre = p.mean(axis=0)
@@ -135,7 +141,7 @@ def slab(sheet, moss_sheet, ring, rng, top):
         inward = -inward
     seed = rng.randrange(1, 9999)
     at = np.stack([p[:, 0], np.zeros(len(p)), p[:, 1]], axis=1)
-    chip = .003 + .014 * ramp(noise(at, 5, seed), .5, .9) + .02 * ramp(noise(at, 13, seed + 1), .52, .8)
+    chip = broken * (.003 + .014 * ramp(noise(at, 5, seed), .5, .9) + .02 * ramp(noise(at, 13, seed + 1), .52, .8))
     # A slab's half width, more or less: what is drawn in from two sides must not meet, or a small slab folds over itself.
     half = area(ring) / np.linalg.norm(ahead, axis=1).sum()
     chip = np.minimum(chip, .25 * half)
@@ -160,9 +166,8 @@ def slab(sheet, moss_sheet, ring, rng, top):
     a = rng.uniform(0, math.tau)
     turn = np.array([[math.cos(a), -math.sin(a)], [math.sin(a), math.cos(a)]])
     shift = np.array([rng.uniform(0, 7), rng.uniform(0, 7)])
-    out = np.hypot(p[:, 0], p[:, 1])
-    # Moss and dirt gather in the joints, more of it toward the wall.
-    grown = ramp(noise(at, .8, 77) + .35 * ramp(out, 6, 13), .34, .68)[:, None]
+    # Moss and dirt gather in the joints.
+    grown = ramp(noise(at, .8, 77) + .35 * damp(p), .34, .68)[:, None]
     moss = np.array([.5, .62, .16])
     dirt = np.array([.42, .37, .31])
     struck = 1 + .75 * ramp(noise(at, 23, seed + 4), .6, .72)[:, None]
@@ -170,8 +175,8 @@ def slab(sheet, moss_sheet, ring, rng, top):
     places, normals, colours, maps = [], [], [], []
     for points, y, lean, paint in [
         # A rim that leaned far over would throw the light back in a broken white line.
-        (p, top - .012, .22, dirt * shade * .6 * (1 - grown) + moss * .55 * grown),
-        (rim, top - .003, .12, colour * .6 * (1 - .6 * grown) + moss * .28 * grown),
+        (p, top - joint, .22 * broken, dirt * shade * .6 * (1 - grown) + moss * .55 * grown),
+        (rim, top - joint / 4, .12 * broken, colour * rim_light * (1 - .6 * grown) + moss * .28 * grown),
         (face, top, 0, colour * .85 * struck),
         (middle, top, 0, np.broadcast_to(colour, (count, 3))),
     ]:
@@ -187,12 +192,13 @@ def slab(sheet, moss_sheet, ring, rng, top):
     thick = grown[:, 0] * ramp(noise(at, 2.3, 78), .42, .62)
     for i in np.flatnonzero(thick > .3):
         if rng.random() < .5 * thick[i]:
-            clump(moss_sheet, p[i] + inward[i] * abs(rng.gauss(0, .025)), along[i], rng.uniform(.12, .36), top, rng)
+            place = p[i] + inward[i] * abs(rng.gauss(0, .025))
+            clump(moss_sheet, place, along[i], rng.uniform(.12, .36), top, rng, shelter(np.array([place]))[0])
 
 
-def clump(sheet, at, way, size, top, rng):
+def clump(sheet, at, way, size, top, rng, lit):
     """A streak of moss, `size` m long, grown along a joint that runs `way` and over the stone beside it."""
-    long, light = rng.uniform(.16, .36), rng.uniform(.5, 1) * shelter(np.array([at]))[0]
+    long, light = rng.uniform(.16, .36), rng.uniform(.5, 1) * lit
     c, s = np.asarray(way) * size / 2
     flip, over = rng.choice((-1, 1)), rng.choice((-1, 1))
     sheet.add([(at[0] + x * c - z * long * s, top + .0025, at[1] + x * s + z * long * c) for x, z in CORNERS], [(0, 1, 0)] * 4,

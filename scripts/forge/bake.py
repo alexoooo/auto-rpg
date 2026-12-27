@@ -2,13 +2,6 @@
 import bpy
 import numpy as np
 
-# The light each map's full strength stands for, little more than its stone's brightest edges, so that its compression keeps
-# the stone's detail; `forge-assets.ts` gives it back.
-BRIGHTEST = {'arcade': .5, 'parapet': 2.5}
-# About how many of a map's texels one pixel of a screen covers where the camera usually stands.
-PIXEL = {'arcade': 2, 'parapet': 4}
-
-
 def pack(sizes, side, pad):
     """The largest scale at which rectangles of `sizes` (w, h) fit a square of `side` texels, `pad` between them, and where each goes."""
     order = np.argsort(-sizes[:, 1])
@@ -78,8 +71,13 @@ def lay_out(objects, side, density):
         o.data.uv_layers.active = layer
 
 
-def bake(objects, side, name, out, density=lambda name, height: 1.0):
-    """Bakes the light on `objects` into `name`-light.png in `out`, a picture of `side` texels, its strength over what is its brightest and its shine as the camera sees it."""
+def bake(objects, side, name, out, *, brightest, pixel, density=lambda name, height: 1.0):
+    """
+    Bakes the light on `objects` into `name`-light.png in `out`, a picture of `side` texels, its shine as the camera sees it.
+    `brightest` is the light the map's full strength stands for, little more than its stone's brightest edges, so that its
+    compression keeps the stone's detail; the game gives it back. `pixel` is about how many of the map's texels one pixel of
+    a screen covers where the camera usually stands.
+    """
     lay_out(objects, side, density)
     path = out / f'{name}-light.png'
     image = bpy.data.images.new(path.stem, side, side, float_buffer=True, alpha=False)
@@ -105,12 +103,12 @@ def bake(objects, side, name, out, density=lambda name, height: 1.0):
         o.hide_render = False
     light = np.empty(side * side * 4, dtype=np.float32)
     image.pixels.foreach_get(light)
-    light = np.maximum(light.reshape(side, side, 4)[:, :, :3], 0) / BRIGHTEST[name]
-    print(f'{path.name}: the mean light {light.mean() * BRIGHTEST[name]:.3f}, {np.mean(light.max(axis=2) > 1):.2%} over the brightest')
+    light = np.maximum(light.reshape(side, side, 4)[:, :, :3], 0) / brightest
+    print(f'{path.name}: the mean light {light.mean() * brightest:.3f}, {np.mean(light.max(axis=2) > 1):.2%} over the brightest')
     # A screen's pixel covers several texels and would blur the stone's marks away: they are drawn out again at its size.
     def around(reach):
         return sum(np.roll(light, way * reach, axis) for way in (-1, 1) for axis in (0, 1)) / 4
-    reach = PIXEL[name]
+    reach = pixel
     light = np.clip(light + .4 * (light - around(reach // 2)) + .6 * (light - around(reach)), light * .4, light * 1.7)
     light /= np.maximum(light.max(axis=2, keepdims=True), 1)
     coded = np.where(light <= .0031308, light * 12.92, 1.055 * np.power(np.maximum(light, 1e-9), 1 / 2.4) - .055)

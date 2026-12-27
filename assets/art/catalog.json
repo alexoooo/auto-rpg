@@ -48,11 +48,13 @@
     },
     "dungeon-reference/chamber.glb": {
       "source": "assets/art/environment/dungeon-reference/chamber.glb",
+      "tolerance": 0.009,
       "licence": "docs/art/crypt.md"
     },
     "crypt-kit/kit.glb": {
       "source": "assets/art/environment/crypt-kit/kit.glb",
-      "licence": "docs/art/crypt.md"
+      "licence": "docs/art/crypt.md",
+      "tolerance": 0.006
     },
     "skeleton/skeleton.glb": {
       "source": "assets/art/environment/skeleton/skeleton.glb",
@@ -117,21 +119,6 @@
       "dimension": 512,
       "licence": "assets/forge/README.md"
     },
-    "dungeon-reference/stone-albedo.png": {
-      "source": "assets/art/environment/dungeon-reference/stone-albedo.png",
-      "kind": "colour",
-      "licence": "docs/art/crypt.md"
-    },
-    "dungeon-reference/stone-normal.png": {
-      "source": "assets/art/environment/dungeon-reference/stone-normal.png",
-      "kind": "normal",
-      "licence": "docs/art/crypt.md"
-    },
-    "dungeon-reference/stone-orm.png": {
-      "source": "assets/art/environment/dungeon-reference/stone-orm.png",
-      "kind": "data",
-      "licence": "docs/art/crypt.md"
-    },
     "textures/fine_grained_wood_arm_1k.jpg": {
       "source": "assets/art/environment/textures/fine_grained_wood_arm_1k.jpg",
       "kind": "data",
@@ -177,21 +164,6 @@
       "kind": "normal",
       "licence": "src/app/browser/render/textures.json"
     },
-    "crypt-kit/floor-albedo.png": {
-      "source": "assets/art/environment/crypt-kit/floor-albedo.png",
-      "kind": "colour",
-      "licence": "docs/art/crypt.md"
-    },
-    "crypt-kit/floor-normal.png": {
-      "source": "assets/art/environment/crypt-kit/floor-normal.png",
-      "kind": "normal",
-      "licence": "docs/art/crypt.md"
-    },
-    "crypt-kit/floor-orm.png": {
-      "source": "assets/art/environment/crypt-kit/floor-orm.png",
-      "kind": "data",
-      "licence": "docs/art/crypt.md"
-    },
     "crypt-kit/cloth-albedo.png": {
       "source": "assets/art/environment/crypt-kit/cloth-albedo.png",
       "kind": "colour",
@@ -204,6 +176,37 @@
     },
     "crypt-kit/cloth-orm.png": {
       "source": "assets/art/environment/crypt-kit/cloth-orm.png",
+      "kind": "data",
+      "licence": "docs/art/crypt.md"
+    },
+    "crypt-kit/masonry-albedo.png": {
+      "source": "assets/art/environment/crypt-kit/masonry-albedo.png",
+      "kind": "fine",
+      "licence": "docs/art/crypt.md"
+    },
+    "crypt-kit/masonry-normal.png": {
+      "source": "assets/art/environment/crypt-kit/masonry-normal.png",
+      "kind": "normal",
+      "dimension": 512,
+      "licence": "docs/art/crypt.md"
+    },
+    "crypt-kit/masonry-orm.png": {
+      "source": "assets/art/environment/crypt-kit/masonry-orm.png",
+      "kind": "data",
+      "licence": "docs/art/crypt.md"
+    },
+    "crypt-kit/paving-albedo.png": {
+      "source": "assets/art/environment/crypt-kit/paving-albedo.png",
+      "kind": "fine",
+      "licence": "docs/art/crypt.md"
+    },
+    "crypt-kit/paving-normal.png": {
+      "source": "assets/art/environment/crypt-kit/paving-normal.png",
+      "kind": "normal",
+      "licence": "docs/art/crypt.md"
+    },
+    "crypt-kit/paving-orm.png": {
+      "source": "assets/art/environment/crypt-kit/paving-orm.png",
       "kind": "data",
       "licence": "docs/art/crypt.md"
     },
@@ -246,6 +249,16 @@
       "source": "assets/art/environment/reptile/grass_lizard_nor_gl_1k.jpg",
       "kind": "normal",
       "licence": "docs/art/reptile.md"
+    },
+    "skeleton/bone-color.png": {
+      "source": "assets/art/environment/skeleton/bone-color.png",
+      "kind": "colour",
+      "licence": "docs/art/skeleton.md"
+    },
+    "skeleton/bone-normal.png": {
+      "source": "assets/art/environment/skeleton/bone-normal.png",
+      "kind": "normal",
+      "licence": "docs/art/skeleton.md"
     }
   },
   "retained": [

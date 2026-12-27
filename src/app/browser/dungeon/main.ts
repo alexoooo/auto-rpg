@@ -4,6 +4,7 @@ import { unhookConsole } from "../console-hook.ts";
 import { playerControls, type PlayerControls } from "../ui/player-controls.ts";
 import { isRefused, type Refused } from "../../../core/refusal.ts";
 import type { SkeletonArt } from "../../../core/bodies/human/skeleton-art.ts";
+import { ContactShade } from "../render/contact-shade.ts";
 import { canvasScaling, sceneProfile, visualGroup, type SceneProfile } from "../render/scene-profile.ts";
 import { solidGeometry, type SolidGeometry } from "../render/solid-geometry.ts";
 import { viewControls } from "../ui/view-controls.ts";
@@ -48,7 +49,7 @@ import { orbitCamera, cameraSubject, type CameraSubject, type OrbitCamera } from
 import { VIEW_CAMERA } from "../render/camera-math.ts";
 import { pickingCoordinates } from "../render/picking.ts";
 import { DRESSING, dressingPlacements, torchPlacements, type TorchPlacement } from "../../../game/dungeon/dressing.ts";
-import { lightDungeon, CRYPT_LIGHT, GENERATED_LIGHT, REFERENCE_LIGHT, type DungeonLighting } from "./lighting.ts";
+import { lightDungeon, CRYPT_LIGHT, GENERATED_LIGHT, type DungeonLighting } from "./lighting.ts";
 import { lookProbe, type LookProbe } from "./look-probe.ts";
 import { frameMeter, type FrameMeter } from "../ui/frame-meter.ts";
 import { dungeonStone, stoneQuery } from "./stone.ts";
@@ -358,7 +359,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     return {
       // A random crypt is followed at the scale of a room, rather than fitted whole.
       zoom: page.cryptPlan ? 5.2 : reference ? REFERENCE_ZOOM : 10,
-      scaling: reference ? page.selectedQuality === "reduced" ? 1.4 : 1 : canvasScaling(),
+      scaling: reference && page.selectedQuality === "reduced" ? 1.4 : canvasScaling(),
     };
   }
 
@@ -413,12 +414,15 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       dressers.set(key, await dresserFor(model, scene, { appearance, skeletonArt: () => page.skeletonArt }));
     }));
     stillShown();
+    const shade = new ContactShade(scene);
+    page.drawn.push(shade);
     const dress = (actor: ViewActor) => {
       const puppet = actor.puppet!;
       const hands = handsOf(puppet.configurations.state);
       page.subjects.set(actor, cameraSubject(puppet, actor.centre));
       const dresser = dressers.get(`${actor.model}:${fielded.appearance(actor)}`)!;
       const skin = dresser(puppet, { clothing: page.clothing, closure: hands.closure });
+      shade.add(puppet, skin.meshes);
       const carried = drawCarried(puppet, scene);
       const shapes = drawBody(puppet, scene, Color3.FromHexString(MODEL_DISPLAY[actor.model].tint));
       bodies.push({ skin, shapes });
@@ -467,7 +471,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     const torches = cryptPlan?.torches ?? (reference ? [...REFERENCE_TORCHES] : torchPlacements(run.map, seed));
     page.soundTorches = torches;
     const lighting = page.lighting = lightDungeon(scene, camera,
-      { map: run.map, torches, azimuth, profile: cryptPlan ? CRYPT_LIGHT : reference ? REFERENCE_LIGHT : GENERATED_LIGHT });
+      { map: run.map, torches, azimuth, profile: cryptPlan || reference ? CRYPT_LIGHT : GENERATED_LIGHT });
     run.level.sconces(torches);
     if (!reference && stone.dressing) run.level.dress(dressingPlacements(run.map, seed, DRESSING, toward));
     if (reference) {
@@ -480,6 +484,8 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
         look: cryptPlan ? cryptLook(cryptPlan) : REFERENCE_LOOK,
       });
       stillShown();
+      // The lantern shows who fights; the fires alone light the stone.
+      lighting.lantern.excludedMeshes = run.level.surfaces;
       if (page.selectedQuality === "reduced") lighting.setLook({ ssao: false });
     }
     if (run.level.solids.length !== solids) {

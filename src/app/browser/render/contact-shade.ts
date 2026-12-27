@@ -11,11 +11,11 @@ import { boundsCorners, type DrawnBody, type DrawnSegment } from "./drawn-body.t
 import { isTactical } from "./scene-profile.ts";
 
 /**
- * The shade on the floor, set by eye: `reach` is how high over the floor a part still darkens it, m, `strength` how dark a
- * part that touches it makes it, `spread` how far past the part the shade runs, `margin` that too, m, and `over` is how high
+ * The shade on the floor, set by eye: `reach` is how high over the floor a part still darkens it, m, ever less, `strength` how dark
+ * a part that touches it makes it, `spread` how far past the part the shade runs, `margin` that too, m, and `over` is how high
  * over the floor it is drawn, m.
  */
-const SHADE = Object.freeze({ reach: .2, strength: .95, spread: 1.7, margin: .07, over: .012 });
+const SHADE = Object.freeze({ reach: .7, strength: .9, spread: 1.7, margin: .07, over: .012 });
 
 /** A soft round spot, black in its middle and clear at its rim. */
 function spot(scene: Scene): StandardMaterial {
@@ -34,8 +34,18 @@ function spot(scene: Scene): StandardMaterial {
   material.disableLighting = true;
   material.emissiveColor = Color3.Black();
   material.opacityTexture = texture;
-  material.zOffset = -1;
   return material;
+}
+
+/** A place on the floor, m. */
+type Place = Readonly<Record<"x" | "y" | "z", number>>;
+/** The shade under what stands at a place and does not move, `width` by `height` m with its soft rim. The Tactical view must hide it. */
+export function standingShade(scene: Scene, { x, y, z }: Place, size: { width: number; height: number }): Mesh {
+  const mesh = MeshBuilder.CreateGround("standing-shade", size, scene);
+  mesh.material = spot(scene);
+  mesh.isPickable = false;
+  mesh.position.set(x, y, z);
+  return mesh;
 }
 
 /**

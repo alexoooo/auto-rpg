@@ -26,9 +26,9 @@ export function referenceChamber(seed = 271828): DungeonMap {
 }
 /** The reference chamber's opening vertical half-span, m, set by eye. */
 export const REFERENCE_ZOOM=6.5;
-/** The reference chamber's two torches: the wall cell each hangs on, the way it faces, and where its flame and its
- * light stand, m. */
+/** The reference chamber's two fires, each in a niche of its wall: the wall cell it stands in, the way it faces, and where its
+ * flame and its light stand, m. */
 export const REFERENCE_TORCHES: readonly TorchPlacement[] = [
-  {room:0,cell:{x:3,z:8},facing:{x:1,z:0},flame:{x:3.65,y:2.05,z:8},light:{x:4,y:2.05,z:8}},
-  {room:0,cell:{x:12,z:14},facing:{x:0,z:-1},flame:{x:12,y:2.05,z:13.35},light:{x:12,y:2.05,z:13}},
+  {room:0,cell:{x:3,z:9},facing:{x:1,z:0},flame:{x:3.2,y:1.45,z:9},light:{x:3.6,y:1.5,z:9},intensity:16},
+  {room:0,cell:{x:12,z:14},facing:{x:0,z:-1},flame:{x:12.4,y:1.45,z:13.8},light:{x:12.4,y:1.5,z:13.4},intensity:16},
 ];
