@@ -77,7 +77,7 @@ function acrossFrom(limb: string): string | null {
 }
 
 /** 1 for a strike with `limb` on the right or on neither side, -1 on the left: what lies across is read times it. */
-const handed = (limb: string): number => limb.endsWith(".left") ? -1 : 1;
+export const handed = (limb: string): number => limb.endsWith(".left") ? -1 : 1;
 
 /** **The two bodies in `r` as a strike with `limb` reads them** (`STATE`), its `facing` in the place of its `around` where `facing`. */
 export function strikeState(r: Reading, limb: string, facing: boolean): number[] {

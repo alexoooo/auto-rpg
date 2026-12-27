@@ -1,7 +1,7 @@
 import type { Position } from "../../../control/ground-reading.ts";
 import type { BodySense } from "../../../core/bodies/senses.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
-import type { StrikeForecast, TargetRef } from "../../../skills/framework/action.ts";
+import type { StrikeForecast, Swing, TargetRef } from "../../../skills/framework/action.ts";
 import type { Expected, ProfileReading } from "../../../skills/framework/profile/reading.ts";
 import type { Exit } from "../../../skills/framework/profile/profile.ts";
 import type { OutcomeModel } from "../../../skills/framework/outcomes.ts";
@@ -60,12 +60,32 @@ export interface Predictors {
    * (`strikeOutcomes`); null where each is priced by its skill's predictor and the foe's pressure.
    */
   readonly strikeOutcomes: StrikeOutcomes | null;
+  /** What the body's swings take of a foe lying, where they were followed (`Swings`); null where a strike is read by the above alone. */
+  readonly swings: Swings | null;
   /** What it guesses where nothing is measured. */
   readonly guesses: Guesses;
 }
 
+/** **What the body's swings take**, and what is read by it: where a strike's place is, and the life the strike is priced to deal. */
+export interface Swings {
+  readonly takes: SwingTakes;
+  readonly places: boolean;
+  readonly prices: boolean;
+}
+
 /** What the strike of `skill` (`Measured.skill`) with `limb` brings, as fitted; null for one no fit is of. */
 export type StrikeOutcomes = (skill: string, limb: string) => StrikeOutcome | null;
+
+/** What a swing of `skill` (`Measured.skill`) with `limb` takes, by where such swings went; null for one none were followed of. */
+export type SwingTakes = (skill: string, limb: string) => ((foe: BodySense) => SwingTake | null) | null;
+
+/** **The life a swing takes of one foe on average**, over where such swings were measured to go. */
+export interface SwingTake {
+  /** The most any swing takes. */
+  readonly most: number;
+  /** What `swing` takes, made by a body standing square over (`x`, `z`) facing `face`. */
+  from(swing: Swing, x: number, z: number, face: number): number;
+}
 
 /** **What a strike brings, whole, as fitted to what followed it**: from the state the strike starts in. */
 export interface StrikeOutcome {

@@ -242,6 +242,12 @@ function entryShapes(segment: SegmentSpec): readonly SegmentSpec[] {
   return shapes;
 }
 
+/** The most a sensed segment's surface is from where the segment is sensed to be (`SegmentSense.position`), m; 0 with none. */
+export function surfaceBound(foe: BodySense, name: string): number {
+  const segment = sensedSegment(foe, name);
+  return segment ? Math.max(...entryShapes(segment).map((shape) => capsule(shape)?.bound ?? polyhedron(shape)?.bound ?? 0)) : 0;
+}
+
 /** A point on or inside any natural collider has no fresh exposed approach from there. */
 export function surfaceContains(foe: BodySense, name: string, at: Vec3): boolean {
   const segment = sensedSegment(foe, name);

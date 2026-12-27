@@ -324,6 +324,18 @@ interface Approach {
   readonly kept: HeldBeside | null;
   /** The walk under way; null with none. */
   readonly going: MovementRequest | null;
+  /** What a place beside a body lying is chosen by where its strike's take is foretold (`Yield`); null for the cheapest way there. */
+  readonly yields: Yield | null;
+}
+
+/** **What a strike from a place brings, and what that takes** (`besideLying`): the place of the most life a second is chosen. */
+export interface Yield {
+  /** The life the strike takes of the body lying, made standing over (`x`, `z`) facing `face`. */
+  take(x: number, z: number, face: number): number;
+  /** The most it takes from anywhere. */
+  readonly most: number;
+  /** How long the way there and the strike take, s, `way` being the points of the way. */
+  seconds(way: readonly Vec3[]): number;
 }
 
 /**
@@ -342,13 +354,15 @@ interface Approach {
  * round that body over the column, along the lines its feet walk (`feetClearance`) and in to it the
  * way it faces (`groundRoute`; clear of every body lying where any is), from where the body's motion carries it `LYING.lead` s on, and turn
  * from `heading` to its facing cost least (a walk along its way, turning to it, keeps it the
- * cheapest); null where none is. With `kept`, the place it holds while it holds (`HeldBeside`).
+ * cheapest); null where none is. Where the strike's take is foretold (`yields`), the place is instead, of all those about every
+ * part and in every ring, the one it takes the most life a second from, the way there and the strike's own time counted.
+ * With `kept`, the place it holds while it holds (`HeldBeside`).
  */
 function besideLying(
   view: BodyView,
   window: Window,
   lying: BodySense,
-  { heading, side, clearance, round, kept, going }: Approach,
+  { heading, side, clearance, round, kept, going, yields }: Approach,
 ): Beside | null {
   const room = clearance.room(view, lying.id);
   const obstacles = lyingBodies(view).map((body) => stepObstacle(view, body));
@@ -415,9 +429,12 @@ function besideLying(
   // The nearest ring back from the window's middle where a place clears and it lands from; on its side, and where it names none,
   // then on either; one walked to clear of every body lying, and where there is none, by whatever way costs least.
   const sides = side === null ? [true, false] : [true];
-  const search = [false, true].flatMap((forced) => sides.flatMap((sided) => aims.map((aim) => ({ forced, sided, aim }))));
-  for (const { forced, sided, aim } of search) for (let ring = 0; !best && (!forced || shut) && ring * LYING.back <= farthest; ring++) {
-    const back = ring * LYING.back;
+  const rings = Array.from({ length: Math.floor(farthest / LYING.back) + 1 }, (_, ring) => ring * LYING.back);
+  // Those weighed against each other: by the way alone, a ring about one aim at a time; by what the strike brings, every one at once.
+  const tried = aims.flatMap((aim) => rings.map((back) => ({ aim, back })));
+  const groups = yields ? [tried] : tried.map((one) => [one]);
+  const search = [false, true].flatMap((forced) => sides.flatMap((sided) => groups.map((group) => ({ forced, sided, group }))));
+  for (const { forced, sided, group } of search) if (!best && (!forced || shut)) for (const { aim, back } of group) {
     for (let k = 0; k < LYING.bearings; k++) {
       const middle = offsetAt(view, aim, axis + k * 2 * Math.PI / LYING.bearings);
       const face = middle.face;
@@ -429,7 +446,13 @@ function besideLying(
       const way = wayTo(x, z, face, forced);
       shut ||= !way;
       if (!way) continue;
-      const cost = way.cost + LYING.turn * Math.abs(wrap(face - heading));
+      let cost = way.cost + LYING.turn * Math.abs(wrap(face - heading));
+      if (yields) {
+        const seconds = yields.seconds(way.points);
+        // A place too far for the most a strike takes to make up is not asked what it takes.
+        if (seconds / yields.most >= least) continue;
+        cost = seconds / yields.take(x, z, face);
+      }
       if (cost < least) {
         best = { offset: at, route: way.points, by: lying.id };
         least = cost;
@@ -565,4 +588,5 @@ export function approachSpot(view: BodyView, spot: Spot, ceiling: number, headin
  * side `going` goes to, its way round all of one.
  */
 export const windowSpotFinder = (clearance: Clearance): SpotFinder =>
-  (view, window, heading, going) => windowSpot(view, window, { heading, side: null, clearance, round: "body", kept: null, going });
+  (view, window, heading, going) =>
+    windowSpot(view, window, { heading, side: null, clearance, round: "body", kept: null, going, yields: null });

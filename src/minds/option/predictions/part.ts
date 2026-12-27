@@ -15,6 +15,7 @@ import type { WalkStart } from "../contract/context.ts";
 import { WALK_STARTS } from "./walk-start.ts";
 import { ROUNDS, type RoundName } from "../../../skills/perception/downed/route.ts";
 import { validWalkArrivalTime, walkArrivalTime } from "./walk-arrival-time.ts";
+import { SWING_TAKES, swingTakes, validSwingTakes } from "./swing-takes.ts";
 import { STRIKE_OUTCOMES, strikeOutcomes, validStrikeOutcome } from "./strike-outcome.ts";
 
 /**
@@ -28,7 +29,9 @@ import { STRIKE_OUTCOMES, strikeOutcomes, validStrikeOutcome } from "./strike-ou
  * (`limbs`, `ROUNDS`). A walk is timed by its gait's reckoning alone (the default) or arrives as the record's walks did
  * (`measured`, `walkArrivalTime`), where they measured its gait for its body and foe. A strike is
  * priced by its skill's predictor (the default), or by one model of all it brought from the stance it started in
- * (`measured`, `strikeOutcomes`), where they are fitted for its skill, body and foe. A second down
+ * (`measured`, `strikeOutcomes`), where they are fitted for its skill, body and foe. What a swing takes of a fallen foe, averaged
+ * over where such swings went, sets nothing (the default), where he stands for it, the life it is priced to take, or both
+ * (`swings`, `SWINGS`), where they were followed for its skill, body and foe. A second down
  * costs what its posture's rate says (the default), or what the foe's pressure takes from a body
  * standing where it lies (`pressure`, `downCost`).
  */
@@ -41,6 +44,7 @@ interface MeasuredConfig {
   readonly strikesTo?: "exit";
   readonly walkArrivalTime?: "measured";
   readonly strikeOutcomes?: "measured";
+  readonly swings?: keyof typeof SWINGS;
   readonly downCost?: Exclude<DownBy, "posture">;
 }
 
@@ -61,6 +65,11 @@ const SWAYS: Readonly<Record<"range" | NonNullable<MeasuredConfig["sways"]>, (mo
   range: (model) => model, own: ownSteps,
 };
 
+/** What a swing's take of a fallen foe sets, where it is read (`MeasuredConfig.swings`). */
+const SWINGS = deepFreeze({
+  places: { places: true, prices: false }, prices: { places: false, prices: true }, both: { places: true, prices: true },
+});
+
 /** **How long a strike is priced as running** (`MeasuredConfig.strikesTo`): what each makes of an outcome model. */
 const STRIKES_TO: Readonly<Record<"back" | NonNullable<MeasuredConfig["strikesTo"]>, (model: OutcomeModel) => OutcomeModel>> = {
   back: (model) => model, exit: atExit,
@@ -74,7 +83,7 @@ export const MEASURED_PREDICTIONS = deepFreeze<PredictionsPart<MeasuredConfig>>(
   role: "predictions", label: "Measured, by hand where nothing is", slots: [], defaults: { kind: "measured" },
   keys: {
     kind: true, pressure: true, walkStart: true, round: true, sways: true, strikesTo: true, walkArrivalTime: true,
-    strikeOutcomes: true, downCost: true,
+    strikeOutcomes: true, swings: true, downCost: true,
   },
   fields: [
     choice<MeasuredConfig, "pressure">(
@@ -106,6 +115,10 @@ export const MEASURED_PREDICTIONS = deepFreeze<PredictionsPart<MeasuredConfig>>(
       "strikeOutcomes", "Strike outcomes", "Its drill's predictor and the foe's pressure",
       () => [["measured", "Measured: what each strike brought from the stance it started in"]],
     ),
+    optionalChoice<MeasuredConfig, "swings">(
+      "swings", "A swing's take of a fallen foe, by where such swings went, sets", "Nothing",
+      () => [["places", "Where he stands for it"], ["prices", "The life it is priced to take"], ["both", "Both"]],
+    ),
     optionalChoice<MeasuredConfig, "downCost">(
       "downCost", "A second down costs", "What its posture did",
       () => [["pressure", "The foe's pressure where it lies"]],
@@ -118,6 +131,7 @@ export const MEASURED_PREDICTIONS = deepFreeze<PredictionsPart<MeasuredConfig>>(
     PRESSURES[config.pressure ?? DEFAULT_PRESSURE].data,
     ...config.walkArrivalTime === "measured" ? ["walk-arrival-time"] as const : [],
     ...config.strikeOutcomes === "measured" ? Object.values(STRIKE_OUTCOMES) : [],
+    ...config.swings ? Object.values(SWING_TAKES) : [],
   ],
   make: (config, body, data) => {
     const strikes = predictorsOf("strike-predictors");
@@ -133,6 +147,7 @@ export const MEASURED_PREDICTIONS = deepFreeze<PredictionsPart<MeasuredConfig>>(
       walkArrivalTime: config.walkArrivalTime === "measured"
         ? measured("walk-arrival-time", validWalkArrivalTime, walkArrivalTime, body, data) : null,
       strikeOutcomes: config.strikeOutcomes === "measured" ? strikeOutcomes(strikeFits(body, data), body) : null,
+      swings: config.swings ? { takes: swingTakes(swingFits(body, data), body), ...SWINGS[config.swings] } : null,
       guesses: BY_HAND,
     };
   },
@@ -161,6 +176,10 @@ function measured<K extends DataKey & keyof DataOf, R>(
 const strikeFits = (body: BodySpec, data: string | null) => Object.fromEntries(
   Object.entries(STRIKE_OUTCOMES).map(([skill, key]) => [skill, measured(key, validStrikeOutcome, (fit) => fit, body, data)]));
 
+/** Every followed strike's swings (`SWING_TAKES`) by its skill, at the data version `data`. */
+const swingFits = (body: BodySpec, data: string | null) => Object.fromEntries(
+  Object.entries(SWING_TAKES).map(([skill, key]) => [skill, measured(key, validSwingTakes, (fit) => fit, body, data)]));
+
 /** Read the fit declared by the selected pressure model at the data version `version` (`dataAt`), checking its features and horizons. */
 function measuredPressure(mode: MeasuredConfig["pressure"], version: string | null) {
   const { data, valid } = PRESSURES[mode ?? DEFAULT_PRESSURE];
@@ -176,7 +195,7 @@ export const PRIOR_PREDICTIONS = deepFreeze<PredictionsPart<{ readonly kind: "pr
   make: () => ({
     outcomes: predicted({}),
     exchange: new ProfileExchange({ pressure: null, down: "posture", guesses: BY_HAND }),
-    walkStart: "speed", round: "body", walkArrivalTime: null, strikeOutcomes: null,
+    walkStart: "speed", round: "body", walkArrivalTime: null, strikeOutcomes: null, swings: null,
     guesses: BY_HAND,
   }),
 });

@@ -7,7 +7,7 @@ import type { OutcomeModel } from "../../../skills/framework/outcomes.ts";
 import type { RoundName } from "../../../skills/perception/downed/route.ts";
 import type { GaitName } from "../../../skills/framework/skill.ts";
 import type { Sites } from "./option.ts";
-import type { Arrival, Guesses, FallRate, StrikeOutcomes } from "./predictors.ts";
+import type { Arrival, Guesses, FallRate, StrikeOutcomes, Swings } from "./predictors.ts";
 import type { Situation } from "./situation.ts";
 
 /**
@@ -38,6 +38,8 @@ export interface OptionContext {
   readonly falls: FallRate;
   /** What its strikes bring where they are fitted whole (`Predictors.strikeOutcomes`). */
   readonly strikes: StrikeOutcomes | null;
+  /** What its swings take of a foe lying (`Predictors.swings`). */
+  readonly swings: Swings | null;
   readonly walk: Walker;
   readonly record: OptionRecord;
   readonly sites: Sites;

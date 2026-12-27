@@ -11,6 +11,7 @@ import { recordingKey } from "../../../core/world/recording.ts";
 import { LIMB_ROLES, limbsOf, type LimbRole } from "./limbs.ts";
 import type { Option } from "../contract/option.ts";
 import type { Varied } from "../../../skills/framework/variations.ts";
+import { gaitsOf } from "./places.ts";
 import { strike, strikeMeasure, type FoePosture } from "./strike.ts";
 import { handSet } from "../../../core/hand-set.ts";
 
@@ -277,6 +278,7 @@ function strikeKind<K extends keyof ExecutorConfigs, N extends string = K>(
           walk: given.walk,
           throws: blows,
           measure: strikeMeasure(given, executors, one),
+          gaits: gaitsOf(given.parts, given.legs, given.spec).map((gait) => gait.name),
           guesses: given.guesses,
           name: `${action.name} ${limb}`,
           foe: config.foe ?? null,
