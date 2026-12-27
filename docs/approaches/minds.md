@@ -65,6 +65,8 @@ and equipment from a delayed view, so adding or removing a skill cannot change w
 - **Two foes cost .79 of the sum of each** (`16d74daf4`). *Shown.*
 - **How he models his foe hardly moves his play**: no reply, the foe still, carried on or measured, .469 to .498 against
   itself (`42690292f`). *Repeated.*
+- **Reading truly which way the foe faces wins nothing.** `around` takes a foe that faces him for one showing its back, but the fits learned it so. Fits that read
+  the right way (data `c5af072f`, `ff51972d4`) foresee no strike better, and in 144 Crypt starts he won 2.8 in 100 fewer (−10.7 to 5.2). *Shown.*
 - **Not yet: the Skeleton's own bouts.** The Warrior reads it as a foe that out-hits him and keeps off while it stands.
 
 ## Walks
