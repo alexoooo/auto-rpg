@@ -281,9 +281,28 @@ export function routeWalker(spec: BodySpec, shutIn: "waits" | "over" = "waits"):
       update(walk.move ? "moving" : "stopped", null, null);
       return walk;
     }
-    /** Where no way leads to `goal`, it steps out of the clearance it stands in, as a way may lead there from outside, or stands. */
+    /**
+     * Where no way leads to `goal`, it steps out of the clearance it stands in, as a way may lead there from outside; out of it
+     * already, it goes over the nearest body fallen that it does not yet (`shutIn`); or stands.
+     */
     const stranded = (goal: GroundPoint | null) => {
       const out = clearanceExit(atHeight(here, centre.y), radius, about);
+      if (!out && shutIn === "over" && fallen.length) {
+        let nearest = "";
+        let least = Infinity;
+        for (const [id, { x, z }] of state.lying) {
+          const distance = hypot(x - here.x, z - here.z);
+          if (distance >= least || state.over.includes(id) || request.kind === "range" && id === request.focus) continue;
+          nearest = id;
+          least = distance;
+        }
+        // The way over it is searched for at the next step.
+        state.failure = null;
+        state.over = [...state.over, nearest];
+        state.route = [];
+        update("moving", null, goal);
+        return { move: null, face: null };
+      }
       const walk = out ? straight(out[0], out[1]) : { move: null, face: null };
       update(walk.move ? "moving" : "unreachable", null, goal);
       return walk;
@@ -298,21 +317,6 @@ export function routeWalker(spec: BodySpec, shutIn: "waits" | "over" = "waits"):
     }
     state.failure = null;
     const unreachable = (goal: GroundPoint | null) => {
-      if (shutIn === "over" && fallen.length) {
-        let nearest = "";
-        let least = Infinity;
-        for (const [id, { x, z }] of state.lying) {
-          const distance = hypot(x - here.x, z - here.z);
-          if (distance >= least || state.over.includes(id) || request.kind === "range" && id === request.focus) continue;
-          nearest = id;
-          least = distance;
-        }
-        // The way over it is searched for at the next step.
-        state.over = [...state.over, nearest];
-        state.route = [];
-        update("moving", null, goal);
-        return { move: null, face: null };
-      }
       state.failure = { from: here, solids: sensed, fallen, radius, focus: focusAt };
       state.route = [];
       state.goal = goal;
