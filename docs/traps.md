@@ -94,6 +94,8 @@ and in the tools on the development machine. Read the section before work of its
   failed one has already deleted `node_modules`. Move `node_modules` into `.tmp/` (Windows renames a
   loaded binding), then run `npm ci`, never `--silent`. After a merge it is needed only where
   `package-lock.json` changed.
+- **Dev servers share `node_modules/.vite`**: when another rebuilds it, one already running loads two copies of
+  Babylon. Contact shading then has no depth to read and smudges the whole screen. Restart the older server.
 
 ## Tools on Windows
 

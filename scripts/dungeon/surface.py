@@ -11,7 +11,7 @@ SPAN = 1.7
 def sheltered(objects, distance, samples, ledge):
     """
     To each object's corners, how much of the room's light reaches them, from .25 to 1, by how open they stand within `distance` m.
-    What lies at the height of the `ledge` has half at least, for the wall that stands on it may be cut away.
+    What lies at the height of the `ledge` has most of it, for the wall that stands on it may be cut away.
     """
     scene = bpy.context.scene
     scene.render.engine = 'CYCLES'
@@ -34,7 +34,7 @@ def sheltered(objects, distance, samples, ledge):
         corners = np.empty(len(o.data.loops), dtype=np.int64)
         o.data.loops.foreach_get('vertex_index', corners)
         height = read(o.data.vertices, None, 'co', 3)[corners, 2]
-        out[o.name] = np.maximum(.25 + .75 * values.reshape(-1, 4)[:, 0], np.where(np.abs(height - ledge) < .06, .6, 0))
+        out[o.name] = np.maximum(.25 + .75 * values.reshape(-1, 4)[:, 0], np.where(np.abs(height - ledge) < .06, .85, 0))
         o.data.color_attributes.remove(o.data.color_attributes['open'])
     return out
 

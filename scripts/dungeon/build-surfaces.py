@@ -2,7 +2,8 @@
 Blender 4.5 LTS: --background --factory-startup --python-exit-code 1 --python scripts/dungeon/build-surfaces.py
 
 The Crypt kit's paving, timber and cloth, as maps that repeat, beside `kit.glb`: the timber's from `wood-source.png`, whose fine
-relief is read from how light it is, the paving's and the walls' stone from scans (Poly Haven, CC0), and the cloth's weave from a seed.
+relief is read from how light it is, the paving's and the walls' stone from the concept's own (`stone-source.png`), and the cloth's
+weave from a seed.
 """
 import sys
 from pathlib import Path
@@ -14,6 +15,7 @@ import numpy as np  # noqa: E402
 from deliver import save  # noqa: E402
 from maps import smooth, tiled  # noqa: E402
 from materials import scan  # noqa: E402
+from quilt import grown  # noqa: E402
 from stone import ramp  # noqa: E402
 
 OUT = ROOT / 'assets/art/environment/crypt-kit'
@@ -71,57 +73,86 @@ def cracked(side, count):
     return deep
 
 
+def evened(a, wide):
+    """A picture with its slow changes over `wide` texels, which are its light's, taken away."""
+    reach = np.exp(-.5 * (np.arange(-3 * wide, 3 * wide + 1) / wide) ** 2)
+    slow = np.pad(a, 3 * wide, mode='symmetric')
+    for axis in (0, 1):
+        slow = np.apply_along_axis(np.convolve, axis, slow, reach / reach.sum(), 'valid')
+    return a - slow
+
+
+def enlarged(a, side):
+    """A map that repeats, drawn at `side` texels a side."""
+    t = (np.arange(side) + .5) * len(a) / side - .5
+    i, f = np.floor(t).astype(int), t % 1
+    # Catmull and Rom's curve through four texels keeps a flake's edge.
+    weights = np.stack([-f + 2 * f ** 2 - f ** 3, 2 - 5 * f ** 2 + 3 * f ** 3, f + 4 * f ** 2 - 3 * f ** 3, f ** 3 - f ** 2]) / 2
+    for axis in (0, 1):
+        a = np.moveaxis(sum(w[:, None, None] * np.moveaxis(a, axis, 0)[(i + k - 1) % a.shape[axis]]
+                            for k, w in enumerate(weights)), 0, axis)
+    return a
+
+
+def stone(seed, side):
+    """
+    Worn stone, grown from the bare faces of the concept's slabs (`stone-source.png`), as a map that repeats: how light it is, about
+    none and in shares of its spread, and how much redder and bluer than grey.
+    """
+    image = bpy.data.images.load(str(OUT / 'stone-source.png'))
+    wide, high = image.size
+    faces = np.array(image.pixels[:], dtype=np.float64).reshape(high, wide, 4)[:, :, :3]
+    pictures = []
+    for left in range(0, wide, high):
+        face = faces[:, left:left + high]
+        light = face @ np.array([.2126, .7152, .0722])
+        tone = evened(np.log(light + .01), 38)
+        hue = [evened(np.log(face[:, :, k] / light), 38) for k in (0, 2)]
+        pictures.append(np.stack([tone / tone.std(), *hue], axis=-1))
+    whole = enlarged(grown(np.array(pictures), 12, 56, 14, seed), side)
+    tone = whole[:, :, 0]
+    # A flake's edge is drawn sharper than so small a picture has it.
+    return np.clip(tone + 1.2 * (tone - smooth(tone, 6)), -3.5, 3.5), whole[:, :, 1:]
+
+
+def coloured(tone, hue):
+    return np.clip(tone, .04, 1)[:, :, None] * np.exp(np.stack([hue[:, :, 0], np.zeros_like(tone), hue[:, :, 1]], axis=-1))
+
+
+def cloud(cells, seed, side):
+    return sum(tiled(cells * 2 ** k, seed + k, side) / 2 ** k for k in range(4)) / 1.875
+
+
 def paving(side=1024):
     """
-    Worn flagstone: its flakes, their colour and their relief from a scan of worn rock, greyed and evened from one side of the map to
-    the other, cracked and stained, and polished by feet in patches, so that a flame is seen in it as a few tight glints.
+    Worn flagstone, its flakes standing by how light they are, cracked and stained, and polished by feet in patches, so that a flame is
+    seen in it as a few tight glints.
     """
-    def cloud(cells, seed):
-        return sum(tiled(cells * 2 ** k, seed + k, side) / 2 ** k for k in range(4)) / 1.875
-    rock = scanned('worn_rock_natural_01', 'diff', side)
-    light = rock @ np.array([.2126, .7152, .0722])
-    flakes = light / smooth(light, 150)
-    flakes = (flakes - flakes.mean()) / flakes.std()
-    # Feet have worn it level: only its deepest pits and its sharpest edges are left.
-    flakes = np.sign(flakes) * np.clip(np.abs(flakes) - .4, 0, 2.2)
-    # Another's stains, a hand to a pace across, with edges of their own.
-    stains = scanned('rock_08', 'diff', side) @ np.array([.2126, .7152, .0722])
-    stains = np.clip((stains / smooth(stains, 150) - 1) / .22, -1.8, 1.8)
+    flakes, hue = stone(7, side)
     cracks = smooth(cracked(side, 6), 1)
-    polished = ramp(cloud(14, 131), .46, .68)
-    tone = (.47 + .08 * flakes + .05 * stains + .14 * (cloud(3, 101) - .5) + .06 * (cloud(14, 105) - .5)) * (1 - .8 * cracks)
-    warm = .05 * (cloud(4, 111) - .5) + .012 * flakes
-    save(OUT, 'paving-albedo', np.clip(tone, .04, 1)[:, :, None] * np.stack([1 + warm, np.ones_like(warm), 1 - warm], axis=-1), True)
-    face = scanned('worn_rock_natural_01', 'nor_gl', side) * 2 - 1
-    crack = relief(-cracks, 1.6) * 2 - 1
+    polished = ramp(cloud(14, 131, side), .46, .68)
+    tone = .5 * np.exp(.1 * flakes) * (1 + .5 * (cloud(4, 101, side) - .5)) * (1 - .8 * cracks)
+    save(OUT, 'paving-albedo', coloured(tone, .5 * hue), True)
     # What is polished shows its flakes the more, in the light it throws back.
-    slope = (.55 + .45 * polished[:, :, None]) * face[:, :, :2] / np.maximum(face[:, :, 2:], .2) + crack[:, :, :2] / crack[:, :, 2:]
-    normal = np.concatenate([slope, np.ones((side, side, 1))], axis=-1)
-    save(OUT, 'paving-normal', normal / np.linalg.norm(normal, axis=-1, keepdims=True) * .5 + .5, False)
-    rough = .88 - .38 * polished + .15 * cracks
+    slope = (relief(flakes, .5) * 2 - 1) + (relief(-cracks, 1.6) * 2 - 1)
+    save(OUT, 'paving-normal', slope / np.linalg.norm(slope, axis=-1, keepdims=True) * .5 + .5, False)
+    rough = .86 - .36 * polished - .07 * flakes + .15 * cracks
     save(OUT, 'paving-orm', reduced(np.stack([np.ones_like(rough), np.clip(rough, .3, 1), np.zeros_like(rough)], axis=-1), 512), False)
 
 
 def masonry(side=1024):
-    """
-    The cut stone of the walls: a scan of rock, its colour greyed and evened from one side of the map to the other, its breaks and
-    pits from its own heights, cracked here and there.
-    """
-    rock = scanned('rock_face_03', 'diff', side)
-    light = rock @ np.array([.2126, .7152, .0722])
-    even = light - .7 * (smooth(light, 90) - light.mean())
+    """The cut stone of the walls: the paving's, grown otherwise, with the pits and breaks of a scan of rock."""
+    flakes, hue = stone(11, side)
     high = scanned('rock_face_03', 'disp', side)[:, :, 0]
     high = high - smooth(high, 60)
-    high, cracks = np.clip(high / high.std(), -3, 3), smooth(np.roll(cracked(side, 2), side // 3, axis=0), 1)
-    # Its faces are cut flat: what is left of its shape is pits and breaks a finger across.
-    pits = np.clip(high - smooth(high, 9), -1.6, .35)
+    high = np.clip(high / high.std(), -3, 3)
+    # Its faces are cut flat: what is left of the rock's shape is pits and breaks a finger across.
+    pits = np.clip(high - smooth(high, 9), -1.6, 0)
     # A hollow holds dirt.
-    tone = .5 + (even - even.mean()) * .045 / even.std() + .03 * np.clip(high, -2, 1) + .09 * pits
-    tone = tone * (1 - .6 * cracks)
-    hue = rock / light[:, :, None]
-    save(OUT, 'masonry-albedo', np.clip(tone, .05, 1)[:, :, None] * (1 + .35 * (hue - 1)), True)
-    save(OUT, 'masonry-normal', relief(pits + .12 * smooth(high, 5) - 2.5 * cracks, .7), False)
-    rough = np.clip(.78 - .5 * (even - even.mean()), .5, 1)
+    tone = .53 * np.exp(.07 * flakes + .14 * pits) * (1 + .3 * (cloud(5, 211, side) - .5))
+    save(OUT, 'masonry-albedo', coloured(tone, .5 * hue), True)
+    save(OUT, 'masonry-normal', relief(.6 * smooth(flakes, 1) + .8 * pits, .7), False)
+    rough = np.clip(.8 - .04 * flakes, .5, 1)
     save(OUT, 'masonry-orm', reduced(np.stack([np.ones_like(rough), rough, np.zeros_like(rough)], axis=-1), 512), False)
 
 

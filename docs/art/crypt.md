@@ -49,13 +49,14 @@ cell of its own, as a mesh `<piece>__<material>` to a material.
   and the corners of the paving's squares are shifted, so that no joint runs on straight.
 
 `scripts/dungeon/build-surfaces.py` makes the maps of the paving, the walls, the timber and the cloth, which both
-Crypts wear. The paving comes from Poly Haven's scan `worn_rock_natural_01`
-(<https://polyhaven.com/a/worn_rock_natural_01>) and the walls from its `rock_face_03`, which the Arena's stone comes from too
-(<https://polyhaven.com/a/rock_face_03>), both released under CC0 1.0 and greyed. The paving lies on relief made there of stone
-that has come away in shallow flakes (`flaking`), level but for the flakes' edges, so that a flame is seen in it, where feet have
-polished it, as a few glints; the walls' relief is their scan's own heights. The cracks are drawn there too (`cracked`). The
-build downloads the scans and checks each SHA-256 (`SCANS` in `scripts/forge/materials.py`). The timber comes from
-`wood-source.png`, an image model's; [its prompt](../../assets/crypt-kit/wood-source.json) is recorded.
+Crypts wear. Their stone is grown (`grown`, `scripts/forge/quilt.py`) from `stone-source.png`: the bare faces of five slabs
+of the concept picture the room was made after, each laid flat and square. Patches of them are laid side by side and cut
+where they differ least, so that the map repeats and no patch shows. How light a flake is gives its height. The paving is
+cracked (`cracked`), and polished by feet in patches, where a flame shows in it as glints. The walls' stone is grown
+otherwise, and pitted by the heights of Poly Haven's scan `rock_face_03` (<https://polyhaven.com/a/rock_face_03>, CC0 1.0),
+which the Arena's stone comes from too. The build downloads the scan and checks its SHA-256 (`SCANS` in
+`scripts/forge/materials.py`). The timber comes from `wood-source.png`, an image model's;
+[its prompt](../../assets/crypt-kit/wood-source.json) is recorded.
 
 ## Textures
 

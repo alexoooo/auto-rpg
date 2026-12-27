@@ -351,7 +351,7 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
   const wall=textured("crypt.wall", "#cdc0ab");
   wall.albedoColor.scaleInPlace(STONE.paler);
   wall.specularIntensity=STONE.dull;
-  const floor=textured("crypt.floor", "#81898e", paving);
+  const floor=textured("crypt.floor", "#7d8a95", paving);
   floor.specularIntensity=STONE.shine;
   // What feet have polished would show the sky as chalk.
   floor.environmentIntensity=0;
@@ -384,7 +384,7 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
   };
   const iron=forged("reference.iron","#2e2a27");
   // A fire's own is whole whether or not the wall behind it is cut, and greyed by its heat.
-  const brazier=forged("reference.brazier","#4d4841");
+  const brazier=forged("reference.brazier","#33302d");
   // Its bars stand dark before the flame they hold, a hand from its light.
   brazier.specularIntensity=.35;
   const tomb=textured("crypt.tomb", "#ddd5c3");

@@ -88,16 +88,16 @@ def outside(piece, panel, s0, s1, rng, corner=.06):
     # Its top lies a little under the ledge's own stones, and runs in below them.
     courses(piece, panel, s0, s1, 0, LEDGE - .02, .04, rng, ledge=.3, **{**PLAIN, 'thick': .3})
     courses(piece, panel, s0, s1, LEDGE, TOP - .02, .04, rng, **PLAIN)
-    core(piece, panel, s0 + corner, s1 - corner, BED, LEDGE - .03, .12)
-    core(piece, panel, s0 + corner, s1 - corner, CUT, TOP - .04, .12)
+    core(piece, panel, s0 + corner, s1 - corner, BED, LEDGE - .03, .12, .36)
+    core(piece, panel, s0 + corner, s1 - corner, CUT, TOP - .04, .12, .36)
 
 
 def end(piece, panel, s0, s1, d, rng):
-    """What closes a wall's end `d` m in from the panel, between its face and its back, from the ledge up: nothing is cut lower.
+    """What closes a wall's end `d` m in from the panel, between its face and its back, over the cut (`CUT`): none of it stands on a low wall's top.
 
     Its stones stand no deeper than what is seen through its joints: behind that the cut would show the wall's own."""
-    courses(piece, panel, s0, s1, LEDGE - .02, TOP - .02, d, rng, **{**PLAIN, 'long': (.28, .5), 'step': .12, 'push': .025, 'cuts': 0, 'rough': .006, 'edge': .008, 'chip': .014, 'joint': .014, 'shade': (.46, .8)})
-    core(piece, panel, s0 - .02, s1 + .02, LEDGE - .03, TOP - .04, d + .042, .12)
+    courses(piece, panel, s0, s1, CUT, TOP - .02, d, rng, **{**PLAIN, 'long': (.28, .5), 'step': .12, 'push': .025, 'cuts': 0, 'rough': .006, 'edge': .008, 'chip': .014, 'joint': .014, 'shade': (.46, .8)})
+    core(piece, panel, s0 - .02, s1 + .02, CUT, TOP - .04, d + .042, .36)
 
 
 def courses(piece, panel, s0, s1, y0, y1, d, rng, *, thick=.4, high=.32, **how):
@@ -441,7 +441,8 @@ def flag(sheet, moss, ring, rng, top, shelter, damp, stone, whole):
     grown = ramp(noise(at, .8, 77) + .35 * damp(p), .34, .68)[:, None]
     dirt, green = np.array([.5, .43, .35]), np.array([.42, .52, .15])
     foot = light * (dirt * (1 - grown) + green * grown)
-    fresh = colour * ((1.6 + 1.1 * noise(at, 34, seed + 5)) * (1 - .5 * notch))[:, None]
+    # Greyer than the light that falls on them, which is a flame's.
+    fresh = colour * (.94, 1, 1.18) * ((1.05 + 1.1 * noise(at, 34, seed + 5)) * (1 - .6 * notch))[:, None]
     # Dirt lies no higher than the earth: what lies on the paving is bare down its side.
     bare = ramp(top - fallen, BED, 0)[:, None]
     foot = foot * (1 - bare) + fresh * .55 * bare
