@@ -21,12 +21,11 @@ import type { ReadBody, ReadJoint, ReadSegment, ReadContact } from "../core/bodi
 import { dot } from "../core/bodies/spec/vec.ts";
 import type { Side } from "../core/bodies/bilateral.ts";
 
-/**
- * Whether `contact` is the ground bearing a body: a fixed collider that pushed this step, its
- * normal (from the body into it) more than `minUp` down.
- */
-export const groundContact = (contact: ReadContact, minUp: number): boolean =>
-  contact.fixed !== null && contact.impulse > 0 && contact.normal[1] < -minUp;
+/** Whether `contact` bears a body: it pushed this step, its normal (from the body into it) more than `minUp` down. */
+export const bearingContact = (contact: ReadContact, minUp: number): boolean => contact.impulse > 0 && contact.normal[1] < -minUp;
+
+/** Whether `contact` is the ground bearing a body (`bearingContact`): a fixed collider. */
+export const groundContact = (contact: ReadContact, minUp: number): boolean => contact.fixed !== null && bearingContact(contact, minUp);
 
 /**
  * How near the ground a point is, m, to be on it rather than in the air: a tolerance on a reading,
@@ -73,9 +72,12 @@ export interface FootMemory {
    * last pressed it (`FootReading.touching`) and the sole stood on neither end alone (`standingOn`):
    * a sole up on one edge bears ahead of its corners, which stand over the floor, and the man's toes
    * left it reading 1 cm high, his swing aiming to land there, late. A foot on one end, or in the
-   * air, keeps the ground it last stood on.
+   * air, keeps the ground it last stood on. Standing on another body (`BalanceTuning.borne`), it is that body's height, until
+   * nothing bears the sole: then the floor's (`floor`), or a foot slipped off it would be held up at its height.
    */
   ground: number;
+  /** The fixed ground's height, m, as the sole last stood on it: `ground`, but for one on another body. Where a swing comes down to. */
+  floor: number;
   /**
    * How long the ground has not pressed the sole, s (`FootReading.touching`, the balance's
    * `command`): 0 while it does. A sole of balance on both feet that the ground has not pressed
@@ -327,7 +329,7 @@ export function footStatesOf(built: ReadBody, inset = SUPPORT_INSET): FootState[
       chain,
       contactParts,
       memory: {
-        channels: [] as number[], rolled: null, hip: new Vector3(), ground: 0, lifted: 0,
+        channels: [] as number[], rolled: null, hip: new Vector3(), ground: 0, floor: 0, lifted: 0,
         left: new Vector3(), leftTurn: new Quaternion(), drop: 0,
       },
       corners: flat.sole.map(() => new Vector3()),
@@ -344,7 +346,7 @@ export function footStatesOf(built: ReadBody, inset = SUPPORT_INSET): FootState[
     soleMiddleToRef(foot, foot.middle);
     edgeOf(foot);
     holdNowOf(foot);
-    foot.memory.ground = Math.min(...foot.corners.map((q) => q.y));
+    foot.memory.ground = foot.memory.floor = Math.min(...foot.corners.map((q) => q.y));
   }
   return feet;
 }

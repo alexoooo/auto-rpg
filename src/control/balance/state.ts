@@ -15,7 +15,7 @@ import { resolveBalance, type StepTuning, type ResolvedBalance, type BalanceTuni
 import { footStatesOf, restWidth, soleRefusal, type FootMemory, type FootState } from "../support.ts";
 import { massOf, partsOn, type Parts } from "../../core/bodies/read-motion.ts";
 import type { BearingEnd } from "../../core/bodies/spec/body.ts";
-import type { ReadBody, ReadSegment } from "../../core/bodies/read-body.ts";
+import type { ReadBody, ReadContact, ReadSegment } from "../../core/bodies/read-body.ts";
 import type { Side } from "../../core/bodies/bilateral.ts";
 
 /**
@@ -287,6 +287,9 @@ interface BalanceScratch {
   readonly accel: Vector3;
 }
 
+/** Whether a sole's contact with `other`, null for a fixed collider, may bear it. */
+export type Bears = (other: ReadContact["other"]) => boolean;
+
 /**
  * **Balance's body**, as its pieces are handed it: what the body and the tuning fix when it is made,
  * its assist and its working values (`scratch`). Its legs are the limbs of the whole-body solve
@@ -297,6 +300,8 @@ export interface BalanceBody {
   /** What gives the root what the soles miss, within its ceiling (`Assist`); null, nothing does. */
   readonly assist: AssistReading | null;
   readonly tuning: ResolvedBalance;
+  /** What a sole stands on where it is pushed from below: the fixed ground, or anything but its own body (`BalanceTuning.borne`). */
+  readonly bears: Bears;
   /** The segment the legs hang from. */
   readonly pelvis: ReadSegment;
   /** The parts on the body now and their mass (`partsOn`): a cut part is no longer the balance's. */
@@ -405,8 +410,10 @@ export function makeBalance(built: ReadBody, tuning: BalanceTuning, assist: Assi
     segment: foot.segment, memory: foot.memory, get reach() { return foot.reach; }, task: work.tasks[f]!,
     stem: [], work: { at: new Vector3(), rows: null, ahead: [], toward: null, patch: null, share: 1 },
   }));
+  const own = new Set<ReadContact["other"]>([...built.segments.values()].map(({ body }) => body));
   return {
-    built, assist, tuning: resolved, pelvis: feet[0]!.chain[0]!.parent, parts: partsOn(built),
+    built, assist, tuning: resolved, bears: (other) => other === null || resolved.borne && !own.has(other),
+    pelvis: feet[0]!.chain[0]!.parent, parts: partsOn(built),
     feet, names: Object.freeze(feet.map((foot) => foot.name)), rest: restWidth(feet), rise, limbs,
     ask: { aim: work.aim, limbs, lever: 0, turn: 0, pitch: { on: false, axis: new Vector3(), centre: new Vector3(), moment: 0, weight: 0 },
       ankle: false, yaw: 1, root: work.aim.root, helped: state.helped, shortfall: state.reading.shortfall,

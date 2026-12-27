@@ -452,7 +452,7 @@ function footLimb(own: OwnBody, spec: FootLimb, foot: FootState, index: number):
     read({ ground, toes: each, centre }) {
       const toes = each?.[index] ?? false;
       const was = foot.memory.rolled;
-      foot.memory.ground = ground;
+      foot.memory.ground = foot.memory.floor = ground;
       foot.memory.lifted = 0;
       const up = foot.ends.front.middle.y + foot.heel - ground >= DOWN;
       const onto = toes && centre !== undefined && (was === "front" || aheadOf(foot, centre));

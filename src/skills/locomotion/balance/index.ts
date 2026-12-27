@@ -31,6 +31,7 @@ interface BalanceConfig extends Varied {
  * radian of heel rise (see docs/approaches.md, Where the feet go). `thrown` is the same but for a
  * walk's body out past what its feet hold, any way, by more than its walk, caught (`BalanceTuning.thrown`).
  * `stepwise` is `thrown` with a walk turned by its steps, each as far as the hips let it (`BalanceTuning.stepwise`).
+ * `borne` is `thrown` with a sole standing on whatever bears it, a body lying as well as the ground (`BalanceTuning.borne`).
  */
 const PUSH: BalanceTuning = {
   least: 0.225, follow: 0.75, ahead: true, sooner: true, quicker: true, landings: 3, launch: { peak: 0.4, rise: 1 },
@@ -39,6 +40,7 @@ export const BALANCE_VARIATIONS: Variations<BalanceTuning> = deepFreeze({
   [DEFAULT_BALANCE]: PUSH,
   thrown: { ...PUSH, thrown: 0.1 },
   stepwise: { ...PUSH, thrown: 0.1, stepwise: true },
+  borne: { ...PUSH, thrown: 0.1, borne: true },
 });
 
 /** The settings of a body of `spec`: its calibration's, its variation's, its config's and an experiment's, each over the last. */
@@ -64,7 +66,7 @@ export const BALANCE_PART = deepFreeze<BalancePart<BalanceConfig>>({
   keys: { kind: true, variation: true, tuning: true },
   tuning: [
     "seconds", "track", "recovery", "step", "least", "follow", "ahead", "sooner", "quicker", "thrown", "landings", "launch",
-    "stepwise",
+    "stepwise", "borne",
   ],
   reference: { fits: soleRefusal, read: standingHeight },
   fits: fitsAll(soleRefusal, variationFault("balance", "balance", BALANCE_VARIATIONS), unchosenFault("balance", "balance")),
@@ -94,6 +96,8 @@ export const BALANCE_PART = deepFreeze<BalancePart<BalanceConfig>>({
         "and the heel's most rise, rad, 0 to a right angle"].join(" ")]
     : config.tuning.stepwise !== undefined && typeof config.tuning.stepwise !== "boolean"
       ? ["balance's stepwise is whether a walk turns by its steps, true or false"]
+    : config.tuning.borne !== undefined && typeof config.tuning.borne !== "boolean"
+      ? ["balance's borne is whether a sole stands on whatever bears it from below, true or false"]
     : config.tuning.quicker && config.tuning.least === undefined
       ? ["balance's quicker takes a step down to its least swing time, so it needs least"] : [],
   make: (config) => (built, tuning, assist) => balanceControl(built, settled(built.spec, config, tuning), assist),
