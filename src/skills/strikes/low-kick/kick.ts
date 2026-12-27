@@ -78,6 +78,16 @@ const KICK_STAGES = Object.freeze({
    * began (0): a foot still landing then, or slid since by a body it is against, is not there.
    */
   follows: 0,
+  /**
+   * Whether the place it is brought over is where the standing foot stands, for as long as that foot bears nothing (1), or stays
+   * where that foot first touched (0): a foot just stepped in bears nothing yet, and is moved on 5 to 18 cm before it does.
+   */
+  lands: 0,
+  /**
+   * Whether the step in (`GATHER`) is to the width of the body's own balance beside the kicking foot, which bears the weight as
+   * the other swings (1), or to half of it beside where the centre was as the kick began (0), which leaves the feet wide still.
+   */
+  nears: 0,
   /** Whether the drive goes to where it is forecast to cross as it begins (1), or as the fold before it began (0). */
   reaims: 0,
   /**
@@ -116,7 +126,7 @@ const validStages = (tuning: StageTuning): boolean => Object.values(tuning).ever
   ].every((v) => v > 0)
   && [tuning.hold, tuning.lower, tuning.follow, tuning.admitSpeed, tuning.capture].every((v) => v >= 0)
   && [
-    tuning.landed, tuning.trunk, tuning.middle, tuning.posed, tuning.follows, tuning.reaims, tuning.settled,
+    tuning.landed, tuning.trunk, tuning.middle, tuning.posed, tuning.follows, tuning.lands, tuning.nears, tuning.reaims, tuning.settled,
   ].every((v) => v === 0 || v === 1)
   && tuning.alongFar > tuning.alongNear;
 
@@ -412,7 +422,10 @@ export function lowKickExecutor(
       const rx = cos(heading);
       const rz = -sin(heading);
       const across = (standing.x - centre.x) * rx + (standing.z - centre.z) * rz;
-      const inward = Math.abs(across) > ownWidth / 2 ? across - Math.sign(across) * ownWidth / 2 : 0;
+      const { middle: kicking } = view.legs.ends[nameOf(foot)]!;
+      const apart = (standing.x - kicking.x) * rx + (standing.z - kicking.z) * rz;
+      const over = tuning.nears === 1 ? Math.abs(apart) - ownWidth : Math.abs(across) - ownWidth / 2;
+      const inward = Math.abs(across) > ownWidth / 2 && over > 0 ? Math.sign(across) * over : 0;
       const approach = resolve(view, request.target, request.action, request.effector);
       const projection = approach && swings[foot].readiness({ view, target: request.target, around, bearing: standing, approach });
       const window = projection?.kind === "ready" || projection?.kind === "position" ? projection.window : null;
@@ -485,7 +498,7 @@ export function lowKickExecutor(
           break;
         }
         case "transfer": {
-          if (tuning.follows === 1) live.bearing = footing(view, other);
+          if (tuning.follows === 1 || tuning.lands === 1 && !(support.state.loads[other] > 0)) live.bearing = footing(view, other);
           live.held = bearingReady && support.state.speed <= tuning.transferSlow ? live.held + dt : 0;
           // A centre carried out over neither foot (a blow, as a rule) is caught by the balance's own standing, which steps.
           const base = withinSupport(feet, centre.x, centre.z, 0);
