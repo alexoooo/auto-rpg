@@ -66,6 +66,22 @@ test("a reported research job failure closes every worker before rejecting", asy
   assert.ok(workers.every(worker => worker.threadId === -1));
 });
 
+/**
+ * The last start of a Crypt set played alone for minutes while 27 workers with nothing left to play held the machine's lanes, and the
+ * runs beside it waited. A run's results do not show what it held. Verify a worker ends while another still works.
+ */
+test("a worker with no job left ends while the others still work", async () => {
+  const workers = [], works = 'const {parentPort}=require("node:worker_threads");parentPort.on("message",({job})=>{if(!job.waits)parentPort.postMessage({result:1});});';
+  const run = workerJobs([{ waits: true }, { waits: false }], { lanes: 2, message: (job) => ({ job }), create: () => {
+    const worker = new Worker(works, { eval: true });
+    workers.push(worker); return worker;
+  } });
+  await new Promise((done) => setImmediate(done));
+  await new Promise((done) => workers[1].once("exit", done));
+  assert.notEqual(workers[0].threadId, -1);
+  workers[0].emit("message", { result: 2 });
+  assert.deepEqual(await run, [2, 1]);
+});
 
 /**
  * Closing a pool left queued promises pending and admitted subsequent work. A run closes its pool

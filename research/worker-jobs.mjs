@@ -3,12 +3,13 @@
  * makes a worker, at once or as a promise (`simulationWorker` waits for a lane of the machine's), and
  * gives its wait up where `signal` aborts, as it does when the pool closes. The pool grows as workers
  * come, up to `lanes` and no more than its jobs need, running jobs on those it has while it waits.
+ * Told no more jobs come (`last`), it ends each worker as none is left for it: its lane is another process's while the last ones run.
  * A worker may say how its job goes before it answers (`{ progress }`), each told to `progress`.
  */
 export function workerJobPool({ lanes, create, message = (job) => job, result = (answer) => answer.result, onError, progress }) {
   if (!Number.isSafeInteger(lanes) || lanes < 1) throw new Error("worker lanes must be a positive integer");
-  const workers = [], queue = [], coming = new Set(), closed = new AbortController();
-  let closing = null, serial = 0, failed = false, failure;
+  const workers = [], ended = [], queue = [], coming = new Set(), closed = new AbortController();
+  let closing = null, serial = 0, failed = false, failure, last = false;
   const close = (reason) => {
     if (closing) return closing;
     closed.abort();
@@ -16,7 +17,7 @@ export function workerJobPool({ lanes, create, message = (job) => job, result = 
     const refusal = reason ?? new Error("worker pool closed");
     for (const entry of queue.splice(0)) entry.reject(refusal);
     for (const slot of workers) { slot.current?.reject(refusal); slot.current = null; }
-    closing = Promise.allSettled(coming).then(() => Promise.allSettled(workers.map(({ worker }) => Promise.resolve().then(() => worker.terminate())))).then(results => {
+    closing = Promise.allSettled(coming).then(() => Promise.allSettled([...ended, ...workers.map(({ worker }) => Promise.resolve().then(() => worker.terminate()))])).then(results => {
       const stopped = results.find(result => result.status === "rejected");
       if (!failed && stopped) throw stopped.reason;
     });
@@ -27,7 +28,7 @@ export function workerJobPool({ lanes, create, message = (job) => job, result = 
     const worker = await create(closed.signal), slot = { worker, current: null };
     workers.push(slot);
     worker.on("error", error => { void close(error); });
-    worker.on("exit", code => { if (!closed.signal.aborted) void close(new Error(`research worker exited (${code})`)); });
+    worker.on("exit", code => { if (!closed.signal.aborted && workers.includes(slot)) void close(new Error(`research worker exited (${code})`)); });
     worker.on("message", answer => {
       if (closed.signal.aborted) return;
       const entry = slot.current;
@@ -48,9 +49,10 @@ export function workerJobPool({ lanes, create, message = (job) => job, result = 
         coming.add(adding);
         adding.then(() => { coming.delete(adding); pump(); }, error => { coming.delete(adding); void close(error); });
       }
-      for (const slot of workers) if (!slot.current && queue.length) {
-        const entry = slot.current = queue.shift();
-        slot.worker.postMessage(message(entry.job, entry.index));
+      for (const slot of [...workers]) if (!slot.current) {
+        const entry = slot.current = queue.shift() ?? null;
+        if (entry) slot.worker.postMessage(message(entry.job, entry.index));
+        else if (last) ended.push(workers.splice(workers.indexOf(slot), 1)[0].worker.terminate());
       }
     } catch (error) { void close(error); }
   };
@@ -62,6 +64,7 @@ export function workerJobPool({ lanes, create, message = (job) => job, result = 
       try { return await Promise.all(promises); }
       catch (error) { try { await close(error); } finally { throw error; } }
     },
+    last() { last = true; pump(); },
     close,
   };
 }
@@ -70,7 +73,11 @@ export function workerJobPool({ lanes, create, message = (job) => job, result = 
 export async function workerJobs(jobs, options) {
   const pool = workerJobPool(options);
   let results;
-  try { results = await pool.run(jobs); }
+  try {
+    const running = pool.run(jobs);
+    pool.last();
+    results = await running;
+  }
   catch (error) { try { await pool.close(); } finally { throw error; } }
   await pool.close();
   return results;

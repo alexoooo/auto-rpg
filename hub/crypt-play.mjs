@@ -166,6 +166,9 @@ const JUMPS = 12;
 /** How near its spot a walk counts as there, m. */
 const THERE = .15;
 
+/** How long what the menu said of a kick is kept, s: asked at every step it took a third of a start's time. */
+const SAID = .1;
+
 /** The walk to a low kick at a foe that is down (`fallen`) that `fighter` is on, or null. */
 export const walkToKick = ({ minded: { report: { engagement } } }, fallen) =>
   engagement?.kind === "walk" && fallen && engagement.phase.includes("low-kick") ? engagement.phase : null;
@@ -175,10 +178,11 @@ export const walkToKick = ({ minded: { report: { engagement } } }, fallen) =>
  * and by its way (`way`), and four times a second how long the way, how fast he goes and how fast his legs are asked, each of the
  * two along the way's first leg, and how far that leg is off his facing (`paces`), how
  * often and how far its spot moved, how long it was at it and what the kick still missed there, and what was chosen instead for what worth.
+ * What the menu says of the kick is worked out anew each time it is asked, so it is asked `SAID` s apart and as the spot moves.
  */
 export function kickWalks() {
   const walks = [], jumps = [];
-  let on = null, spot = null, from = null, before = null;
+  let on = null, spot = null, from = null, before = null, asked = null;
   return { walks, jumps, read(fighter, time, focus, fallen) {
     const { report, state } = fighter.minded, { phase, offers } = report.engagement ?? {};
     const { view } = fighter.body.commanded, { request, failure } = state.mind.skills.navigation, { centre } = view.legs;
@@ -197,7 +201,7 @@ export function kickWalks() {
       // `priced`: how long it was expected to take as it was chosen, s.
       on = { name, focus, from: seconds(time), priced: offers?.find(o => o.name === name)?.terms?.duration ?? null,
         far: null, left: null, way: [null, null], paces: [], moves: 0, moved: 0, refused: 0, there: 0, missing: {}, reads: [], dropped: [] };
-      spot = from = null;
+      spot = from = asked = null;
       // The step a walk is chosen, the navigator still has the request before it.
       return;
     }
@@ -212,7 +216,9 @@ export function kickWalks() {
     }
     const by = at && spot ? Math.hypot(at.x - spot.x, at.z - spot.z) : 0;
     const kick = name.match(/foot\.\w+/)[0];
-    const said = report.menu?.find(e => e.skill === "low-kick" && e.limb === kick && e.foe === focus)?.readiness;
+    if (!asked || time >= asked.at + SAID || by > MOVED)
+      asked = { at: time, said: report.menu?.find(e => e.skill === "low-kick" && e.limb === kick && e.foe === focus)?.readiness };
+    const { said } = asked;
     const foe = view.senses.others.find(o => o.id === focus);
     // What a held spot is dropped for (`besideLying`): its age, how far the kick's target and the foe have gone since, else the feet.
     const now = { time, at: said?.window?.at, part: said?.window?.strike?.segment, foe: foe && [foe.centre.x, foe.centre.z] };
