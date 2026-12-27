@@ -7,9 +7,10 @@ import type { NavigatorPart } from "../../framework/navigation.ts";
 /** **Visibility routes**: the config of the walker that routes to a place by the shortest visibility route round what it senses. */
 interface VisibilityNavigationConfig extends Varied { readonly kind: "visibility-navigation" }
 
-/** Visibility routes' variations: visibility routes. */
+/** Visibility routes' variations: visibility routes, and those that go over a fallen body where no way leads round (`routeWalker`). */
 const VARIATIONS = {
   "visibility-navigation": (spec: BodySpec, _config: VisibilityNavigationConfig) => routeWalker(spec),
+  "over": (spec: BodySpec, _config: VisibilityNavigationConfig) => routeWalker(spec, "over"),
 };
 
 /** **Visibility routes** (`routeWalker`): a place reached by the shortest route round the solids sensed, corner to corner. */

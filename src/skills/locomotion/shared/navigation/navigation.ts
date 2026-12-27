@@ -91,9 +91,10 @@ interface Reach {
  * **A walker**: a navigator (`Navigator`) for a body of `spec` that keeps the shortest route to
  * a place round what it senses, and for a range finds the nearest open spot with an unobstructed line to its
  * focus, by visibility routes. It owns geometry and progress memory; requesters retain facing and
- * their priorities.
+ * their priorities. Where no way leads round every fallen body it goes, `shutIn` being `over`, over the nearest and
+ * round the rest, one more at a time until a way opens; or, `waits`, stands.
  */
-export function routeWalker(spec: BodySpec): Navigator {
+export function routeWalker(spec: BodySpec, shutIn: "waits" | "over" = "waits"): Navigator {
   const baseRadius = bodyClearance(spec) + NAV.margin;
   const carriedRadius = carriedClearance(spec);
   /** The most room what it carries takes (`state.reach`) as `view` shows it. A step keeps it; a question of its room writes nothing. */
@@ -135,6 +136,8 @@ export function routeWalker(spec: BodySpec): Navigator {
     reach: null as Reach | null,
     /** Whether its own side's bodies held its walk back at the last step (`crowdWalk`). */
     held: false, lying: new Map() as FallenMemory,
+    /** The fallen bodies it goes over to what it was last asked, no way leading round them all. */
+    over: [] as readonly string[],
     /** Whether it stood at its goal at its last step (`stands`). */
     stood: false,
     report: { status: "stopped", remaining: null, goal: null } as {
@@ -148,11 +151,12 @@ export function routeWalker(spec: BodySpec): Navigator {
     published: { status: "stopped", remaining: null, goal: null, route: [], request: null } as NavigationReport };
   const stock = stockClearance(spec);
   /**
-   * The fallen bodies it routes round, but the `focus` it ranges about: none where `beside` is one, as the place beside it was found
-   * clear of the limbs of them all.
+   * The fallen bodies it routes round, but the `focus` it ranges about and those it goes over: none where `beside` is one, as the
+   * place beside it was found clear of the limbs of them all.
    */
   const fallenAbout = (lying: FallenMemory, beside: string | null, focus: string | null = null): readonly SolidSense[] =>
-    beside !== null && lying.has(beside) ? NO_SOLIDS : lyingSolids(lying, focus);
+    beside !== null && lying.has(beside) ? NO_SOLIDS
+      : lyingSolids(state.over.length ? new Map([...lying].filter(([id]) => !state.over.includes(id))) : lying, focus);
   /** The footprint of each of them. */
   const lyingAbout = (view: BodyView, beside: string | null): readonly SolidSense[] => {
     const fallen = fallenAbout(lyingNow(view.senses, state.lying), beside);
@@ -201,6 +205,7 @@ export function routeWalker(spec: BodySpec): Navigator {
     if (changed) {
       state.stood = false;
       state.route = [];
+      state.over = [];
       state.failure = null;
       state.waypoint = 0;
       state.goal = null;
@@ -293,6 +298,21 @@ export function routeWalker(spec: BodySpec): Navigator {
     }
     state.failure = null;
     const unreachable = (goal: GroundPoint | null) => {
+      if (shutIn === "over" && fallen.length) {
+        let nearest = "";
+        let least = Infinity;
+        for (const [id, { x, z }] of state.lying) {
+          const distance = hypot(x - here.x, z - here.z);
+          if (distance >= least || state.over.includes(id) || request.kind === "range" && id === request.focus) continue;
+          nearest = id;
+          least = distance;
+        }
+        // The way over it is searched for at the next step.
+        state.over = [...state.over, nearest];
+        state.route = [];
+        update("moving", null, goal);
+        return { move: null, face: null };
+      }
       state.failure = { from: here, solids: sensed, fallen, radius, focus: focusAt };
       state.route = [];
       state.goal = goal;
