@@ -6,7 +6,7 @@ import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import { deepFreeze } from "../../../core/state.ts";
 import type { BalancePart } from "../../../control/balance-part.ts";
 import { balanceControl } from "../../../control/balance/balance.ts";
-import { validStepTuning, type BalanceTuning } from "../../../control/balance/tuning.ts";
+import { BALANCE_SECONDS, validStepTuning, type BalanceTuning } from "../../../control/balance/tuning.ts";
 import { soleRefusal, standingHeight } from "../../../control/support.ts";
 import { balanceCalibration } from "../shared/balance/calibration.ts";
 import { DEFAULT_BALANCE, walkEnvelope } from "../shared/measured.ts";
@@ -31,6 +31,8 @@ interface BalanceConfig extends Varied {
  * radian of heel rise (see docs/approaches.md, Where the feet go). `thrown` is the same but for a
  * walk's body out past what its feet hold, any way, by more than its walk, caught (`BalanceTuning.thrown`).
  * `stepwise` is `thrown` with a walk turned by its steps, each as far as the hips let it (`BalanceTuning.stepwise`).
+ * `striding` is `stepwise` with its pace following the request at 2 m/s² and its hips turned to their heading in 0.1 s, not 0.15: at 0.05 s
+ * he wobbles and falls.
  */
 const PUSH: BalanceTuning = {
   least: 0.225, follow: 0.75, ahead: true, sooner: true, quicker: true, landings: 3, launch: { peak: 0.4, rise: 1 },
@@ -39,6 +41,7 @@ export const BALANCE_VARIATIONS: Variations<BalanceTuning> = deepFreeze({
   [DEFAULT_BALANCE]: PUSH,
   thrown: { ...PUSH, thrown: 0.1 },
   stepwise: { ...PUSH, thrown: 0.1, stepwise: true },
+  striding: { ...PUSH, thrown: 0.1, stepwise: true, follow: 2, seconds: { ...BALANCE_SECONDS, turn: 0.1 } },
 });
 
 /** The settings of a body of `spec`: its calibration's, its variation's, its config's and an experiment's, each over the last. */

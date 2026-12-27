@@ -828,11 +828,11 @@ function walkHeight(
 
 /**
  * The foot a walk at `walk`, world (x, z), m/s, facing `heading`, starts with: the one behind, if
- * the feet stand split fore and aft by more than a sole's length and the walk goes ahead or back;
+ * the feet stand split fore and aft by more than a sole's length and the walk goes more ahead or back than aside;
  * else the one on the side the walk goes (the right, going straight). From a split balance the walk
  * goes on from the foot ahead the way it goes: started on its side, the foot ahead steps back
  * beside the other, and a leg reaching ahead with its heel down drags back on it, the knee straight
- * under the body's weight.
+ * under the body's weight. A walk aside begun by the foot behind swings it across the other and turns the hips away.
  */
 function startingSide(feet: readonly FootState[], walk: readonly [number, number], heading: number): Side {
   const left = feet.find((f) => f.side === "left")!;
@@ -843,9 +843,9 @@ function startingSide(feet: readonly FootState[], walk: readonly [number, number
   const sole = hypot(front.middle.x - heel.middle.x, front.middle.z - heel.middle.z);
   const split = (right.middle.x - left.middle.x) * fx + (right.middle.z - left.middle.z) * fz;
   const ahead = walk[0] * fx + walk[1] * fz;
-  if (ahead !== 0 && Math.abs(split) > sole) return split * ahead > 0 ? "left" : "right";
   // Within `STRAIGHT` of its speed, the sideways part is the rounding of the pace's two parts, whose sign the heading sets.
   const across = walk[0] * cos(heading) - walk[1] * sin(heading);
+  if (Math.abs(ahead) > Math.abs(across) && Math.abs(split) > sole) return split * ahead > 0 ? "left" : "right";
   return across < -STRAIGHT * hypot(walk[0], walk[1]) ? "left" : "right";
 }
 

@@ -10,7 +10,7 @@
  * the solve gives the foot the acceleration it asks, and a longer constant lags the path where it
  * rises late under a leg stepping back, so the toes meet the ground short of the landing and drag.
  */
-const BALANCE_SECONDS = { across: 0.3, height: 0.15, turn: 0.15, swing: 0.04 } as const;
+export const BALANCE_SECONDS = { across: 0.3, height: 0.15, turn: 0.15, swing: 0.04 } as const;
 
 /** What an experiment may set in place of the balance's constants. */
 export interface BalanceTuning {
