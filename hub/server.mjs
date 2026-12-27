@@ -809,8 +809,8 @@ function askCrypt({ by, set, mind, skills, party, changes, places, swings, momen
   if ([places, swings, of || kind ? true : moments].some(asked => asked !== undefined && (typeof asked !== "boolean" || set === "arena")))
     return answered(400, { error: "places, swings, moments: true or false, and only in the Crypt" });
   const beside = of !== null && kindIn(join(ROOT, ".tmp/rootbound"), of) === "kicks";
-  if (moments && (SETS.includes(set) || places || swings || (beside ? !(Array.isArray(changes) && changes.length === 1) : changes)))
-    return answered(400, { error: "moments: of listed seeds and no other recording; kicks kept are played with one change beside without, any other with none" });
+  if (moments && (SETS.includes(set) || places || swings || (beside ? !Array.isArray(changes) : changes)))
+    return answered(400, { error: "moments: of listed seeds and no other recording; kicks kept are played with each change alone beside none, any other with no change" });
   const refused = cryptRefusal({ skills, party });
   if (refused) return answered(400, { error: refused });
   if (fix && (moments || !changes)) return answered(400, { error: "changes: a fix is checked with it on and off, in a set and of no moments" });
