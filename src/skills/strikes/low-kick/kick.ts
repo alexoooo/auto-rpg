@@ -6,14 +6,14 @@ import { footStatesOf, readSupport, soleRefusal, withinSupport } from "../../../
 import { intoFrameToRef, reachWork, solveReach } from "../../../control/kinematics.ts";
 import { bodyEffectors, copyFreedoms } from "../../../control/effectors.ts";
 import { channelName } from "../../../core/bodies/muscle/driver.ts";
-import { supportReadiness, plantedSupport } from "../shared/support-readiness.ts";
+import { betweenFeet, supportReadiness, plantedSupport } from "../shared/support-readiness.ts";
 import { scalarPathToRef } from "../../../control/point-path.ts";
 import type { FreedomPath } from "../../../control/motor.ts";
 import { cos, hypot, sin } from "../../../core/math/real.ts";
 import type { Vec3 } from "../../../core/quantity.ts";
 import { segmentOf, type BearingEnd, type BodySpec } from "../../../core/bodies/spec/body.ts";
 import type { Pose } from "../../../core/bodies/spec/pose.ts";
-import type { ActionEnding, ActionRequest, Executor, LifecycleUpdate, TargetResolver } from "../../framework/action.ts";
+import type { ActionAround, ActionEnding, ActionRequest, Executor, LifecycleUpdate, TargetResolver } from "../../framework/action.ts";
 import type { LegsGoal } from "../../framework/skill.ts";
 import { pendulumRate } from "../../../control/balance/step.ts";
 import { SIDES, type Side, otherSide } from "../../../core/bodies/bilateral.ts";
@@ -73,6 +73,18 @@ const KICK_STAGES = Object.freeze({
    * `POSED`), and are given up at `LATE` times their seconds, or as those seconds are over (0).
    */
   posed: 0,
+  /**
+   * Whether the transfer brings the weight over the standing sole where it stands now (1), or where it stood as the transfer
+   * began (0): a foot still landing then, or slid since by a body it is against, is not there.
+   */
+  follows: 0,
+  /** Whether the drive goes to where it is forecast to cross as it begins (1), or as the fold before it began (0). */
+  reaims: 0,
+  /**
+   * Whether the kick is over only once he stands quiet with both soles flat (1), or as soon as both feet bear with his weight
+   * between them (0), and what he does next takes him from there.
+   */
+  settled: 1,
   /** How long a stage's end holds before the next. */
   hold: .03,
   /** How far the pelvis is lowered on the standing leg. */
@@ -103,7 +115,9 @@ const validStages = (tuning: StageTuning): boolean => Object.values(tuning).ever
     tuning.transferLimit, tuning.setLimit, tuning.recenterLimit, tuning.transferSeconds, tuning.transferSlow, tuning.across, tuning.facing,
   ].every((v) => v > 0)
   && [tuning.hold, tuning.lower, tuning.follow, tuning.admitSpeed, tuning.capture].every((v) => v >= 0)
-  && [tuning.landed, tuning.trunk, tuning.middle, tuning.posed].every((v) => v === 0 || v === 1)
+  && [
+    tuning.landed, tuning.trunk, tuning.middle, tuning.posed, tuning.follows, tuning.reaims, tuning.settled,
+  ].every((v) => v === 0 || v === 1)
   && tuning.alongFar > tuning.alongNear;
 
 /** Whether `tuning` is a low kick's: its stages' (`validStages`), its paths' times positive and its reach through not negative. */
@@ -256,6 +270,14 @@ export function lowKickExecutor(
     }
     live.paths = paths;
     return paths;
+  };
+  /** Aim an interception at where the swing, `gone` s of it over, is forecast to cross from the sole that carries it, if it still does. */
+  const reaim = (view: BodyView, around: ActionAround, gone: number): void => {
+    const live = state.live!;
+    if (!live.intercept) return;
+    const shot = swings[live.foot].readiness({ view, around, target: live.request.target,
+      approach: live.aim, bearing: view.legs.ends[nameOf(otherSide(live.foot))]!.middle, gone });
+    if (shot.kind === "ready" && shot.window) live.aim = shot.window.at;
   };
   /** Carry the last path’s rate into the next stage. Only a predicted interception redirects the extension. */
   const nextPaths = (view: BodyView, next: "chamber" | "extend" | "retract") => {
@@ -463,6 +485,7 @@ export function lowKickExecutor(
           break;
         }
         case "transfer": {
+          if (tuning.follows === 1) live.bearing = footing(view, other);
           live.held = bearingReady && support.state.speed <= tuning.transferSlow ? live.held + dt : 0;
           // A centre carried out over neither foot (a blow, as a rule) is caught by the balance's own standing, which steps.
           const base = withinSupport(feet, centre.x, centre.z, 0);
@@ -471,11 +494,7 @@ export function lowKickExecutor(
           else if (live.held >= tuning.hold) {
             // The step and weight shift moved the support. Check the crossing again
             // from the sole that will actually carry the swing, with no transfer left.
-            if (live.intercept) {
-              const shot = swings[foot].readiness({ view, around, target: live.request.target,
-                approach: live.aim, bearing: view.legs.ends[nameOf(other)]!.middle, launching: true });
-              if (shot.kind === "ready" && shot.window) live.aim = shot.window.at;
-            }
+            reaim(view, around, path.transferSeconds);
             nextPaths(view, "chamber");
             live.phase = "commit";
             // The kicking leg's freedoms, its hip's, knee's and ankle's, held where the drive finds them.
@@ -486,8 +505,10 @@ export function lowKickExecutor(
           break;
         }
         case "chamber":
-          if (swung(view, live, path.chamberSeconds) !== null) nextPaths(view, "extend");
-          else if (live.time >= LATE * path.chamberSeconds) release({ kind: "stalled", reason: "fold deadline" }, "set");
+          if (swung(view, live, path.chamberSeconds) !== null) {
+            if (tuning.reaims === 1) reaim(view, around, path.transferSeconds + path.chamberSeconds);
+            nextPaths(view, "extend");
+          } else if (live.time >= LATE * path.chamberSeconds) release({ kind: "stalled", reason: "fold deadline" }, "set");
           break;
         case "extend": {
           touches(view, live);
@@ -515,7 +536,7 @@ export function lowKickExecutor(
           break;
         }
         case "recenter":
-          live.held = plantedSupport(support.state) ? live.held + dt : 0;
+          live.held = (tuning.settled === 1 ? plantedSupport : betweenFeet)(support.state) ? live.held + dt : 0;
           if (live.held >= tuning.hold) return [finish(live.ending)];
           if (live.time >= tuning.recenterLimit) {
             return [finish({ kind: "stalled", reason: `recenter deadline after ${live.ending.reason ?? live.ending.kind}` })];

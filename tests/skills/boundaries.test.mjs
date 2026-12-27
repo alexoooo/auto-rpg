@@ -499,6 +499,29 @@ test("a kick whose standing foot is in the air as its step in runs out of time l
 });
 
 /**
+ * In 48 starts of the Crypt 78 kicks ran out of time bringing his weight onto the standing foot, which had moved 6 cm (the median)
+ * since the kick began: he stood quiet over where it had been. No drill moves a foot he is about to stand on.
+ */
+test("a kick set so brings the weight over its standing foot where that foot is now", async () => {
+  const stand = await coreStand(stock), body = stockBody(stand.built, stand.world, { servoSeconds: .1 }), hub = createSenses(stand.world);
+  try {
+    hub.add({ id: "foe", side: "foe", built: stand.built, out: () => false });
+    const senses = hub.add({ id: "kicker", side: "kicker", built: stand.built, out: () => false })();
+    const still = { ...body.commanded.view, down: false, senses }, left = still.legs.ends["foot.left"];
+    const moved = { ...still, legs: { ...still.legs, ends: { ...still.legs.ends, "foot.left": { ...left, middle: left.middle.add(new Vector3(.1, 0, 0)) } } } };
+    const goes = (follows) => {
+      const kick = LOW_KICK_PART.make({ body: body.commanded, aim: () => ({ at: [0, 0, 1] }) }, { kind: "low-kick", follows }, [{ name: "low-kick" }]);
+      const request = { id: 1, action: "low-kick", effector: "foot.right", target: { kind: "body", body: "foe", region: { kind: "segment", segment: "upperTrunk" } } };
+      kick.start(still, request, { lower: 0 });
+      kick.update(moved, [request], { lower: 0 }, 1 / 120);
+      assert.equal(kick.state.live.stage, "transfer", "his weight is on its way");
+      return kick.command(moved, 1, { lower: 0 }).legs.centre[0] - left.middle.x;
+    };
+    assert.deepEqual([0, 1].map((follows) => +goes(follows).toFixed(6)), [0, .1]);
+  } finally { hub.dispose(); body.dispose(); stand.dispose(); }
+});
+
+/**
  * In the Crypt he stood over a fallen foe with an arm on a tomb, shifted his weight for the kick 35 times and never swung, each settle
  * running out its time too: the arm counted as a hand or a knee on the floor. An empty Arena has nothing of that height to lean on.
  */

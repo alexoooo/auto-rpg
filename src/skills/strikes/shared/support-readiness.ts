@@ -66,6 +66,11 @@ export function supportReadiness(built: ReadBody): SupportReadiness {
   } };
 }
 
+/** Both feet bear on the ground with the weight between them, however it moves and however the soles lie. */
+export function betweenFeet(reading: SupportReading): boolean {
+  return reading.loads.left > 0 && reading.loads.right > 0 && reading.centred && !reading.otherSupport;
+}
+
 /** Both feet carry a quiet upright striking base, with no substitute ground support. */
 export function plantedSupport(reading: SupportReading): boolean {
   return bearingSupport(reading) && reading.speed <= STRIKE_SUPPORT.slow;
@@ -73,6 +78,5 @@ export function plantedSupport(reading: SupportReading): boolean {
 
 /** The committed stroke retains ground support while its centre of mass is allowed to accelerate. */
 function bearingSupport(reading: SupportReading): boolean {
-  return reading.loads.left > 0 && reading.loads.right > 0 && reading.flat.left && reading.flat.right
-    && reading.centred && !reading.otherSupport;
+  return betweenFeet(reading) && reading.flat.left && reading.flat.right;
 }

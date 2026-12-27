@@ -36,8 +36,9 @@ export interface LegSwing {
   readonly chamber: Record<string, number>;
   readonly extend: Record<string, number>;
   readonly retract: Record<string, number>;
+  /** The forecast before the swing begins, or, `gone` s of it over, of what is left of it. */
   readiness(ask: {
-    view: BodyView; target: TargetRef; around: ActionAround; approach: Vec3; bearing: Vector3; launching?: boolean;
+    view: BodyView; target: TargetRef; around: ActionAround; approach: Vec3; bearing: Vector3; gone?: number;
   }): Readiness;
 }
 
@@ -88,7 +89,7 @@ export function legSwing({ spec, side, path, reach }: {
   const fromCentre = deepFreeze(about(besideX, besideZ));
   return {
     chamber, extend, retract,
-    readiness({ view, target, around, approach, bearing, launching }) {
+    readiness({ view, target, around, approach, bearing, gone }) {
       const foe = sensedActionTarget(view, target);
       if (!foe || target.kind !== "body") return { kind: "blocked", reason: "no sensed opponent" };
       // How high the swing is carried over the sole under it.
@@ -97,7 +98,7 @@ export function legSwing({ spec, side, path, reach }: {
       const region = regionSegments(foe.spec, target.region);
       // A hand or foot can stop a bare strike without a wound: where the order allows a choice it is none to strike.
       const strikes = region.length === 1 ? region : region.filter((part) => !foe.spec.wounds.bareExtremities?.includes(part));
-      const swing = { path: fromSole, height: bearing.y + raised, after: since - (launching ? path.transferSeconds : 0), strikes };
+      const swing = { path: fromSole, height: bearing.y + raised, after: since - (gone ?? 0), strikes };
       const samples = swungFrom(swing, bearing.x, bearing.z, view.legs.facing);
       const hit = struckBy(foe, swing, samples);
       const centre = view.legs.centre;
@@ -115,7 +116,7 @@ export function legSwing({ spec, side, path, reach }: {
         facing: path.facing, speed: path.admitSpeed,
       };
       if (!hit) return { kind: "position", window, reason: "no damaging crossing" };
-      if (launching) return { kind: "ready", window };
+      if (gone !== undefined) return { kind: "ready", window };
       const { velocity } = view.legs;
       if (hypot(velocity.x, velocity.z) > window.speed) return { kind: "position", window, reason: "moving too fast to transfer" };
       // Weight may already be over the support or may need a second transfer interval.
