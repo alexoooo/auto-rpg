@@ -516,8 +516,11 @@ export const PARTS = ["mind", "skills", "party", "fakes"];
 export const isRecord = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 export const skillOf = (choice) => choice.split("/")[0];
 
-/** `base` with `change` over it: a record setting by setting, anything else whole. */
-const over = (base, change) => !isRecord(base) || !isRecord(change) ? change
+/** `base` with `change` over it: a record setting by setting, a list of parts (a mind's Options) by a record of them by kind, anything else whole. */
+const over = (base, change) => Array.isArray(base) && isRecord(change)
+  ? Object.entries(change).reduce((parts, [kind, set]) => parts.some((part) => part.kind === kind) ? parts.map((part) => part.kind === kind ? over(part, set) : part)
+    : [...parts, { kind, ...set }], base)
+  : !isRecord(base) || !isRecord(change) ? change
   : { ...base, ...Object.fromEntries(Object.entries(change).map(([key, value]) => [key, over(base[key], value)])) };
 
 /** The fighter `{ mind, skills, party }` with each of `changes` made: a skill named has the change's variations in place of its own. */

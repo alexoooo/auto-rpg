@@ -106,5 +106,6 @@ of the `mind`, `skills` or `party` the request gives whole. Each is on in half t
 start's place in the set, so each is read from all of them: eight cost what one does. The log ends with each change's wins, time to
 clear (180 s where not won), falls, wins with no gap over 10 s between damage and the rest of `figuresOf` (`hub/crypt-starts.mjs`), with it
 and without, and the 95 in 100 interval of the difference. Two that set the
-same thing are refused. **What it does not tell**: a change is read averaged over the others being on or off, so one that helps
+same thing are refused. Where the mind given lists its Options, a change sets one's settings by its kind:
+`mind: { options: { "strike-low-swing": { skill: { follows: 1 } } } }`. **What it does not tell**: a change is read averaged over the others being on or off, so one that helps
 only beside another shows weakly. Those that win are played together once, against today's.
