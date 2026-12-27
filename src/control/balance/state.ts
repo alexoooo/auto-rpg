@@ -10,7 +10,7 @@ import type { AssistReading } from "../../core/bodies/assist.ts";
 import type { Limb, LimbTask } from "../bearing.ts";
 import type { WholeBodyAsk } from "../solve.ts";
 import { makeSwingShiftWork, type SwingShift, type SwingShiftWork } from "../swing-leg.ts";
-import type { SwingBow } from "../swing-path.ts";
+import { makeSwingBow, type SwingBow } from "../swing-path.ts";
 import { resolveBalance, type StepTuning, type ResolvedBalance, type BalanceTuning } from "./tuning.ts";
 import { footStatesOf, restWidth, soleRefusal, type FootMemory, type FootState } from "../support.ts";
 import { massOf, partsOn, type Parts } from "../../core/bodies/read-motion.ts";
@@ -449,7 +449,7 @@ export function makeBalance(built: ReadBody, tuning: BalanceTuning, assist: Assi
       pastWalk: new Vector3(),
       swingTurn: new Quaternion(),
       shiftWork: makeSwingShiftWork(),
-      bow: { aside: [0, 0], at: 0.5 },
+      bow: makeSwingBow(),
       accel: new Vector3(),
     },
   };

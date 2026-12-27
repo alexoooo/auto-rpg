@@ -30,7 +30,7 @@ if (!isMainThread) await load([PRELOAD]);
 export const game = isMainThread ? {} : await load(GAME);
 const {
   createDungeonRun, DEFAULT_ENGINE, loadEngine, referenceChamber, clearSegment, clearanceExit, footprints, windowMiss,
-  fallenSolids, bodyClearance, navigationPath, UP, footStatesOf, readSupport, clearAcross, clearAlong, swingBowToRef, BALANCE_STEP,
+  fallenSolids, bodyClearance, navigationPath, UP, footStatesOf, readSupport, clearAcross, clearAlong, swingBowToRef, makeSwingBow, BALANCE_STEP,
 } = game;
 
 const TARGET = { kind: "clearer" };
@@ -348,7 +348,7 @@ function placesBeside() {
  * It reads what the last command left and works the bend out on feet of its own, so it changes no play.
  */
 export function swingSteps(built) {
-  const feet = footStatesOf(built), spare = feet[0].middle.clone(), bow = { aside: [0, 0], at: 0 };
+  const feet = footStatesOf(built), spare = feet[0].middle.clone(), bow = makeSwingBow(), work = spare.clone();
   const steps = [], up = [], touched = [], stood = [], own = new Set([...built.segments.values()].map(({ body }) => body));
   let on = null, of = null;
   const spell = (kept, time, dt) => {
@@ -384,7 +384,7 @@ export function swingSteps(built) {
     // The way the bearing sole points, and across it to the foot's own side.
     const ax = front.middle.x - heel.middle.x, az = front.middle.z - heel.middle.z, long = Math.hypot(ax, az), sign = foot.side === "right" ? 1 : -1;
     const side = [sign * az / long, -sign * ax / long];
-    swingBowToRef(left, swing.to, bearer.middle, front.middle, heel.middle, reach, clear, side, bow);
+    swingBowToRef(left, swing.to, bearer.middle, front.middle, heel.middle, reach, clear, side, null, work, bow);
     const about = (x, z) => {
       const dx = x - bearer.middle.x, dz = z - bearer.middle.z;
       return [dx * side[0] + dz * side[1], (dx * ax + dz * az) / long].map(seconds);
