@@ -56,8 +56,8 @@ function piecesOnSegments(built: DrawnBody): Map<string, { readonly segment: str
 
 /** The bone and rune tints, set by eye: old bone, browned by the earth, and amber eyes. */
 const BONE = new Color3(1.05, .84, .61);
-/** How much darker a hollow is than its shade: the power its corners' colours are raised to, set by eye. */
-const HOLLOW = 1.7;
+/** How much darker a hollow is than its shade: the power its light is raised to, set by eye. */
+const HOLLOW = 1.5;
 const RUNE = new Color3(0.72, 0.35, 0.12);
 /** The eye's diameter, m: a fifth of a 0.16 m head's width, scaled by 0.7. */
 const EYE = 0.16 * 0.2 * 0.7;
@@ -99,7 +99,11 @@ export function dressSkeleton(built: DrawnBody, { pieces, art }: SkeletonDress, 
     vertex.normals = piece.normals;
     vertex.uvs = piece.uvs;
     // Dirt lies in the hollows: they are darker than their shade alone.
-    vertex.colors = piece.colors.map((value, i) => i % 4 === 3 ? value : value ** HOLLOW);
+    vertex.colors = piece.colors.slice();
+    for (let at = 0; at < vertex.colors.length; at += 4) {
+      const light = Math.max(vertex.colors[at]!, vertex.colors[at + 1]!, vertex.colors[at + 2]!);
+      for (let channel = at; channel < at + 3; channel++) vertex.colors[channel]! *= light ** (HOLLOW - 1);
+    }
     vertex.indices = piece.indices;
     vertex.applyToMesh(mesh, false);
     mesh.material = bone;

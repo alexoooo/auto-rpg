@@ -349,7 +349,7 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
   const wall=textured("crypt.wall", "#cdc0ab");
   wall.albedoColor.scaleInPlace(STONE.paler);
   wall.specularIntensity=STONE.dull;
-  const floor=textured("crypt.floor", "#757d84", paving);
+  const floor=textured("crypt.floor", "#777d82", paving);
   floor.specularIntensity=STONE.shine;
   // What feet have polished would show the sky as chalk.
   floor.environmentIntensity=0;

@@ -35,7 +35,7 @@ BEHIND = .05
 GAP, SLAB, BED = .009, .1, -.045
 
 ROUGH = {'edge': .012, 'chip': .035, 'rough': .02, 'cuts': 3, 'rim': .016, 'step': .14}
-CUTSTONE = {'edge': .012, 'chip': .036, 'rough': .012, 'cuts': 3, 'rim': .016, 'step': .15}
+CUTSTONE = {'edge': .01, 'chip': .02, 'rough': .012, 'cuts': 2, 'rim': .016, 'step': .15}
 # An arch's stones, whose courses run true.
 SQUARE = {'edge': .008, 'chip': .018, 'rough': .008, 'cuts': 2, 'rim': .011, 'step': .075}
 
@@ -43,15 +43,15 @@ SQUARE = {'edge': .008, 'chip': .018, 'rough': .008, 'cuts': 2, 'rim': .011, 'st
 def plinth(piece, panel, s0, s1, rng):
     """The stepped foot of a wall: a footing, a course set back and a heavy ledge."""
     course(piece, panel, s0, s1, 0, FOOT, 0, .4, rng, long=(.55, 1), push=.008, deep=.14, ledge=.2, keep='flrt', shade=(.5, .75), **ROUGH)
-    joints = course(piece, panel, s0, s1, FOOT, .45, DADO, .4, rng, long=(.4, .75), push=.008, deep=.1, keep='flrt', shade=(.45, .8), **{**ROUGH, 'cuts': 1, 'chip': .015})
+    joints = course(piece, panel, s0, s1, FOOT, .45, DADO, .4, rng, long=(.4, .75), push=0, deep=.1, keep='flrt', shade=(.45, .8), **{**ROUGH, 'cuts': 1, 'chip': .015})
     ledge(piece, panel, s0, s1, 0, rng, joints)
     core(piece, panel, s0 + .08, s1 - .08, BED, LEDGE - .03, DADO + .09)
 
 
 def ledge(piece, panel, s0, s1, front, rng, below=()):
     """The plinth's heavy stones, from `front` through to the stones of the wall's back: a niche's floor, and the top of a wall that is cut away."""
-    course(piece, panel, s0, s1, .45, LEDGE, front, THICK - .045, rng, long=(.6, 1.1), push=.006, keep='flrtbk', deep=THICK, ledge=THICK, below=below,
-           shade=(.65, .95), **{**CUTSTONE, 'cuts': 0, 'chip': .02, 'rough': .007})
+    course(piece, panel, s0, s1, .45, LEDGE, front, THICK - .045, rng, long=(.6, 1.1), push=0, keep='flrtbk', deep=THICK, ledge=THICK, below=below,
+           shade=(.65, .95), **{**CUTSTONE, 'cuts': 0, 'chip': .012, 'rough': .007})
     bed(piece, panel, s0, s1, LEDGE - .045, front)
 
 
@@ -408,8 +408,9 @@ def flag(sheet, moss, ring, rng, top, shelter, damp, stone, whole):
     edges are little worn.
     """
     p = np.array(densify(ring, .026))
-    # Its corners are worn round.
-    for _ in range(5):
+    half = area(ring) / np.linalg.norm(np.roll(p, -1, axis=0) - p, axis=1).sum()
+    # Its corners are worn round, a small piece's less.
+    for _ in range(min(5, round(16 * half))):
         p = p / 2 + (np.roll(p, 1, axis=0) + np.roll(p, -1, axis=0)) / 4
     ahead, behind = np.roll(p, -1, axis=0) - p, p - np.roll(p, 1, axis=0)
     along = ahead + behind
@@ -422,25 +423,25 @@ def flag(sheet, moss, ring, rng, top, shelter, damp, stone, whole):
         inward = -inward
     seed = rng.randrange(1, 9999)
     at = np.stack([p[:, 0], np.zeros(len(p)), p[:, 1]], axis=1)
-    half = area(ring) / np.linalg.norm(ahead, axis=1).sum()
     # Its rim has come off in pieces, each as long as a hand and as deep as it will, and here and there a large one.
     run = np.cumsum(np.linalg.norm(ahead, axis=1))
-    ends = np.cumsum([rng.uniform(.04, .17) for _ in range(int(run[-1] / .04) + 2)])
+    ends = np.cumsum([rng.uniform(.03, .13) for _ in range(int(run[-1] / .03) + 2)])
     chunk = np.searchsorted(ends, run)
     deep = np.array([max(0, 1.7 * rng.random() - .6) for _ in ends])[chunk]
     notch = chunk != np.roll(chunk, 1)
     gone = ramp(noise(at, 5, seed), .6, .68)
     worn = 1 - .72 * ramp(apart(p, whole), .025, .07)
-    broken = np.minimum(worn * (.01 + .026 * deep + .009 * noise(at, 40, seed + 3) + .03 * gone + .006 * notch), .3 * half)
-    fallen = worn * (.022 + .008 * deep + .008 * notch)
-    # It broke in two facets, the lower one steep.
-    ridge, sunk = broken * (.3 + .25 * noise(at, 31, seed + 8)), fallen * (.3 + .3 * noise(at, 35, seed + 9))
+    broken = np.minimum(worn * (.01 + .013 * deep + .012 * noise(at, 40, seed + 3) + .012 * gone + .01 * notch), .3 * half)
+    fallen = worn * (.034 + .022 * deep + .01 * notch)
+    # Each piece came off in one flat break, which leans its own way.
+    lean = np.arctan2(broken, fallen) + np.array([rng.uniform(-.35, .35) for _ in ends])[chunk]
+    out, up = np.cos(lean), np.sin(lean)
     middle, slope, colour, turn, shift = stone
     light = colour[1]
     grown = ramp(noise(at, .8, 77) + .35 * damp(p), .34, .68)[:, None]
     dirt, green = np.array([.5, .43, .35]), np.array([.42, .52, .15])
     foot = light * (dirt * (1 - grown) + green * grown)
-    fresh = colour * ((1.05 + .9 * noise(at, 34, seed + 5) + .15 * deep) * (1 - .55 * notch))[:, None]
+    fresh = colour * ((.95 + .7 * noise(at, 34, seed + 5) + .15 * deep) * (1 - .55 * notch))[:, None]
     count = len(p)
     places, normals, colours, maps = [], [], [], []
 
@@ -457,13 +458,12 @@ def flag(sheet, moss, ring, rng, top, shelter, damp, stone, whole):
     none = np.zeros(count)
     line(none, SLAB, 1, .05, foot * .6, SLAB)
     line(none, fallen, 1, .05, foot, .03)
-    line(none, fallen, .9, .6, fresh * .7, .03)
-    line(ridge, sunk, .7 + .3 * noise(at, 37, seed + 10), .8, fresh * .95, .01)
-    line(broken, 0, .35, 1, fresh)
+    line(none, fallen, out, up, fresh * .75, .03)
+    line(broken, 0, out, up, fresh)
     line(broken, 0, 0, 1, colour * (.8 + .3 * noise(at, 9, seed + 6)[:, None]))
     inner = p + inward * np.minimum(broken + .05 + .06 * noise(at, 5, seed + 7), .75 * half)[:, None]
     line(np.sum((inner - p) * inward, axis=1), 0, 0, 1, colour)
-    faces = [(i + r * count, (i + 1) % count + r * count, (i + 1) % count + (r + 1) * count, i + (r + 1) * count) for r in (0, 2, 3, 5) for i in range(count)]
+    faces = [(i + r * count, (i + 1) % count + r * count, (i + 1) % count + (r + 1) * count, i + (r + 1) * count) for r in (0, 2, 4) for i in range(count)]
     # Its face has corners of its own where the light on it changes.
     grid = np.stack(np.meshgrid(np.arange(p[:, 0].min(), p[:, 0].max(), .06), np.arange(p[:, 1].min(), p[:, 1].max(), .06)), axis=-1).reshape(-1, 2)
     grid = grid[(shelter(grid) < .95) & (np.min(np.linalg.norm(grid[:, None] - inner[None], axis=2), axis=1) > .03)]
@@ -471,7 +471,7 @@ def flag(sheet, moss, ring, rng, top, shelter, damp, stone, whole):
     index = {}
     for i, was in enumerate(cut):
         rim = [k for k in was if k < count]
-        index[i] = 6 * count + rim[0] if rim else len(places)
+        index[i] = 5 * count + rim[0] if rim else len(places)
         if not rim:
             q = np.array(points[i])
             places.append((q[0], top + (q - middle) @ slope, q[1]))
@@ -492,6 +492,18 @@ def pave(sheet, moss, outline, rng, shelter, damp, cracked=.55, whole=None):
     level, stone = rng.uniform(-.018, .003), cast(outline, rng)
     for part in more or [outline]:
         flag(sheet, moss, part, rng, level, shelter, damp, stone, whole or outline)
+
+
+def broken_slab(sheet, moss, at, size, rng):
+    """A piece of paving about `size` m across that has come to lie on the rest at `at` (x, z turned)."""
+    count, turn = rng.choice((5, 5, 6)), rng.uniform(0, math.tau)
+    ring = []
+    for i in range(count):
+        a, out = turn + math.tau * (i + rng.uniform(-.28, .28)) / count, size / 2 * rng.uniform(.8, 1.25)
+        ring.append((at[0] + out * math.cos(a), at[1] + out * math.sin(a)))
+    middle, _, *cut = cast(ring, rng)
+    stone = (middle, np.array([rng.uniform(-.13, .13), rng.uniform(-.13, .13)]), *cut)
+    flag(sheet, moss, ring, rng, rng.uniform(.045, .085), lambda p: np.ones(len(p)), lambda p: np.full(len(p), -1), stone, ring)
 
 
 def lay_floor(sheet, moss, x0, x1, z0, z1, rng, shelter, damp, *, rows=(.95, 1.35), long=(1.0, 1.75)):

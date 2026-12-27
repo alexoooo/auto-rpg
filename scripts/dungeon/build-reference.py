@@ -137,14 +137,18 @@ def litter(piece, rng):
                                          for way in (-1, 1) for _ in range(rng.randrange(1, 4))], rng)
 
 
+# What fell is a piece of paving from this size up, m, and a crumb of one below it.
+SLAB_PIECE = .15
+
+
 def fallen(rng):
     """What rolled out of the breaches (`shell`) onto the paving, and what broke off it, the less the farther: (x, z turned, size) of each."""
     found = []
     for side, way in [(-NORTH, 1), (-SOUTH, -1)]:
-        for size in [.5, .42, .36, .3, .24, .2, .2, .17, .15, .15, *(rng.uniform(.05, .14) for _ in range(18)), *(rng.uniform(.02, .04) for _ in range(40))]:
+        for size in [.6, .5, .44, .38, .34, .28, .26, .22, .2, .18, *(rng.uniform(.05, .14) for _ in range(18)), *(rng.uniform(.02, .04) for _ in range(40))]:
             for _ in range(40):
                 x, z = rng.gauss(14.5, .5), side + way * (.03 + size / 2 + rng.random() ** 3 * max(.2, 1.5 - 4 * size))
-                if WEST + size < x < EAST - size and all(math.hypot(x - a, z - b) > .5 * (size + c) for a, b, c in found):
+                if WEST + size < x < EAST - size and all(math.hypot(x - a, z - b) > .43 * (size + c) for a, b, c in found):
                     found.append((x, z, size))
                     break
     return found
@@ -163,7 +167,10 @@ def shelter(p, stones):
     tomb = np.hypot(np.maximum(np.abs(p[:, 0] - TOMB[0]) - 1.25, 0), np.maximum(np.abs(-p[:, 1] - TOMB[1]) - .575, 0))
     light = (.6 + .4 * ramp(to_wall(p), 0, .45)) * (.5 + .5 * ramp(tomb, 0, .4))
     under = np.ones(len(p))
+    # A crumb's shade is finer than the corners that carry it.
     for x, z, size in stones:
+        if size < SLAB_PIECE:
+            continue
         under = np.minimum(under, .15 + .85 * ramp(np.hypot(p[:, 0] - x, p[:, 1] - z), .4 * size, .85 * size + .03))
     return light * under
 
@@ -177,10 +184,13 @@ def ground(rng, stones):
         xs, zs = np.arange(x0 - .3, x1 + .4, .14), np.arange(-z1 - .3, -z0 + .4, .14)
         at = np.array([(x, 0, z) for z in zs for x in xs])
         wide = len(xs)
-        light = .12 + .26 * noise(at, 9, 81)
+        light = .07 + .18 * noise(at, 9, 81)
         earth.add([(x, m.BED - .014 * n, z) for (x, _, z), n in zip(at, noise(at, 2.2, 80))], [(0, 1, 0)] * len(at),
-                  [(v, .97 * v, .9 * v) for v in light], [(x, -z) for x, _, z in at],
+                  [(.9 * v, v, .95 * v) for v in light], [(x, -z) for x, _, z in at],
                   [(i, i + 1, i + 1 + wide, i + wide) for i in range(len(at) - wide) if (i + 1) % wide])
+    for x, z, size in stones:
+        if size >= SLAB_PIECE:
+            m.broken_slab(slabs, moss, (x, z), size, rng)
     return [sheet.build() for sheet in (slabs, moss, earth)]
 
 
@@ -194,7 +204,7 @@ def main():
     m.tomb(pieces['reference.tomb'], (TOMB[0], -TOMB[1]), rng)
     m.basket(pieces['basket__iron'], pieces['basket__ember'], FIRE - m.LEDGE, rng)
     loose = fallen(rng)
-    m.stones(pieces['fallen'], Panel(0, 0), [(x, -.006, z, size) for x, z, size in loose], rng, shade=(.62, .85), tall=(.18, .34), lean=.22)
+    m.stones(pieces['fallen'], Panel(0, 0), [(x, -.006, z, size) for x, z, size in loose if size < SLAB_PIECE], rng, shade=(.62, .85), tall=(.18, .34), lean=.22)
     names = ('stone', 'tomb', 'root', 'iron', 'ember')
     materials = {name: bpy.data.materials.new(name) for name in names}
     made = {name: piece.build(materials) for name, piece in pieces.items()}
@@ -223,7 +233,7 @@ def main():
     bpy.ops.object.join()
     dress(made['reference.tomb'], openness['reference.tomb'], worn=.25)
     dress(made['reference.root'], openness['reference.root'], worn=0)
-    dress(made['basket__iron'], openness['basket__iron'], worn=0)
+    dress(made['basket__iron'], openness['basket__iron'], worn=1.7)
     dress(made['basket__ember'], 1, worn=0, hue=(1, .3, .06), tone=m.ember)
     for o in fire:
         o.location = (0, 0, 0)

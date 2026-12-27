@@ -48,24 +48,8 @@ def scanned(name, channel, side):
     return reduced(pixels.reshape(wide, wide, 4)[:, :, :3], side)
 
 
-def flaking(side):
-    """
-    Stone that has come away in flakes, as heights from 0 to 1: level shelves with ragged edges, a few centimetres to a decimetre
-    across, each a thin step over the next.
-    """
-    def cloud(cells, seed, times=4):
-        return sum(tiled(cells * 2 ** k, seed + k, side) / 1.7 ** k for k in range(times)) / sum(1.7 ** -k for k in range(times))
-    row, column = np.mgrid[:side, :side]
-    bent = [((cloud(9, seed) - .5) * side * .09).astype(int) for seed in (161, 171)]
-    high = cloud(8, 181, 5)[(row + bent[0]) % side, (column + bent[1]) % side]
-    high = (high - high.min()) / np.ptp(high) * 4
-    # A step is sharp here and worn away there.
-    worn = .2 + .8 * ramp(cloud(6, 191), .36, .52)
-    return (np.floor(high) + ramp(high % 1, 0, worn)) / 4
-
-
 def cracked(side, count):
-    """Cracks that wander over a map that repeats, 1 in the middle of the widest and 0 in whole stone: each forks and closes toward its end."""
+    """Cracks that run in straight lengths over a map that repeats, 1 in the middle of the widest and 0 in whole stone: each forks and closes toward its end."""
     rng = np.random.default_rng(577)
     deep = np.zeros((side, side))
     runs = [(*rng.random(2) * side, rng.random() * 2 * np.pi, rng.uniform(.25, .6) * side, 1.0) for _ in range(count)]
@@ -73,9 +57,9 @@ def cracked(side, count):
         x, y, way, length, wide = runs.pop()
         bend = 0
         for step in range(int(length)):
-            bend = np.clip(.9 * bend + rng.normal(0, .06), -.4, .4)
-            if rng.random() < .03:
-                way += rng.normal(0, .45)
+            bend = np.clip(.8 * bend + rng.normal(0, .08), -.3, .3)
+            if rng.random() < .04:
+                way += rng.normal(0, .3)
             x, y = x + np.cos(way + bend), y + np.sin(way + bend)
             left = wide * (1 - step / length) ** .6
             row, column = int(y) % side, int(x) % side
@@ -89,27 +73,25 @@ def cracked(side, count):
 
 def paving(side=1024):
     """
-    Worn flagstone: its colour, its scratches and its cracks from a scan of worn rock, greyed and stained, its relief that of
-    `flaking` stone, level but for the flakes' edges, so that a flame is seen in it as a few tight glints where feet have polished it.
+    Worn flagstone: its flakes, their colour and their relief from a scan of worn rock, greyed and evened from one side of the map to
+    the other, cracked and stained, and polished by feet in patches, so that a flame is seen in it as a few tight glints.
     """
     def cloud(cells, seed):
         return sum(tiled(cells * 2 ** k, seed + k, side) / 2 ** k for k in range(4)) / 1.875
     rock = scanned('worn_rock_natural_01', 'diff', side)
     light = rock @ np.array([.2126, .7152, .0722])
-    crisp = smooth(light, 1) - smooth(light, 24)
-    crisp = np.clip(crisp / crisp.std(), -3, 2)
-    flakes, cracks = flaking(side), smooth(cracked(side, 10), 1)
-    # What feet have polished shines, in patches a hand to a pace across.
+    flakes = light / smooth(light, 150)
+    flakes = (flakes - flakes.mean()) / flakes.std()
+    # Feet have worn it level: only its deepest pits and its sharpest edges are left.
+    flakes = np.sign(flakes) * np.clip(np.abs(flakes) - .4, 0, 2.2)
+    cracks = smooth(cracked(side, 6), 1)
     polished = ramp(cloud(14, 131), .46, .68)
-    tone = .47 + .05 * crisp + .13 * (smooth(flakes, 2) - .5) + .03 * np.clip((light - smooth(light, 3)) / light.std() * 4, -2, 2) + .3 * (cloud(3, 101) - .5) + .2 * (cloud(14, 105) - .5)
-    tone = tone * (1 - .75 * cracks) * (1 - .12 * ramp(smooth(cracks, 40), .01, .06))
-    warm = .05 * (cloud(4, 111) - .5) + .01 * crisp
+    tone = (.47 + .1 * flakes + .14 * (cloud(3, 101) - .5) + .06 * (cloud(14, 105) - .5)) * (1 - .8 * cracks)
+    warm = .05 * (cloud(4, 111) - .5) + .012 * flakes
     save(OUT, 'paving-albedo', np.clip(tone, .04, 1)[:, :, None] * np.stack([1 + warm, np.ones_like(warm), 1 - warm], axis=-1), True)
     face = scanned('worn_rock_natural_01', 'nor_gl', side) * 2 - 1
-    slope = .5 * face[:, :, :2] / np.maximum(face[:, :, 2:], .2)
-    for height, steep in [(smooth(flakes, 3), 3.5), (-cracks, 1.2), (smooth(cloud(10, 141), 16), 1.4)]:
-        step = relief(height, steep) * 2 - 1
-        slope = slope + step[:, :, :2] / step[:, :, 2:]
+    crack = relief(-cracks, 1.6) * 2 - 1
+    slope = .6 * face[:, :, :2] / np.maximum(face[:, :, 2:], .2) + crack[:, :, :2] / crack[:, :, 2:]
     normal = np.concatenate([slope, np.ones((side, side, 1))], axis=-1)
     save(OUT, 'paving-normal', normal / np.linalg.norm(normal, axis=-1, keepdims=True) * .5 + .5, False)
     rough = .88 - .44 * polished + .15 * cracks

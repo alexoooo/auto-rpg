@@ -141,7 +141,7 @@ vec4 dungeonNear = vec4((1.0 - dungeonFraction.x) * (1.0 - dungeonFraction.y), d
 float dungeonCoverage = dot(dungeonNear, step(vec4(${f(BEHIND / 2 / 255)}), dungeonBeside));
 #else
 // A floor ends sooner than a wall: past a shut door none of it is seen.
-float dungeonCoverage = dot(dungeonNear, step(vec4(${f((BEHIND + SOLID) / 2 / 255)}), dungeonBeside)) * 1.6 - 0.7;
+float dungeonCoverage = dot(dungeonNear, step(vec4(${f((BEHIND + SOLID) / 2 / 255)}), dungeonBeside)) * 2.5 - 1.5;
 #endif
 // Its brightness is that of the seen cells it lies among: solid rock and the unseen have none of their own to blend in.
 vec4 dungeonSeen = dungeonNear * step(vec4(${f(FOG_SAMPLE.drawnFrom)}), dungeonBeside);
