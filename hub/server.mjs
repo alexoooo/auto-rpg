@@ -162,6 +162,9 @@
  * (`GET /waiting`): the jobs asked and not begun, in the order asked, a logged run's by its route
  * (`what`: `measures`). A job of no lane holds back every one after it.
  *
+ * **A study** (`POST /tasks { workflow: "study" }`, then `propose`, `withdraw`, `play` and `close` of `/tasks/<id>`): many
+ * ideas tried towards one goal, by the types of `hub/model.ts` (`hub/studies.ts`).
+ *
  * **What the page reads** is little and asked for as it is opened: `GET /tasks` lists each task
  * where it stands with its last few facts, `GET /tasks/<id>/history` is one with every fact, summed
  * over its trials (`GET /tasks/<id>?full` has each apart), and `GET /ratings/latest` each fighter's
@@ -209,10 +212,15 @@ import { LoggedRuns } from "./logged-runs.mjs";
 import { mixFault, worseMixed } from "./mixed.mjs";
 import { KEPT, kindIn } from "./crypt-moments.mjs";
 import { LOADS, mixes } from "./crypt-play.mjs";
-import { cryptRead, DRIVER } from "./crypt-starts.mjs";
+import { cryptRead, DRIVER, startsIn } from "./crypt-starts.mjs";
+import { cryptContest } from "./crypt-contest.mjs";
+import { studies } from "./studies.ts";
 import { argumentOf } from "../research/minds/entrants.mjs";
 import { HUB, skillWorkflow } from "./skill.mjs";
 import { BUDGET_HOURS, INSTALL, orderRefusal } from "./recipe.mjs";
+import { defaultMind } from "../src/app/catalog.ts";
+import { EMPTY_LOADOUT } from "../src/core/bodies/items/carried.ts";
+import { REFERENCE_BATTLE } from "../src/game/dungeon/reference.ts";
 import { COMMANDERS } from "../src/app/registration/commanders.ts";
 import { commanderFaults } from "../src/minds/command/commander.ts";
 import { characterNamed, HUMANOID_MODELS, modelCharacter } from "../src/core/bodies/models.ts";
@@ -788,8 +796,9 @@ const spar = (configuration, opponent, starts) => bouts(configuration, [opponent
 /** The sets of the Crypt and its controls a request may name; one may list seeds instead. */
 const SETS = ["diagnosis", "development", "wide", "reserved", "additional", "fresh", "arena", "cover", "single", "saves"];
 
-/** Has a set of the Crypt played in its turn, as `POST /tasks/rootbound` asks it; as the check of the fix `fix`, before all that waits. The route's answer. */
-function askCrypt({ by, set, mind, skills, party, changes, places, swings, moments, draws, tree = "." }, fix) {
+/** Has a set of the Crypt played in its turn, as `POST /tasks/rootbound` asks it; as the check of the fix `fix`, before all that waits. The route's answer.
+ * `ended` is called once the set is over: its log's name, its commit, its hours and its `plays`, null where it did not end. */
+function askCrypt({ by, set, mind, skills, party, changes, places, swings, moments, draws, tree = "." }, fix, ended = () => {}) {
   const answered = (status, body) => ({ status, body });
   if (!SETS.includes(set) && !/^\d+(,\d+)*$/.test(set)) return answered(400, { error: "Neither a Rootbound set nor seeds, 1112,1147", sets: SETS });
   if (skills && set === "arena") return answered(400, { error: "The Arena pairs are played with the Warrior's own skills" });
@@ -818,7 +827,7 @@ function askCrypt({ by, set, mind, skills, party, changes, places, swings, momen
   const refusal = checkout ? checkout.refusal() : `no checkout ${tree}`;
   if (refusal) return answered(409, { error: refusal });
   const commit = checkout.commit();
-  const job = logged.start("rootbound", { by, set, tree, commit }, BUDGET_HOURS, async log => {
+  const play = async log => {
     if (checkout.commit() !== commit || checkout.refusal()) return log.say("Stopped: the checkout changed while waiting.");
     // The game the checkout plays, this hub's own driver, which says what a start keeps, and the Node that runs both.
     const code = [repository(checkout.path, LOADS).codeKey(), ...played.git(["hash-object", ...DRIVER, ...moments ? ["hub/crypt-moments.mjs"] : []]).split(/\s+/), process.version].join(" ");
@@ -826,7 +835,12 @@ function askCrypt({ by, set, mind, skills, party, changes, places, swings, momen
     log.say(JSON.stringify({ commit, set, fix, ...asked }));
     await log.play(["hub/rootbound.mjs", set, pathToFileURL(join(checkout.path, "/")).href, JSON.stringify(asked), join(ROOT, ".tmp/rootbound")], ROOT);
     await log.written();
-    await recordCrypt(basename(log.file, ".log"), by);
+    return await recordCrypt(basename(log.file, ".log"), by) ? startsIn(log.file) : null;
+  };
+  const job = logged.start("rootbound", { by, set, tree, commit }, BUDGET_HOURS, async log => {
+    const began = Date.now();
+    let plays = null;
+    try { plays = await play(log) ?? null; } finally { ended({ log: basename(log.file, ".log"), commit, hours: (Date.now() - began) / 3600e3, plays }); }
   }, { fix });
   return answered(202, job);
 }
@@ -876,6 +890,11 @@ const skills = skillWorkflow({ root: ROOT, facts, boutsOf: keptBouts, record, co
 /** The plain faults mended, each to be applied or refused (`hub/fix.mjs`). */
 const mends = fixWorkflow({ facts, record, repo: played, now, plays: CHECKS, playing: (id) => [...run.running(), ...run.waiting()].some(({ what }) => what === id), resume: run.resume });
 
+/** The Warrior of the Crypt as the game has him, whole. */
+const HERO = { mind: defaultMind("man", EMPTY_LOADOUT), skills: characterNamed(modelCharacter("man")).skills, party: REFERENCE_BATTLE.party };
+/** The studies: hypotheses tried towards a goal, on whichever contest it names (`hub/studies.ts`). */
+const study = studies({ facts, record, now, contests: { crypt: cryptContest({ fighter: HERO, refused: warriorRefusal, ask: (asked, ended) => askCrypt(asked, undefined, ended) }) } });
+
 /** Each skill task whose time is up is closed (`hub/clock.mjs`), looked for every minute. */
 setInterval(() => {
   try { skills.overdue(); } catch (error) { console.error(`a task whose time is up was not closed: ${error.stack ?? error}`); }
@@ -911,7 +930,7 @@ createServer(async (request, response) => {
   try {
     const path = new URL(request.url, `http://localhost:${PORT}`).pathname, [, first, id, action] = path.split("/").map(decodeURIComponent);
     if (request.method === "GET" && path === "/") return send(response, 200, readFileSync(PAGE), "text/html; charset=utf-8");
-    if (request.method === "GET" && path === "/tasks") return send(response, 200, [...mends.list(), task, ...skills.list().map(listed)]);
+    if (request.method === "GET" && path === "/tasks") return send(response, 200, [...mends.list(), ...study.list(), task, ...skills.list().map(listed)]);
     const due = request.method === "POST" ? standing(facts()) : null;
     if (due && !(first === "tasks" && QUIET.includes(action))) return send(response, 409, { error: `${due.id} harms nothing and is not applied: "${due.broken}". Nothing else is played until it is: GET /tasks/${due.id}` });
     if (path === "/tasks/rootbound") {
@@ -1021,8 +1040,8 @@ createServer(async (request, response) => {
       const body = await bodyOf(request);
       if (!named(body.by)) return send(response, 400, WHO);
       // The frontier search goes on with them, where a restart stopped one.
-      const answer = skills.resume(), searching = search.resume();
-      return send(response, answer.status, searching ? { ...answer.body, search: "the frontier search goes on: GET /frontier/search" } : answer.body);
+      const answer = skills.resume(), searching = search.resume(), studied = study.resume();
+      return send(response, answer.status, { ...answer.body, ...searching ? { search: "the frontier search goes on: GET /frontier/search" } : {}, ...studied.length ? { studies: studied } : {} });
     }
     if (path === "/frontier/search") {
       if (request.method === "GET") return send(response, 200, search.shown());
@@ -1260,6 +1279,13 @@ createServer(async (request, response) => {
       const answer = action === "play" ? mends.play(id) : action === "applied" ? mends.applied(id, body) : action === "drop" ? mends.drop(id, body) : { status: 404, body: { error: "of a fix: play, applied, drop" } };
       return send(response, answer.status, answer.body);
     }
+    if (first === "tasks" && id !== undefined && study.has(id)) {
+      if (request.method === "GET") return send(response, 200, study.get(id).body);
+      const body = await bodyOf(request);
+      if (!named(body.by)) return send(response, 400, WHO);
+      const answer = ["propose", "withdraw", "play", "close"].includes(action) ? study[action](id, body) : { status: 404, body: { error: "of a study: propose, withdraw, play, close" } };
+      return send(response, answer.status, answer.body);
+    }
     if (first !== "tasks" || (id !== undefined && id !== task.id && !skills.has(id))) return send(response, 404, { error: "not found" });
     if (request.method === "GET" && ["regression", "rises", "entangled"].includes(action) && id && id !== task.id) {
       const got = skills[action](id);
@@ -1290,7 +1316,7 @@ createServer(async (request, response) => {
     const body = await bodyOf(request);
     if (!named(body.by)) return send(response, 400, WHO);
     if (id === undefined || id !== task.id) {
-      const answer = id === undefined ? (body.workflow === "skill" ? skills.open(body) : body.workflow === "fix" ? mends.open(body) : { status: 400, body: { error: "the workflows opened by a POST are \"skill\" and \"fix\"" } })
+      const answer = id === undefined ? (body.workflow === "skill" ? skills.open(body) : body.workflow === "fix" ? mends.open(body) : body.workflow === "study" ? study.open(body) : { status: 400, body: { error: "the workflows opened by a POST are \"skill\", \"fix\" and \"study\"" } })
         : ["regression", "rises", "entangled"].includes(action) ? skills[action](id, body) : action === "take" ? skills.take(id, body.by) : action === "result" ? skills.result(id, body)
         : action === "verdict" ? skills.verdict(id, body) : action === "tune" ? skills.tune(id, body) : action === "run" ? skills.install(id, body) : action === "measure" ? skills.measure(id, body) : action === "probe" ? skills.probe(id, body) : action === "withdraw" ? skills.withdraw(id, body) : action === "probes" ? skills.probes(id, body) : action === "report" ? skills.report(id, body) : action === "stop" ? skills.stop(id, body.by) : action === "panel" ? skills.redraw(id, body) : action === "trade" ? skills.trade(id, body) : action === "with" ? skills.with(id, body) : action === "reopen" ? skills.end(id, body, "reopened") : action === "close" ? skills.end(id, body, "closed") : { status: 404, body: { error: "not found" } };
       return send(response, answer.status, answer.body);

@@ -7,7 +7,7 @@ import { workerJobs } from "../research/worker-jobs.mjs";
 import { defaultLanes, simulationWorker } from "../scripts/lanes.mjs";
 import { enter, kick, kindIn, moment, moments, momentsIn, readKicks, readMoments, sidesOf } from "./crypt-moments.mjs";
 import { dungeon, game, mixes, observation, seconds, WATCHED } from "./crypt-play.mjs";
-import { keptStarts } from "./crypt-starts.mjs";
+import { figuresOf, keptStarts } from "./crypt-starts.mjs";
 import { readMixed } from "./mixed.mjs";
 
 const { buildBout, EMPTY_LOADOUT, defaultMind } = game;
@@ -111,8 +111,7 @@ if (isMainThread) {
     for (const row of observations) console.log(JSON.stringify({ ...job, ...row }));
     console.log(JSON.stringify({ result, ...job }));
     if (job.moment) rows.push({ ...job, ...result });
-    const won = result.status === "won";
-    if (result.falls) rows.push({ on: job.on ?? [], won: Number(won), seconds: result.exit ?? WATCHED, falls: result.falls.length, unbroken: Number(won && !result.gaps.length) });
+    if (result.falls) rows.push({ on: job.on ?? [], ...figuresOf(result) });
   };
   const kept = folder ? await keptStarts(folder, asked, jobs) : new Map();
   if (kept.size) console.log(JSON.stringify({ kept: [...kept].map(([job, { log }]) => ({ log, ...job })) }));

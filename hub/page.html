@@ -39,6 +39,10 @@
   .skill td:nth-child(5) { white-space: normal; min-width: 22em; }
   .skill td:nth-child(8) { white-space: normal; min-width: 12em; }
   .skill .error { color: #e59a8a; }
+  .study { margin: 6px 0 22px; }
+  .study h3 { margin: 0 0 4px; font: 400 16px Georgia, serif; color: var(--head); }
+  .study .scroll { margin-top: 8px; }
+  .study td:nth-child(2), .study td:nth-child(6) { white-space: normal; min-width: 18em; }
   .strips { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
   .strips img { width: 100%; border: 1px solid var(--line); }
   .kept { color: #9fd49a; } .reverted { color: #e59a8a; }
@@ -85,6 +89,7 @@
 <details class="part"><summary>The frontier's fighters <small id="frontier-said"></small></summary><div id="frontier"></div></details>
 <details class="part"><summary>What each part is worth <small id="parts-said"></small></summary><div id="parts"></div></details>
 <details class="part"><summary>Frontier search <small id="search-said"></small></summary><div id="search"></div></details>
+<details class="part" open><summary>Studies <small id="studies-said"></small></summary><div id="studies"></div></details>
 <details class="part" open><summary>Each predictor's error <small id="predictors-said"></small></summary><div id="predictors"></div></details>
 <details class="part"><summary>What a fighter's Options said against what came of them <small id="said-said"></small></summary><div id="said"></div></details>
 <details class="part"><summary>Fighters</summary><div id="fighters"></div></details>
@@ -229,6 +234,31 @@ const inFlight = (tasks) => {
       const c = task.step === "play" ? task.proposal?.configuration : null, on = task.workflow === "skill" ? `${task.input.body}'s ${task.input.variation}` : c ? configurationText(c) : "";
       return [el("code", { textContent: task.id }), task.step, task.holder.by, timeText(task.holder.since), on];
     })));
+};
+
+/** A figure to three digits. */
+const digits = (value) => String(+value.toPrecision(3));
+/** What a figure moved by, as read: the middle and its 95 in 100 interval; `said`, what was foretold, before it. */
+const movedText = (said, read) => `${said > 0 ? "+" : ""}${said} said${read ? `, ${digits(read.value)} read (${digits(read.low)} to ${digits(read.high)}) on ${read.starts}` : ""}`;
+/** One study (`hub/studies.ts`): what it is after, what it has spent, whose turn it is, and each hypothesis, those open first. */
+const studyShown = (task) => {
+  const down = task.better === "lower" ? -1 : 1, row = (one, state) => [one.id, one.claim, state,
+    movedText(down * one.said.gain, one.gain), `${one.said.mechanism.figure}: ${movedText(one.said.mechanism.change, one.mechanism)}`, one.why ?? ""];
+  const guards = Object.entries(task.guards).map(([figure, { allow }]) => `${figure} may get worse by ${allow}`);
+  const rows = [...task.open.map((one) => row(one, one.step)), ...task.closed.toReversed().map((one) =>
+    row(one, el("span", { className: { confirmed: "kept", refuted: "reverted" }[one.outcome] ?? "", textContent: one.outcome })))];
+  return el("div", { className: "study" }, el("h3", {}, `${task.question} `, turnOf(task)),
+    note([`${task.contest}, judged on ${task.figure}, ${task.better} is better`, `worth finding: ${task.worth}`, ...guards, task.target === null ? "no target" : `target ${task.target}`,
+      `${task.hours.spent} of ${task.hours.of} hours`, `${task.starts} starts`].join(" · ")),
+    note(task.next.say),
+    task.best ? note(`The best fighter as he is: ${Object.entries(task.best).map(([figure, value]) => `${figure} ${digits(value)}`).join(" · ")}`) : null,
+    rows.length ? table(["", "Idea", "State", task.figure, "What it does", "Why it was closed"], rows) : null);
+};
+/** Every study, the newest first. */
+const studiesShown = (tasks) => {
+  const all = tasks.filter((task) => task.workflow === "study");
+  said("studies-said", `${all.filter((task) => task.step !== "done").length} open of ${all.length}`);
+  return all.length ? el("div", {}, ...all.map(studyShown)) : note("None yet: docs/reference/hub.md says how one is opened.");
 };
 
 /** Post `body` to the hub at `path`, then draw it again; a refusal is said in an alert's place, under the task. */
@@ -832,6 +862,7 @@ const PARTS = {
   frontier: async () => frontierShown(...await Promise.all([give("/frontier"), give("/ratings/intervals"), named()])),
   parts: async () => { const parts = await give("/parts"); said("parts-said", `${parts.length} parts`); return partsShown(parts); },
   search: async () => { const [searching] = await Promise.all([give("/frontier/search"), named()]); return searchShown(searching); },
+  studies: async () => studiesShown(await give("/tasks")),
   predictors: async () => predictorsShown(await give("/predictors")),
   fighters: async () => {
     const [task, elos, below, near] = await Promise.all([give("/tasks/ratings"), give("/ratings/latest"), give("/frontier/below"), nearest(), named()]);
@@ -871,9 +902,9 @@ document.querySelector("#span select").addEventListener("change", () => void dra
 await refresh();
 /** Every 10 s while it is seen: what is in flight read again and drawn in place, the rest left as it is. */
 setInterval(() => {
-  if (document.hidden || !isOpen("flight")) return;
+  if (document.hidden || !["flight", "studies"].some(isOpen)) return;
   given.delete("/tasks");
-  void draw(["flight"]);
+  void draw(["flight", "studies"]);
 }, 10_000);
 </script>
 </body>

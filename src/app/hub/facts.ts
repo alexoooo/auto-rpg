@@ -41,6 +41,7 @@
  *   (`args`), the last of what it printed (`said`, the whole in `log`), and how it ended;
  * - `reopened`, `closed`: a task closed let go on, or ended (closed only once installed).
  */
+import type { StudyFact } from "../../../hub/model.ts";
 import type { Subject } from "../../evaluation/evaluation.ts";
 import type { FeetMean, FeetMeasure } from "../../evaluation/feet.ts";
 import { characterNamed, modelCharacter, modelHolding, NO_VARIATION, type BodyModel } from "../../core/bodies/models.ts";
@@ -698,6 +699,15 @@ export interface FixDropped {
   readonly why: string;
 }
 
+/** **What happened in the study `study`** (`hub/studies.ts`): `fact`, and `by` whom, the hub's own being what it played and decided. */
+export interface StudyEvent {
+  readonly type: "study";
+  readonly at: string;
+  readonly by: string;
+  readonly study: string;
+  readonly fact: StudyFact;
+}
+
 /** What a play that was a fix's check says of it: the `fix`, and the figures it read surely `worse`, each as said. */
 interface Checked {
   readonly fix?: string;
@@ -1280,7 +1290,7 @@ export interface Limp {
 }
 
 export type HubEvent = Tried | ComputeReading | Limp | LapsesRead | MomentsKept | Drilled | CryptRead
-  | FixOpened | FixApplied | FixDropped | SkillEvent;
+  | FixOpened | FixApplied | FixDropped | StudyEvent | SkillEvent;
 
 /**
  * The turns of a compute reading that count: all but the first, which warms the thread. Over the first 14 readings the first was the

@@ -5,7 +5,7 @@
 import { createReadStream, existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
-import { mixes } from "./crypt-play.mjs";
+import { mixes, WATCHED } from "./crypt-play.mjs";
 
 /** The hub's own that a start's play goes by: what it plays and records, with what its changes make of him, and the fakes. */
 export const DRIVER = ["hub/crypt-play.mjs", "hub/fakes.mjs"];
@@ -27,6 +27,24 @@ export async function cryptRead(file) {
     else if (line.startsWith("{\"read\":")) ({ read } = JSON.parse(line));
   }
   return { asked, read };
+}
+
+/** What a start's `result` comes to, each a number: what a set is read by (`readMixed`) and a study judges and predicts (`cryptContest`). */
+export function figuresOf({ status, exit, lastKill, falls, gaps, longest, launches, kickWalks, hero }) {
+  const won = status === "won", sum = (values) => values.reduce((all, value) => all + value, 0);
+  return { won: Number(won), seconds: exit ?? WATCHED, falls: falls.length, unbroken: Number(won && !gaps.length),
+    killed: lastKill ?? WATCHED, down: sum(falls.map(fall => fall.down)), longest, kicks: launches.length,
+    walking: sum(kickWalks.map(walk => walk.to - walk.from)), life: hero };
+}
+
+/** Every start the log `file` of a set holds, as a study reads it: its seed, the changes on in it and its figures. */
+export async function startsIn(file) {
+  const plays = [];
+  for await (const line of linesOf(file)) if (line.startsWith("{\"result\":")) {
+    const { result, seed, on = [] } = JSON.parse(line);
+    plays.push({ start: seed, on, figures: figuresOf(result) });
+  }
+  return plays;
 }
 
 /** A start's name by what it plays: the code, the fighter with the changes on in it (`mixes`), and the start itself. */

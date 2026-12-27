@@ -52,6 +52,32 @@ with `commit`, `gaps` (comma-separated), `within` (seconds) and `minimum` (openi
    its setting can no longer be picked. Until then nothing else is played.
 5. `POST /tasks/<id>/drop { by, why }` closes it as not done.
 
+## A study: many ideas towards one goal
+
+What a study is made of is in [`hub/model.ts`](../../hub/model.ts), how it decides in [`hub/study.ts`](../../hub/study.ts).
+One is open at a time on a contest; the Crypt (`"crypt"`) is the only contest so far.
+
+1. `POST /tasks { workflow: "study", by, question, contest, figure, worth, hours, guards, target, fighter }`. `figure` is the one that
+   decides, `worth` the smallest gain worth finding in its unit, `hours` the machine hours it may spend. Optional: `guards`, figures
+   that may not get worse and by how much is let pass (`{ won: .03 }`); `target`, what the figure must read; `fighter`, settings laid
+   over the game's own. The hub plays the fighter as he is on 48 starts.
+2. `GET /tasks/<id>` gives his means, the logs to read for what still goes wrong (`sets`), what each figure is (`figures`), and every idea
+   closed before on this contest (`tried`). Its `next` says how many starts `worth` needs and how many the hours left play.
+3. `POST /tasks/<id>/propose { by, hypotheses: [{ claim, evidence, change, mechanism: { figure, change }, gain }] }`, up to 16 open at once,
+   and they share the starts, so propose several. `change` is the settings it makes, `{ mind?, skills?, party? }` on the Crypt; `mechanism` what it does directly,
+   by one of the other figures; `gain` how much better the deciding figure gets, at least `worth`. A change closed before is refused without
+   `revisits`: what is different now. More may be proposed while a set plays; they join the next.
+4. The hub plays sets of 96 new starts, every open idea on in half of each. **Screening**, an idea is refuted once its readings rule out
+   `worth` or its mechanism, or break a guard, and picked once they read well. **Confirming**, only starts since then count: confirmed, it
+   joins the fighter the next are laid over. One the starts could not tell is unresolved, which is no evidence against it.
+5. It ends when the target is read, the hours are spent, or `POST /tasks/<id>/close { by, why }`.
+   `POST /tasks/<id>/withdraw { by, hypothesis, why }` takes one idea out.
+
+**What is confirmed is not in the game** until it is committed as its default. An idea that needs new code is first committed as a setting, its
+default unmoved, and the hub started on it: a set plays the commit it begins on, and refuses a checkout with changes not committed.
+A set stopped, or cut short by a restart, goes on with `POST /tasks/<id>/play { by }` or `POST /resume { by }`; its starts already played
+are read from their logs.
+
 ## What an opponent costs
 
 The foe-pressure estimate, measured in bouts and fitted (`GET /tasks/pressure`):
@@ -78,7 +104,7 @@ never counted with the clears. Versions are compared on the same starts, start b
 **Several changes are read from one set** with `changes: [{ name, mind?, skills?, party? }]`, each what it sets
 of the `mind`, `skills` or `party` the request gives whole. Each is on in half the starts and balanced against the others, by a
 start's place in the set, so each is read from all of them: eight cost what one does. The log ends with each change's wins, time to
-clear (180 s where not won), falls and wins with no gap over 10 s between damage, with it and without, and the 95 in 100 interval
-of the difference. Two that set the
+clear (180 s where not won), falls, wins with no gap over 10 s between damage and the rest of `figuresOf` (`hub/crypt-starts.mjs`), with it
+and without, and the 95 in 100 interval of the difference. Two that set the
 same thing are refused. **What it does not tell**: a change is read averaged over the others being on or off, so one that helps
 only beside another shows weakly. Those that win are played together once, against today's.

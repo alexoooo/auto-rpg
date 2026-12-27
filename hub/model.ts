@@ -2,10 +2,10 @@
  * **What the hub works with.** A workflow turns what has happened (facts) into what to do next (a
  * step). The hub carries out the step, records what came of it as a fact, and asks again.
  *
- * A study is the workflow that improves one figure of the game: a goal, the hypotheses about how to
- * reach it, and the plays that test them.
+ * A study is the workflow that improves one figure of the game: a goal, hypotheses about how to
+ * reach it, and sets of plays that test them. How it decides is `study.ts`; the hub's loop, `studies.ts`.
  *
- * Everything here is plain data. It is written to the record and sent to the page as it stands.
+ * Everything here but `Workflow` and `Contest` is plain data, written to the record as it stands.
  */
 import type { Json } from "../src/evaluation/evaluation.ts";
 
@@ -19,66 +19,98 @@ export interface Workflow<State, Fact> {
   /** Where the work stands once `fact` has happened. */
   after(state: State, fact: Fact): State;
   /** What to do now. */
-  next(state: State): Step;
+  next(state: State): Step<Fact>;
 }
 
 /** What a workflow asks of the hub. */
-export type Step =
-  /** Play these trials and record their readings. A trial already played on the same code is not played again. */
-  | { readonly kind: "play"; readonly trials: readonly Trial[]; readonly why: string }
+export type Step<Fact> =
+  /** Have a set played, and record it. */
+  | { readonly kind: "play"; readonly set: MixedSet; readonly why: string }
+  /** Record what has been decided. A decision is a fact, so a later change to the rules rewrites none. */
+  | { readonly kind: "record"; readonly facts: readonly Fact[] }
   /** Wait for an agent or the owner. The hub calls nobody: whoever asks for work is told this. */
   | { readonly kind: "ask"; readonly what: string }
   | { readonly kind: "done"; readonly why: string };
 
-/** **A variant of the game**: code, and the configuration played on it. Two settings of one commit are two variants. */
-export interface Variant {
-  /** A commit of main. */
-  readonly commit: string;
-  /** What the evaluation seats, such as a Mind's config or a whole fighter. */
-  readonly subject: Json;
+/** Settings by name: a whole fighter, or a change laid over one. The contest says what they may hold. */
+export type Settings = Readonly<Record<string, Json>>;
+
+/**
+ * **A set of plays that tries many changes at once.** Each start is played once, with some of the
+ * changes on. Every change is on in half the starts and balanced against the others, so each is
+ * read from all of them: eight changes cost what one does.
+ */
+export interface MixedSet {
+  /** The fighter with none of the changes on. */
+  readonly fighter: Settings;
+  /** The changes by name. With none, the fighter is played as he is. */
+  readonly changes: Readonly<Record<string, Settings>>;
+  /** The numbers the contest draws its starts from: a level's seed. */
+  readonly starts: readonly number[];
 }
 
-/** **What is played**: one of the game's evaluations (`src/evaluation/evaluations.ts`). */
-export interface Contest {
-  readonly evaluation: string;
-  readonly protocol: string;
-  /** Who a fight is against, the same for every variant. Empty where the evaluation has its own foes, as the Crypt does. */
-  readonly against: readonly Json[];
-}
-
-/** **One play**: a variant from one start. */
-export interface Trial {
-  readonly contest: Contest;
-  readonly variant: Variant;
-  /** The number the evaluation draws the start from: a level's seed, or a fight's opponent, gap and side. */
+/** **One start played**: the names of the changes that were on, and each figure read. */
+export interface Play {
   readonly start: number;
+  readonly on: readonly string[];
+  readonly figures: Readonly<Record<string, number>>;
 }
 
-/** **What a play read**: each figure by its name, null where the play has no such reading. */
-export interface Reading {
-  readonly trial: Trial;
-  readonly figures: Readonly<Record<string, number | null>>;
-  /** Why the play failed, or null. A failed play counts for no variant and is reported. */
-  readonly fault: string | null;
+/** What a set came to. */
+export interface SetPlayed {
+  readonly plays: readonly Play[];
+  /** The commit it was played on, how long it took, and the log that holds everything seen. */
+  readonly commit: string;
+  readonly hours: number;
+  readonly log: string;
+}
+
+/** **What a study can play**: the Crypt, and others as they are added. A study knows a contest by this alone. */
+export interface Contest {
+  /** The fighter as the game has him, whole. */
+  readonly fighter: Settings;
+  /** The first start a study may play: those below it are used elsewhere. */
+  readonly from: number;
+  /** Every figure a play is read for. */
+  readonly figures: Readonly<Record<string, Figure>>;
+  /** Why `changes` to `fighter` cannot be played together, or null. */
+  fault(fighter: Settings, changes: Readonly<Record<string, Settings>>): string | null;
+  /** `fighter` with `change` made. */
+  changed(fighter: Settings, change: Settings): Settings;
+  /** Has `set` played in its turn, as `by` asks, or says why it was not. A start already played the same way is read from its log. */
+  play(set: MixedSet, by: string): Promise<SetPlayed | { readonly stopped: string }>;
+}
+
+/** What a figure is, and which way is better: null where neither is, so it can say what a change did and judge nothing. */
+export interface Figure {
+  readonly says: string;
+  readonly better: "higher" | "lower" | null;
 }
 
 /** **What a study is to improve**, fixed when it is opened. */
 export interface Goal {
   /** In words: "Clear the Rootbound Crypt faster". */
   readonly question: string;
-  readonly contest: Contest;
-  /** The figure that decides. The evaluation says which way is better. */
+  /** The contest's name: "crypt". */
+  readonly contest: string;
+  /** The one figure that decides, and which way is better. */
   readonly figure: string;
-  /** The smallest change of that figure worth finding. It sets how many starts a comparison needs. */
+  readonly better: "higher" | "lower";
+  /** The smallest gain worth finding, above zero. It sets how many starts a hypothesis needs. */
   readonly worth: number;
-  /** Figures that may not get worse, each with how much worse is let pass. */
-  readonly guards: Readonly<Record<string, number>>;
-  /** The variant to beat first. */
-  readonly baseline: Variant;
-  /** What the figure must read on fresh starts for the goal to be met, or null to improve it until the hours are spent. */
+  /** Figures that may not get worse, each with which way is better and how much worse is let pass. */
+  readonly guards: Readonly<Record<string, { readonly better: "higher" | "lower"; readonly allow: number }>>;
+  /** The fighter to improve on. */
+  readonly fighter: Settings;
+  /** What the figure must read for the goal to be met, or null to improve it until the hours are spent. */
   readonly target: number | null;
   /** The machine hours the study may spend. */
   readonly hours: number;
+  /**
+   * The first start it plays. Studies of one contest follow one another and none plays a start again,
+   * so nothing is confirmed on the plays that suggested it.
+   */
+  readonly from: number;
 }
 
 /** **An idea that can be wrong.** */
@@ -88,22 +120,19 @@ export interface Hypothesis {
   readonly by: string;
   /** In a sentence: "He loses time walking to places that have moved". */
   readonly claim: string;
-  /** The readings that suggest it. */
-  readonly evidence: readonly string[];
-  /** What was changed to test it. */
-  readonly variant: Variant;
-  /**
-   * What the change does directly: "seconds spent on such walks fall by 3". It is read first. A
-   * change that does not do this is refuted on a few starts, whatever the goal's figure reads.
-   */
+  /** What was read that suggests it: logs, counts, earlier hypotheses. */
+  readonly evidence: string;
+  /** The settings that test it, laid over the study's best fighter. */
+  readonly change: Settings;
+  /** What the change does directly: "the seconds spent on such walks fall by 8". Shown not to happen, it is refuted. */
   readonly mechanism: Prediction;
-  /** What that brings the goal's figure. At least the goal's `worth`, or it is not worth playing. */
+  /** How much better that makes the goal's figure: at least the goal's `worth`, or it is not worth playing. */
   readonly gain: number;
-  /** A closed hypothesis this one goes back to, and what is different now. Null where it is new. */
-  readonly revisits: { readonly hypothesis: string; readonly because: string } | null;
+  /** What is different now, where the same change was closed before; else null. */
+  readonly revisits: string | null;
 }
 
-/** A figure, and how far it is expected to move from the baseline's: below zero, down. */
+/** A figure, and how far it is expected to move: below zero, down. */
 export interface Prediction {
   readonly figure: string;
   readonly change: number;
@@ -111,35 +140,39 @@ export interface Prediction {
 
 /** **What became of a hypothesis.** */
 export type Outcome =
-  /** Better than the baseline on fresh starts, with no guard broken. */
+  /** Better on starts played after it was picked. It joins the study's best fighter; the game's own does not move. */
   | "confirmed"
-  /** Shown to do harm, or to bring less than the goal's `worth`. */
+  /** Shown to bring less than the goal's `worth`, not to do what it said, or to break a guard. */
   | "refuted"
-  /** The plays given it could not tell. It is no evidence against the idea. */
+  /** The plays given it could not tell. That is no evidence against the idea. */
   | "unresolved";
 
-/** An estimate of a difference from the baseline, with its 95% interval. */
+/** What a figure moved by with a change on, and its 95% interval. */
 export interface Difference {
   readonly value: number;
   readonly low: number;
   readonly high: number;
-  /** How many starts both sides were read on. */
+  /** How many starts it is read from, half of them with the change. */
   readonly starts: number;
 }
 
-/** **What happens in a study**, in the order it is recorded. Its state is worked out from these alone. */
+/** **What happens in a study**, in the order it is recorded. Where it stands is worked out from these alone. */
 export type StudyFact =
   | { readonly type: "opened"; readonly goal: Goal }
   | { readonly type: "proposed"; readonly hypothesis: Hypothesis }
-  | { readonly type: "played"; readonly readings: readonly Reading[]; readonly hours: number }
+  | ({ readonly type: "played" } & SetPlayed)
+  /** It reads well enough to be confirmed: from here only starts not yet played count for it. */
+  | { readonly type: "picked"; readonly hypothesis: string; readonly gain: Difference }
   | {
       readonly type: "closed";
       readonly hypothesis: string;
       readonly outcome: Outcome;
-      /** What it was read against. A later baseline may be a reason to revisit it. */
-      readonly baseline: Variant;
-      readonly mechanism: Difference | null;
+      readonly why: string;
+      /** What it read since it was picked, or since it was proposed where it never was; null where it was not played. */
       readonly gain: Difference | null;
+      readonly mechanism: Difference | null;
+      /** The study's best fighter from here on. */
+      readonly best: Settings;
     }
-  /** The study is over: its goal is met, or its hours or its ideas have run out. */
+  /** The study is over: its goal is met, its hours are spent, or it was closed. */
   | { readonly type: "ended"; readonly met: boolean; readonly why: string };
