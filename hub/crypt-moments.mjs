@@ -267,8 +267,9 @@ export async function moment({ folder, moment, lift, angle, ...start }) {
 
 /**
  * One kick played on from its save in `folder` to `PLAYED` s past his setting out to it, nudged as it loads where it has an `angle`: the
- * life he took of his foes and lost, in lives; his falls and kicks begun, and the part of a foe each kick met first; the walks to a kick,
- * how often a walk's place `moved`, and the walks' steps that lifted the foot which had just landed.
+ * life he took of his foes and lost, in lives; his falls and kicks begun, how long to the `first`, s, or all of it where he began none, and the
+ * part of a foe each kick met first; the walks to a kick, how many ended in none (`idle`), how often a walk's place `moved`, and the walks'
+ * steps that lifted the foot which had just landed.
  */
 export async function kick({ folder, moment, out, angle, fakes, ...start }) {
   const fake = fakes && faked(fakes, () => run), met = [];
@@ -284,20 +285,21 @@ export async function kick({ folder, moment, out, angle, fakes, ...start }) {
     run.load(deserialize(gunzipSync(readFileSync(join(folder, moment)))));
     if (angle !== undefined) nudged(hero.fighter.body.built, { speed: NUDGE, angle });
     const his = feet(run), walks = kickWalks(), life = () => enemies.reduce((sum, foe) => sum + foe.vitality, 0), left = life(), own = hero.vitality;
-    let begun = 0, kicking = !!hero.fighter.minded.report.actions?.some(({ action }) => action === "low-kick");
+    let begun = 0, first = PLAYED, kicking = !!hero.fighter.minded.report.actions?.some(({ action }) => action === "low-kick");
     while (run.status === "playing" && run.clock < out + PLAYED) {
       fake?.step();
       run.step();
       his.read();
       walks.read(hero.fighter, run.clock, hero.target?.id, hero.target?.fighter?.body.down);
       const now = !!hero.fighter.minded.report.actions?.some(({ action }) => action === "low-kick");
-      if (now && !kicking) begun++;
+      if (now && !kicking && !begun++) first = seconds(run.clock - out);
       if (!now) driven = false;
       kicking = now;
     }
+    const idle = walks.walks.filter(({ next }) => !next?.startsWith("low-kick")).length;
     walks.read(hero.fighter, run.clock, null, false);
     const moved = walks.walks.reduce((sum, { moves }) => sum + moves, 0);
-    return { observations: [], result: { status: run.status, seconds: seconds(run.clock - out), took: seconds(left - life()), lost: seconds(own - hero.vitality), fell: his.falls.length, kicks: begun, met, walks: walks.walks.length, moved, again: his.all.again } };
+    return { observations: [], result: { status: run.status, seconds: seconds(run.clock - out), took: seconds(left - life()), lost: seconds(own - hero.vitality), fell: his.falls.length, kicks: begun, first, met, walks: walks.walks.length, idle, moved, again: his.all.again } };
   } finally { run.dispose(); }
 }
 
@@ -317,7 +319,7 @@ export function readKicks(names, rows) {
       const wide = 1.96 * Math.sqrt([...starts.values()].reduce((sum, off) => sum + off * off, 0) * starts.size / Math.max(1, starts.size - 1)) / n;
       return { on: seconds(mean(0)), off: seconds(mean(1)), by: seconds(by), from: seconds(by - wide), to: seconds(by + wide) };
     };
-    return { name, played: n, starts: new Set(pairs.map(([{ seed }]) => seed)).size, ...Object.fromEntries(["took", "lost", "fell", "kicks", "walks", "moved", "again"].map(key => [key, read(key)])),
+    return { name, played: n, starts: new Set(pairs.map(([{ seed }]) => seed)).size, ...Object.fromEntries(["took", "lost", "fell", "kicks", "first", "walks", "idle", "moved", "again"].map(key => [key, read(key)])),
       trunk: { on: trunk(pairs.map(([one]) => one)), off: trunk(pairs.map(([, one]) => one)) } };
   });
 }
