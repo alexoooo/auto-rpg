@@ -17,8 +17,13 @@ declare module "../../../core/data/store.ts" {
   }
 }
 
-/** The kick's settings a fighter may hold otherwise than its body's record: each as the record's own (`LowKickTuning`). */
-const HELD = ["landed", "trunk", "middle", "posed", "lean", "ahead", "follows", "reaims", "settled"] as const;
+/**
+ * The kick's settings a fighter may hold otherwise than its body's record: each as the record's own (`LowKickTuning`), its field's
+ * preset the man's.
+ */
+const HELD = [
+  "landed", "trunk", "middle", "posed", "lean", "ahead", "follows", "reaims", "settled", "through", "extendSeconds", "chamberSeconds",
+] as const;
 
 interface Config extends Varied, Partial<Pick<LowKickTuning, typeof HELD[number]>> {
   readonly kind: "low-kick";
@@ -42,7 +47,7 @@ export const LOW_KICK_PART: ExecutorPart<Config> = {
   // A boot from the side, over its sole.
   icon: "M8 2.5h6.5v9.8l4.6 2.5a3 3 0 0 1 1.6 2.6V19H8ZM6.5 20h15v1.8h-15Z",
   keys: { kind: true, variation: true, tuning: true, landed: true, trunk: true, middle: true, posed: true, lean: true, ahead: true,
-    follows: true, reaims: true, settled: true },
+    follows: true, reaims: true, settled: true, through: true, extendSeconds: true, chamberSeconds: true },
   fields: [
     number<Config, "landed">("landed", "Waits for its standing foot to land", { least: 0, most: 1, step: 1, unit: "", preset: 0 }),
     number<Config, "trunk">("trunk", "Holds the trunk to its end", { least: 0, most: 1, step: 1, unit: "", preset: 0 }),
@@ -53,6 +58,9 @@ export const LOW_KICK_PART: ExecutorPart<Config> = {
     number<Config, "follows">("follows", "Follows its standing foot with its weight", { least: 0, most: 1, step: 1, unit: "", preset: 0 }),
     number<Config, "reaims">("reaims", "Aims again as the leg drives", { least: 0, most: 1, step: 1, unit: "", preset: 0 }),
     number<Config, "settled">("settled", "Ends once he stands quiet, both soles flat", { least: 0, most: 1, step: 1, unit: "", preset: 1 }),
+    number<Config, "through">("through", "Drives on past its target by", { least: 0, most: .6, step: .02, unit: "m", preset: .24 }),
+    number<Config, "extendSeconds">("extendSeconds", "Drives for", { least: .06, most: .3, step: .01, unit: "s", preset: .14 }),
+    number<Config, "chamberSeconds">("chamberSeconds", "Folds its leg for", { least: .06, most: .4, step: .01, unit: "s", preset: .12 }),
   ],
   slots: [], tuning: Object.keys(LOW_KICK_PATH),
   ...varied({ skill: "low-kick", label: "low kick", variations: VARIATIONS, of: executorOf, fits: [
