@@ -84,17 +84,21 @@ def paving(side=1024):
     flakes = (flakes - flakes.mean()) / flakes.std()
     # Feet have worn it level: only its deepest pits and its sharpest edges are left.
     flakes = np.sign(flakes) * np.clip(np.abs(flakes) - .4, 0, 2.2)
+    # Another's stains, a hand to a pace across, with edges of their own.
+    stains = scanned('rock_08', 'diff', side) @ np.array([.2126, .7152, .0722])
+    stains = np.clip((stains / smooth(stains, 150) - 1) / .22, -1.8, 1.8)
     cracks = smooth(cracked(side, 6), 1)
     polished = ramp(cloud(14, 131), .46, .68)
-    tone = (.47 + .1 * flakes + .14 * (cloud(3, 101) - .5) + .06 * (cloud(14, 105) - .5)) * (1 - .8 * cracks)
+    tone = (.47 + .08 * flakes + .05 * stains + .14 * (cloud(3, 101) - .5) + .06 * (cloud(14, 105) - .5)) * (1 - .8 * cracks)
     warm = .05 * (cloud(4, 111) - .5) + .012 * flakes
     save(OUT, 'paving-albedo', np.clip(tone, .04, 1)[:, :, None] * np.stack([1 + warm, np.ones_like(warm), 1 - warm], axis=-1), True)
     face = scanned('worn_rock_natural_01', 'nor_gl', side) * 2 - 1
     crack = relief(-cracks, 1.6) * 2 - 1
-    slope = .6 * face[:, :, :2] / np.maximum(face[:, :, 2:], .2) + crack[:, :, :2] / crack[:, :, 2:]
+    # What is polished shows its flakes the more, in the light it throws back.
+    slope = (.55 + .45 * polished[:, :, None]) * face[:, :, :2] / np.maximum(face[:, :, 2:], .2) + crack[:, :, :2] / crack[:, :, 2:]
     normal = np.concatenate([slope, np.ones((side, side, 1))], axis=-1)
     save(OUT, 'paving-normal', normal / np.linalg.norm(normal, axis=-1, keepdims=True) * .5 + .5, False)
-    rough = .88 - .44 * polished + .15 * cracks
+    rough = .88 - .38 * polished + .15 * cracks
     save(OUT, 'paving-orm', reduced(np.stack([np.ones_like(rough), np.clip(rough, .3, 1), np.zeros_like(rough)], axis=-1), 512), False)
 
 

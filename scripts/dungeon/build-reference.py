@@ -82,19 +82,19 @@ def shell(piece, ends, root, rng):
         for a, b in [(WEST - 1, DOOR[0]), (DOOR[1], EAST + 1)]:
             wall.lay(m.coping, piece, a, b, rng)
         # The back runs in behind the passage's own sides.
-        wall.behind(piece, WEST - .96, DOOR[0] - .3, rng)
-        wall.behind(piece, DOOR[1] + .3, EAST + .96, rng)
+        wall.behind(piece, WEST - .96, DOOR[0] - .2, rng)
+        wall.behind(piece, DOOR[1] + .2, EAST + .96, rng)
         for a, b in [(WEST - 1, WEST), (EAST, EAST + 1)]:
             wall.lay(m.ledge, piece, a, b, 0, rng)
     # Each wall ends at the corner, a little into the room, so that the cut that takes the wall beside it (`REFERENCE_CHAMBER` in
     # `reference-look.ts`) leaves it whole.
     inset = .0515
-    for low in (SOUTH - .96, NORTH + .06):
-        Wall('east', WEST + inset).lay(m.end, ends, low, low + .9, 0, rng)
-        Wall('west', EAST - inset).lay(m.end, ends, low, low + .9, 0, rng)
-    for low in (WEST - .96, EAST + .06):
-        Wall('north', SOUTH + inset).lay(m.end, ends, low, low + .9, 0, rng)
-        Wall('south', NORTH - inset).lay(m.end, ends, low, low + .9, 0, rng)
+    for low in (SOUTH - .96, NORTH + .09):
+        Wall('east', WEST + inset).lay(m.end, ends, low, low + .87, 0, rng)
+        Wall('west', EAST - inset).lay(m.end, ends, low, low + .87, 0, rng)
+    for low in (WEST - .96, EAST + .09):
+        Wall('north', SOUTH + inset).lay(m.end, ends, low, low + .87, 0, rng)
+        Wall('south', NORTH - inset).lay(m.end, ends, low, low + .87, 0, rng)
     # The doorway's stones, and an open arch of the same over the way in.
     north.lay(m.lintel, piece, *DOOR, 2.5, rng)
     for near, far, end in [(NORTH, END, 'north'), (SOUTH, BEGIN, 'south')]:
@@ -184,9 +184,9 @@ def ground(rng, stones):
         xs, zs = np.arange(x0 - .3, x1 + .4, .14), np.arange(-z1 - .3, -z0 + .4, .14)
         at = np.array([(x, 0, z) for z in zs for x in xs])
         wide = len(xs)
-        light = .07 + .18 * noise(at, 9, 81)
+        light = .12 + .2 * noise(at, 9, 81)
         earth.add([(x, m.BED - .014 * n, z) for (x, _, z), n in zip(at, noise(at, 2.2, 80))], [(0, 1, 0)] * len(at),
-                  [(.9 * v, v, .95 * v) for v in light], [(x, -z) for x, _, z in at],
+                  [(.96 * v, .97 * v, .88 * v) for v in light], [(x, -z) for x, _, z in at],
                   [(i, i + 1, i + 1 + wide, i + wide) for i in range(len(at) - wide) if (i + 1) % wide])
     for x, z, size in stones:
         if size >= SLAB_PIECE:

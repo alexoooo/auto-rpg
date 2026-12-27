@@ -62,7 +62,9 @@ const FURNITURE_SHADE = Object.freeze({ wider: 1.5, dark: .75 });
 /** The stone of both, set by eye: cut stone is `paler` than what feet have
  * worn and, as timber is, duller by `dull`; a floor shows `relief` of its maps' relief, `shine` of a flame's and `damp` of its
  * maps' roughness, so that a flame is seen in it as a tight glint. */
-const STONE = Object.freeze({ paler: 1, dull: .12, relief: .8, shine: .5, damp: .62 });
+const STONE = Object.freeze({ paler: 1, dull: .12, relief: .8, shine: .5, damp: .52 });
+/** The colour a flame has in the floor, set by eye. */
+const GLINT = new Color3(1, .66, .32);
 /** How the near walls are cut away, set by eye. */
 const CUTAWAY = Object.freeze({
   /** A wall is cut above this height, m: what is left is its plinth (`LEDGE` in `scripts/dungeon/masonry.py`). */
@@ -349,10 +351,12 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
   const wall=textured("crypt.wall", "#cdc0ab");
   wall.albedoColor.scaleInPlace(STONE.paler);
   wall.specularIntensity=STONE.dull;
-  const floor=textured("crypt.floor", "#777d82", paving);
+  const floor=textured("crypt.floor", "#81898e", paving);
   floor.specularIntensity=STONE.shine;
   // What feet have polished would show the sky as chalk.
   floor.environmentIntensity=0;
+  // Damp stone throws a flame back in gold, and is grey beside it.
+  floor.metallicReflectanceColor=GLINT;
   floor.roughness=STONE.damp;
   const worn=(floor.bumpTexture as Texture).clone();
   worn.level=STONE.relief;
@@ -363,7 +367,7 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
   const rootMat=textured("reference.root","#c2ab8c");
   rootMat.roughness=1;
   rootMat.specularIntensity=STONE.dull;
-  const earth=textured("reference.earth","#857a6c");
+  const earth=textured("reference.earth","#646a6c");
   earth.roughness=1;
   earth.specularIntensity=0;
   const moss=mossMaterial(scene,"crypt.moss",mossMap);
@@ -372,15 +376,15 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
   ember.unlit=true;
   ember.albedoColor=new Color3(2.2,1.7,1.5);
   // Iron is hammered, black and rusted, and takes its grain from the stone's maps.
-  const forged=(name: string)=>{
-    const material=textured(name,"#2e2a27");
+  const forged=(name: string, colour: string)=>{
+    const material=textured(name,colour);
     material.useMetallnessFromMetallicTextureBlue=false;
     material.metallic=.5;
     return material;
   };
-  const iron=forged("reference.iron");
-  // A fire's own is whole whether or not the wall behind it is cut.
-  const brazier=forged("reference.brazier");
+  const iron=forged("reference.iron","#2e2a27");
+  // A fire's own is whole whether or not the wall behind it is cut, and greyed by its heat.
+  const brazier=forged("reference.brazier","#4d4841");
   // Its bars stand dark before the flame they hold, a hand from its light.
   brazier.specularIntensity=.35;
   const tomb=textured("crypt.tomb", "#ddd5c3");
