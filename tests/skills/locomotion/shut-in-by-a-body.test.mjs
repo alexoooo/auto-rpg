@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { CONTEXT } from "../../../src/app/node/context.ts";
 import { rulebook } from "../../../src/combat/rulebook.ts";
-import { characterSkills, modelSpec } from "../../../src/core/bodies/models.ts";
+import { modelSpec } from "../../../src/core/bodies/models.ts";
 import { Vector3 } from "../../../src/core/math/vector.ts";
 import { createSenses } from "../../../src/core/world/senses.ts";
 import { createWorld } from "../../../src/core/world/world.ts";
@@ -33,9 +33,8 @@ test("a body lying across the only way does not shut a walk in", async () => {
   const parts = [...fallen.built.segments.values()];
   for (const { body, rigid, pose } of parts) body.applyImpulse(new Vector3(2.4 * rigid.mass, 0, 0), pose.position.clone());
   world.step(240);
-  const spec = { ...modelSpec("man"), skills: characterSkills("man", ["visibility-navigation/over"]) };
-  const man = enlist(world, { ...given, id: "man", side: "man", name: "man", spec, at: [0, 0, -2], heading: 0, out: () => false,
-    mind: CONTEXT.defaultMind("man", { left: "empty", right: "empty" }),
+  const man = enlist(world, { ...given, id: "man", side: "man", name: "man", spec: modelSpec("man"), at: [0, 0, -2], heading: 0,
+    out: () => false, mind: CONTEXT.defaultMind("man", { left: "empty", right: "empty" }),
     orders: () => ({ move: { kind: "place", points: [{ x: 0, z: 3.5 }], near: .4 } }) });
   try {
     const xs = parts.map(({ pose }) => pose.position.x), room = Math.max(.9 + Math.min(...xs), .9 - Math.max(...xs));

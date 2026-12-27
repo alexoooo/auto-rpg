@@ -91,10 +91,10 @@ interface Reach {
  * **A walker**: a navigator (`Navigator`) for a body of `spec` that keeps the shortest route to
  * a place round what it senses, and for a range finds the nearest open spot with an unobstructed line to its
  * focus, by visibility routes. It owns geometry and progress memory; requesters retain facing and
- * their priorities. Where no way leads round every fallen body it goes, `shutIn` being `over`, over the nearest and
- * round the rest, one more at a time until a way opens; or, `waits`, stands.
+ * their priorities. Where no way leads round every fallen body it goes over the nearest and round the rest, one more
+ * at a time until a way opens.
  */
-export function routeWalker(spec: BodySpec, shutIn: "waits" | "over" = "waits"): Navigator {
+export function routeWalker(spec: BodySpec): Navigator {
   const baseRadius = bodyClearance(spec) + NAV.margin;
   const carriedRadius = carriedClearance(spec);
   /** The most room what it carries takes (`state.reach`) as `view` shows it. A step keeps it; a question of its room writes nothing. */
@@ -283,11 +283,11 @@ export function routeWalker(spec: BodySpec, shutIn: "waits" | "over" = "waits"):
     }
     /**
      * Where no way leads to `goal`, it steps out of the clearance it stands in, as a way may lead there from outside; out of it
-     * already, it goes over the nearest body fallen that it does not yet (`shutIn`); or stands.
+     * already, it goes over the nearest body fallen that it does not yet; or stands.
      */
     const stranded = (goal: GroundPoint | null) => {
       const out = clearanceExit(atHeight(here, centre.y), radius, about);
-      if (!out && shutIn === "over" && fallen.length) {
+      if (!out && fallen.length) {
         let nearest = "";
         let least = Infinity;
         for (const [id, { x, z }] of state.lying) {
