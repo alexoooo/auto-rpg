@@ -513,8 +513,8 @@ function computeBlocks(all: readonly FrontierFighter[], group: (c: Configuration
  */
 export const PANEL_SIZE = 6;
 
-/** A panel fighter must play the Arena's bouts and be a subject the bank plays (`entrantOf`). */
-function panelRefusal(c: Configuration): string | null {
+/** Why `c` is not played whole, or null: it must play the Arena's bouts and be a subject the bank plays (`entrantOf`). */
+export function panelRefusal(c: Configuration): string | null {
   return boutRefusal(c) ?? (variationsOf(c) ? null : "it holds a skill its body is not offered, so the bank cannot play it");
 }
 

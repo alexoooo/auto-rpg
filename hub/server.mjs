@@ -883,7 +883,7 @@ function askLapses(body, fix) {
 /** What a fix may be checked by, by its route (`fixWorkflow`'s `plays`): each a play that reads a fighter with a change beside one without. */
 const CHECKS = {
   "/tasks/rootbound": { ask: askCrypt, tried: ({ mind, skills, party, changes }) => mixes({ mind, skills, party }, changes).filter(({ on }) => on.length).map(warriorRefusal) },
-  "/lapses": { ask: askLapses, tried: ({ fighter }) => [boutRefusal(configurationIn(pool(facts()).fighters, fighter))] },
+  "/lapses": { ask: askLapses, tried: ({ fighter }) => [ratings.panelRefusal(configurationIn(pool(facts()).fighters, fighter))] },
 };
 
 const skills = skillWorkflow({ root: ROOT, facts, boutsOf: keptBouts, record, commitRecord: commit, run, now, fight, spar });
