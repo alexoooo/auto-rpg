@@ -41,6 +41,9 @@ and Regain disabled. The Rogue still struggles at 480 Hz.
 - **A way up is read in its seconds and share stood**: the life traded in the mirror does not show the seconds a body lies
   down. *Shown.*
 
+- **Another choice of side for Knee spring's turn off the back, among bodies**, is no sooner: 320 throws over limp skeletons, the nearer side and
+  keeping to the other after a stall within .3 s of today's, by his bank 1 s later, always the fuller side 2 s later. *Shown.*
+
 **Not yet tried**
 
 - **Knee spring turning to the foe the near way on purpose**; it does so by chance.
