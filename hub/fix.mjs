@@ -1,34 +1,25 @@
 /**
  * **A plain fault mended, carried to its end** (`POST /tasks { workflow: "fix" }`). It is opened with what is broken, the commit on main
- * that mends it as a setting, off by default, and the test that fails without it. Its one check is the hub's, the same for every fix, and
- * no request names a mark of its own: `STARTS` runs of the Crypt, the setting on in half of them, not surely worse in any of `MARKS`.
- * The hub plays them before all else that waits. It then says "refused", and by which mark, or "apply": while a fix stands there the
- * hub starts nothing (`standing`), until a commit on main makes the mend the only code.
+ * that mends it as a setting, off by default, the test that fails without it, and its one `check`: a play of the hub's that reads a
+ * fighter with it beside one without, given as that play's own request. What was declared is then fixed: the hub has that check played,
+ * before all else that waits, and takes no other in its place. A mind changed since closes it as "not done", which stays on the record.
  *
- * The Crypt alone and no bouts: it is what the Warrior is worked on for, its fights are many falls and walks each, and its half hour
- * is all a fix is to wait. A fault that shows only against another fighter is not seen by it.
+ * What counts as surely worse is said where each kind of play is read (`plays`), never here and never by whoever opens a fix. Of its
+ * reading the hub says "refused", and by which figures, or "apply": while a fix stands there the hub starts nothing (`standing`),
+ * until the setting is out and the mend the only code.
  */
-
-/** How many starts a fix is read from: about half an hour's. */
-export const STARTS = 144;
-
-/** The first start a fix is played on: past every set of the Crypt's, each fix taking the next `STARTS`, so none is read on starts played. */
-const FIRST = 10000;
-
-/** What a fix must not be surely worse in, each by the way it is worse: 1 where more is worse. */
-const MARKS = { won: -1, seconds: 1, falls: 1 };
 
 const HOUR = 3600e3;
 
-/** The marks the change `read` (`readMixed`'s) is surely worse in: its whole 95 in 100 interval on the worse side of none. */
-export const harmed = (read) => Object.entries(MARKS).filter(([mark, worse]) => (worse > 0 ? read[mark].from : -read[mark].to) > 0).map(([mark]) => mark);
+/** The steps a fix has ended at. */
+const ENDED = ["applied", "refused", "not done"];
 
-/** Every fix of `facts`, newest first: how it was opened, its reading, and its `step`: "play", "apply", "applied" or "refused". */
+/** Every fix of `facts`, newest first: how it was opened, the figures its check read surely `worse`, and its `step`: "play", "apply" or one of `ENDED`. */
 export function fixes(facts) {
   return facts.filter(({ type }) => type === "fix").reverse().map((opened) => {
-    const crypt = facts.find((e) => e.type === "crypt" && e.fix === opened.id), read = crypt?.read.changes[0] ?? null;
-    const applied = facts.find((e) => e.type === "applied" && e.fix === opened.id) ?? null, worse = read && harmed(read);
-    return { ...opened, read, readAt: crypt?.at ?? null, worse, applied, step: !read ? "play" : worse.length ? "refused" : applied ? "applied" : "apply" };
+    const of = facts.filter((e) => e.fix === opened.id), read = of.find((e) => e.worse), end = of.find(({ type }) => type === "applied" || type === "dropped");
+    return { ...opened, worse: read?.worse ?? null, endedAt: end?.at ?? (read?.worse.length ? read.at : null), ...(end?.commit ? { applied: end.commit } : {}), ...(end?.why ? { why: end.why } : {}),
+      step: end ? { applied: "applied", dropped: "not done" }[end.type] : !read ? "play" : read.worse.length ? "refused" : "apply" };
   });
 }
 
@@ -36,65 +27,71 @@ export function fixes(facts) {
 export const standing = (facts) => fixes(facts).find(({ step }) => step === "apply") ?? null;
 
 /**
- * The fixes of the hub whose record is `facts`, on `repo` (`repository`). `ask(asked)` has a set of the Crypt played, before all
- * that waits, and answers as its route does; `playing()` is the names of the fixes asked and not ended; `resume()` starts what a fix held.
+ * The fixes of the hub whose record is `facts`, on `repo` (`repository`). `plays` is what may be a check, by its route: `ask(asked, fix)`
+ * has it played for the fix `fix`, before all that waits, and answers as its route does, and `tried(asked)` is, of each fighter it plays
+ * with the change, why the game does not take it, or null. The fact a play records names its fix and what it read surely `worse`.
+ * `playing(id)` is whether fix `id`'s check is asked and not ended; `resume()` starts what a fix held.
  */
-export function fixWorkflow({ facts, record, repo, now, ask, playing, resume }) {
+export function fixWorkflow({ facts, record, repo, now, plays, playing, resume }) {
   const refuse = (status, error) => ({ status, body: { error } });
-  const played = ({ id, by, mind, skills, party, change, first }) =>
-    ask({ by, set: Array.from({ length: STARTS }, (_, k) => first + k).join(","), mind, skills, party, changes: [change], fix: id });
+  const played = ({ id, by, check: { play, ...asked } }) => plays[play].ask({ ...asked, by }, id);
   const said = {
-    play: (fix) => playing().includes(fix.id) ? { who: "hub", say: `the hub plays its ${STARTS} starts before all else that waits` }
-      : { who: "you", say: "its set stopped before its end, as its log says: have it played again, what ended is kept", call: `POST /tasks/${fix.id}/play { by }` },
-    apply: (fix) => ({ who: "you", say: `NOT APPLIED. It harms nothing: commit on main the mend as the only code, its setting and the old code out. The hub plays nothing else until then`,
+    play: (fix) => playing(fix.id) ? { who: "hub", say: "the hub plays its check before all else that waits" }
+      : { who: "you", say: "its check stopped before its end: have it played again", call: `POST /tasks/${fix.id}/play { by }` },
+    apply: (fix) => ({ who: "you", say: "NOT APPLIED. It harms nothing: commit on main the mend as the only code, its setting and the old code out, and start the hub on it. Nothing else is played until then",
       call: `POST /tasks/${fix.id}/applied { by, commit }` }),
-    refused: ({ worse }) => ({ who: null, say: `REFUSED: surely worse in ${worse.join(", ")}. It stays out: take its setting out` }),
-    applied: ({ applied }) => ({ who: null, say: `applied by ${applied.commit.slice(0, 9)}` }),
+    refused: ({ worse }) => ({ who: null, say: `REFUSED: surely worse, ${worse.join("; ")}. It stays out: take its setting out` }),
+    applied: ({ applied }) => ({ who: null, say: `applied by ${applied.slice(0, 9)}` }),
+    "not done": ({ why }) => ({ who: null, say: `not done: ${why}` }),
   };
-  /** The commit `sha` names, whole, where it is on main; or null. */
-  const onMain = (sha) => {
-    if (typeof sha !== "string" || !/^[0-9a-f]{7,40}$/.test(sha) || !repo.isAncestor(sha, "main")) return null;
-    return repo.git(["rev-parse", sha]);
-  };
-  const shown = ({ type: _, mind: __, skills: ___, party: ____, ...fix }) => {
-    const end = fix.applied?.at ?? (fix.step === "refused" ? fix.readAt : null) ?? now();
-    return { workflow: "fix", holder: null, ...fix, hours: +((Date.parse(end) - Date.parse(fix.at)) / HOUR).toFixed(1), next: said[fix.step](fix) };
-  };
-  const all = () => fixes(facts());
-  const one = (id) => all().find((fix) => fix.id === id);
+  /** The commit `sha` names, whole, where it is on main and in the code this hub plays; or null. */
+  const landed = (sha) => typeof sha === "string" && /^[0-9a-f]{7,40}$/.test(sha) && repo.isAncestor(sha, "main") && repo.isAncestor(sha, "HEAD") ? repo.git(["rev-parse", sha]) : null;
+  const shown = ({ type: _, ...fix }) =>
+    ({ workflow: "fix", holder: null, ...fix, hours: +((Date.parse(fix.endedAt ?? now()) - Date.parse(fix.at)) / HOUR).toFixed(1), next: said[fix.step](fix) });
+  const all = () => fixes(facts()), one = (id) => all().find((fix) => fix.id === id);
 
   return {
     has: (id) => one(id) !== undefined,
     /** Every fix, those not ended first. */
-    list: () => all().sort((a, b) => ["applied", "refused"].includes(a.step) - ["applied", "refused"].includes(b.step)).map(shown),
+    list: () => all().sort((a, b) => ENDED.includes(a.step) - ENDED.includes(b.step)).map(shown),
     get: (id) => ({ status: 200, body: shown(one(id)) }),
-    open({ by, broken, commit, test, mind, skills, party, change, ...more }) {
-      const strange = Object.keys(more).filter((key) => key !== "workflow");
-      if (strange.length) return refuse(400, `${strange.join(", ")}: a fix is opened with { by, broken, commit, test, mind, skills, party, change } and no mark of its own`);
+    open({ workflow: _, by, broken, commit, test, check, ...more }) {
+      const strange = Object.keys(more);
+      if (strange.length) return refuse(400, `${strange.join(", ")}: a fix is opened with { by, broken, commit, test, check } and no more`);
       if (typeof broken !== "string" || !broken.trim()) return refuse(400, "broken: what is broken, in a sentence");
-      const sha = onMain(commit);
-      if (!sha || !repo.isAncestor(sha, "HEAD")) return refuse(400, "commit: the commit on main, and in the code this hub plays, that mends it as a setting");
+      const sha = landed(commit);
+      if (!sha) return refuse(400, "commit: the commit on main, and in the code this hub plays, that mends it as a setting");
       if (typeof test !== "string" || !test.startsWith("tests/") || !repo.git(["ls-tree", "--name-only", sha, "--", test])) return refuse(400, `test: the file under tests/, in ${sha.slice(0, 9)}, that fails without it`);
-      const fix = { type: "fix", id: `fix-${Date.now().toString(36)}`, at: now(), by, broken, commit: sha, test, mind, skills, party, change, first: FIRST + all().length * STARTS };
+      if (!check || !Object.hasOwn(plays, check.play)) return refuse(400, `check: { play, ... }: one of ${Object.keys(plays).join(", ")}, and what that route is asked`);
+      const fix = { type: "fix", id: `fix-${Date.now().toString(36)}`, at: now(), by, broken, commit: sha, test, check };
       const asked = played(fix);
       if (asked.status !== 202) return asked;
       record(fix);
       return this.get(fix.id);
     },
-    /** Have fix `id`'s set played again, where it stopped before its end. */
+    /** Have fix `id`'s check played again, where it stopped before its end. */
     play(id) {
       const fix = one(id);
-      if (fix.step !== "play" || playing().includes(id)) return refuse(409, `it is at ${fix.step}, its set ${fix.step === "play" ? "asked" : "read"}`);
+      if (fix.step !== "play" || playing(id)) return refuse(409, `it is at ${fix.step}, its check ${fix.step === "play" ? "asked" : "ended"}`);
       const asked = played(fix);
       return asked.status === 202 ? this.get(id) : asked;
     },
-    /** Say that `commit` made fix `id`'s mend the only code. */
+    /** Say that `commit` made fix `id`'s mend the only code: taken once the game takes no fighter with its setting. */
     applied(id, { by, commit }) {
-      const fix = one(id), sha = onMain(commit);
+      const fix = one(id), sha = landed(commit);
       if (fix.step !== "apply") return refuse(409, `it is at ${fix.step}`);
-      if (!sha || sha === fix.commit || !repo.isAncestor(fix.commit, sha) || !repo.moved(fix.commit, sha).length)
-        return refuse(400, `commit: a commit on main after ${fix.commit.slice(0, 9)} that changes the game's code`);
+      if (!sha || sha === fix.commit || !repo.isAncestor(fix.commit, sha)) return refuse(400, `commit: a commit on main after ${fix.commit.slice(0, 9)}, in the code this hub plays`);
+      if (plays[fix.check.play].tried(fix.check).includes(null)) return refuse(409, "its setting can still be picked in the code this hub was started on");
       record({ type: "applied", at: now(), by, fix: id, commit: sha });
+      resume();
+      return this.get(id);
+    },
+    /** Close fix `id` as not done, and `why`: what its check still plays decides nothing. */
+    drop(id, { by, why }) {
+      const { step } = one(id);
+      if (ENDED.includes(step)) return refuse(409, `it is at ${step}`);
+      if (typeof why !== "string" || !why.trim()) return refuse(400, "why: why it is not done, in a sentence");
+      record({ type: "dropped", at: now(), by, fix: id, why });
       resume();
       return this.get(id);
     },

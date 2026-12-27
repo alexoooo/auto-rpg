@@ -492,3 +492,10 @@ export function besidePlays(set, plays) {
       said: `${r(mine)} against ${r(m)} ± ${r(spread)} over three plays (${each.map(r).join(", ")}); paired by play ${paired.map(({ change, se }) => `${change >= 0 ? "+" : ""}${change} ± ${se}`).join(", ")}` }];
   }));
 }
+
+/** The rows of `BESIDE` a set must not be surely worse in, each by the way it is worse: 1 where more is worse. */
+const WORSE = { score: -1, falls: 1 };
+
+/** The rows of `WORSE` that `rows` (`besidePlays`'s) says the set is surely worse in, each as said: past its 95 in 100 error, paired with each of the plays. */
+export const worseBeside = (rows) => Object.entries(WORSE).filter(([row, worse]) => rows[row].paired.every(({ change, se }) => worse * change > 1.96 * se))
+  .map(([row]) => `${row}, ${rows[row].said}`);

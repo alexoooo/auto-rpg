@@ -319,7 +319,7 @@ type Slide = readonly [
  * are megabytes a reading: they are kept apart from it in the record (`hub/record.mjs`), read by
  * `boutsOf`, and the fact keeps how many and what they read against each opponent.
  */
-export interface LapsesRead {
+export interface LapsesRead extends Checked {
   readonly type: "lapses";
   readonly at: string;
   readonly by: string;
@@ -653,21 +653,19 @@ export interface Cause {
  * **A set of crypt runs read** (`POST /tasks/rootbound`), named by its log (`set`): the fighter, the changes on in half its
  * starts each, and what each brought (`readMixed`, `hub/mixed.mjs`).
  */
-export interface CryptRead {
+export interface CryptRead extends Checked {
   readonly type: "crypt";
   readonly at: string;
   readonly by: string;
   readonly commit: string;
   readonly set: string;
-  /** The fix it is the check of, where it is one's (`FixOpened`). */
-  readonly fix?: string;
   readonly asked: Readonly<Record<string, unknown>>;
   readonly read: Readonly<Record<string, unknown>>;
 }
 
 /**
- * **A plain fault mended, opened to be applied** (`hub/fix.mjs`): what is `broken`, the `commit` that mends it as a setting and
- * the `test` that fails without it; the fighter it is played on and the `change` that puts the setting on; and the first of its starts.
+ * **A plain fault mended, opened to be applied** (`hub/fix.mjs`): what is `broken`, the `commit` that mends it as a setting, the `test`
+ * that fails without it, and its `check`: the route of the play that decides it (`play`) and what that route is asked.
  */
 export interface FixOpened {
   readonly type: "fix";
@@ -677,11 +675,7 @@ export interface FixOpened {
   readonly broken: string;
   readonly commit: string;
   readonly test: string;
-  readonly mind?: unknown;
-  readonly skills?: readonly string[];
-  readonly party?: unknown;
-  readonly change: Readonly<Record<string, unknown>>;
-  readonly first: number;
+  readonly check: Readonly<Record<string, unknown>> & { readonly play: string };
 }
 
 /** That `commit` made the mend of `fix` the only code. */
@@ -691,6 +685,21 @@ export interface FixApplied {
   readonly by: string;
   readonly fix: string;
   readonly commit: string;
+}
+
+/** That `fix` was closed as not done, and `why`. */
+export interface FixDropped {
+  readonly type: "dropped";
+  readonly at: string;
+  readonly by: string;
+  readonly fix: string;
+  readonly why: string;
+}
+
+/** What a play that was a fix's check says of it: the `fix`, and the figures it read surely `worse`, each as said. */
+interface Checked {
+  readonly fix?: string;
+  readonly worse?: readonly string[];
 }
 
 /**
@@ -1266,7 +1275,8 @@ export interface Limp {
   readonly note?: string;
 }
 
-export type HubEvent = Tried | ComputeReading | Limp | LapsesRead | MomentsKept | Drilled | CryptRead | FixOpened | FixApplied | SkillEvent;
+export type HubEvent = Tried | ComputeReading | Limp | LapsesRead | MomentsKept | Drilled | CryptRead
+  | FixOpened | FixApplied | FixDropped | SkillEvent;
 
 /**
  * The turns of a compute reading that count: all but the first, which warms the thread. Over the first 14 readings the first was the

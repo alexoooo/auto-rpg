@@ -44,11 +44,13 @@ with `commit`, `gaps` (comma-separated), `within` (seconds) and `minimum` (openi
 ## A plain fault mended
 
 1. Commit the mend on main as a setting, its default unmoved, with a test that fails without it.
-2. `POST /tasks { workflow: "fix", by, broken, commit, test, mind, skills, party, change }`: `broken` in a sentence, and the fighter
-   and the `change` that puts the setting on, as a set of the Crypt takes them. It takes no mark of its own.
-3. The hub plays 144 starts of the Crypt with it and without, before all else that waits, and refuses it where it is surely worse in
-   wins, time to clear or falls.
-4. Where it is not, commit the mend as the only code, then `POST /tasks/<id>/applied { by, commit }`. Until then nothing else is played.
+2. `POST /tasks { workflow: "fix", by, broken, commit, test, check }`: `broken` in a sentence, and `check: { play, ... }` the one play
+   that decides it, `play` its route (`/lapses` with `beside`, `/tasks/rootbound` with `changes`) and the rest what that route is asked.
+3. The hub plays that check before all else that waits, nothing in its place, and refuses the mend where the play reads it surely worse:
+   in score or falls in bouts, in wins, time to clear or falls in a set of the Crypt.
+4. Where it is not, commit the mend as the only code, start the hub on it, then `POST /tasks/<id>/applied { by, commit }`: taken once
+   its setting can no longer be picked. Until then nothing else is played.
+5. `POST /tasks/<id>/drop { by, why }` closes it as not done.
 
 ## What an opponent costs
 

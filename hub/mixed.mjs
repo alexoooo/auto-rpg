@@ -60,3 +60,11 @@ export function readMixed(names, rows) {
   }));
   return { starts: rows.length, all: Object.fromEntries(measures.map((measure) => [measure, round(mean(rows.map((row) => row[measure])))])), changes: names.map((name, k) => ({ name, ...Object.fromEntries(measures.map((measure) => [measure, read[measure][k]])) })) };
 }
+
+/** The measures a change to the game must not be surely worse in, each by the way it is worse: 1 where more is worse. */
+const WORSE = { won: -1, seconds: 1, falls: 1 };
+
+/** The measures of `WORSE` that some change of `read` (`readMixed`'s) is surely worse in, each as said: its whole interval on the worse side of none. */
+export const worseMixed = (read) => read.changes.flatMap(({ name, ...measures }) => Object.entries(WORSE)
+  .filter(([measure, worse]) => Math.min(worse * measures[measure].from, worse * measures[measure].to) > 0)
+  .map(([measure]) => `${name}'s ${measure} by ${measures[measure].by} (${measures[measure].from} to ${measures[measure].to})`));
