@@ -830,11 +830,12 @@ function askCrypt({ by, set, mind, skills, party, changes, places, swings, falle
   const checkout = logged.checkout(tree);
   const refusal = checkout ? checkout.refusal() : `no checkout ${tree}`;
   if (refusal) return answered(409, { error: refusal });
-  const commit = checkout.commit();
+  // What it plays is the game's code, so a commit of anything else while it waits does not stop it.
+  const commit = checkout.commit(), gameCode = () => repository(checkout.path, LOADS).codeKey(), awaited = gameCode();
   const play = async log => {
-    if (checkout.commit() !== commit || checkout.refusal()) return log.say("Stopped: the checkout changed while waiting.");
+    if (gameCode() !== awaited || checkout.refusal()) return log.say("Stopped: the game's code changed while waiting.");
     // The game the checkout plays, this hub's own driver, which says what a start keeps, and the Node that runs both.
-    const code = [repository(checkout.path, LOADS).codeKey(), ...played.git(["hash-object", ...DRIVER, ...moments ? ["hub/crypt-moments.mjs"] : []]).split(/\s+/), process.version].join(" ");
+    const code = [awaited, ...played.git(["hash-object", ...DRIVER, ...moments ? ["hub/crypt-moments.mjs"] : []]).split(/\s+/), process.version].join(" ");
     const asked = { code, mind, skills, party, changes, places, swings, fallen, moments: moments && { of, kind, folder: join(ROOT, CRYPT_MOMENTS, of ? "" : basename(log.file, ".log")) }, draws };
     log.say(JSON.stringify({ commit, set, fix, ...asked }));
     await log.play(["hub/rootbound.mjs", set, pathToFileURL(join(checkout.path, "/")).href, JSON.stringify(asked), join(ROOT, ".tmp/rootbound")], ROOT);
