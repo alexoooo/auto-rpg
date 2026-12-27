@@ -523,6 +523,31 @@ test("a kick set so brings the weight over its standing foot where that foot is 
 });
 
 /**
+ * At a fallen skeleton he went down 1.5 times in 90 s, eight falls in ten as his kicking foot came down: held over the middle of his
+ * standing foot, his weight went past its outer edge, where no step of the kicking foot catches it but one across. No other test
+ * reads to which side of that foot his weight is asked.
+ */
+test("a kick set so holds the weight on the kicking foot's side of its standing foot's middle", async () => {
+  const stand = await coreStand(stock), body = stockBody(stand.built, stand.world, { servoSeconds: .1 }), hub = createSenses(stand.world);
+  try {
+    hub.add({ id: "foe", side: "foe", built: stand.built, out: () => false });
+    const senses = hub.add({ id: "kicker", side: "kicker", built: stand.built, out: () => false })();
+    const view = { ...body.commanded.view, down: false, senses }, { ends } = view.legs;
+    const inward = (set, foot, standing) => {
+      const kick = LOW_KICK_PART.make({ body: body.commanded, aim: () => ({ at: [0, 0, 1] }) }, { kind: "low-kick", ...set }, [{ name: "low-kick" }]);
+      const request = { id: 1, action: "low-kick", effector: foot, target: { kind: "body", body: "foe", region: { kind: "segment", segment: "upperTrunk" } } };
+      kick.start(view, request, { lower: 0 });
+      kick.update(view, [request], { lower: 0 }, 1 / 120);
+      assert.equal(kick.state.live.stage, "transfer", "his weight is on its way");
+      const [x] = kick.command(view, 1, { lower: 0 }).legs.centre, from = ends[standing].middle.x;
+      return +((x - from) * Math.sign(ends[foot].middle.x - from)).toFixed(4);
+    };
+    const both = (set) => [inward(set, "foot.right", "foot.left"), inward(set, "foot.left", "foot.right")];
+    assert.deepEqual([{}, { inside: .02 }].map(both), [[0, 0], [.02, .02]]);
+  } finally { hub.dispose(); body.dispose(); stand.dispose(); }
+});
+
+/**
  * In the Crypt he stood over a fallen foe with an arm on a tomb, shifted his weight for the kick 35 times and never swung, each settle
  * running out its time too: the arm counted as a hand or a knee on the floor. An empty Arena has nothing of that height to lean on.
  */
