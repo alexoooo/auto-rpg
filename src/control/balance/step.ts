@@ -87,7 +87,7 @@ interface WalkAsk {
   readonly hipPlan: number;
   readonly bend: number | null;
   readonly last: Side | null;
-  /** The side a first step put off had begun with, that it goes on with whatever way it is now asked (`BalanceTuning.lifted`). */
+  /** The side a first step put off had begun with, that it goes on with whatever way it is now asked. */
   readonly begun: Side | null;
   readonly under: Underway | null;
   /** The share of the leg's reach the step's landing is within (`reachableStep`); none, the whole of it. */
@@ -1499,8 +1499,9 @@ interface OwnStepAsk {
  * planned at, none of it along that one: it is planned again, so a step from a stand is not fallen
  * into for a walk asked one instant. One that turns the body on toward the heading is taken: put off, it was the other foot's
  * each time, and he stood. Nor is one whose weight shift something beside the body stops (`heldOff`):
- * the walk's next is the other foot's. Where a step is taken as it lifts (`BalanceTuning.lifted`) only one from a stand is put
- * off for a walk turned round, and one put off is its foot's still, the weight already shifted off it. `halted`
+ * the walk's next is the other foot's. A walk's step is taken as its foot lifts, so one put off before that leaves the turn as
+ * it was: taken as it was planned, the next was the foot's just landed, and lifted from beside a wide stride it dropped him. Only
+ * one from a stand is put off for a walk turned round, and it is its foot's still, the weight already shifted off it. `halted`
  * (`BalanceGoal.halt`), a walk's step not yet lifted is not taken, and no step settles the walk's end: it steps only to catch the
  * body. Returns the step to take, or null: none, or one a goal asked under way, which a goal that asks none drops.
  */
@@ -1516,14 +1517,14 @@ export function ownStep(s: StepPiece, { heading, facing, hip, halted, walk }: Ow
   // A step that turns the body toward `heading` is taken all the same: the walk it is planned at comes round as the body does.
   const turning = was.phase === "shift" && was.swing.facing !== undefined && was.swing.facing !== heading;
   // Under way, a walk's pace comes round over its steps: planned again, this one would go the same way.
-  const goesOn = s.tuning.lifted && step.stride !== null;
+  const goesOn = step.stride !== null;
   const turned = !turning && !goesOn && !!walk && !!step.striding && walk[0] * step.striding[0] + walk[1] * step.striding[1] <= 0;
   const held = was.phase === "shift" && heldOff(s, was);
   if (was.phase === "shift" && was.whose !== "asked" && !recovering(was) && (halted || turned || held)) {
     if (held && step.striding) step.stride = named(feet, was.swing.foot).side;
     step.underway = { phase: "stand", whose: was.whose, swing: was.swing };
   }
-  const begun = s.tuning.lifted && was.phase === "shift" && was.whose === "walk" ? named(feet, was.swing.foot).side : null;
+  const begun = was.phase === "shift" && was.whose === "walk" ? named(feet, was.swing.foot).side : null;
   // The height the plan holds the hips at: its own less the centre of mass's rise over them, or the goal's before it has one.
   const hipPlan = state.plan.on ? state.plan.at.y - s.rise : hip;
   // What every walk's step here is planned from but its walk, its planned hip height and its last and under way.
@@ -1622,7 +1623,7 @@ export function ownStep(s: StepPiece, { heading, facing, hip, halted, walk }: Ow
       planned = { whose: "recovery", swing: recoveryStep(s, { recovery, holding: hold, under: null, facing: facesAs }) };
       reading.recoveries += 1;
     }
-    const shifts = s.tuning.lifted && planned !== null && planned.swing.shift !== false;
+    const shifts = planned !== null && planned.swing.shift !== false;
     step.stride = !step.striding || !planned ? null : shifts ? step.stride : named(feet, planned.swing.foot).side;
     return planned;
   }
@@ -1792,7 +1793,7 @@ export function shiftWeight(s: StepPiece, underway: StepUnderway, height: number
   const bearer = otherFoot(s.feet, swing.foot);
   // The foot lifts at its swing's first command (`swingFoot`).
   const lift = (): void => {
-    if (s.tuning.lifted && step.striding && underway.whose !== "asked") step.stride = named(s.feet, swing.foot).side;
+    if (step.striding && underway.whose !== "asked") step.stride = named(s.feet, swing.foot).side;
     step.underway = { phase: "swing", whose: underway.whose, swing, pivoted: underway.pivoted, lifted: false, time: 0, met: false,
       flown: false, bore: false, launched: false, flew: 0, aim: null };
   };

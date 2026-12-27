@@ -111,7 +111,7 @@ export const recovering = (underway: StepUnderway): boolean => underway.whose ==
  */
 export interface StepState {
   underway: StepUnderway;
-  /** The foot of the last step of a walk, while it steps on without standing between, from its plan or its lift (`lifted`). */
+  /** The foot of the last step of a walk, while it steps on without standing between: from its lift, or its plan with no weight shifted. */
   stride: Side | null;
   /**
    * The walk the balance's step under way is for, if it is a walk's: the pace it was planned at

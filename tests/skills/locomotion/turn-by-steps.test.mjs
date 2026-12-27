@@ -71,18 +71,19 @@ test("a half turn keeps its foot and its side until the step lands", async () =>
  */
 test("a way he already faces is walked alike whether or not he turns by his steps", async () => {
   let putOff = 0;
-  for (const [first, then, pace] of [[0, 180, .5], [0, 90, .6], [180, 90, .6]]) {
-    const script = [[.5, first], [2.5, then]].map(([at, way]) => ({ at, orders: ordered(way, pace, toward(0)) }));
+  // Asked anew as he walks, and as his first step from a stand still shifts his weight, which is planned again.
+  for (const [first, then, pace, at] of [[0, 180, .5, 2.5], [0, 90, .6, 2.5], [180, 90, .6, 2.5], [0, 180, .5, .52], [180, 0, .5, .52]]) {
+    const script = [[.5, first], [at, then]].map(([from, way]) => ({ at: from, orders: ordered(way, pace, toward(0)) }));
     const [thrown, stepwise] = [[], []];
     for (const [variation, rows] of [["thrown", thrown], ["stepwise", stepwise]]) {
-      await walked(variation, script, 4.5, ({ whose, phase, own }, built) => rows.push({
-        whose, phase, foot: own?.foot, parts: [...built.body.built.segments.values()]
+      await walked(variation, script, 4.5, ({ whose, phase, own }, built, step) => rows.push({
+        whose, phase, asked: step === Math.floor(at * built.world.hz), parts: [...built.body.built.segments.values()]
           .map(({ pose: { position: p, rotation: q } }) => [p.x, p.y, p.z, q.x, q.y, q.z, q.w]),
       }));
     }
-    assert.ok(thrown.every(({ whose }) => whose !== "recovery" && whose !== "catch"), `the case: ${first} then ${then} is walked with no catch`);
-    putOff += thrown.filter(({ phase, foot }, k) => k > 0 && thrown[k - 1].phase === "shift" && phase === "shift" && foot !== thrown[k - 1].foot).length;
-    assert.deepEqual(stepwise, thrown, `${first} then ${then}`);
+    assert.ok(thrown.every(({ whose }) => whose !== "recovery" && whose !== "catch"), `the case: ${first} then ${then} at ${at} is walked with no catch`);
+    putOff += thrown.filter(({ phase, asked }) => asked && phase === "shift").length;
+    assert.deepEqual(stepwise, thrown, `${first} then ${then} at ${at}`);
   }
   assert.ok(putOff > 0, "the case: a step was planned again");
 });

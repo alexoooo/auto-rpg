@@ -104,6 +104,8 @@ measured**: without that table the Rogues stood two minutes without a strike.
   a person's. Only a step that leaves through its trailing toes is launched. *Repeated.*
 - **A walk thrown past what its feet hold given to a catch** (`balance/thrown`, `30ace281f`): falls .32 for .45 over 300
   bouts, though the newer Minds do not show the saving. *Shown.*
+- **A walk's step is taken as its foot lifts** (`92ceb0cbc`): one put off before that is not given to the foot just landed.
+  Falls 1.13 a run of the Crypt for 1.85 over 144 starts, half with it. *Shown*, on the man alone.
 
 **Does not work, and why**
 

@@ -10,12 +10,12 @@ import { loneWorld } from "../../../src/evaluation/lone.ts";
 const walk = (at, x, z) => ({ at, orders: { move: { kind: "direct", direction: { x, z } }, pace: .7, face: 0 } });
 
 /**
- * The empty-handed Warrior on `balance/lifted` walked by `script` for `seconds`: the `feet` he lifts, in order, `at` when, and his
+ * The empty-handed Warrior walked by `script` for `seconds`: the `feet` he lifts, in order, `at` when, and his
  * speed ahead at the end.
  */
 async function walked(script, seconds) {
   const built = await loneWorld(CONTEXT).build({ kind: "lone", engine: DEFAULT_ENGINE, lone: {
-    floorSize: 400, model: "man", skills: characterSkills("man", ["balance/lifted"]), mind: CONTEXT.catalog.minds["option-tuned"].config,
+    floorSize: 400, model: "man", skills: characterSkills("man", ["balance/thrown"]), mind: CONTEXT.catalog.minds["option-tuned"].config,
     script,
   } });
   assert.equal(built.refused, undefined);
