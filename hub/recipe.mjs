@@ -202,12 +202,12 @@ const playedOf = (events, s, type) => events.some((f) => f.type === type && f.at
 /**
  * **What a skill being developed is played on, the cheapest first**: `needs`, what is recorded of its task `s` before a request
  * may play it so (`has`), and how that is asked for (`by`). `kept`, kept moments of the Crypt played again, takes minutes: only an
- * open task comes before that.
+ * open task comes before that. A look is taken before its moments, whatever it says: a no keeps hours of search and training from a
+ * motion that does not work (`requireLook`), not a skill from minutes of fights that show whether it wins.
  */
 const ORDER = Object.freeze({
   kept: { needs: "its open task", by: (id) => `GET /tasks/${id}`, has: () => true },
-  moments: { needs: "its drill measured and its look passed", by: (id) => `GET /tasks/${id} says its next step`,
-    has: (s) => { const seen = s.verdicts.get(s.baseline?.look); return !!seen && (seen.looks || !!seen.motion); } },
+  moments: { needs: "its drill measured and looked at", by: (id) => `GET /tasks/${id} says its next step`, has: (s) => s.verdicts.has(s.baseline?.look) },
   bouts: { needs: "its moments of fights read", by: (id) => `its measure (GET /tasks/${id}), or POST /drills`,
     has: (s, events) => s.facts.some((f) => f.type === "measured" && f.fights?.read > 0) || playedOf(events, s, "drilled") },
   crypt: { needs: "whole bouts read", by: (id) => `POST /tasks/${id}/run { by, run: "${MIRROR.run}" }, or POST /lapses`,

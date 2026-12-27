@@ -30,7 +30,8 @@ import { frontierOf, ratingHistory, strongest } from "../src/app/hub/ratings.ts"
 import { FIRST_RUNS, foretold, judge, saidOf, skillTasks } from "../src/app/hub/skill-task.ts";
 
 // The turn by steps, the hands' balance and its rounds were played in fights, bouts or the Crypt with no task open, their moments never read.
-// The walk's mend was refused the moments its own cause was counted in, its fights having to be read first.
+// The walk's mend was refused the moments its own cause was counted in, its fights having to be read first. The turn by steps had won
+// 58 of 100 bouts by kills, and was refused the Crypt because its strips looked like a crouched shuffle.
 test("a variation that has not landed waits for the reading before the one asked, and a landed one does not", () => {
   const holding = (...skills) => ({ body: "man", physique: {}, attributes: {}, loadout: ["empty", "empty"], skills, mind: "option" });
   const rated = { type: "tried", at: "2026-01-01", by: "a", commit: "c", fighter: "f", configuration: holding("walk/square"), games: { g: [1, 0, 1] } };
@@ -39,9 +40,9 @@ test("a variation that has not landed waits for the reading before the one asked
   for (const kind of kinds) assert.equal(orderRefusal([rated], [holding(...own), holding("walk/square")], kind), null);
   assert.ok(said([]).every((why) => /no open task/.test(why)));
   const facts = [{ type: "skill-task", at: "2026-01-02", by: "a", task: "t", hub: HUB, body: "man", variation: "balance/stepwise", cell: "balance", panel: ["f"] }];
-  assert.deepEqual(said(facts).map((why) => why && /its look passed comes before/.test(why)), [null, true, true, true]);
+  assert.deepEqual(said(facts).map((why) => why && /its drill measured and looked at comes before/.test(why)), [null, true, true, true]);
   facts.push({ type: "measured", at: "2026-01-03", task: "t", of: "baseline", commit: "c", code: "k", look: "l", trials: 1, passed: 1, down: 0, value: 1 },
-    { type: "verdict", at: "2026-01-04", by: "b", task: "t", look: "l", looks: true, note: "" });
+    { type: "verdict", at: "2026-01-04", by: "b", task: "t", look: "l", looks: false, motion: false, note: "" });
   assert.deepEqual(said(facts).map((why) => why && /its moments of fights read comes before/.test(why)), [null, null, true, true]);
   facts.push({ type: "drilled", at: "2026-01-05", by: "a", fighter: "h", configuration: turn });
   assert.deepEqual(said(facts).map((why) => why && /whole bouts read comes before/.test(why)), [null, null, null, true]);

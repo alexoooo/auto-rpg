@@ -35,7 +35,8 @@ decides what to keep.
 - `npm run look -- <body> <skill/variation>`, run by the hub, plays it on its drill and draws strips
   at each change of stage. Someone who did not make the change reads them against how a person does
   the motion.
-- **A look is for finding what to mend.** What measures better is kept whatever its look says.
+- **A look is for finding what to mend**, and for keeping hours of search and training from a motion that does not work at all. What
+  measures better is kept whatever its look says, and a look's no keeps no skill from its fights, its bouts or the Crypt.
 - **A search, a training run or a record needs a look at its code as it is now** (`requireLook`,
   `research/look-gate.mjs`).
 - **See the striking point touch the target in a trace** before anything is tuned.
