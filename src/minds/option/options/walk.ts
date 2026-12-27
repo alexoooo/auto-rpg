@@ -53,11 +53,8 @@ export function walker(_spec: BodySpec, start: WalkStart, arrivals: WalkArrivalT
         return length > 0 ? length / most : 0;
       });
     }
-    // A walk sets off in the first stretch of its gait's speeds, so it goes on for that stretch's lag.
-    const { from, on, before } = WALK_STARTS[start].start({ x: where.x, z: where.z }, way, v, limits.stops[0]?.lag ?? 0);
-    const legs = legSeconds(limits, { from, way, frame: frameOf(face), on, ceiling: most, near });
-    if (before > 0) legs[0]! += before;
-    return legs;
+    const from = { x: where.x, z: where.z };
+    return legSeconds(limits, { from, way, frame: frameOf(face), on: WALK_STARTS[start].start(from, way, v), ceiling: most, near });
   };
   return {
     pace,

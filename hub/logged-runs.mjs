@@ -85,6 +85,11 @@ export class RunLog {
     return late ? null : exit;
   }
 
+  /** Once everything said so far is in the file. */
+  written() {
+    return new Promise((done) => this.stream.write("", done));
+  }
+
   /** Ends the log, once everything said is written. */
   close() {
     return new Promise((done) => this.stream.end(done));
@@ -95,7 +100,7 @@ export class RunLog {
 export class LoggedRuns {
   /**
    * `root` is the main checkout. `node(args, cwd)` starts a Node script as a child process.
-   * `queue(job, what)` puts a job on the hub's queue, `what` the route that asked it. `now()` is the time as the record writes it.
+   * `queue(job, what, fix)` puts a job on the hub's queue, `what` the route that asked it, for the fix `fix` where it is one's check. `now()` is the time as the record writes it.
    */
   constructor({ root, node, queue, now }) {
     this.root = resolve(root);
@@ -129,15 +134,15 @@ export class LoggedRuns {
 
   /**
    * Queues a run of `kind` as `asked`, ended once `hours` are spent, or where `beside` starts it
-   * at once beside the queue. `work(log)` is what it does, given its log (`RunLog`). The answer is
+   * at once beside the queue; `fix`, the fix it is the check of, where it is one's. `work(log)` is what it does, given its log (`RunLog`). The answer is
    * what was asked, with when (`since`) and where its log is (`log`, from the main checkout).
    */
-  start(kind, asked, hours, work, { beside = false } = {}) {
+  start(kind, asked, hours, work, { beside = false, fix } = {}) {
     const since = this.now();
     const name = createHash("sha1").update(JSON.stringify([kind, asked, since])).digest("hex").slice(0, 12);
     const queued = { ...asked, since, log: `.tmp/${kind}/${name}.log` };
     if (beside) this.run(kind, queued, hours, work).catch((error) => console.error(`a ${kind} run stopped: ${error.stack ?? error}`));
-    else this.queue(() => this.run(kind, queued, hours, work), kind);
+    else this.queue(() => this.run(kind, queued, hours, work), kind, fix);
     return queued;
   }
 

@@ -9,8 +9,9 @@
  * An agent works a task unattended, from its opening to its close (its `instruction`); the owner
  * may do any step of it on the page.
  *
- * - An agent or the owner opens a task (`POST /tasks { by, workflow: "skill", body, variation, cell }`) on a
- *   skill that is written or one that is not yet; one task a body's variation is open at a time,
+ * - An agent or the owner opens a task (`POST /tasks { by, workflow: "skill", body, variation, cell, hours }`) on a
+ *   skill that is written or one that is not yet, saying how long it is to take (`hub/clock.mjs`); it takes no more changes once enough
+ *   in a row were none better (`stopOf`); one task a body's variation is open at a time,
  *   across every hub whose record is pulled. Its panel is fixed then (`strongest`, written on its
  *   opening fact): the frontier's strongest fighters (one holding a variation being developed is
  *   not rated, `developing`, unless its body's own character holds it), which it is read on and
@@ -79,8 +80,9 @@
  *
  * A task is the hub's that opened it (`hub`, its machine's name): another's shows here as its
  * record has it and is worked there, and may be closed here. A measurement is of the code (`codeKey`), so the hub's own
- * commits of its record move nothing; a code the task has not read (a pull, another task's change)
- * is measured before a change is taken, and its counts beside the last show what the move did. Only
+ * commits of its record move nothing; nor does a code the task has not read (a pull, another task's
+ * change): it is read with the task's next change, or by itself where its holder asks (`POST /tasks/<id>/measure`), which a search or
+ * a run waits for. Of 237 such moves measured of themselves, 51 machine hours, 201 were not told apart. Only
  * committed code is measured: the hub refuses while a file is changed and not committed, as a
  * measure begins and as it ends (`unclean`), and measures once the task is read with none. What is in
  * flight (who holds a task, an error, the job running) is this hub's alone; a task's step is worked
@@ -105,7 +107,8 @@ import { FIGHTS, fightReader, inFights, inMoments, momentsReader, pairedOver, su
 import { GAPS } from "./bout.mjs";
 import { finish, mirror, mirrorRefusal } from "./finish.mjs";
 import { pinRegression, readRegression } from "./regression.mjs";
-import { BUDGET_HOURS, entrantOf, FINISH, INSTALL, installOf, instruction, nextOf, notWinning, ranOf, refereeing, RUNS, STALL, stagesOf, toInstall, unmetOf } from "./recipe.mjs";
+import { dueOf, NO_HOURS, upOf } from "./clock.mjs";
+import { BUDGET_HOURS, entrantOf, FINISH, INSTALL, installOf, instruction, nextOf, notWinning, ranOf, refereeing, RUNS, STALL, stagesOf, stopOf, stoppedBefore, toInstall, unmetOf } from "./recipe.mjs";
 import { ended, errorLine, lastJson, ran } from "./runs.mjs";
 
 /** This hub's name in the record: its machine's. */
@@ -122,9 +125,6 @@ const LEVELS = Object.freeze([CELL, FIRST_RUNS, DEAREST]);
 
 /** The line a verdict says whether the motion looks right by. */
 const LOOKS_LINE = "Looks like the motion:";
-
-/** How many of the files a code move moved its note names; a pull's may be hundreds. */
-const MOVED_NAMED = 12;
 
 /** The fewest and the most sets of its trials' draws a probe plays (`sets`): one is a probe's own, and each is its look played once more. */
 const SETS_LEAST = 2, SETS_MOST = 10;
@@ -285,10 +285,16 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
   const began = new Map(), stopped = new Map(), withdrawals = new Map();
   const stateOf = (id) => skillTasks(facts()).find((s) => s.task.task === id) ?? null;
   const mine = (s) => s.task.hub === HUB;
-  /** Where `s` is on `code`. */
-  const stepAt = skillStep;
-  /** Where `s` is: here, against the code checked out; another hub's, as its record leaves it. */
-  const stepOf = (s, code) => stepAt(s, mine(s) ? code : s.baseline?.code ?? "");
+  /** What a change, a probe or a search of a stopped task is refused with. */
+  const atStop = (s) => `it stopped: ${stopOf(s).why}. Close it with what was learnt; a new task takes it over`;
+  /** The tasks asked to be measured again on the code as it stands (`POST /tasks/<id>/measure`), until they are. */
+  const again = new Set();
+  /** Where `s` is. */
+  const stepOf = (s) => again.has(s.task.task) ? "measure" : skillStep(s);
+  /** Whether the code checked out is not the code `s` was last measured on: another task's change landed, or a pull. */
+  const moved = (s, code = codeKey()) => !!s.baseline && s.baseline.code !== code;
+  /** What a search or a run of `s` is refused with then: each decides on what its measure said. */
+  const measureFirst = (s) => refuse(409, `main's code has moved since ${s.baseline.commit.slice(0, 9)}, which it was measured on: POST /tasks/${s.task.task}/measure { "by" } first`);
   /** `SEARCHES` at `code` (`research/skills/skill-search.mjs`): each search by its name, what of it is data. */
   const searchesAt = (code = codeKey()) => exported("research/skills/skill-search.mjs", "SEARCHES", code);
   /**
@@ -339,7 +345,8 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
       running.set(id, [...(running.get(id) ?? []), kind]);
       began.set(key, now());
       stopped.delete(key);
-      try { await job(id); } catch (error) { stopped.set(key, String(error.message ?? error)); throw error; } finally {
+      // A task closed while its job waited begins nothing.
+      try { if (!stateOf(id)?.closed) await job(id); } catch (error) { stopped.set(key, String(error.message ?? error)); throw error; } finally {
         began.delete(key);
         if (kept) probesAsked.delete(key);
         // One of its kind ends: the others of the same kind still run.
@@ -449,7 +456,7 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
   const readFights = (s) => {
     if (pairedTask(s.task)) return;
     const id = s.task.task;
-    if (!mine(s) || s.closed || !s.baseline || unreadyToTune(s) || fightsOn(s) || queuedJob(`probe ${id}`) || running.has(id) || stepAt(s, codeKey()) === "measure" || repo.worktreeKey() !== s.baseline.code) return;
+    if (!mine(s) || s.closed || !s.baseline || unreadyToTune(s) || fightsOn(s) || queuedJob(`probe ${id}`) || running.has(id) || stepOf(s) === "measure" || repo.worktreeKey() !== s.baseline.code) return;
     queueJob(id, "probe", (task) => probe(task, "hub"));
   };
 
@@ -460,16 +467,17 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
 
   /** Task state `s` as the hub shows it on `code`: its step, who holds it, its input, facts, look, its code's fight reading (`fightsOn`, the one its gate decides on), how each cheaper reading of its changes foretold their fights (`foretold`) and stages. */
   const shown = (s, code = codeKey()) => {
-    const { task: id, body, variation, cell, hub, maxUntouched } = s.task, offered = s.candidate, looked = offered?.look ?? s.baseline?.look ?? null, step = stepOf(s, code), fights = fightsOn(s);
+    const { task: id, body, variation, cell, hub, maxUntouched } = s.task, offered = s.candidate, looked = offered?.look ?? s.baseline?.look ?? null, step = stepOf(s), fights = fightsOn(s);
     const { regression, rising } = s.task, search = s.closed || pairedTask(s.task) ? null : searchOf(variation, code);
     const paired = rising ? `POST /tasks/${id}/rises for paired training falls. After an independent motion verdict, confirm on committed code with { by, confirm: true }. GET /tasks/${id}/rises for both readings.` : regression && `Take and report a fix as usual. After the motion verdict, POST /lapses for ${regression.fighter} against ${regression.against} at ${regression.starts} starts on clean main. GET /tasks/${id}/regression for the paired result before close.`;
     const stages = stagesOf(s, step, code, { doing: doingOf(id), queued: (kind) => queuedJob(`${kind} ${id}`), winning: !notWinning(fights, s.task.trade), search });
-    const measuring = underway.get(id) ?? null;
+    const measuring = underway.get(id) ?? null, stopped = stopOf(s), before = s.task.follows ? stateOf(s.task.follows) : null;
     // What it is measuring and since when, in words: read until now from `measuring.on` by whoever knew to.
     const measuringSaid = measuring ? `the hub is measuring ${measuring.commit.slice(0, 9)}, its ${measuring.on}, since ${measuring.since}` : null;
     return { id, workflow: "skill", step, holder: holders.get(id) ?? null, mine: mine(s), error: errors.get(id) ?? null, measuring, measuringSaid,
-      next: mine(s) ? nextOf(id, step, stages, { paired, holder: holders.get(id) ?? null, measuring, fights, trade: s.task.trade, error: errors.get(id) ?? null, probing: !!running.get(id)?.includes("probe") || queuedJob(`probe ${id}`), best: backTo(s, fights), unready: unreadyToTune(s), asked: queued.has(id) || holders.get(id)?.by === "hub" }) : { who: "none", say: `it is ${s.task.hub}'s: worked there`, call: null },
-      input: { regression, rising, instruction: paired ?? instruction(id, { bar: s.task.bar, maxUntouched, feet: s.task.feet, search, runs: installOf(s) }), body, variation, cell, hub, curriculum: paired ? [CELL] : LEVELS, panel: s.task.panel ?? null, bar: s.task.bar ?? null, maxUntouched, feet: s.task.feet ?? null, trade: s.task.trade ?? null, with: s.task.with ?? [], search, searches: s.closed || paired ? [] : searchesOf(variation, code) },
+      next: mine(s) ? nextOf(id, step, stages, { paired, holder: holders.get(id) ?? null, measuring, fights, trade: s.task.trade, error: errors.get(id) ?? null, probing: !!running.get(id)?.includes("probe") || queuedJob(`probe ${id}`), best: backTo(s, fights), unready: unreadyToTune(s), stopped: stopped?.why, moved: moved(s, code) ? s.baseline.commit : null, asked: queued.has(id) || holders.get(id)?.by === "hub" }) : { who: "none", say: `it is ${s.task.hub}'s: worked there`, call: null },
+      input: { regression, rising, instruction: paired ?? instruction(id, { bar: s.task.bar, maxUntouched, feet: s.task.feet, search, runs: installOf(s) }), body, variation, cell, hub, due: s.task.due ?? null, worth: s.task.worth ?? null, cause: s.task.cause ?? null, curriculum: paired ? [CELL] : LEVELS, panel: s.task.panel ?? null, bar: s.task.bar ?? null, maxUntouched, feet: s.task.feet ?? null, trade: s.task.trade ?? null, with: s.task.with ?? [], search, searches: s.closed || paired ? [] : searchesOf(variation, code) },
+      stopped, follows: before && { task: before.task.task, cause: before.task.cause ?? null, ...stopOf(before) },
       facts: s.facts, baseline: s.baseline, fights: fights ?? null, foretold: foretold(s.changes.map(({ before, after }) => saidOf(before, after))), candidate: offered, tuning: s.tuning ? { ...s.tuning, progress: progressOf(s.tuning.out) } : null,
       looked, strips: looked ? stripsOf(looked).map((strip) => `${looked}/${strip}`) : [], shows: looked ? showsOf(looked) : [],
       stages };
@@ -813,13 +821,11 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
   async function measure(id) {
     queued.delete(id);
     const s = stateOf(id);
-    if (!s || !mine(s) || stepAt(s, codeKey()) !== "measure") return;
+    if (!s || !mine(s) || stepOf(s) !== "measure") return;
     if (unclean(id)) return;
     errors.delete(id);
-    // Whoever holds it as the hub takes it over: a code moved with no change reported was moved under their hold.
-    const held = holders.get(id)?.by ?? null;
     await asHub(id, async () => {
-      try { await measured(s, held); }
+      try { await measured(s); }
       catch (error) { errors.set(id, String(error.message ?? error)); throw error; }
       finally { underway.delete(id); }
     });
@@ -827,30 +833,11 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
 
   /**
    * Task state `s` measured on the code as it stands: its baseline, or its change judged against it.
-   * A code moved past its baseline with no change reported is judged as one (`by` "moved", the files
-   * of the code it moved its note, and who held the task then, `held`), as any commit, a pull's too,
-   * is: the head punch was measured 27 times as a baseline no one judged. Where every file moved is
-   * the referee's (`REFEREE`), the measuring changed: the code is measured again, the files said
-   * (`measuring`), and nothing judged; a move of the skill's code with the referee's is judged, so a
-   * change is not passed by a referee's file committed beside it.
+   * One measured before, with no change reported, is asked for (`again`): a new baseline, judging nothing.
+   * Main's code moved past a change before it was measured is read with it: the hub plays one tree.
    */
-  async function measured(s, held = null) {
-    const { task: id, body, variation, cell } = s.task, commit = repo.head(), code = codeKey(commit), seconds = clock();
-    let change = s.pending, measuring = null;
-    if (change && codeKey(change.commit) !== code) {
-      record({ type: "judged", at: now(), task: id, commit: change.commit, kept: false, why: "the code moved past it before it was measured: it is left in, and the code is measured again" });
-      commitRecord(`${id}: ${change.commit.slice(0, 9)} not judged, the code moved past it`);
-      return void queue(id);
-    }
-    if (!change && s.baseline && s.baseline.code !== code) {
-      const files = repo.moved(s.baseline.commit, commit);
-      if (files.every(refereeing)) measuring = files;
-      else {
-        const named = files.length > MOVED_NAMED ? `${files.slice(0, MOVED_NAMED).join(", ")} and ${files.length - MOVED_NAMED} more` : files.join(", ");
-        change = { type: "changed", at: now(), by: "moved", ...(held ? { held } : {}), task: id, commit, note: `the code moved with no change reported: ${named}` };
-        record(change);
-      }
-    }
+  async function measured(s) {
+    const { task: id, body, variation, cell } = s.task, commit = repo.head(), code = codeKey(commit), seconds = clock(), change = s.pending;
     // Watch only this automatic measure's children. Parallel banks share the stop, and all
     // children close before moved() queues the new code. Probes and searches run separately.
     const children = new Set();
@@ -888,6 +875,7 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
     if (moved()) return;
     if (looked.failed && !change) {
       record({ type: "measured", at: now(), task: id, of: "baseline", commit, code, look: null, failed: looked.failed, seconds: seconds(), ...NOTHING });
+      again.delete(id);
       return void commitRecord(`${id} measured: its look failed, ${looked.failed}`);
     }
     // Its fights wait on its motion: while it has not yet been ready to tune (`unreadyToTune`), a measure is its look alone, minutes where its fights are an hour; they are read once a look opens its tune (`readFights`).
@@ -901,11 +889,11 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
     const against = change ? pairedWith(s.baseline) : null, drill = looked.failed ? [] : drillSaid(id, code, looked, change ? s.baseline : null, fightsOn(s)?.game ?? null);
     const footing = looked.failed || !change ? [] : feetSaid(id, code, s.baseline);
     const fact = looked.failed ? { type: "measured", at: now(), task: id, of: "change", commit, code, look: null, failed: looked.failed, seconds: seconds(), ...NOTHING }
-      : { type: "measured", at: now(), task: id, of: change ? "change" : "baseline", commit, code, look: keptLook(looked), ...looked.count, ...(drill.length ? { drill } : {}), ...(footing.length ? { footing } : {}), fights: against ? { ...fought, against } : fought, ...(looked.from ? { from: looked.from } : {}), seconds: seconds(),
-        ...(measuring?.length ? { measuring } : {}) };
+      : { type: "measured", at: now(), task: id, of: change ? "change" : "baseline", commit, code, look: keptLook(looked), ...looked.count, ...(drill.length ? { drill } : {}), ...(footing.length ? { footing } : {}), fights: against ? { ...fought, against } : fought, ...(looked.from ? { from: looked.from } : {}), seconds: seconds() };
     record(fact);
+    again.delete(id);
     if (!change) {
-      commitRecord(`${id} measured${measuring?.length ? ` again, the measuring changed (${measuring.join(", ")})` : ""}: ${counts(fact)}`);
+      commitRecord(`${id} measured: ${counts(fact)}`);
       return void carryKept(id);
     }
     // What the hub says of it, against the code it changed and against the task's best code; the agent decides what to keep.
@@ -1012,7 +1000,7 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
    * written, so what it does in fights was never read.
    */
   function carryLook(id) {
-    const s = stateOf(id), step = s && mine(s) ? stepAt(s, codeKey()) : null;
+    const s = stateOf(id), step = s && mine(s) ? stepOf(s) : null;
     if (!s?.candidate || (step !== "look" && step !== "change")) return false;
     const { look: looked, lookCode: code, counted } = s.candidate, first = firstOn(s, looked);
     if (!first || first.look === looked || s.approved === first.looks) return false;
@@ -1189,7 +1177,7 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
       if (paused.get()) return null;
       const s = stateOf(id);
       if (!s) return { refused: "no such task" };
-      const holder = holders.get(id), step = stepAt(s, codeKey()), hubs = holder?.by === "hub" || step === "measure";
+      const holder = holders.get(id), step = stepOf(s), hubs = holder?.by === "hub" || step === "measure";
       const taken = !hubs && !holder ? (holders.set(id, { by, since: now() }), true) : false;
       const got = askProbe(id, { by, ...asked }, { listed: true });
       if (got.status === 200) { one.at = now(); one.key = got.body.key; saveList(); break; }
@@ -1219,9 +1207,9 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
     if (!s) return null;
     if (measuring) return `its task is being measured, its ${measuring.on} since ${measuring.since}: it is asked as the measure ends`;
     if (holders.get(id)?.by === "hub") return `the hub is working on its task${doing ? ` (its ${doing})` : ""}: it is asked as the hub lets go`;
-    if (stepAt(s, codeKey()) !== "measure") return null;
+    if (stepOf(s) !== "measure") return null;
     const last = errors.get(id);
-    return `its task stands at "measure", the code checked out not the code it measured, and a probe of the main tree waits on that measure: `
+    return `its task stands at "measure", and a probe of the main tree waits on that measure: `
       + (!last ? "it is asked of the hub's queue" : waiting.has(id) ? `it is refused, ${last}` : `it last stopped, ${last}`);
   };
   /**
@@ -1268,7 +1256,7 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
   const riseRefusal = (s, code) => {
     if (code !== risingCode.codeKey() || repo.worktreeKey() !== codeKey()) return "Commit the code before confirming";
     const verdict = s.verdicts.get(s.baseline?.look);
-    if (stepAt(s, codeKey()) !== "change" || !s.baseline?.look || !(verdict?.looks || verdict?.motion))
+    if (stepOf(s) !== "change" || moved(s) || !s.baseline?.look || !(verdict?.looks || verdict?.motion))
       return "The current motion needs an independent positive verdict";
     return null;
   };
@@ -1309,11 +1297,12 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
       to ??= CELL;
       if (to !== CELL) return refuse(400, "A paired task probes its cell only");
     }
-    const hubs = !!s && (holder?.by === "hub" || ((!holder || holder.by === by) && stepAt(s, codeKey()) === "measure"));
+    const hubs = !!s && (holder?.by === "hub" || ((!holder || holder.by === by) && stepOf(s) === "measure"));
     const beside = hubs && tree !== undefined && to === CELL && (listed || by === "owner" || holder?.by === by || workedOn(s, by));
     const refused = beside ? (mine(s) ? null : refuse(409, `it is ${s.task.hub}'s: probed there`)) : refusedTo(s, by, "probed");
     if (refused) return refused;
-    const step = stepAt(s, codeKey());
+    if (stopOf(s)) return refuse(409, atStop(s));
+    const step = stepOf(s);
     if (!beside && step !== "change" && step !== "look") return refuse(409, `it is ${step}: a probe is of the code as it is worked on`);
     if (to !== undefined && !LEVELS.includes(to)) return refuse(400, `its curriculum has no level "${to}": ${LEVELS.map((level) => `"${level}"`).join(", ")}`);
     // Settings set (`set`), to its cell alone: each a place under its skill's research tuning, what its look is given (`probe`), none within another's. Its first runs in fights take a design's points, each moment under one of many, and keep what they read as the code's: one point played on every moment, kept apart, is not theirs to play.
@@ -1372,7 +1361,7 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
     /** A task as it stands; read at "measure", the measure it waits on is queued (as `take` does), unless the last one stopped on an error other than a file not committed (`unclean`). */
     get: (id) => {
       const s = stateOf(id);
-      if (mine(s) && (!errors.has(id) || waiting.has(id)) && stepAt(s, codeKey()) === "measure") queue(id);
+      if (mine(s) && (!errors.has(id) || waiting.has(id)) && stepOf(s) === "measure") queue(id);
       else readFights(s);
       return answer(200, shown(stateOf(id)));
     },
@@ -1396,7 +1385,7 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
       for (const s of skillTasks(facts())) {
         if (!mine(s) || carryLook(s.task.task)) continue;
         carryKept(s.task.task);
-        const step = stepAt(s, code);
+        const step = stepOf(s);
         if (step === "tune" && s.tuning) queueJob(s.task.task, "search", runSearch);
         else if (step === "tune") queueJob(s.task.task, "write", writeBest);
         else readFights(s);
@@ -1410,11 +1399,14 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
      * drill it is judged on); held to `bar` where one is given (`Bar`), its `note` saying on whose
      * word, in their words: a bar is the owner's; judged on its `feet` where they are named (`SkillTask.feet`).
      */
-    open({ by, body, variation, cell, bar, maxUntouched, note, feet, regression, rising }) {
+    open({ by, body, variation, cell, hours, bar, maxUntouched, note, feet, regression, rising }) {
       if (![body, variation, cell].every((x) => typeof x === "string" && x) || !variation.includes("/"))
         return refuse(400, "a skill task needs { by, workflow: \"skill\", body, variation: \"skill/variation\", cell }: npm run look's arguments");
       const open = skillTasks(facts()).find((s) => !s.closed && s.task.body === body && s.task.variation === variation);
       if (open) return refuse(409, `${open.task.task} is open on ${body}'s ${variation}, on ${open.task.hub}`);
+      const at = now(), due = dueOf(at, hours);
+      if (!due) return refuse(400, NO_HOURS);
+      const before = stoppedBefore(facts(), body, variation);
       if (bar != null) {
         const number = (x) => typeof x === "number" && Number.isFinite(x);
         if (typeof bar !== "object" || typeof bar.against !== "string" || !number(bar.within) || bar.within <= 0 || !number(bar.share) || bar.share <= 0 || bar.share > 1 || Object.keys(bar).length !== 3)
@@ -1430,7 +1422,7 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
         return refuse(400, `a task judged on its feet names the readings it is judged on: { feet: [...] }, of ${Object.keys(FEET).join(", ")}`);
       const id = `${body}-${variation.replace("/", "-")}-${Date.now().toString(36)}`;
       // Its panel is read with it open: from here a fighter holding its variation is not rated (`developing`).
-      const opening = { type: "skill-task", at: now(), by, task: id, hub: HUB, body, variation, cell };
+      const opening = { type: "skill-task", at, by, task: id, hub: HUB, body, variation, cell, due, ...(before ? { follows: before.task.task } : {}) };
       if (rising != null && (typeof rising !== "object" || Array.isArray(rising))) return refuse(400, "Give rising as an object");
       const plan = rising && risePlan({ ...opening, bar, maxUntouched, feet, regression }, by, rising);
       if (plan && plan.status !== 200) return plan;
@@ -1562,7 +1554,7 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
       if (!mine(s)) return refuse(409, `it is ${s.task.hub}'s: taken there`);
       // Taken again by its holder: an agent started again goes on where it was.
       if (holder && holder.by !== by) return refuse(409, `${holder.by} holds it`);
-      const step = stepAt(s, codeKey());
+      const step = stepOf(s);
       if (step === "measure") { queue(id); return refuse(409, `the hub is measuring it${errors.has(id) ? `; it last stopped: ${errors.get(id)}` : ""}`); }
       if (step !== "change" && step !== "look") return refuse(409, `it is ${step}`);
       holders.set(id, { by, since: now() });
@@ -1572,31 +1564,27 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
     /** An agent's change: one commit on the code the hub measured, the code as it stands. */
     result(id, { by, commit, note }) {
       const s = stateOf(id);
-      // A commit made while the hub measures the task (its measure begun as the code moved, `get`, or of the code before it, which it measures again on this), taken as moved: the report is still the change's, who made it and why, and its measure goes on. Its-way's arms were refused "take it first", made as the hub measured the code before them.
-      const measuring = holders.get(id)?.by === "hub" && stepAt(s, codeKey()) === "measure";
-      // And a commit made as the code moved under it, before the hub began its measure: none holds the task then, and a take is refused "the hub is measuring it".
-      const unheld = !holders.get(id) && stepAt(s, codeKey()) === "measure";
-      if (!measuring && !unheld && holders.get(id)?.by !== by) return refuse(409, "take it first");
+      if (holders.get(id)?.by !== by) return refuse(409, "take it first");
       if (typeof note !== "string" || !note.trim()) return refuse(400, "say what the change is and why: { note }");
+      if (stopOf(s)) return refuse(409, atStop(s));
       let sha;
       try { sha = repo.git(["rev-parse", "--verify", `${commit}^{commit}`]); } catch { return refuse(400, `no commit ${commit}`); }
       const parents = repo.git(["rev-list", "--parents", "-n", "1", sha]).split(" ").slice(1), touched = repo.git(["diff-tree", "--no-commit-id", "--name-only", "-r", "-z", sha]).split("\0").filter(Boolean);
       if (parents.length !== 1) return refuse(400, "one commit, not a merge");
       if (!repo.isAncestor(sha, "HEAD")) return refuse(400, `${sha.slice(0, 9)} is not on the branch checked out here`);
-      // Made on the code measured, or on commits since it (another task's change landed first, on the one tree they share): those are named with it, as its measure reads them too.
-      const since = codeKey(parents[0]) === s.baseline.code ? [] : repo.isAncestor(s.baseline.commit, parents[0]) ? repo.git(["rev-list", `${s.baseline.commit}..${parents[0]}`]).split(/\s+/).filter(Boolean) : null;
-      if (!since) return refuse(400, `its parent is not the code the hub measured (${s.baseline.commit.slice(0, 9)}) nor a commit since it: make it on that`);
+      // Made on the code measured, or on a commit since it: the others' commits since then, before it and after, are named with it, as its measure reads them too.
+      const from = codeKey(parents[0]) === s.baseline.code ? parents[0] : repo.isAncestor(s.baseline.commit, parents[0]) ? s.baseline.commit : null;
+      if (!from) return refuse(400, `its parent is not the code the hub measured (${s.baseline.commit.slice(0, 9)}) nor a commit since it: make it on that`);
+      const since = repo.git(["rev-list", `${from}..HEAD`]).split(/\s+/).filter((one) => one && one !== sha);
       // What it changes is what differs from the code measured: a file it puts back as it was there (one its own earlier commit since touched) it does not change.
       const net = new Set(repo.git(["diff", "--name-only", "-z", s.baseline.commit, sha]).split("\0").filter(Boolean)), changes = touched.filter((file) => net.has(file));
       if (!changes.length || changes.some(notCode)) return refuse(400, "a change changes code, and no hub file or look");
       if (changes.some(refereeing)) return refuse(400, `a skill's change changes nothing that measures or judges it (REFEREE, hub/recipe.mjs): ${changes.filter(refereeing).join(", ")}. A defect there is reported on the task: POST /tasks/${id}/report { "by", "note" }`);
-      if (codeKey(sha) !== codeKey()) return refuse(400, "the code has moved past it: one commit, the last of the code");
       const dirty = repo.uncommitted();
       if (dirty.length) return refuse(400, `${dirty.join(", ")} changed and not committed: the hub measures committed code alone`);
-      const besides = since.length ? ` (made on ${since.length} commit${since.length === 1 ? "" : "s"} since the code measured, read with it: ${since.map((one) => one.slice(0, 9)).join(", ")})` : "";
+      const besides = since.length ? ` (read with ${since.length} other commit${since.length === 1 ? "" : "s"} since the code measured: ${since.map((one) => one.slice(0, 9)).join(", ")})` : "";
       record({ type: "changed", at: now(), by, task: id, commit: sha, note: note.trim() + besides });
-      commitRecord(`${id}: ${by}'s ${sha.slice(0, 9)} ${measuring ? "reported, its measure begun as the code moved" : "to measure"}`);
-      if (measuring) return answer(200, shown(stateOf(id)));
+      commitRecord(`${id}: ${by}'s ${sha.slice(0, 9)} to measure`);
       holders.delete(id);
       queue(id);
       return answer(200, shown(stateOf(id)));
@@ -1630,7 +1618,7 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
         commitRecord(`${id}: ${named.split("/").at(-1)} ${looks ? "looks like the motion" : "does not look like the motion"}`);
         return answered(id);
       }
-      const step = stepAt(s, codeKey());
+      const step = stepOf(s);
       if (step !== "look" && step !== "change") return refuse(409, `it is ${step}: a verdict is on a code measured and kept, or on a look it measured, named by its id: { look }`);
       if (step === "look" && s.candidate) {
         const { look: looked, lookCode: code, counted } = s.candidate;
@@ -1656,7 +1644,9 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
       if (pairedTask(s.task)) return refuse(409, "A paired task uses its own check");
       const searches = searchesOf(s.task.variation), search = named ?? searches[0] ?? null, refused = refusedTo(s, by, "tuned");
       if (refused) return refused;
-      const step = stepAt(s, codeKey());
+      const step = stepOf(s);
+      if (stopOf(s)) return refuse(409, atStop(s));
+      if (moved(s)) return measureFirst(s);
       if (step !== "change") return refuse(409, `it is ${step}: a search begins on a code kept and looked at`);
       if (!search) return refuse(409, `${s.task.variation} has no search: one is added to SEARCHES (research/skills/skill-search.mjs) as a change`);
       if (!searches.includes(search)) return refuse(400, `search: one of ${s.task.variation}'s (${searches.join(", ")}), or none for its first`);
@@ -1680,8 +1670,9 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
       if (refused) return refused;
       if (!step && RUNS.some((one) => one.run === name)) return refuse(409, `${name} is not asked of ${s.task.variation}: ${INSTALL.find((one) => one.run === name)?.of ? `it is ${INSTALL.find((one) => one.run === name).of.join(" and ")}'s` : "it makes no Option of the Mind, so it has no price of its own"}`);
       if (!step) return refuse(400, `run: one of ${asked.map((one) => one.run).join(", ")}`);
-      const at = stepAt(s, codeKey());
+      const at = stepOf(s);
       if (at !== "change") return refuse(409, `it is ${at}: a run is on a code kept and looked at`);
+      if (moved(s)) return measureFirst(s);
       if (INSTALL.some((one) => one.run === step.run) && !step.prices && searchOf(s.task.variation) && !s.facts.some((f) => f.type === "tuned")) return refuse(409, "it is not tuned: its search ends before it is installed (the recipe's step 4)");
       if (step.mirror ? mirrorRefusal(bouts) : bouts !== undefined) return refuse(400, step.mirror ? mirrorRefusal(bouts) : "bouts: its mirror's alone");
       if (starts !== undefined && (name !== FINISH || !Number.isInteger(starts) || starts <= GAPS.length || starts > 1 + 1000 * (GAPS.at(-1) - GAPS[0]))) {
@@ -1698,6 +1689,19 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
       if (refusedHours(hours)) return refusedHours(hours);
       holders.delete(id);
       queueJob(id, `run ${name}`, (task) => runInstall(task, step, by, hours ?? BUDGET_HOURS, { bouts, starts }));
+      return answer(200, shown(stateOf(id)));
+    },
+
+    /** Measure the task again on the code as it stands, for whoever holds it or the owner: a baseline anew, where another's change it is to be read without has landed. */
+    measure(id, { by }) {
+      const s = stateOf(id), refused = refusedTo(s, by, "measured"), step = stepOf(s);
+      if (refused) return refused;
+      if (step !== "change" && step !== "look") return refuse(409, `it is ${step}`);
+      if (!moved(s)) return refuse(409, "it was measured on this code");
+      again.add(id);
+      errors.delete(id);
+      holders.delete(id);
+      queue(id);
       return answer(200, shown(stateOf(id)));
     },
 
@@ -1866,13 +1870,14 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
      * `reopened` a task closed, or `closed` one, by anyone but one that holds it not: done
      * (`met`) where every install run is run and its finish met, else not met, with why (`note`).
      */
-    end(id, { by, note }, type) {
-      const s = stateOf(id);
+    end(id, { by, note, hours }, type) {
+      const s = stateOf(id), at = now(), due = type === "reopened" ? dueOf(at, hours) : undefined;
       // An end starts no work, so any hub that has the record closes any task; one opened again is measured by its own.
       if (type === "reopened" && !mine(s)) return refuse(409, `it is ${s.task.hub}'s: reopened there`);
       const holder = holders.get(id);
       if (holder && holder.by !== by) return refuse(409, `${holder.by} holds it`);
       if (type === "reopened" && !s.closed) return refuse(409, "it is not closed");
+      if (due === null) return refuse(400, NO_HOURS);
       if (type === "reopened" && !s.task.panel) return refuse(409, "it was opened before a task's opponents were fixed as it opens: open a new task on its variation");
       if (type === "closed" && s.closed) return refuse(409, "it is closed");
       const regression = type === "closed" && s.task.regression ? readRegression(store, played, repo, s) : undefined;
@@ -1884,11 +1889,22 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
       const rated = type === "closed" ? s.facts.findLast((f) => f.type === "ran" && f.run === FINISH && f.rated)?.rated : undefined;
       const met = type === "closed" ? gate?.met ?? !left.length : undefined;
       holders.delete(id);
-      record({ type, at: now(), by, task: id, ...(met === undefined ? {} : { met }), ...(regression ? { regression } : {}), ...(why ? { note: why } : {}) });
+      record({ type, at, by, task: id, ...(due ? { due } : {}), ...(met === undefined ? {} : { met }), ...(regression ? { regression } : {}), ...(why ? { note: why } : {}) });
       const done = s.task.rising ? "paired rises met" : regression ? "paired regression met" : `done, it fights better (the record ${rated?.record?.rating})`;
       commitRecord(`${id} ${type} by ${by}${met === undefined ? "" : met ? `: ${done}` : `, not met: ${why.split("\n")[0]}`}`);
       if (type === "reopened") queue(id);
       return answer(200, shown(stateOf(id)));
+    },
+
+    /** Close each open task of this hub's whose time is up (`upOf`). One the hub is at work on is closed as that work ends, its search or run stopped. */
+    overdue() {
+      for (const s of skillTasks(facts())) {
+        const id = s.task.task, note = !s.closed && mine(s) ? upOf(s.task.due, now()) : null;
+        if (!note) continue;
+        if (hubWorks.has(id)) { if (searching.has(id)) workflow.stop(id, "hub"); continue; }
+        holders.delete(id);
+        workflow.end(id, { by: "hub", note }, "closed");
+      }
     },
   };
   return workflow;

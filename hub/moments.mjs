@@ -41,11 +41,10 @@ import { isMainThread, parentPort, threadId } from "node:worker_threads";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { MOMENT_KINDS, stepsOf, STUB } from "../src/evaluation/feet.ts";
 import { builtBout, gapsOf } from "./bout.mjs";
-import { Vector3 } from "../src/core/math/vector.ts";
-import { centreOfToRef } from "../src/core/bodies/read-motion.ts";
 import { EVERY, KINDS, NUDGE, playedFor, PUNCH_MOST, RUN } from "./drills.mjs";
 import { SIDES } from "../src/game/arena/duel.ts";
 import { watchLapses } from "./lapses.mjs";
+import { nudged } from "./nudged.mjs";
 import { workerJobs } from "../research/worker-jobs.mjs";
 import { keysOf, traceColumns, traceFile } from "../research/trace-paths.mjs";
 import { defaultLanes, simulationWorker } from "../scripts/lanes.mjs";
@@ -150,15 +149,6 @@ async function readMoment({ fighter, opponent, from, moment, nudge = null, trace
     const lifts = own.lifts.map((step) => round(step[0] - moment.time)), sooner = own.lifts.filter((step) => step[45] !== null).length;
     return { fell: fall && [round(fall[0] - moment.time), fall[1], fall[5], fall[6]], kinds, stubs, sooner, captured: captured.length ? [Math.min(...captured), Math.max(...captured)] : null, steps, lifts, ...(traced ? { trace: { keys, read: { ...traced.read(), blows } } } : {}) };
   } finally { dispose(); }
-}
-
-/** Give `built`'s every part `speed` m/s across the floor at `angle` (rad): an impulse through each part's centre, its mass times that. */
-function nudged(built, { speed, angle }) {
-  const at = new Vector3(), impulse = new Vector3();
-  for (const part of built.segments.values()) {
-    const m = part.rigid.mass * speed;
-    part.body.applyImpulse(impulse.set(m * Math.cos(angle), 0, m * Math.sin(angle)), centreOfToRef(part, at));
-  }
 }
 
 if (!isMainThread) {

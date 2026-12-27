@@ -2,9 +2,10 @@
  * **A search's root as the fight record keeps it** (`record.mjs`'s `reading`): the state as the
  * fitted leaf reads it (`readingAt`), each Option on offer as its model prices one try
  * (`OFFERED`), and what the body strikes from and is about to be touched by (`strikerState`), which
- * no Mind reads yet. Read where `move-prior-hook.mjs` hands a tree search's root to `__searchLines`, by
- * the record's worker and by a fork that watches (`rollout`'s `watch`). It imports the Mind's code,
- * so it is loaded after the hooks are registered.
+ * no Mind reads yet.
+ * Read where `move-prior-hook.mjs` hands a tree search's root to `__searchLines`, by the record's
+ * worker and by a fork that watches (`rollout`'s `watch`). It imports the Mind's code, so it is
+ * loaded after the hooks are registered.
  */
 import { graceAt } from "../../src/minds/option/situation/reach-memory.ts";
 import { offeredOf, readingAt } from "../../src/minds/option/predictions/value/state-value.ts";

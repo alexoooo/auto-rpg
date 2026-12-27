@@ -461,9 +461,9 @@ const taskFold = (task) => foldRead(`task ${task.id}`, [`${task.input.body}'s ${
 
 /** A skill task: what it works on and where it is, its history newest first, the strips of its code as kept, and the owner's buttons. */
 const skillTask = (task) => {
-  const { body, variation, cell } = task.input, said = el("p", { className: "note error" }), why = el("input", { placeholder: "why it ends here, if not done", style: "width: 18em" });
+  const { body, variation, cell } = task.input, said = el("p", { className: "note error" }), why = el("input", { placeholder: "why it ends here, if not done", style: "width: 18em" }), hours = el("input", { placeholder: "hours to its answer" });
   const buttons = !task.mine ? null : el("span", {},
-    task.step === "closed" ? el("button", { className: "act", type: "button", textContent: "Reopen", onclick: () => post(`/tasks/${task.id}/reopen`, {}, said) }) : null, " ",
+    task.step === "closed" ? el("button", { className: "act", type: "button", textContent: "Reopen", onclick: () => post(`/tasks/${task.id}/reopen`, { hours: Number(hours.value) }, said) }) : null, " ", task.step === "closed" ? hours : null,
     task.step !== "closed" ? el("button", { className: "act", type: "button", textContent: "Close", title: "ends it; not done, it is recorded not met, with why: write it in the box beside",
       onclick: () => post(`/tasks/${task.id}/close`, { note: why.value }, said) }) : null, " ", task.step !== "closed" ? why : null);
   const progress = task.tuning?.progress, searching = task.step === "tune" && task.tuning ? el("p", { className: "note" },
@@ -500,12 +500,13 @@ const skillTask = (task) => {
 const allTasks = (tasks) => {
   const said = el("span", { className: "error" }), field = (name, value, hint) => el("input", { name, value, placeholder: hint, required: true }), bar = (name, hint) => el("input", { name, placeholder: hint });
   const form = el("form", { className: "open" }, "Open a skill task:", field("body", "man", "body"), field("variation", "", "skill/variation"), field("cell", "", "its table cell"),
+    " to take", field("hours", "", "hours to its answer"),
     " held to a bar, or none: it beats", bar("against", "a fighter of the record"), "within", bar("within", "seconds"), "in", bar("share", "share of its bouts, 0 to 1"), bar("note", "the bar in your words"),
     el("button", { type: "submit", textContent: "Open" }), said);
   form.addEventListener("submit", (event) => {
     event.preventDefault();
-    const { against, within, share, note, ...task } = Object.fromEntries(new FormData(form));
-    post("/tasks", { workflow: "skill", ...task, ...(against || within || share || note ? { bar: { against, within: Number(within), share: Number(share) }, note } : {}) }, said);
+    const { against, within, share, note, hours, ...task } = Object.fromEntries(new FormData(form));
+    post("/tasks", { workflow: "skill", ...task, hours: Number(hours), ...(against || within || share || note ? { bar: { against, within: Number(within), share: Number(share) }, note } : {}) }, said);
   });
   const ratings = tasks.filter((task) => task.workflow === "ratings"), skills = tasks.filter((task) => task.workflow === "skill");
   const open = skills.filter((task) => task.step !== "closed"), closed = skills.filter((task) => task.step === "closed");

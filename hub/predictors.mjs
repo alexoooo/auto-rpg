@@ -8,17 +8,18 @@
  * assets under `assets/minds/versions/<version>/` and a line each in the game's list of them
  * (`writeVersion`, `versions.mjs`); the assets in place are never written.
  *
- * With `--curves <keys>` it reads those fits' learning curves instead (`CURVES`), their rows
- * written under `ROWS` with `--rows`. With `--features <man|body>` its fits read that state
+ * With `--curves <keys>` it reads those fits' learning curves instead (`CURVES`). With `--rows` the rows
+ * its fits read are written under `ROWS`, a fit a file. With `--features <man|body>` its fits read that state
  * feature set, on the rows recorded with a body's readings only (`AUTO_RPG_STATE_SET`, `fits.mjs`);
+ * with `--bearing <around|facing>` the state's and the strikes' fits read that one, on the rows that hold both (`readsFacing`, `rows.mjs`);
  * with `--prior lines` the prior reads each Option beside the others on offer (`AUTO_RPG_PRIOR_SET`).
  * With `--before <time>` (ISO) it reads only the rows recorded by then, so a refit is read again
  * on the rows another read, a refit begun then and a code's against another's. A refit with
  * `--fits <keys>` refits those alone (its data version holds those alone); with `--grow <json>`
  * each grows its trees so over its own (`TREES`; `{"lambdaPerRow":true}`, say, `boost`).
  *
- *   node hub/predictors.mjs [--features <man|body>] [--prior lines] [--before <time>] [--fits <key,...>] [--grow <json>] [--write] <matchup folder>...
- *   node hub/predictors.mjs [--features <man|body>] [--prior lines] [--before <time>] --curves <key,...> [--rows] <matchup folder>...
+ *   node hub/predictors.mjs [--features <man|body>] [--bearing <around|facing>] [--prior lines] [--before <time>] [--fits <key,...>] [--grow <json>] [--write] [--rows] <matchup folder>...
+ *   node hub/predictors.mjs [--features <man|body>] [--bearing <around|facing>] [--prior lines] [--before <time>] --curves <key,...> [--rows] <matchup folder>...
  */
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -45,7 +46,7 @@ export const READING = join(ROOT, ".cache/hub/predictors.json");
 /**
  * **The learning curves' trees** (`--curves`): each depth and rate grown to the most of `counts`,
  * and each fit's trees as grown before the budget (6574cfa0d), unbounded, beside them; each read
- * at `counts`. Their rows are written under `ROWS`, a fit a file, where asked (`--rows`).
+ * at `counts`.
  */
 export const CURVES = Object.freeze({
   settings: [2, 3, 4].flatMap((depth) => [.1, .2, .3].map((rate) => ({ depth, rate, rounds: 160 }))),
@@ -74,7 +75,7 @@ const fitWorker = (options = {}) => new Worker(new URL("../research/minds/fit-wo
  */
 const REFIT = join(dirname(READING), "refit"), BEGUN = join(REFIT, "begun.json");
 
-/** Where the curves write each fit's rows (`--curves`). */
+/** Where the rows the fits read are written (`--rows`). */
 export const ROWS = join(ROOT, ".cache/rows");
 
 /**
@@ -89,8 +90,9 @@ export function chosen({ refit, naive }) {
   return naive ? "naive" : null;
 }
 
-// The feature sets the fits read (`--features`, `--prior`), each worker made with the env they are set in.
-for (const [flag, env, words] of [["--features", "AUTO_RPG_STATE_SET", ["man", "body"]], ["--prior", "AUTO_RPG_PRIOR_SET", ["lines"]]]) {
+// The feature sets the fits read (`--features`, `--bearing`, `--prior`), each worker made with the env they are set in.
+for (const [flag, env, words] of [["--features", "AUTO_RPG_STATE_SET", ["man", "body"]], ["--bearing", "AUTO_RPG_BEARING", ["around", "facing"]],
+  ["--prior", "AUTO_RPG_PRIOR_SET", ["lines"]]]) {
   const at = process.argv[1] === fileURLToPath(import.meta.url) ? process.argv.indexOf(flag) : -1;
   if (at < 0) continue;
   const set = process.argv[at + 1];
@@ -113,15 +115,16 @@ function flagged(flag, read) {
 
 // The fits a refit refits (`--fits`), and how each grows its trees over its own (`--grow`).
 const ONLY = flagged("--fits", (words) => words.split(",")), GROW = flagged("--grow", (json) => JSON.parse(json));
+// Where the rows its fits read are written, where asked (`--rows`).
+const WRITTEN = process.argv.includes("--rows") ? ROWS : null;
 // The fighters whose strikes alone the strikes' fits read (`--strikers`, `fitsOf`): from each pairing's newest play, as they strike on today's code.
 const STRIKERS = flagged("--strikers", (words) => words.split(","));
 
 if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes("--curves")) {
-  const at = process.argv.indexOf("--curves"), keys = process.argv[at + 1].split(","), named = new Set(process.argv.slice(at + 2));
+  const at = process.argv.indexOf("--curves"), keys = process.argv[at + 1].split(","), named = new Set(process.argv.slice(at + 2).filter((one) => one !== "--rows"));
   const matchups = (await matchupsWhere((_, protocol) => protocol === "hub")).filter((one) => named.has(one.name));
   console.log(`learning curves of ${keys.join(", ")} on ${matchups.length} pairings of the hub's rated bouts${BEFORE ? `, their rows recorded by ${BEFORE}` : ""}; no budget`);
-  const rows = named.delete("--rows");
-  const jobs = keys.map((key) => ({ matchups, key, before: BEFORE, ...rows ? { rows: join(ROWS, `${key}.jsonl`) } : {}, curves: { counts: CURVES.counts,
+  const jobs = keys.map((key) => ({ matchups, key, before: BEFORE, rows: WRITTEN, curves: { counts: CURVES.counts,
     settings: [...CURVES.settings, ...CURVES.unbounded[key] ? [CURVES.unbounded[key]] : []] } }));
   // One fit at a time, each with the heap its rows take (a million roots and more); its settings fitted at once (`curvesOf`).
   const read = await workerJobs(jobs, { lanes: 1, create: () => fitWorker({ resourceLimits: { maxOldGenerationSizeMb: CURVES_HEAP } }), progress: told });
@@ -134,8 +137,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes(
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const write = process.argv.includes("--write"), from = BEFORE ?? new Date().toISOString();
-  const named = new Set(process.argv.slice(2).filter((one) => one !== "--write")), hub = await matchupsWhere((_, protocol) => protocol === "hub");
-  const sets = { write, state: process.env.AUTO_RPG_STATE_SET ?? null, prior: process.env.AUTO_RPG_PRIOR_SET ?? null, fits: ONLY ?? null, grow: GROW ?? null, strikers: STRIKERS ?? null };
+  const named = new Set(process.argv.slice(2).filter((one) => one !== "--write" && one !== "--rows")), hub = await matchupsWhere((_, protocol) => protocol === "hub");
+  const sets = { write, state: process.env.AUTO_RPG_STATE_SET ?? null, bearing: process.env.AUTO_RPG_BEARING ?? null, prior: process.env.AUTO_RPG_PRIOR_SET ?? null, fits: ONLY ?? null, grow: GROW ?? null, strikers: STRIKERS ?? null };
   const was = existsSync(BEGUN) ? JSON.parse(readFileSync(BEGUN, "utf8")) : null;
   const goesOn = was && was.commit === commitOf() && JSON.stringify(was.sets) === JSON.stringify(sets) && was.names.every((name) => hub.some((one) => one.name === name));
   const begun = goesOn ? was : { commit: commitOf(), names: hub.filter((one) => named.has(one.name)).map((one) => one.name), before: from, sets };
@@ -152,7 +155,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     + (goesOn ? `, going on with the refit begun then (${REFIT})` : ""));
   // Each fit in turn, reading the record on the machine's lanes (`statesOf`) and growing its trees on its threads (`boost`).
   const [{ reads }] = await workerJobs([{ matchups, keys: fits.map((fit) => fit.key), write: false, each: false, assets: write,
-    before: begun.before, kept: REFIT, grow: GROW, strikers: STRIKERS }],
+    before: begun.before, kept: REFIT, grow: GROW, strikers: STRIKERS, rows: WRITTEN }],
     { lanes: 1, create: () => fitWorker({ resourceLimits: { maxOldGenerationSizeMb: CURVES_HEAP } }), progress: told });
   const read = reads.map((one) => ({ read: one }));
   const taken = fits.map((fit, k) => write ? chosen(read[k].read) : null);

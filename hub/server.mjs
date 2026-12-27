@@ -199,23 +199,28 @@ import { fighterId } from "./fighter.mjs";
 import { FIGHT_BOUTS } from "./fights.mjs";
 import { repository } from "./code.mjs";
 import { besideParted, decidedRead, drillRead, drillsBeside, KINDS, NUDGE, replays } from "./drills.mjs";
-import { besidePlays, DITHERS, lapsesRead } from "./lapses.mjs";
+import { besidePlays, DITHERS, lapsesRead, worseBeside } from "./lapses.mjs";
 import { repeatsOf } from "./repeats.mjs";
 import { gapsOf } from "./bout.mjs";
 import { loneTrial } from "./lone.mjs";
 import { rowNames, sized, sizeFaults } from "./sizes.mjs";
 import { COPY_EVERY, openRecord, RECORD } from "./record.mjs";
 import { LoggedRuns } from "./logged-runs.mjs";
+import { mixFault, worseMixed } from "./mixed.mjs";
+import { KEPT, kindIn } from "./crypt-moments.mjs";
+import { LOADS, mixes } from "./crypt-play.mjs";
+import { cryptRead, DRIVER } from "./crypt-starts.mjs";
 import { argumentOf } from "../research/minds/entrants.mjs";
 import { HUB, skillWorkflow } from "./skill.mjs";
-import { BUDGET_HOURS, INSTALL } from "./recipe.mjs";
+import { BUDGET_HOURS, INSTALL, orderRefusal } from "./recipe.mjs";
 import { COMMANDERS } from "../src/app/registration/commanders.ts";
 import { commanderFaults } from "../src/minds/command/commander.ts";
-import { HUMANOID_MODELS } from "../src/core/bodies/models.ts";
+import { characterNamed, HUMANOID_MODELS, modelCharacter } from "../src/core/bodies/models.ts";
 import { BALANCE_VARIATIONS } from "../src/skills/locomotion/balance/index.ts";
 import { askReplay } from "./replays.mjs";
 import { errorLine, ran } from "./runs.mjs";
 import { askStepTimes } from "./step-times.mjs";
+import { fixWorkflow, standing } from "./fix.mjs";
 import { scheduler } from "./schedule.mjs";
 import { freshPanel, frontierSearch, SEARCH_FILE } from "./search.mjs";
 
@@ -533,7 +538,7 @@ const configurationIn = (fighters, one) => typeof one === "string" && fighters.h
  * The hub's bouts and looks in their turn (`scheduler`): three skill jobs at once, a ratings job
  * alone. What goes wrong is logged, so the server stays up.
  */
-const run = scheduler(3);
+const run = scheduler(3, { held: () => standing(facts()) !== null });
 
 /** The lapses' lane and pool: one set at a time, beside the skill jobs, since no set reads compute. */
 const LAPSES = "lapses";
@@ -550,7 +555,7 @@ const reading = [];
 const stoppers = new Map();
 
 /** Where the moments the hub keeps are (`POST /moments`), a folder a set; and the code a drill of them plays (`worktreeKey`). */
-const MOMENTS = ".cache/hub/moments", drilled = repository(ROOT, ["hub/moments.mjs"]);
+const MOMENTS = ".cache/hub/moments", CRYPT_MOMENTS = ".cache/hub/crypt-moments", drilled = repository(ROOT, ["hub/moments.mjs"]);
 /** The moments being kept or drilled now, or asked for and waiting their turn: who asked, what, since when. */
 const drilling = [];
 
@@ -564,6 +569,16 @@ async function keepMoments(asked, configurations) {
     if (!answer.moments) return console.error(`${fighter}'s moments were not kept: ${answer.failed}`);
     record({ type: "moments", at: now(), by, commit: head(), code: key, fighter, configurations, opponents, starts, kinds, set, played: answer.bouts, moments: answer.moments });
   } finally { drilling.splice(drilling.indexOf(asked), 1); }
+}
+
+/** Record what the crypt set in log `set` came to (`CryptRead`), as `by` asked it, for the fix its log names if one: its log's reading, once. False where the log holds none. */
+async function recordCrypt(set, by) {
+  if (facts().some((e) => e.type === "crypt" && e.set === set)) return true;
+  const { asked, read } = await cryptRead(join(ROOT, ".tmp/rootbound", `${set}.log`));
+  if (!read) return false;
+  const { commit, code: _, fix, ...played } = asked;
+  record({ type: "crypt", at: now(), by, commit, set, ...(fix ? { fix, worse: worseMixed(read) } : {}), asked: played, read });
+  return true;
 }
 
 /** Set `set`'s moments (its `moments` fact), or null. */
@@ -635,7 +650,7 @@ const playedAgainst = (bouts, opponent, id) => bouts.filter((b) => b.opponent ==
 
 /** Play the bouts `asked` for their lapses (`fighter` and each of `opponents` a configuration by its id), and record them with their decisions as a rating's are, a worktree's too: it stands unchanged on a commit of main's (`treeRefusal`), which its rows name. */
 async function readLapses(asked, configurations) {
-  const { by, fighter, opponents, starts, tree, dither = 0, beside = null } = asked, began = Date.now(), { signal } = stoppers.get(asked).stop;
+  const { by, fighter, opponents, starts, tree, dither = 0, beside = null, fix } = asked, began = Date.now(), { signal } = stoppers.get(asked).stop;
   asked.playing = now();
   try {
     if (signal.aborted) return;
@@ -647,8 +662,11 @@ async function readLapses(asked, configurations) {
     if (moved) return console.error(`${fighter}'s lapses were not read: the working tree's code changed while they were played`);
     if (!answer.bouts) return console.error(`${fighter}'s lapses were not read: ${answer.refused ?? answer.failed}`);
     const read = Object.fromEntries(opponents.map((one) => [one, lapsesRead(playedAgainst(answer.bouts, one, fighter))]));
+    // A fix's own set, played after its baseline's three, says what it is surely worse in; with one of them missing it says nothing.
+    const plays = fix && beside ? playsOf(beside.fighter, opponents, starts, beside.code).plays : [], worse = plays.length && plays.every(Boolean)
+      ? opponents.flatMap((one) => worseBeside(besidePlays(playedAgainst(answer.bouts, one, fighter), plays.map((play) => playedAgainst(keptBouts(play) ?? [], one, beside.fighter)))).map((said) => `against ${one}: ${said}`)) : null;
     record({ type: "lapses", at: now(), by, commit: head(), code: key, ...(tree ? { tree: relative(ROOT, tree).replaceAll("\\", "/") } : {}), ...(changed.length ? { changed } : {}), fighter, configurations, opponents,
-      starts, dither, ...(beside ? { beside } : {}), seconds: Math.round((Date.now() - began) / 1000), count: answer.bouts.length, read, bouts: answer.bouts });
+      starts, dither, ...(beside ? { beside } : {}), ...(worse ? { fix, worse } : {}), seconds: Math.round((Date.now() - began) / 1000), count: answer.bouts.length, read, bouts: answer.bouts });
     commit(`${fighter}'s lapses against ${opponents.join(", ")}, ${answer.bouts.length} bouts`);
   } finally { reading.splice(reading.indexOf(asked), 1); stoppers.delete(asked); }
 }
@@ -742,7 +760,18 @@ function environmentIn(cwd) {
 /** Starts the Node script `args` name in `cwd`, a checkout of the repository. */
 const nodeIn = (args, cwd) => spawn(process.execPath, args, { cwd, stdio: ["ignore", "pipe", "pipe"], env: environmentIn(cwd) });
 /** The runs a route starts and logs (`hub/logged-runs.mjs`): a measure, a reading of the step's time, kept rows played again. */
-const logged = new LoggedRuns({ root: ROOT, node: nodeIn, queue: (job, what) => run(job, undefined, "jobs", what), now });
+const logged = new LoggedRuns({ root: ROOT, node: nodeIn, queue: (job, what, fix) => run(job, undefined, fix ? "fixes" : "jobs", fix ?? what), now });
+/** The Warrior the Crypt's fights are played with, but for his Mind and his skills. */
+const WARRIOR = { body: "man", physique: {}, attributes: {}, loadout: ["empty", "empty"] };
+/** Why the Crypt's fights do not take the Warrior's `skills` or his `party`'s Commander, or null. */
+const cryptRefusal = ({ skills, party }) => {
+  const faults = party ? commanderFaults(COMMANDERS, party) : [];
+  if (faults.length) return `party: ${faults.join("; ")}`;
+  // The game passes over a skill it does not have, so a misspelt one would play another fighter unsaid.
+  return skills && !variationsOf({ ...WARRIOR, skills }) ? "skills: one is not among those the Warrior is offered" : null;
+};
+/** Why the game does not take the Warrior `made`, whole or in part (`{ mind, skills, party }`), or null. */
+const warriorRefusal = (made) => cryptRefusal(made) ?? (made.mind ? boutRefusal({ ...WARRIOR, mind: made.mind, skills: made.skills ?? characterNamed(modelCharacter(WARRIOR.body)).skills }) : null);
 /** The rows the main checkout keeps of `evaluation`, by key. */
 const keptRows = (evaluation) => rowStore(evaluation).rows;
 /** The measuring command's arguments for the measure `asked`. */
@@ -756,7 +785,103 @@ const WHO = Object.freeze({ error: "say who you are: { by }" });
 /** A fighter's bouts against one other at `starts` gaps from both sides, kept only by whoever asks (a skill's mirror, `hub/finish.mjs`): no fighter of the record played, so nothing of the ratings. */
 const spar = (configuration, opponent, starts) => bouts(configuration, [opponent], starts);
 
+/** The sets of the Crypt and its controls a request may name; one may list seeds instead. */
+const SETS = ["diagnosis", "development", "wide", "reserved", "additional", "fresh", "arena", "cover", "single", "saves"];
+
+/** Has a set of the Crypt played in its turn, as `POST /tasks/rootbound` asks it; as the check of the fix `fix`, before all that waits. The route's answer. */
+function askCrypt({ by, set, mind, skills, party, changes, places, swings, moments, draws, tree = "." }, fix) {
+  const answered = (status, body) => ({ status, body });
+  if (!SETS.includes(set) && !/^\d+(,\d+)*$/.test(set)) return answered(400, { error: "Neither a Rootbound set nor seeds, 1112,1147", sets: SETS });
+  if (skills && set === "arena") return answered(400, { error: "The Arena pairs are played with the Warrior's own skills" });
+  if (party && set === "arena") return answered(400, { error: "The Arena pairs have no Commander" });
+  const kind = moments === true ? "steps" : KEPT.find((one) => one === moments), of = typeof moments === "string" && !kind ? moments : null;
+  if (of !== null && !(/^[0-9a-f]{12}$/.test(of) && existsSync(join(ROOT, CRYPT_MOMENTS, of)))) return answered(400, { error: `moments: ${KEPT.join(", ")}, or a log that kept some, not ${of}` });
+  if (draws !== undefined && !(of && Number.isInteger(draws) && draws >= 2 && draws <= 8)) return answered(400, { error: "draws: 2 to 8, and only of moments kept" });
+  if ([places, swings, of || kind ? true : moments].some(asked => asked !== undefined && (typeof asked !== "boolean" || set === "arena")))
+    return answered(400, { error: "places, swings, moments: true or false, and only in the Crypt" });
+  const beside = of !== null && kindIn(join(ROOT, ".tmp/rootbound"), of) === "kicks";
+  if (moments && (SETS.includes(set) || places || swings || (beside ? !(Array.isArray(changes) && changes.length === 1) : changes)))
+    return answered(400, { error: "moments: of listed seeds and no other recording; kicks kept are played with one change beside without, any other with none" });
+  const refused = cryptRefusal({ skills, party });
+  if (refused) return answered(400, { error: refused });
+  if (fix && (moments || !changes)) return answered(400, { error: "changes: a fix is checked with it on and off, in a set and of no moments" });
+  if (changes) {
+    const fault = SETS.includes(set) ? "a set of listed seeds" : mixFault({ mind, skills, party }, changes, set.split(",").length,
+      warriorRefusal);
+    if (fault) return answered(400, { error: `changes: ${fault}` });
+  }
+  // A fix is held to its own check alone, and so to none of a skill's readings before.
+  const early = !fix && orderRefusal(facts(), [skills, ...Array.isArray(changes) ? changes.map((change) => change?.skills) : []]
+    .filter(Array.isArray).map((held) => ({ ...WARRIOR, skills: held })), of ? "kept" : "crypt");
+  if (early) return answered(409, { error: early });
+  const checkout = logged.checkout(tree);
+  const refusal = checkout ? checkout.refusal() : `no checkout ${tree}`;
+  if (refusal) return answered(409, { error: refusal });
+  const commit = checkout.commit();
+  const job = logged.start("rootbound", { by, set, tree, commit }, BUDGET_HOURS, async log => {
+    if (checkout.commit() !== commit || checkout.refusal()) return log.say("Stopped: the checkout changed while waiting.");
+    // The game the checkout plays, this hub's own driver, which says what a start keeps, and the Node that runs both.
+    const code = [repository(checkout.path, LOADS).codeKey(), ...played.git(["hash-object", ...DRIVER, ...moments ? ["hub/crypt-moments.mjs"] : []]).split(/\s+/), process.version].join(" ");
+    const asked = { code, mind, skills, party, changes, places, swings, moments: moments && { of, kind, folder: join(ROOT, CRYPT_MOMENTS, of ? "" : basename(log.file, ".log")) }, draws };
+    log.say(JSON.stringify({ commit, set, fix, ...asked }));
+    await log.play(["hub/rootbound.mjs", set, pathToFileURL(join(checkout.path, "/")).href, JSON.stringify(asked), join(ROOT, ".tmp/rootbound")], ROOT);
+    await log.written();
+    await recordCrypt(basename(log.file, ".log"), by);
+  }, { fix });
+  return answered(202, job);
+}
+
+/** Has a set of bouts played in its turn, as `POST /lapses` asks it; as the check of the fix `fix`, before all that waits. The route's answer. */
+function askLapses(body, fix) {
+  const answered = (status, body) => ({ status, body }), { fighters } = pool(facts()), asConfiguration = (one) => configurationIn(fighters, one);
+  const all = [body.fighter, ...Array.isArray(body.opponents) ? body.opponents : []].map(asConfiguration);
+  if (all.length < 2 || all.includes(null)) return answered(400, { error: "{ by, fighter, opponents }: a fighter and those it meets, each a fighter of the record's id (GET /fighters) or a configuration { body, physique, attributes, loadout, skills, mind }" });
+  if (body.starts !== undefined && !(Number.isInteger(body.starts) && body.starts >= 2)) return answered(400, { error: "starts: how many gaps its bouts start at, from both sides: a whole number, 2 or more" });
+  const { tree, refused } = treeAsked(body.tree);
+  if (refused) return answered(400, { error: refused });
+  const base = body.beside === undefined ? null : asConfiguration(body.beside);
+  if (body.beside !== undefined && !base) return answered(400, { error: "beside: the fighter the set is read against, of the record's id or a configuration, its three plays (each gap moved by one of DITHERS, m) on the main tree's code" });
+  // Refused as it is asked: its bouts would refuse it only once its turn came, and nothing but this server's own output said so.
+  const mind = mindOf(all[0]), tuned = mind && tuningRefusal(mind);
+  if (tuned) return answered(400, { error: `fighter: ${tuned}; a setting of a skill is played as a variation its \`skills\` name` });
+  if (fix && (!base || fighterId(base) === fighterId(all[0]))) return answered(400, { error: "beside: a fix is checked beside the fighter without it" });
+  const early = !fix && orderRefusal(facts(), base ? [...all, base] : all, "bouts");
+  if (early) return answered(409, { error: early });
+  const [fighter, ...opponents] = all.map(fighterId), starts = body.starts ?? null, configurations = Object.fromEntries([...all, ...base ? [base] : []].map((c) => [fighterId(c), c]));
+  const ask = (one) => {
+    reading.push(one);
+    const stop = new AbortController(), entry = { stop, withdraw: () => false };
+    stoppers.set(one, entry);
+    entry.withdraw = run(() => readLapses(one, configurations), LAPSES, fix ? "fixes" : LAPSES, fix);
+  };
+  if (!base) { ask({ by: body.by, fighter, opponents, starts, ...(tree ? { tree } : {}), since: now() }); return answered(202, { reading, then: `GET /lapses/${fighter}` }); }
+  // Its baseline's plays on the main tree's code as it stands, those not kept or coming played first; the set itself, unless it is the first of them.
+  const id = fighterId(base), code = played.worktreeKey(), { plays, coming } = playsOf(id, opponents, starts, code);
+  const missing = DITHERS.filter((dither, k) => !plays[k] && !coming.includes(dither)), count = missing.length * opponents.length * gapsOf(starts).length * 2;
+  for (const dither of missing) ask({ by: body.by, fighter: id, opponents, starts, dither, code, since: now() });
+  const itself = !tree && fighter === id;
+  if (!itself) ask({ by: body.by, fighter, opponents, starts, ...(tree ? { tree } : {}), beside: { fighter: id, code }, ...(fix ? { fix } : {}), since: now() });
+  return answered(202, { reading, baseline: { fighter: id, code, kept: plays.filter(Boolean).length, coming: coming.length, playing: missing.length, bouts: count, minutes: count ? minutesFor(count, count / missing.length) : 0,
+    said: `its baseline's three plays on the main tree's code: ${plays.filter(Boolean).length} kept, ${coming.length} coming, ${missing.length} played first (${count} bouts${!count ? "" : minutesFor(count, count / missing.length) === null ? ", how long not known until a reading of a play's size says how long it took" : `, about ${minutesFor(count, count / missing.length)} minutes`})${itself ? "; the set is the first of them" : ""}` },
+    then: `GET /lapses/${fighter}` });
+}
+
+/** What a fix may be checked by, by its route (`fixWorkflow`'s `plays`): each a play that reads a fighter with a change beside one without. */
+const CHECKS = {
+  "/tasks/rootbound": { ask: askCrypt, tried: ({ mind, skills, party, changes }) => mixes({ mind, skills, party }, changes).filter(({ on }) => on.length).map(warriorRefusal) },
+  "/lapses": { ask: askLapses, tried: ({ fighter }) => [boutRefusal(configurationIn(pool(facts()).fighters, fighter))] },
+};
+
 const skills = skillWorkflow({ root: ROOT, facts, boutsOf: keptBouts, record, commitRecord: commit, run, now, fight, spar });
+/** The plain faults mended, each to be applied or refused (`hub/fix.mjs`). */
+const mends = fixWorkflow({ facts, record, repo: played, now, plays: CHECKS, playing: (id) => [...run.running(), ...run.waiting()].some(({ what }) => what === id), resume: run.resume });
+
+/** Each skill task whose time is up is closed (`hub/clock.mjs`), looked for every minute. */
+setInterval(() => {
+  try { skills.overdue(); } catch (error) { console.error(`a task whose time is up was not closed: ${error.stack ?? error}`); }
+}, 60e3).unref();
+/** What may still be asked of a task while a fix stands to be applied: nothing that plays. */
+const QUIET = ["applied", "drop", "take", "withdraw", "report", "stop", "close"];
 
 /** The longest a `GET /tasks/<id>?wait=` is held, in seconds. */
 const WAIT_MOST = 600;
@@ -765,8 +890,8 @@ const WAIT_MOST = 600;
  * the one thing it waits on (`next`), its code's look and fight reading, and
  * its last few facts; the head punch's whole task was 133 KB, read each turn.
  */
-const brief = ({ id, step, holder, error, measuring, measuringSaid, next, input: { body, variation, cell, hub, bar, maxUntouched, regression, rising, feet, trade, with: held }, looked, strips, shows, fights, facts: all }) => ({
-  id, body, variation, cell, hub, maxUntouched, regression, rising, ...(bar ? { bar } : {}), ...(feet ? { feet } : {}), ...(trade !== null && trade !== undefined ? { trade } : {}), ...(held?.length ? { with: held } : {}), step, holder, error, measuring, measuringSaid, next, looked, strips, shows,
+const brief = ({ id, step, holder, error, measuring, measuringSaid, next, stopped, follows, input: { body, variation, cell, hub, due, worth, cause, bar, maxUntouched, regression, rising, feet, trade, with: held }, looked, strips, shows, fights, facts: all }) => ({
+  id, body, variation, cell, hub, due, worth, cause, ...(stopped ? { stopped } : {}), ...(follows ? { follows } : {}), maxUntouched, regression, rising, ...(bar ? { bar } : {}), ...(feet ? { feet } : {}), ...(trade !== null && trade !== undefined ? { trade } : {}), ...(held?.length ? { with: held } : {}), step, holder, error, measuring, measuringSaid, next, looked, strips, shows,
   fights, facts: all.slice(-5), more: `GET /tasks/${id}?full: its instruction, its ${all.length} facts and its stages`,
 });
 /** What a look's file is served as: its strips and its counts. */
@@ -786,40 +911,33 @@ createServer(async (request, response) => {
   try {
     const path = new URL(request.url, `http://localhost:${PORT}`).pathname, [, first, id, action] = path.split("/").map(decodeURIComponent);
     if (request.method === "GET" && path === "/") return send(response, 200, readFileSync(PAGE), "text/html; charset=utf-8");
-    if (request.method === "GET" && path === "/tasks") return send(response, 200, [task, ...skills.list().map(listed)]);
+    if (request.method === "GET" && path === "/tasks") return send(response, 200, [...mends.list(), task, ...skills.list().map(listed)]);
+    const due = request.method === "POST" ? standing(facts()) : null;
+    if (due && !(first === "tasks" && QUIET.includes(action))) return send(response, 409, { error: `${due.id} harms nothing and is not applied: "${due.broken}". Nothing else is played until it is: GET /tasks/${due.id}` });
     if (path === "/tasks/rootbound") {
-      const sets = ["diagnosis", "development", "wide", "reserved", "additional", "fresh", "arena", "cover", "single"];
       if (request.method === "GET") return send(response, 200, {
-        id: "rootbound", sets, running: logged.running("rootbound"),
-        steps: ["POST /tasks/rootbound { by, set, tree?, mind?, skills?, party?, places?, swings? }",
+        id: "rootbound", sets: SETS, running: logged.running("rootbound"),
+        steps: ["POST /tasks/rootbound { by, set, tree?, mind?, skills?, party?, changes?, places?, swings?, moments?, draws? }",
           "Optionally choose a worktree on a commit of main, a Warrior Mind config and, in the Crypt, all the skills he has and his party's Commander config.",
+          "changes: [{ name, mind?, skills?, party? }] reads many changes from one set of listed seeds: each is what it sets of the mind, skills or party the request gives whole,",
+          "is on in half the starts, and is read at the log's end as wins, time to clear (180 s where not won), falls and wins with no gap over 10 s, with it and without. Play those that win together once after.",
           "In the Crypt, places: true keeps, by decision, his places beside a body lying, the ways there and how each body lies: more log.",
           "In the Crypt, swings: true keeps every step his feet take, how far its path bends round the foot that bears and what it asks: more log.",
-          "Read the returned log for each case's observations and result."],
+          "In the Crypt, moments: \"steps\" keeps a save from before each walk's step that lifts the foot just landed, and before a few ordinary ones, and says whose turn it was and why;",
+          "moments: \"kicks\" keeps one from before each time he sets out to a low kick at a foe that is down.",
+          "moments: <the log of such a set> plays those kept of the starts listed on for some seconds and says whether he fell, or, of kicks, with one of changes beside without, the life he took too; draws: 2 to 8 plays each as often, his body nudged another way round each time.",
+          "The set saves plays two starts beside runs loaded from saves of them, and says whether and where the two part.",
+          "A start a kept log holds, the same fighter on the same code, is read from it; one asked to keep more than it did is played.",
+          "Read the returned log for each case's observations and result. What a set came to is in the record as it ends, named by its log.",
+          "POST /tasks/rootbound { by, record: <a log's name> } records what a set played before came to."],
       });
       if (request.method === "POST") {
-        const { by, set, mind, skills, party, places, swings, tree = "." } = await bodyOf(request);
+        const asked = await bodyOf(request), { by, record: past } = asked;
         if (!named(by)) return send(response, 400, WHO);
-        if (!sets.includes(set) && !/^\d+(,\d+)*$/.test(set)) return send(response, 400, { error: "Neither a Rootbound set nor seeds, 1112,1147", sets });
-        if (skills && set === "arena") return send(response, 400, { error: "The Arena pairs are played with the Warrior's own skills" });
-        if (party && set === "arena") return send(response, 400, { error: "The Arena pairs have no Commander" });
-        if ([places, swings].some(asked => asked !== undefined && (typeof asked !== "boolean" || set === "arena")))
-          return send(response, 400, { error: "places, swings: true or false, and only in the Crypt" });
-        const faults = party ? commanderFaults(COMMANDERS, party) : [];
-        if (faults.length) return send(response, 400, { error: `party: ${faults.join("; ")}` });
-        // The game passes over a skill it does not have, so a misspelt one would play another fighter unsaid.
-        if (skills && !variationsOf({ body: "man", loadout: ["empty", "empty"], skills }))
-          return send(response, 400, { error: "skills: one is not among those the Warrior is offered" });
-        const checkout = logged.checkout(tree);
-        const refusal = checkout ? checkout.refusal() : `no checkout ${tree}`;
-        if (refusal) return send(response, 409, { error: refusal });
-        const commit = checkout.commit();
-        const job = logged.start("rootbound", { by, set, tree, commit }, BUDGET_HOURS, async log => {
-          if (checkout.commit() !== commit || checkout.refusal()) return log.say("Stopped: the checkout changed while waiting.");
-          log.say(JSON.stringify({ commit, set, mind, skills, party, places, swings }));
-          await log.play(["hub/rootbound.mjs", set, pathToFileURL(join(checkout.path, "/")).href, JSON.stringify({ mind, skills, party, places, swings })], ROOT);
-        });
-        return send(response, 202, job);
+        if (past !== undefined) return /^[0-9a-f]{12}$/.test(past) && await recordCrypt(past, by) ? send(response, 200, facts().find((e) => e.type === "crypt" && e.set === past))
+          : send(response, 400, { error: `record: a log of a set played to its end with its reading, not ${past}` });
+        const answer = askCrypt(asked);
+        return send(response, answer.status, answer.body);
       }
     }
     // Pressure needs observations between decisions, including from fights against entrants with no Option report.
@@ -987,23 +1105,24 @@ createServer(async (request, response) => {
       catch (error) { return send(response, 400, { error: error.message }); }
     }
     if (request.method === "POST" && path === "/predictors") {
-      const { by, body, loadout, write = false, curves, rows = false, features, prior, before, fits, grow, like, hours = BUDGET_HOURS } = await bodyOf(request);
+      const { by, body, loadout, write = false, curves, rows = false, features, bearing, prior, before, fits, grow, like, hours = BUDGET_HOURS } = await bodyOf(request);
       if (!named(by)) return send(response, 400, WHO);
       const curvesAsked = curves === undefined || Array.isArray(curves) && curves.length > 0 && curves.every((key) => typeof key === "string" && /^[a-z-]+$/.test(key));
       if (typeof body !== "string" || !Array.isArray(loadout) || typeof write !== "boolean" || !curvesAsked || typeof rows !== "boolean"
-        || !(features === undefined || features === "man" || features === "body") || !(prior === undefined || prior === "lines")
+        || !(features === undefined || features === "man" || features === "body") || !(bearing === undefined || bearing === "around" || bearing === "facing") || !(prior === undefined || prior === "lines")
         || !(before === undefined || typeof before === "string" && !Number.isNaN(Date.parse(before)))
         || !(fits === undefined || curves === undefined && Array.isArray(fits) && fits.length > 0 && fits.every((key) => typeof key === "string" && /^[a-z-]+$/.test(key)))
         || !(like === undefined || curves === undefined && typeof like === "string")
         || !(grow === undefined || curves === undefined && grow !== null && typeof grow === "object" && !Array.isArray(grow))
         || !(hours > 0 && hours <= BUDGET_HOURS)) {
         const asked = "the body and loadout whose rated bouts' rows are read; write, whether a data version is made of the refits;"
-          + " curves, the fits whose learning curves are read instead; rows, whether the curves write their rows to .cache/rows/;"
+          + " curves, the fits whose learning curves are read instead; rows, whether the rows the fits read are written to .cache/rows/;"
           + " features, man or body, the state feature set the fits read on the rows recorded with a body's readings;"
+          + " bearing, around or facing, which of the two the state's and the strikes' fits read, on the rows that hold both;"
           + " prior, lines, the prior read of each Option beside the others on offer; before, an ISO time, only the rows recorded by then read;"
           + " fits, the predictors a refit refits alone; grow, what each grows its trees by over its own ({ \"lambdaPerRow\": true }), a refit's;"
           + " like, a fighter: only the pairings of those that set their strikes as it does are read, never rated ones too, and the strikes' fits read their strikes alone";
-        return send(response, 400, { error: `{ by, body, loadout, write, curves, rows, features, prior, before, fits, grow, like, hours }: ${asked}, hours up to ${BUDGET_HOURS}` });
+        return send(response, 400, { error: `{ by, body, loadout, write, curves, rows, features, bearing, prior, before, fits, grow, like, hours }: ${asked}, hours up to ${BUDGET_HOURS}` });
       }
       if (logged.running("predictors")) return send(response, 409, { error: "a predictors run plays now: GET /predictors" });
       const fighters = like === undefined ? pool(facts()).fighters : everPlayed(), group = JSON.stringify([body, loadout]);
@@ -1011,9 +1130,9 @@ createServer(async (request, response) => {
       const strikers = like && [...fighters].filter(([, one]) => strikesAsSet(one) === strikesAsSet(fighters.get(like))).map(([id]) => id);
       const names = (await matchupsWhere((_, protocol) => protocol === "hub")).filter((one) => recordGroup(fighters, one.ids) === group && (!strikers || one.ids.some((id) => strikers.includes(id)))).map((one) => one.name);
       if (!names.length) return send(response, 409, { error: `the record holds no rated bouts of ${body} with ${loadout.join(" and ")}: the hub records them unless AUTO_RPG_HUB_TRACE=0` });
-      const queued = logged.start("predictors", { by, body, loadout, write, ...curves ? { curves, rows } : {}, ...features ? { features } : {},
+      const queued = logged.start("predictors", { by, body, loadout, write, rows, ...curves ? { curves } : {}, ...features ? { features } : {}, ...bearing ? { bearing } : {},
         ...prior ? { prior } : {}, ...before ? { before } : {}, ...fits ? { fits } : {}, ...grow ? { grow } : {}, ...like ? { like } : {}, pairings: names.length }, hours,
-        (log) => log.play(["hub/predictors.mjs", ...features ? ["--features", features] : [], ...prior ? ["--prior", prior] : [], ...before ? ["--before", before] : [], ...fits ? ["--fits", fits.join(",")] : [], ...grow ? ["--grow", JSON.stringify(grow)] : [], ...strikers ? ["--strikers", strikers.join(",")] : [], ...curves ? ["--curves", curves.join(","), ...rows ? ["--rows"] : []] : write ? ["--write"] : [], ...names], ROOT),
+        (log) => log.play(["hub/predictors.mjs", ...features ? ["--features", features] : [], ...bearing ? ["--bearing", bearing] : [], ...prior ? ["--prior", prior] : [], ...before ? ["--before", before] : [], ...fits ? ["--fits", fits.join(",")] : [], ...grow ? ["--grow", JSON.stringify(grow)] : [], ...strikers ? ["--strikers", strikers.join(",")] : [], ...rows ? ["--rows"] : [], ...curves ? ["--curves", curves.join(",")] : write ? ["--write"] : [], ...names], ROOT),
         // It plays no bout and times nothing: beside the queue, so the search's bouts play on the threads its fits leave.
         { beside: true });
       return send(response, 202, { reading: queued, then: "GET /predictors" });
@@ -1065,6 +1184,8 @@ createServer(async (request, response) => {
         // Refused as it is asked, as a set of bouts is (`/lapses`).
         const tuned = all.map((c) => tuningRefusal(mindOf(c))).find(Boolean);
         if (tuned) return send(response, 400, { error: `fighter: ${tuned}; a setting of a skill is played as a variation its \`skills\` name` });
+        const early = orderRefusal(facts(), all, "moments");
+        if (early) return send(response, 409, { error: early });
         const [fighter, ...opponents] = all.map(fighterId), set = `${fighter}-${Date.now().toString(36)}`, asked = { by: body.by, keep: set, fighter, opponents, starts: body.starts ?? null, kinds, set, since: now() };
         drilling.push(asked);
         drill(() => keepMoments(asked, Object.fromEntries(all.map((c) => [fighterId(c), c]))));
@@ -1077,6 +1198,8 @@ createServer(async (request, response) => {
         return send(response, 400, { error: "fighter: of the record's id or a configuration, of the same body, physique, attributes and loadout as the fighter its moments were kept of" });
       const tuned = tuningRefusal(mindOf(configuration));
       if (tuned) return send(response, 400, { error: `fighter: ${tuned}; a setting of a skill is played as a variation its \`skills\` name` });
+      const early = orderRefusal(facts(), [configuration], "moments");
+      if (early) return send(response, 409, { error: early });
       if (body.draws !== undefined && !(Number.isInteger(body.draws) && body.draws >= 2 && body.draws <= 8)) return send(response, 400, { error: "draws: a null, each moment played that many times nudged (2 to 8), on the code that kept them" });
       const nudge = [body.nudge ?? NUDGE, body.at ?? "load"];
       if (!(Number.isFinite(nudge[0]) && nudge[0] > 0 && nudge[0] <= 0.1) || !(["load", "landing"].includes(nudge[1]) || Number.isFinite(nudge[1]) && nudge[1] >= 0))
@@ -1111,33 +1234,8 @@ createServer(async (request, response) => {
       if (!named(body.by)) return send(response, 400, WHO);
       const asConfiguration = (one) => configurationIn(fighters, one);
       if (path === "/lapses") {
-        const all = [body.fighter, ...Array.isArray(body.opponents) ? body.opponents : []].map(asConfiguration);
-        if (all.length < 2 || all.includes(null)) return send(response, 400, { error: "{ by, fighter, opponents }: a fighter and those it meets, each a fighter of the record's id (GET /fighters) or a configuration { body, physique, attributes, loadout, skills, mind }" });
-        if (body.starts !== undefined && !(Number.isInteger(body.starts) && body.starts >= 2)) return send(response, 400, { error: "starts: how many gaps its bouts start at, from both sides: a whole number, 2 or more" });
-        const { tree, refused } = treeAsked(body.tree);
-        if (refused) return send(response, 400, { error: refused });
-        const base = body.beside === undefined ? null : asConfiguration(body.beside);
-        if (body.beside !== undefined && !base) return send(response, 400, { error: "beside: the fighter the set is read against, of the record's id or a configuration, its three plays (each gap moved by one of DITHERS, m) on the main tree's code" });
-        // Refused as it is asked: its bouts would refuse it only once its turn came, and nothing but this server's own output said so.
-        const mind = mindOf(all[0]), tuned = mind && tuningRefusal(mind);
-        if (tuned) return send(response, 400, { error: `fighter: ${tuned}; a setting of a skill is played as a variation its \`skills\` name` });
-        const [fighter, ...opponents] = all.map(fighterId), starts = body.starts ?? null, configurations = Object.fromEntries([...all, ...base ? [base] : []].map((c) => [fighterId(c), c]));
-        const ask = (one) => {
-          reading.push(one);
-          const stop = new AbortController(), entry = { stop, withdraw: () => false };
-          stoppers.set(one, entry);
-          entry.withdraw = run(() => readLapses(one, configurations), LAPSES, LAPSES);
-        };
-        if (!base) { ask({ by: body.by, fighter, opponents, starts, ...(tree ? { tree } : {}), since: now() }); return send(response, 202, { reading, then: `GET /lapses/${fighter}` }); }
-        // Its baseline's plays on the main tree's code as it stands, those not kept or coming played first; the set itself, unless it is the first of them.
-        const id = fighterId(base), code = played.worktreeKey(), { plays, coming } = playsOf(id, opponents, starts, code);
-        const missing = DITHERS.filter((dither, k) => !plays[k] && !coming.includes(dither)), count = missing.length * opponents.length * gapsOf(starts).length * 2;
-        for (const dither of missing) ask({ by: body.by, fighter: id, opponents, starts, dither, code, since: now() });
-        const itself = !tree && fighter === id;
-        if (!itself) ask({ by: body.by, fighter, opponents, starts, ...(tree ? { tree } : {}), beside: { fighter: id, code }, since: now() });
-        return send(response, 202, { reading, baseline: { fighter: id, code, kept: plays.filter(Boolean).length, coming: coming.length, playing: missing.length, bouts: count, minutes: count ? minutesFor(count, count / missing.length) : 0,
-          said: `its baseline's three plays on the main tree's code: ${plays.filter(Boolean).length} kept, ${coming.length} coming, ${missing.length} played first (${count} bouts${!count ? "" : minutesFor(count, count / missing.length) === null ? ", how long not known until a reading of a play's size says how long it took" : `, about ${minutesFor(count, count / missing.length)} minutes`})${itself ? "; the set is the first of them" : ""}` },
-          then: `GET /lapses/${fighter}` });
+        const answer = askLapses(body);
+        return send(response, answer.status, answer.body);
       }
       const drawn = (asked) => {
         const out = resolve(STRIPS, createHash("sha1").update(JSON.stringify([head(), asked])).digest("hex").slice(0, 12));
@@ -1154,6 +1252,13 @@ createServer(async (request, response) => {
       if (!left || !right || ![gap, from, to, every].every(Number.isFinite) || scale !== undefined && !(Number.isFinite(scale) && scale > 0)) return send(response, 400, { error: "{ by, left, right, gap, about, from, to, every, scale }: two fighters, each a fighter of the record's id or a configuration, the bout's gap, m, the seconds drawn, and px a metre where closer than a whole body" });
       const asked = { left, right, gap, about, from, to, every, ...(scale === undefined ? {} : { scale }) };
       return drawn(asked);
+    }
+    if (first === "tasks" && id !== undefined && mends.has(id)) {
+      if (request.method === "GET") return send(response, 200, mends.get(id).body);
+      const body = await bodyOf(request);
+      if (!named(body.by)) return send(response, 400, WHO);
+      const answer = action === "play" ? mends.play(id) : action === "applied" ? mends.applied(id, body) : action === "drop" ? mends.drop(id, body) : { status: 404, body: { error: "of a fix: play, applied, drop" } };
+      return send(response, answer.status, answer.body);
     }
     if (first !== "tasks" || (id !== undefined && id !== task.id && !skills.has(id))) return send(response, 404, { error: "not found" });
     if (request.method === "GET" && ["regression", "rises", "entangled"].includes(action) && id && id !== task.id) {
@@ -1185,9 +1290,9 @@ createServer(async (request, response) => {
     const body = await bodyOf(request);
     if (!named(body.by)) return send(response, 400, WHO);
     if (id === undefined || id !== task.id) {
-      const answer = id === undefined ? (body.workflow === "skill" ? skills.open(body) : { status: 400, body: { error: "the one workflow opened by a POST is \"skill\"" } })
+      const answer = id === undefined ? (body.workflow === "skill" ? skills.open(body) : body.workflow === "fix" ? mends.open(body) : { status: 400, body: { error: "the workflows opened by a POST are \"skill\" and \"fix\"" } })
         : ["regression", "rises", "entangled"].includes(action) ? skills[action](id, body) : action === "take" ? skills.take(id, body.by) : action === "result" ? skills.result(id, body)
-        : action === "verdict" ? skills.verdict(id, body) : action === "tune" ? skills.tune(id, body) : action === "run" ? skills.install(id, body) : action === "probe" ? skills.probe(id, body) : action === "withdraw" ? skills.withdraw(id, body) : action === "probes" ? skills.probes(id, body) : action === "report" ? skills.report(id, body) : action === "stop" ? skills.stop(id, body.by) : action === "panel" ? skills.redraw(id, body) : action === "trade" ? skills.trade(id, body) : action === "with" ? skills.with(id, body) : action === "reopen" ? skills.end(id, body, "reopened") : action === "close" ? skills.end(id, body, "closed") : { status: 404, body: { error: "not found" } };
+        : action === "verdict" ? skills.verdict(id, body) : action === "tune" ? skills.tune(id, body) : action === "run" ? skills.install(id, body) : action === "measure" ? skills.measure(id, body) : action === "probe" ? skills.probe(id, body) : action === "withdraw" ? skills.withdraw(id, body) : action === "probes" ? skills.probes(id, body) : action === "report" ? skills.report(id, body) : action === "stop" ? skills.stop(id, body.by) : action === "panel" ? skills.redraw(id, body) : action === "trade" ? skills.trade(id, body) : action === "with" ? skills.with(id, body) : action === "reopen" ? skills.end(id, body, "reopened") : action === "close" ? skills.end(id, body, "closed") : { status: 404, body: { error: "not found" } };
       return send(response, answer.status, answer.body);
     }
     if (action === "take") {
@@ -1215,4 +1320,6 @@ createServer(async (request, response) => {
   process.exit(1);
 }).listen(PORT, () => {
   console.log(`the hub: http://localhost:${PORT}`);
+  // A fix's set lost with the hub that was playing it is played on by this one.
+  for (const { id, step } of mends.list()) if (step === "play") mends.play(id);
 });

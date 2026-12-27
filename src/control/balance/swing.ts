@@ -164,7 +164,7 @@ export function foldFoot(body: BalanceBody, state: BalanceState, aloft: Swinging
   motionAtToRef(foot.segment, sole, task.linear, task.angular);
   const { centre: c, velocity: v } = state.reading;
   task.linear.set(gain.error * (c.x - v.x * FLIGHT_SECONDS - sole.x) + gain.rate * (v.x - task.linear.x),
-    gain.error * (foot.memory.ground + foot.lengths[1]! - sole.y) - gain.rate * task.linear.y,
+    gain.error * (foot.memory.floor + foot.lengths[1]! - sole.y) - gain.rate * task.linear.y,
     gain.error * (c.z - v.z * FLIGHT_SECONDS - sole.z) + gain.rate * (v.z - task.linear.z));
   task.angular.scaleInPlace(-gain.rate);
   task.on = true;
@@ -241,7 +241,7 @@ export function swingFoot(
   const { ankleHeld, ankleRelative, ankleInverse } = body.scratch;
   const allowed = ankleTurnToRef(foot, ankleHeld.copyFrom(swingTurn), BALANCE_ANKLE_SPARE, ankleRelative, ankleInverse);
   // The path is the sole's lowest corner's, from where it was as the foot left to the ground the
-  // foot last stood on (`FootMemory.ground`) where it lands: its middle goes higher by what its
+  // foot last stood on (`FootMemory.floor`) where it lands: its middle goes higher by what its
   // turn drops a corner below it, so a foot leaving or landing pitched neither jumps nor digs in.
   // The corner's way starts where the corner was, not where a flat sole's would be under the
   // middle the foot left at: from there, a foot that left standing on its toes, as one stepping
@@ -250,7 +250,7 @@ export function swingFoot(
   // it, the leg follows a corner dropping under way a swing's constant late, and low.
   const drop = soleDrop(foot, allowed, v);
   const dropLift = soleDrop(foot, memory.leftTurn, v);
-  const descent = foot.memory.ground - (from.y - dropLift);
+  const descent = memory.floor - (from.y - dropLift);
   // A flying step's foot comes down late: by the square of its way, so that it is still high as it swings forward.
   const share = flies ? eased * eased : eased;
   const rate = flies ? 2 * eased : 1;
@@ -296,7 +296,7 @@ export function swingFoot(
     // run's start, before any flight, landed late, and he sank.
     const hangs = c.y - Math.sqrt(Math.max(reach * reach - ahead * ahead - lat * lat, 0));
     const was = underway.aim ?? sole.y;
-    const due = (was - (memory.ground + drop - LANDING_LEAD)) / Math.max(swing.seconds - underway.time, dt);
+    const due = (was - (memory.floor + drop - LANDING_LEAD)) / Math.max(swing.seconds - underway.time, dt);
     const sinks = landing ? Math.max(landing, due) : 0;
     const aim = sinks ? Math.max(was - sinks * dt, hangs) : hangs;
     if (sinks) underway.aim = aim;

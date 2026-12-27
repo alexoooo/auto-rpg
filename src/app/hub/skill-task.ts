@@ -182,8 +182,8 @@ export function foretold(changes: readonly (readonly Said[])[]): Foretold[] {
 
 /**
  * Where a skill task is: the hub measuring, a look's verdict awaited, an agent's change awaited,
- * the skill's search running or its best being written, or closed. No task is stopped for its
- * changes: it is worked until its skill is done.
+ * the skill's search running or its best being written, or closed. A task past
+ * its changes or its hours (`stopOf`, `hub/recipe.mjs`) is at its change, and told to stop there.
  */
 type SkillStep = "measure" | "look" | "change" | "tune" | "closed";
 
@@ -359,6 +359,7 @@ export function skillTasks(events: readonly HubEvent[]): SkillTaskState[] {
       case "priced": case "probed": case "ran": case "reported": break;
       case "reopened":
         t.closed = false;
+        if (e.due) t.task = { ...t.task, due: e.due };
         break;
       case "closed":
         t.closed = true;
@@ -393,18 +394,18 @@ export const accompaniedNow = (state: Pick<SkillTaskState, "accompanied">, at: s
   state.accompanied === null || at >= state.accompanied;
 
 /**
- * Where `state` is, the code checked out now being `code` (`codeKey`, the hub's): a code the task
- * has not read is measured first, and a code whose look played is looked at before it is changed.
+ * Where `state` is: a task never measured, or with a change reported, is measured first, and a code whose look
+ * played is looked at before it is changed. The code moving under it with no change of its own reported leaves it where it is.
  * A code whose look played and whose fights were not read as they are read now (`fightsNow`), or
  * against the panel it has now (`readNow`), is measured again, its look reused; one looked at before
  * the variations its bodies have beside its own were set (`accompaniedNow`) is looked at again.
  */
-export function skillStep(state: SkillTaskState, code: string): SkillStep {
+export function skillStep(state: SkillTaskState): SkillStep {
   if (state.closed) return "closed";
   if (state.pending) return "measure";
   if (state.tuning || (state.candidate && state.approved !== null)) return "tune";
   const fights = state.baseline?.fights;
-  if (state.baseline?.code !== code || !accompaniedNow(state, state.baseline.at)) return "measure";
+  if (!state.baseline || !accompaniedNow(state, state.baseline.at)) return "measure";
   const readAgain = fights === undefined || !readNow(state, state.baseline.at)
     || (!("failed" in fights) && !("waits" in fights) && !fightsNow(fights));
   if (!pairedTask(state.task) && state.baseline.look !== null && readAgain) return "measure";

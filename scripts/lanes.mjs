@@ -19,12 +19,13 @@ const CORE = 2;
  * The machine's simulation lanes, the most every process on it plays at once and so the most one
  * run asks for: `AUTO_RPG_LANES` where the machine sets it (once, for every run on it), a whole
  * number from 1 (`setx AUTO_RPG_LANES 8`) or a share of its hardware threads from 1% to 100%
- * (`setx AUTO_RPG_LANES 50%`, a laptop that sustains half its CPU); else every hardware thread but
- * one core's; at least one.
+ * (`setx AUTO_RPG_LANES 50%`, a laptop that sustains half its CPU); else one a core but the one left
+ * free; at least one. With a lane on each of a core's threads the Crypt plays slower (5.8 game seconds a
+ * second on 30 lanes of 32 threads, 9 on 16), and holds half as much memory again.
  */
 export const defaultLanes = () => {
   const set = process.env.AUTO_RPG_LANES, threads = availableParallelism();
-  if (set === undefined || set === "") return Math.max(1, threads - CORE);
+  if (set === undefined || set === "") return Math.max(1, Math.floor(threads / CORE) - 1);
   if (/^[1-9][0-9]*$/.test(set)) return Number(set);
   const share = /^([1-9][0-9]?|100)%$/.exec(set);
   if (share) return Math.max(1, Math.floor(threads * Number(share[1]) / 100));

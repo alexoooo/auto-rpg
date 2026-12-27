@@ -11,16 +11,28 @@
  * given `kept`, a folder, each fit's reading is written there as it ends and one found there is
  * taken, not fitted again, so a refit stopped part way goes on; given `grow`, each grows its trees
  * so over its own (`fitOne`); given `strikers`, the strikes' fits read theirs alone (`fitsOf`). A
- * job with `curves` reads the fit's learning curves instead
- * (`curvesOf`, its `settings` and `counts`), and where given `rows` writes the rows the fit reads
- * (its `rows`) to that file, one JSON object a line.
+ * job with `curves` reads the fit's learning curves instead (`curvesOf`, its `settings` and
+ * `counts`). Either, given `rows`, a folder, writes there the rows each fit reads (its `rows`), a
+ * fit a file, one JSON object a line.
  */
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, writeFileSync, writeSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { parentPort } from "node:worker_threads";
 
 await import("../../tests/harness/preload-data.mjs");
 const { curvesOf, fitOne, fitsOf, statesOf } = await import("./fits.mjs");
+
+/** Write the rows `fit` reads of `record` into the folder `rows`, where it is given and the fit gives them. */
+function writeRows(fit, record, rows, say) {
+  if (!rows || !fit.rows) return;
+  const all = fit.rows(record), path = join(rows, `${fit.key}.jsonl`);
+  mkdirSync(rows, { recursive: true });
+  const file = openSync(path, "w");
+  for (let at = 0; at < all.length; at += 10_000) writeSync(file, all.slice(at, at + 10_000).map((one) => JSON.stringify(one) + "\n").join(""));
+  closeSync(file);
+  say(`  ${all.length} rows written to ${path}`);
+}
+
 parentPort.on("message", async ({ matchups, key, keys, write, each = true, assets = false, curves, rows, before, kept, grow, strikers }) => {
   try {
     if (keys) {
@@ -33,7 +45,8 @@ parentPort.on("message", async ({ matchups, key, keys, write, each = true, asset
         if (found(one)) { reads.push(JSON.parse(readFileSync(keptOf(one), "utf8"))); continue; }
         say(`\n${one}: reading ${matchups.length} matchups${before ? `, their rows recorded by ${before}` : ""}`);
         const record = await statesOf(matchups, [one], say, before);
-        const read = await fitOne(fits.find((fit) => fit.key === one), record, { write, each, assets, say, grow });
+        const fit = fits.find((fit) => fit.key === one), read = await fitOne(fit, record, { write, each, assets, say, grow });
+        writeRows(fit, record, rows, say);
         if (kept) { mkdirSync(kept, { recursive: true }); writeFileSync(keptOf(one), JSON.stringify(read)); }
         reads.push(read);
       }
@@ -46,14 +59,7 @@ parentPort.on("message", async ({ matchups, key, keys, write, each = true, asset
     if (!curves) return parentPort.postMessage({ result: { lines, read: await fitOne(fit, record, { write, each, assets, say }) } });
     say(`\n${fit.name}, held-out score by trees:`);
     const read = await curvesOf(fit, record, curves.settings, curves.counts, say);
-    if (rows && fit.rows) {
-      const all = fit.rows(record);
-      mkdirSync(dirname(rows), { recursive: true });
-      const file = openSync(rows, "w");
-      for (let at = 0; at < all.length; at += 10_000) writeSync(file, all.slice(at, at + 10_000).map((one) => JSON.stringify(one) + "\n").join(""));
-      closeSync(file);
-      say(`  ${all.length} rows written to ${rows}`);
-    }
+    writeRows(fit, record, rows, say);
     parentPort.postMessage({ result: { lines, read } });
   } catch (error) { parentPort.postMessage({ error: error?.stack ?? String(error) }); }
 });

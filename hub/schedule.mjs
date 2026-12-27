@@ -11,7 +11,8 @@
  *
  * A job that may not start yet waits and keeps its place. A job that runs alone holds back every job
  * asked after it, so it is never passed over, but a probe (`"probes"`), which is looked at before
- * every other job waiting: a probe is minutes, a rating half an hour.
+ * every other job waiting: a probe is minutes, a rating half an hour. The check of a fix (`"fixes"`) is looked at before them all.
+ * While `held()` nothing begins; `resume()` looks again.
  * While the hub ran one job at a time, one task's look waited an hour behind another task's fight reading;
  * while a set of lapses ran alone, four sets waited on one probe with half the machine idle.
  *
@@ -19,15 +20,16 @@
  * `running()`, on what the scheduler gives, is the jobs that have begun and not ended; `waiting()`, those
  * asked and not begun, in the order asked. Each says what asked it (`what`), where it was given.
  */
-export function scheduler(most, failed = (error) => console.error(`a job stopped: ${error.stack ?? error}`)) {
+export function scheduler(most, { failed = (error) => console.error(`a job stopped: ${error.stack ?? error}`), held: standing = () => false } = {}) {
   const waiting = [], begun = new Set(), busy = new Set(), pools = new Map();
   let running = 0, alone = false;
   const inPool = (pool) => pools.get(pool) ?? 0;
   const said = ({ task, pool, what }) => ({ task: task ?? null, pool, ...what === undefined ? {} : { what } });
   const next = () => {
+    if (standing()) return;
     let held = false;
-    // Probes first, each kind in the order asked.
-    const turns = [...waiting.filter((one) => one.pool === "probes"), ...waiting.filter((one) => one.pool !== "probes")];
+    // Fixes first and then probes, each kind in the order asked.
+    const turn = ({ pool }) => pool === "fixes" ? 0 : pool === "probes" ? 1 : 2, turns = [...waiting].sort((a, b) => turn(a) - turn(b));
     for (const one of turns) {
       if (alone) break;
       const lone = one.task === undefined;
@@ -64,5 +66,5 @@ export function scheduler(most, failed = (error) => console.error(`a job stopped
       return true;
     };
   };
-  return Object.assign(ask, { running: () => [...begun], waiting: () => waiting.map((one) => ({ ...said(one), asked: one.asked })) });
+  return Object.assign(ask, { resume: next, running: () => [...begun], waiting: () => waiting.map((one) => ({ ...said(one), asked: one.asked })) });
 }

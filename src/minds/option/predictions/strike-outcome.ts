@@ -11,7 +11,7 @@ import type { StrikeOutcome, StrikeOutcomes } from "../contract/predictors.ts";
 import type { Situation } from "../contract/situation.ts";
 import { graceAt } from "../situation/reach-memory.ts";
 import { stanceOf, type Stance } from "./strike-stance.ts";
-import { readingAt, stateValueSource, type Reading } from "./value/state-value.ts";
+import { byFacing, readingAt, stateValueSource, type Reading } from "./value/state-value.ts";
 
 /** **The strikes whose outcomes are fitted**, by skill (`Measured.skill`), and the data each is read from. */
 export const STRIKE_OUTCOMES = deepFreeze({
@@ -57,6 +57,13 @@ const STANCE = deepFreeze([
 
 /** **Everything a strike's outcome reads**, by name: the two bodies, then the stance it starts from. */
 export const STRIKE_FEATURES = deepFreeze([...STATE, ...STANCE]);
+/** What a fit that learned `facing` reads (`byFacing`). */
+const FACING_FEATURES = byFacing(STRIKE_FEATURES);
+/** Whether a strike's outcome over `features` reads `facing`; null where they are no strike's. */
+export function strikeFacing(features: readonly string[]): boolean | null {
+  const named = JSON.stringify(features);
+  return named === JSON.stringify(STRIKE_FEATURES) ? false : named === JSON.stringify(FACING_FEATURES) ? true : null;
+}
 
 /** **What a strike's outcome answers**, in order: how long it held its limb, s, and the life dealt and taken meanwhile. */
 export const STRIKE_ANSWERS = deepFreeze(["seconds", "dealt", "taken"]);
@@ -72,13 +79,14 @@ function acrossFrom(limb: string): string | null {
 /** 1 for a strike with `limb` on the right or on neither side, -1 on the left: what lies across is read times it. */
 const handed = (limb: string): number => limb.endsWith(".left") ? -1 : 1;
 
-/** **The two bodies in `r` as a strike with `limb` reads them** (`STATE`). */
-export function strikeState(r: Reading, limb: string): number[] {
+/** **The two bodies in `r` as a strike with `limb` reads them** (`STATE`), its `facing` in the place of its `around` where `facing`. */
+export function strikeState(r: Reading, limb: string, facing: boolean): number[] {
   const side = handed(limb);
   const { into } = frameOf(r);
   const [along, across] = into(r.velocity[0], r.velocity[1]);
   const [foeAlong, foeAcross] = into(r.foeVelocity[0], r.foeVelocity[1]);
-  return [r.apart, along, side * across, foeAlong, side * foeAcross, side * r.around, ...r.foeShape, r.foeDown ? 1 : 0];
+  const around = facing ? r.facing : r.around;
+  return [r.apart, along, side * across, foeAlong, side * foeAcross, side * around, ...r.foeShape, r.foeDown ? 1 : 0];
 }
 
 /** **The stance as a strike with `limb` reads it** (`STANCE`): zeros for a segment the body has not or has lost. */
@@ -116,7 +124,7 @@ const FITTED_HP = handSet({
 
 /**
  * **What a strike brought** (`research/minds/strike-fit.mjs`, from the fight record): boosted trees
- * over `STRIKE_FEATURES` reading how long the strike held its limb, and the life the striker dealt
+ * over `STRIKE_FEATURES`, or `FACING_FEATURES`, reading how long the strike held its limb, and the life the striker dealt
  * and took meanwhile, of every strike carried through, its misses and stalls among them.
  */
 export interface StrikeOutcomeFit {
@@ -149,7 +157,7 @@ const validCarried = (value: Carried | undefined): boolean =>
 export const validStrikeOutcome = (value: unknown): value is StrikeOutcomeFit => {
   const v = value as StrikeOutcomeFit | null;
   return !!v && typeof v === "object" && validBodies(v.bodies)
-    && JSON.stringify(v.features) === JSON.stringify(STRIKE_FEATURES)
+    && Array.isArray(v.features) && strikeFacing(v.features) !== null
     && validJoint(v.trees, STRIKE_ANSWERS.length)
     && !!v.starts && (["first", "same", "other"] as const).every((before) => numbers(v.starts[before], STANCE.length))
     && !!v.exit && v.exit.stays >= 0 && v.exit.stays <= 1 && Number.isFinite(v.exit.moved)
@@ -173,6 +181,7 @@ export function strikeOutcomes(fits: Readonly<Record<string, StrikeOutcomeFit>>,
 
 function outcomeOf(fit: StrikeOutcomeFit, body: BodySpec, limb: string, stance: (at: Situation) => Stance): StrikeOutcome {
   const side = handed(limb);
+  const facing = strikeFacing(fit.features) === true;
   const sourceOf = stateValueSource(fit.bodies, body);
   /** `carried` at the velocity the body has in `r`, over the ground. */
   const over = (r: Reading, carried: Carried) => {
@@ -190,7 +199,7 @@ function outcomeOf(fit: StrikeOutcomeFit, body: BodySpec, limb: string, stance: 
       const reading = sourceOf(at.focus) && readingAt(at, graceAt(at), []);
       if (!reading) return null;
       const start = at.struck === undefined ? strikeStance(stance(at), limb) : fit.starts[beforeOf(at.struck, limb)];
-      const x = [...strikeState(reading, limb), ...start];
+      const x = [...strikeState(reading, limb, facing), ...start];
       const [seconds, dealt, taken] = jointAt(fit.trees, x);
       return {
         seconds: Math.max(0, seconds!),

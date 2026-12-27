@@ -89,21 +89,23 @@ export function stoppingWithin({ rates }: GaitStop, near: number): number {
  * The speed a gait comes down from to `end` m/s within `distance` m, coming no farther past than
  * `near` m, m/s: in each stretch of its speeds (`GaitStop`), going on at `on` m/s, the speed it has
  * the way it goes, for that stretch's lag first, then slowing at the rate the stretch is braked at
- * for `near` (`stoppingWithin`), no faster than the stretch goes; a stretch past the first counts
+ * for `near` (`stoppingWithin`), no faster than the stretch goes; `on` null, going on at the speed
+ * itself, the fastest that may be held there; a stretch past the first counts
  * only where it goes faster than the one before it, so a gait is asked a speed of a stretch only
  * where that stretch's own stop allows it. Any, with no end ahead; the end itself, for legs that
  * state no stop. A body still goes on nothing, so a walk from a stand is asked what it stops from,
  * and comes to its place.
  */
-function slowFrom(gait: GaitLimits, distance: number, on: number, near: number, end = 0): number {
+function slowFrom(gait: GaitLimits, distance: number, on: number | null, near: number, end = 0): number {
   if (distance === Infinity) return Infinity;
   let speed = end;
   let below = 0;
   for (const stop of gait.stops) {
-    const most = Math.min(
-      stop.below,
-      Math.sqrt(end * end + 2 * stoppingWithin(stop, near) * Math.max(0, distance - Math.max(0, on) * stop.lag)),
-    );
+    const stopping = stoppingWithin(stop, near);
+    // Held, the speed v is gone on at for the lag before it is braked: v² = end² + 2 stopping (distance - v lag).
+    const held = on === null ? stopping * stop.lag : 0;
+    const room = Math.max(0, distance - Math.max(0, on ?? 0) * stop.lag);
+    const most = Math.min(stop.below, Math.sqrt(held * held + end * end + 2 * stopping * room) - held);
     if (below === 0 || most > below) speed = Math.max(speed, most);
     below = stop.below;
   }
@@ -114,17 +116,17 @@ function slowFrom(gait: GaitLimits, distance: number, on: number, near: number, 
  * **A body going along its way, as the speed rule reads it** (`travelSpeed`): the way it goes,
  * `way`, forward and to the right in its heading's frame (any length); how far it has `left` to
  * go, m; its way's `corners` (`cornersOf`), it `gone` m along them; the speed it has the way it
- * goes, `on`, m/s; the goal's own `ceiling`, m/s (Infinity where it gives none); and how near
- * its end it stands, m (`near`: how far past the end it may come); and how fast its end moves
- * along the way, m/s (`drift`, away more than none; none unless given). Called in a step, its caller
- * fills one it made once.
+ * goes, `on`, m/s (null, the speed asked itself: what it may hold there); the goal's own
+ * `ceiling`, m/s (Infinity where it gives none); and how near its end it stands, m (`near`: how far
+ * past the end it may come); and how fast its end moves along the way, m/s (`drift`, away more than
+ * none; none unless given). Called in a step, its caller fills one it made once.
  */
 export interface Going {
   way: readonly [forward: number, right: number];
   left: number;
   corners: readonly Corner[];
   gone: number;
-  on: number;
+  on: number | null;
   ceiling: number;
   near: number;
   drift?: number;
@@ -144,7 +146,8 @@ export interface Going {
  */
 export function travelSpeed(gait: GaitLimits, { way, left, corners, gone, on, ceiling, near, drift = 0 }: Readonly<Going>): number {
   const envelope = gait.envelope;
-  const stop = drift === 0 ? slowFrom(gait, left, on, near) : Math.max(0, slowFrom(gait, left, on - drift, near) + drift);
+  const against = on === null ? null : on - drift;
+  const stop = drift === 0 ? slowFrom(gait, left, on, near) : Math.max(0, slowFrom(gait, left, against, near) + drift);
   let speed = Math.min(ceiling, envelope ? gaitPace(envelope, way[0], way[1], gait.turnsOnto) : Infinity, stop);
   for (let k = 0; k < corners.length; k++) {
     const corner = corners[k]!;
@@ -178,18 +181,23 @@ export function cornersOf(from: GroundPoint, way: readonly GroundPoint[]): Corne
 const PIECE = .25;
 
 /**
- * How long each leg of the way from `from` through `way` takes, s, the body going at the speed
- * rule's speed for `gait` all along it (`travelSpeed`: what it holds the way each leg goes, `frame`
- * giving that way, forward and to the right, of a leg's ground direction; stopping at the way's end
- * and slowing for its corners), from `on` m/s, under `ceiling`, standing within `near` m of its end: each piece of `PIECE` m crossed at
- * the mean of the speed it is entered at and the speed asked at its middle. Infinity for a leg the
- * gait does not go.
+ * How long each leg of the way from `from` through `way` takes, s, by the speed rule for `gait`
+ * (`travelSpeed`; `frame` gives the way a leg goes, forward and to the right, of its ground
+ * direction), under `ceiling`, coming to its end within `near` m. A body going `on` m/s along the
+ * way goes on so for its gait's lag, no faster than the rule lets it; one that stands there, or goes
+ * away from it (`on` below 0), first spends that lag, and has what it went on away to come back.
+ *
+ * From there each place on the way is crossed at the speed the body may go there and still slow for
+ * all that is ahead, the end and each corner, its lag gone at that same speed (`Going.on` null).
+ * That is a matter of the place alone: no speed is passed from one piece to the next, a corner slows
+ * the places before it by how far they are from it, and a body that starts farther back only has
+ * more to cross. So that the places stay the same too, a leg's pieces of `PIECE` m are counted back
+ * from its end, each crossed at the speed of its middle. Infinity for a leg the gait does not go.
  */
 export function legSeconds(gait: GaitLimits, { from, way, frame, on, ceiling, near }: {
   readonly from: GroundPoint; readonly way: readonly GroundPoint[]; readonly frame: (x: number, z: number) => readonly [number, number];
   readonly on: number; readonly ceiling: number; readonly near: number;
 }): number[] {
-  const corners = cornersOf(from, way);
   const seconds: number[] = [];
   let total = 0;
   let at = from;
@@ -197,32 +205,45 @@ export function legSeconds(gait: GaitLimits, { from, way, frame, on, ceiling, ne
     total += hypot(point.x - at.x, point.z - at.z);
     at = point;
   }
+  const lag = (gait.stops.find(stop => on < stop.below) ?? gait.stops.at(-1))?.lag ?? 0;
+  // How far it has yet to go on as it goes, m, and what its first leg has besides: the way back, m,
+  // and the lag spent, s.
+  let coasting = Math.max(0, on) * lag;
+  let back = Math.max(0, -on) * lag;
+  let stood = on > 0 ? 0 : lag;
+  let first = true;
   let gone = 0;
-  let speed = on;
-  const going: Going = { way: [1, 0], left: total, corners, gone: 0, on, ceiling, near };
+  const going: Going = { way: [1, 0], left: total, corners: cornersOf(from, way), gone: 0, on: null, ceiling, near };
   at = from;
   for (const point of way) {
     const x = point.x - at.x;
     const z = point.z - at.z;
     const length = hypot(x, z);
-    const pieces = Math.max(1, Math.ceil(length / PIECE));
-    const step = length / pieces;
-    going.way = length > 0 ? frame(x / length, z / length) : [1, 0] as const;
-    let time = 0;
-    for (let i = 0; i < pieces; i++) {
-      const middle = gone + (i + .5) * step;
-      // A piece is crossed at the mean of the speed it is entered at and the speed asked at its middle:
-      // near the end the speed asked comes to 0, and the body brakes across the piece from what it had.
-      const entered = speed;
-      going.left = total - middle;
-      going.gone = middle;
-      going.on = speed;
-      speed = travelSpeed(gait, going);
-      time += entered + speed > 0 ? 2 * step / (entered + speed) : Infinity;
-    }
-    seconds.push(length > 0 ? time : 0);
-    gone += length;
     at = point;
+    if (length === 0) {
+      seconds.push(0);
+      continue;
+    }
+    const end = gone + length;
+    const long = length + back;
+    going.way = frame(x / length, z / length);
+    let time = stood;
+    for (let ahead = 0; ahead < long; ahead += PIECE) {
+      const far = Math.min(long, ahead + PIECE);
+      const middle = end - ahead - PIECE / 2;
+      // A later leg begins at its corner, whose own slowing is behind it.
+      going.gone = first ? middle : Math.max(gone, middle);
+      going.left = total - going.gone;
+      const speed = travelSpeed(gait, going);
+      const coasted = Math.max(0, far - Math.max(ahead, long - coasting));
+      if (coasted > 0) time += coasted / Math.min(on, speed);
+      if (far - ahead > coasted) time += (far - ahead - coasted) / speed;
+    }
+    seconds.push(time);
+    coasting = Math.max(0, coasting - long);
+    back = stood = 0;
+    first = false;
+    gone = end;
   }
   return seconds;
 }

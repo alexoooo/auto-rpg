@@ -10,7 +10,7 @@ import { fighterId } from "../hub/fighter.mjs";
 import { FIGHT_BOUTS, fightMatchups, fightReader, subjectsOf } from "../hub/fights.mjs";
 import { watchLapses } from "../hub/lapses.mjs";
 import { compareRises } from "../hub/rises.mjs";
-import { nextOf, notWinning, stagesOf } from "../hub/recipe.mjs";
+import { nextOf, notWinning, orderRefusal, SAME_MOST, stagesOf, stopOf } from "../hub/recipe.mjs";
 import { scheduler } from "../hub/schedule.mjs";
 import { repository } from "../hub/code.mjs";
 import { fielded } from "../hub/search.mjs";
@@ -28,6 +28,72 @@ import { EVALUATIONS } from "../src/app/node/evaluation.ts";
 import { CELL, COMPUTE_METHOD, FIGHT_HORIZON, mindOf } from "../src/app/hub/facts.ts";
 import { frontierOf, ratingHistory, strongest } from "../src/app/hub/ratings.ts";
 import { FIRST_RUNS, foretold, judge, saidOf, skillTasks } from "../src/app/hub/skill-task.ts";
+
+// The turn by steps, the hands' balance and its rounds were played in fights, bouts or the Crypt with no task open, their moments never read.
+// The walk's mend was refused the moments its own cause was counted in, its fights having to be read first.
+test("a variation that has not landed waits for the reading before the one asked, and a landed one does not", () => {
+  const holding = (...skills) => ({ body: "man", physique: {}, attributes: {}, loadout: ["empty", "empty"], skills, mind: "option" });
+  const rated = { type: "tried", at: "2026-01-01", by: "a", commit: "c", fighter: "f", configuration: holding("walk/square"), games: { g: [1, 0, 1] } };
+  const own = characterNamed(modelCharacter("man")).skills, turn = holding("balance/stepwise"), kinds = ["kept", "moments", "bouts", "crypt"];
+  const said = (facts) => kinds.map((kind) => orderRefusal([rated, ...facts], [turn], kind));
+  for (const kind of kinds) assert.equal(orderRefusal([rated], [holding(...own), holding("walk/square")], kind), null);
+  assert.ok(said([]).every((why) => /no open task/.test(why)));
+  const facts = [{ type: "skill-task", at: "2026-01-02", by: "a", task: "t", hub: HUB, body: "man", variation: "balance/stepwise", cell: "balance", panel: ["f"] }];
+  assert.deepEqual(said(facts).map((why) => why && /its look passed comes before/.test(why)), [null, true, true, true]);
+  facts.push({ type: "measured", at: "2026-01-03", task: "t", of: "baseline", commit: "c", code: "k", look: "l", trials: 1, passed: 1, down: 0, value: 1 },
+    { type: "verdict", at: "2026-01-04", by: "b", task: "t", look: "l", looks: true, note: "" });
+  assert.deepEqual(said(facts).map((why) => why && /its moments of fights read comes before/.test(why)), [null, null, true, true]);
+  facts.push({ type: "drilled", at: "2026-01-05", by: "a", fighter: "h", configuration: turn });
+  assert.deepEqual(said(facts).map((why) => why && /whole bouts read comes before/.test(why)), [null, null, null, true]);
+  facts.push({ type: "lapses", at: "2026-01-06", by: "a", fighter: "h", configurations: { h: turn } });
+  assert.deepEqual(said(facts), [null, null, null, null]);
+});
+
+// The run's balance had its last change on its first day, was measured for a week and 18 machine hours more, and nothing asked whether to go on.
+test("a task stops at a run of changes none better", () => {
+  const facts = [{ type: "skill-task", at: "2026-01-02", by: "a", task: "t", hub: HUB, body: "man", variation: "run/balance", cell: "run", panel: ["f"] }];
+  const state = () => skillTasks(facts).at(-1);
+  const change = (k, judged) => facts.push({ type: "changed", at: `2026-01-03T00:${10 + k}`, by: "a", task: "t", commit: `c${k}`, note: `try ${k}` },
+    { type: "judged", at: `2026-01-03T00:${10 + k}:30`, task: "t", commit: `c${k}`, ...judged });
+  change(0, { kept: true, progress: "better" });
+  for (let k = 1; k < SAME_MOST; k++) change(k, { kept: true, did: "same", progress: "same" });
+  change(20, { kept: false, why: "the code moved past it" });
+  assert.equal(stopOf(state()), null);
+  change(21, { kept: true, did: "worse", progress: "same" });
+  assert.deepEqual([stopOf(state()).why, stopOf(state()).tried.length], [`${SAME_MOST} changes in a row and none better`, SAME_MOST + 1]);
+});
+
+// Of 34 tasks closed before tasks had clocks, 16 were open over a day and one 17 days, and nothing had said how long any was to take.
+test("a skill task opens with the hours it is to take, and once they are up the hub closes it, whoever holds it, its own work ended first", async () => {
+  const root = mkdtempSync(join(tmpdir(), "hub-clock-")), git = (...args) => execFileSync("git", args, { cwd: root });
+  try {
+    git("init", "-q");
+    mkdirSync(join(root, "research"));
+    writeFileSync(join(root, "research/look.mjs"), "export default 1;\n");
+    git("add", "-A");
+    git("-c", "user.email=test@hub.invalid", "-c", "user.name=test", "commit", "--no-gpg-sign", "-qm", "start");
+    let at = "2026-01-02T00:00:00.000Z";
+    const jobs = [], child = Object.assign(new EventEmitter(), { stdout: new EventEmitter(), stderr: new EventEmitter(), kill() {} });
+    const facts = [{ type: "skill-task", at, by: "a", task: "t", hub: HUB, body: "man", variation: "walk/staggered", cell: "walk", panel: ["f"], due: "2026-01-02T06:00:00.000Z" }];
+    const hub = skillWorkflow({ root, facts: () => facts, record: (e) => facts.push(e), commitRecord() {}, run: (job) => jobs.push(job), now: () => at, exported: () => ({}), node: () => child });
+    assert.match(hub.open({ by: "a", body: "man", variation: "run/balance", cell: "run" }).body.error, /^hours:/);
+    hub.get("t");
+    const measuring = jobs.shift()();
+    hub.overdue();
+    at = "2026-01-02T06:00:00.000Z";
+    hub.overdue();
+    assert.equal(facts.length, 1, "neither before its time nor under the hub's own work");
+    child.emit("close", 1);
+    await measuring.catch(() => {});
+    hub.overdue();
+    hub.overdue();
+    assert.deepEqual(facts.filter(({ type }) => type === "closed").map(({ by, met, note }) => [by, met, note]), [["hub", false, "its time was up at 2026-01-02T06:00:00.000Z"]]);
+    assert.match(hub.end("t", { by: "a" }, "reopened").body.error, /^hours:/);
+    hub.end("t", { by: "a", hours: 2 }, "reopened");
+    hub.overdue();
+    assert.deepEqual([skillTasks(facts)[0].closed, skillTasks(facts)[0].task.due], [false, "2026-01-02T08:00:00.000Z"]);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
 
 // On a bench a recovery was already moving when the referee first read a fall.
 // Each drill alone passed the pose on to its own clock, so only pairing showed the lost time.
@@ -405,8 +471,9 @@ test("a task's panel is drawn again while its measure waits, and no second one i
     const { hub, jobs } = fixture.started();
     writeFileSync(join(fixture.root, "skill.mjs"), "export default 2;\n");
     fixture.commit("the skill's code moves past its baseline");
-    assert.equal(hub.get("t").body.step, "measure");
-    assert.equal(jobs.length, 1, "the fixture reached its case: its measure waits");
+    // Of itself the code moved asks nothing: 237 such measures took 51 machine hours, and 201 told nothing.
+    assert.deepEqual([hub.get("t").body.step, jobs.length], ["change", 0]);
+    assert.deepEqual([hub.measure("t", { by: "owner" }).body.step, jobs.length], ["measure", 1], "the fixture reached its case: its measure waits");
     const warrior = fielded("man", ["empty", "empty"]), mind = mindOf(warrior);
     for (const [k, aggression] of [1, 2].entries()) fixture.facts.push({ type: "tried", at: new Date().toISOString(), fighter: `f${k}`, games: k ? { f0: [6, 0, 4] } : {},
       configuration: { ...warrior, mind: { ...mind, chooser: { ...mind.chooser, objective: { ...mind.chooser.objective, aggression } } } } },
@@ -493,7 +560,7 @@ test("a listed probe says why it waits, the refused measure's files among it, an
   try {
     git("worktree", "add", "-q", "--detach", beside, "HEAD");
     const [tree] = repository(root, []).worktrees();
-    // Main's code moves past the task's baseline, and a file its look reads is changed and not committed: its measure is refused.
+    // Main's code moves past the task's baseline, it is asked to be measured on it, and a file its look reads is changed and not committed: its measure is refused.
     writeFileSync(join(root, "skill.mjs"), "export default 2;\n");
     fixture.commit("a change");
     writeFileSync(join(root, "skill.mjs"), "export default 3;\n");
@@ -506,6 +573,7 @@ test("a listed probe says why it waits, the refused measure's files among it, an
       return { look: asked.into, home: asked.into, code: "look", count: { trials: 12, passed: 0, down: 0, value: 1 }, each: null };
     } });
     const run = { jobs }, probes = () => hub.probesListed().probes;
+    assert.equal(hub.measure("t", { by: "owner" }).status, 200);
     assert.equal(hub.probes("t", { by: "worker", probes: [{ to: CELL, tree }, { to: CELL }, { to: CELL, hz: 480 }] }).status, 202);
     assert.deepEqual([probes()[0].state, probes()[0].why], ["waiting", "it is asked, and waits its turn among the hub's probes"]);
     await fixture.until(run, () => probes()[0].answer);
@@ -639,7 +707,7 @@ test("a git child that fails to start answers its listed probe, and the next is 
     try { assert.equal(hub.probes("t", { by: "owner", probes: [{ to: CELL }, { to: CELL, hz: 480 }] }).status, 202); } finally { process.env.PATH = path; }
     await fixture.until(run, () => hub.probesListed().probes[1].answer);
     const [lost, next] = hub.probesListed().probes;
-    assert.match(lost.answer.failed, /^git rev-parse HEAD\^\{tree\} failed to start: ENOENT$/);
+    assert.match(lost.answer.failed, /^git .* failed to start: ENOENT$/);
     assert.deepEqual([!!next.answer?.said, run.looks.map((one) => one.hz)], [true, [480]]);
   } finally {
     process.env.PATH = path;

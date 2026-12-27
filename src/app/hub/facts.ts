@@ -319,7 +319,7 @@ type Slide = readonly [
  * are megabytes a reading: they are kept apart from it in the record (`hub/record.mjs`), read by
  * `boutsOf`, and the fact keeps how many and what they read against each opponent.
  */
-export interface LapsesRead {
+export interface LapsesRead extends Checked {
   readonly type: "lapses";
   readonly at: string;
   readonly by: string;
@@ -620,6 +620,88 @@ export interface SkillTask {
    * (`judge`).
    */
   readonly feet?: readonly FeetMeasure[];
+  /** When its time is up, fixed as it opened or was opened again (`hub/clock.mjs`); a task opened before tasks had clocks has none. */
+  readonly due?: string;
+  /** What its skill is worth and what fails of it, where it was opened while both were asked. */
+  readonly worth?: Worth;
+  readonly cause?: Cause;
+  /** The machine hours it might spend, where it was opened while a task was held to those. */
+  readonly hours?: number;
+  /** The stopped task on the same skill it takes over. */
+  readonly follows?: string;
+}
+
+/**
+ * **What a task's skill is worth to the goal it serves**: how much the goal gained with the skill faked, or
+ * (`atMost`) all that its failures cost the goal, in the goal's own `unit`; and the reading that says so (`from`).
+ */
+export interface Worth {
+  readonly goal: string;
+  readonly gained: number;
+  readonly unit: string;
+  readonly atMost?: true;
+  readonly from: string;
+}
+
+/** **What fails, counted**: `count` of the `of` failures looked at in the readings `from` come of `what`. */
+export interface Cause {
+  readonly what: string;
+  readonly count: number;
+  readonly of: number;
+  readonly from: readonly string[];
+}
+
+/**
+ * **A set of crypt runs read** (`POST /tasks/rootbound`), named by its log (`set`): the fighter, the changes on in half its
+ * starts each, and what each brought (`readMixed`, `hub/mixed.mjs`).
+ */
+export interface CryptRead extends Checked {
+  readonly type: "crypt";
+  readonly at: string;
+  readonly by: string;
+  readonly commit: string;
+  readonly set: string;
+  readonly asked: Readonly<Record<string, unknown>>;
+  readonly read: Readonly<Record<string, unknown>>;
+}
+
+/**
+ * **A plain fault mended, opened to be applied** (`hub/fix.mjs`): what is `broken`, the `commit` that mends it as a setting, the `test`
+ * that fails without it, and its `check`: the route of the play that decides it (`play`) and what that route is asked.
+ */
+export interface FixOpened {
+  readonly type: "fix";
+  readonly id: string;
+  readonly at: string;
+  readonly by: string;
+  readonly broken: string;
+  readonly commit: string;
+  readonly test: string;
+  readonly check: Readonly<Record<string, unknown>> & { readonly play: string };
+}
+
+/** That `commit` made the mend of `fix` the only code. */
+export interface FixApplied {
+  readonly type: "applied";
+  readonly at: string;
+  readonly by: string;
+  readonly fix: string;
+  readonly commit: string;
+}
+
+/** That `fix` was closed as not done, and `why`. */
+export interface FixDropped {
+  readonly type: "dropped";
+  readonly at: string;
+  readonly by: string;
+  readonly fix: string;
+  readonly why: string;
+}
+
+/** What a play that was a fix's check says of it: the `fix`, and the figures it read surely `worse`, each as said. */
+interface Checked {
+  readonly fix?: string;
+  readonly worse?: readonly string[];
 }
 
 /**
@@ -1132,6 +1214,8 @@ export interface Ended {
   readonly at: string;
   readonly by: string;
   readonly task: string;
+  /** When the time of one opened again is up (`SkillTask.due`). */
+  readonly due?: string;
   /**
    * Whether all install runs and the finish passed, or a regression repair passed its check.
    * Closes before this field said only the finish's `met`.
@@ -1195,7 +1279,8 @@ export interface Limp {
   readonly note?: string;
 }
 
-export type HubEvent = Tried | ComputeReading | Limp | LapsesRead | MomentsKept | Drilled | SkillEvent;
+export type HubEvent = Tried | ComputeReading | Limp | LapsesRead | MomentsKept | Drilled | CryptRead
+  | FixOpened | FixApplied | FixDropped | SkillEvent;
 
 /**
  * The turns of a compute reading that count: all but the first, which warms the thread. Over the first 14 readings the first was the

@@ -15,7 +15,7 @@ import { resolveBalance, type StepTuning, type ResolvedBalance, type BalanceTuni
 import { footStatesOf, restWidth, soleRefusal, type FootMemory, type FootState } from "../support.ts";
 import { massOf, partsOn, type Parts } from "../../core/bodies/read-motion.ts";
 import type { BearingEnd } from "../../core/bodies/spec/body.ts";
-import type { ReadBody, ReadSegment } from "../../core/bodies/read-body.ts";
+import type { ReadBody, ReadContact, ReadSegment } from "../../core/bodies/read-body.ts";
 import type { Side } from "../../core/bodies/bilateral.ts";
 
 /**
@@ -111,7 +111,7 @@ export const recovering = (underway: StepUnderway): boolean => underway.whose ==
  */
 export interface StepState {
   underway: StepUnderway;
-  /** The foot of the last step of a walk, while it steps on without standing between. */
+  /** The foot of the last step of a walk, while it steps on without standing between: from its lift, or its plan with no weight shifted. */
   stride: Side | null;
   /**
    * The walk the balance's step under way is for, if it is a walk's: the pace it was planned at
@@ -288,6 +288,12 @@ interface BalanceScratch {
 }
 
 /**
+ * Whether a sole's contact with `other`, null for a fixed collider, may bear it: asked of the ground alone, a sole come down on a body
+ * lying was still in the air to the balance, its swing pressing on down and the other foot not let lift.
+ */
+export type Bears = (other: ReadContact["other"]) => boolean;
+
+/**
  * **Balance's body**, as its pieces are handed it: what the body and the tuning fix when it is made,
  * its assist and its working values (`scratch`). Its legs are the limbs of the whole-body solve
  * (`solve.ts`), which leaves what it finds in the records of balance's memory and work.
@@ -297,6 +303,8 @@ export interface BalanceBody {
   /** What gives the root what the soles miss, within its ceiling (`Assist`); null, nothing does. */
   readonly assist: AssistReading | null;
   readonly tuning: ResolvedBalance;
+  /** What a sole stands on where it is pushed from below: anything but its own body. */
+  readonly bears: Bears;
   /** The segment the legs hang from. */
   readonly pelvis: ReadSegment;
   /** The parts on the body now and their mass (`partsOn`): a cut part is no longer the balance's. */
@@ -405,8 +413,10 @@ export function makeBalance(built: ReadBody, tuning: BalanceTuning, assist: Assi
     segment: foot.segment, memory: foot.memory, get reach() { return foot.reach; }, task: work.tasks[f]!,
     stem: [], work: { at: new Vector3(), rows: null, ahead: [], toward: null, patch: null, share: 1 },
   }));
+  const own = new Set<ReadContact["other"]>([...built.segments.values()].map(({ body }) => body));
   return {
-    built, assist, tuning: resolved, pelvis: feet[0]!.chain[0]!.parent, parts: partsOn(built),
+    built, assist, tuning: resolved, bears: (other) => !own.has(other),
+    pelvis: feet[0]!.chain[0]!.parent, parts: partsOn(built),
     feet, names: Object.freeze(feet.map((foot) => foot.name)), rest: restWidth(feet), rise, limbs,
     ask: { aim: work.aim, limbs, lever: 0, turn: 0, pitch: { on: false, axis: new Vector3(), centre: new Vector3(), moment: 0, weight: 0 },
       ankle: false, yaw: 1, root: work.aim.root, helped: state.helped, shortfall: state.reading.shortfall,

@@ -8,17 +8,20 @@ import { foePhase, sensedPosture } from "../../../../skills/perception/threat.ts
 import { turned } from "../../../../skills/perception/carriage-numbers.ts";
 import type { Position } from "../../../../control/ground-reading.ts";
 import type { ExchangePredictor, Guesses, Placing } from "../../contract/predictors.ts";
-import type { Coming, DownCost, Seen } from "../../contract/situation.ts";
+import type { Coming, DownCost, Predictions, Seen } from "../../contract/situation.ts";
 import { pairPressure, type PairPressure, type PressureModel } from "./pressure-model.ts";
 import type { ObservedPressure } from "./observed.ts";
 import { UNMEASURED_TURN } from "../by-hand.ts";
 import { blowLife } from "../../../../combat/blow-life.ts";
-import { seenCarriages } from "../../situation/percepts.ts";
+import { bearingAround, offFacing, seenCarriages } from "../../situation/percepts.ts";
 import { pressureBy, type PressureFields, ProfilePressure, NO_PRESSURE, weakestOf } from "./pressure.ts";
 import { given, notPriced } from "../../../../skills/framework/profile/source.ts";
 
 /** **What a second down is priced by**: the body's posture alone, or the focus's pressure where it lies, as a body standing there. */
 export type DownBy = "posture" | "pressure";
+
+/** The turn that brings `angle` to 0, or as near as `most` rad go. */
+const toZero = (angle: number, most: number): number => angle < 0 ? Math.min(-angle, most) : -Math.min(angle, most);
 
 /**
  * **What the profile predictor is built with** (`ProfileExchange`): what bouts measured a foe's fighting
@@ -128,8 +131,15 @@ export class ProfileExchange implements ExchangePredictor {
     };
   }
 
-  /** The focus's measured turn (`turnOf`). */
-  turns({ focus }: Seen): number { return focus ? turnOf(focus.spec) : Infinity; }
+  /** The foe turns at its measured rate (`turnOf`), and each reading with it until it is 0. */
+  turned(): Predictions["turned"] {
+    return (foe, x, z, seconds) => {
+      const most = turnOf(foe.spec) * seconds;
+      const around = bearingAround(foe, x, z);
+      const facing = offFacing(foe, x, z);
+      return { around: around + toZero(around, most), facing: facing + toZero(facing, most) };
+    };
+  }
 
   /** A blow by the rules (`blowLife`). */
   blows({ focus, spec, rules }: Seen): (limb: string, segment: string, closing: number) => number {
