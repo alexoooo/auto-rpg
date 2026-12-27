@@ -47,6 +47,11 @@ export interface BalanceTuning {
    */
   readonly ahead?: boolean;
   /**
+   * Whether a walk's pace follows its part along its facing at its stride's own acceleration, speeding up and stopping, and its
+   * part across it, and any backward, within `follow` (`towardWalk`), in place of `ahead`; none, `ahead` says.
+   */
+  readonly along?: boolean;
+  /**
    * Whether a walk's step under way that its leg does not reach by its time lands sooner, as a
    * catch's does (`ownStep`); none, it lands as planned, reach cutting it short. In the man's bouts
    * the leg's reach cut 195 of 208 of his steps that set down outside the capture point, by 0.22 m.
@@ -481,6 +486,7 @@ export interface ResolvedBalance {
   readonly least: number;
   readonly follow: number;
   readonly ahead: boolean;
+  readonly along: boolean;
   readonly sooner: boolean;
   readonly quicker: boolean;
   readonly thrown: number;
@@ -498,6 +504,7 @@ export function resolveBalance(tuning: BalanceTuning): ResolvedBalance {
     least: tuning.least ?? 0,
     follow: tuning.follow ?? Infinity,
     ahead: tuning.ahead ?? false,
+    along: tuning.along ?? false,
     sooner: tuning.sooner ?? false,
     quicker: tuning.quicker ?? false,
     thrown: tuning.thrown ?? Infinity,

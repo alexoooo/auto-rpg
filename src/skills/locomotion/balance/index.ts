@@ -31,8 +31,8 @@ interface BalanceConfig extends Varied {
  * radian of heel rise (see docs/approaches.md, Where the feet go). `thrown` is the same but for a
  * walk's body out past what its feet hold, any way, by more than its walk, caught (`BalanceTuning.thrown`).
  * `stepwise` is `thrown` with a walk turned by its steps, each as far as the hips let it (`BalanceTuning.stepwise`).
- * `striding` is `stepwise` with its pace following the request at 2 m/s² and its hips turned to their heading in 0.1 s, not 0.15: at 0.05
- * s he wobbles and falls.
+ * `striding` is `stepwise` with its pace along its facing following at its stride's own rate, a stop's too (`BalanceTuning.along`),
+ * and its hips turned to their heading in 0.1 s, not 0.15: at 0.05 s he wobbles and falls.
  */
 const PUSH: BalanceTuning = {
   least: 0.225, follow: 0.75, ahead: true, sooner: true, quicker: true, landings: 3, launch: { peak: 0.4, rise: 1 },
@@ -41,7 +41,7 @@ export const BALANCE_VARIATIONS: Variations<BalanceTuning> = deepFreeze({
   [DEFAULT_BALANCE]: PUSH,
   thrown: { ...PUSH, thrown: 0.1 },
   stepwise: { ...PUSH, thrown: 0.1, stepwise: true },
-  striding: { ...PUSH, thrown: 0.1, stepwise: true, follow: 2, seconds: { ...BALANCE_SECONDS, turn: 0.1 } },
+  striding: { ...PUSH, thrown: 0.1, stepwise: true, along: true, seconds: { ...BALANCE_SECONDS, turn: 0.1 } },
 });
 
 /** The settings of a body of `spec`: its calibration's, its variation's, its config's and an experiment's, each over the last. */
@@ -66,7 +66,7 @@ export const BALANCE_PART = deepFreeze<BalancePart<BalanceConfig>>({
   defaults: { kind: "balance" },
   keys: { kind: true, variation: true, tuning: true },
   tuning: [
-    "seconds", "track", "recovery", "step", "least", "follow", "ahead", "sooner", "quicker", "thrown", "landings", "launch",
+    "seconds", "track", "recovery", "step", "least", "follow", "ahead", "along", "sooner", "quicker", "thrown", "landings", "launch",
     "stepwise",
   ],
   reference: { fits: soleRefusal, read: standingHeight },
@@ -82,6 +82,8 @@ export const BALANCE_PART = deepFreeze<BalancePart<BalanceConfig>>({
       ? ["balance's follow is the most a walk's pace follows the walk asked at, m/s², above 0"]
     : config.tuning.ahead !== undefined && typeof config.tuning.ahead !== "boolean"
       ? ["balance's ahead is whether a walk's pace speeds up along its facing at its stride's own acceleration, true or false"]
+    : config.tuning.along !== undefined && typeof config.tuning.along !== "boolean"
+      ? ["balance's along is whether a walk's pace follows along its facing at its stride's own acceleration, true or false"]
     : config.tuning.sooner !== undefined && typeof config.tuning.sooner !== "boolean"
       ? ["balance's sooner is whether a step its leg does not reach lands sooner, true or false"]
     : config.tuning.quicker !== undefined && typeof config.tuning.quicker !== "boolean"

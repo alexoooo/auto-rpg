@@ -1431,6 +1431,9 @@ export function aimRecovery(s: StepPiece): void {
  * taken at the stride's own, started him 0.17 s sooner in his bouts and walked him into the first
  * blow: he landed it 0.087 ± 0.015 a bout less often, and scored 0.060 ± 0.020 lower. A stride that flies (`StepTuning.flies`)
  * goes at its own, its run's stop handed to its walk at 1.5 to 2 m/s: held to `follow`, it stood 0.45 s later.
+ * Following along (`BalanceTuning.along`), each part of a change goes at its own rate: along the facing, faster or slower while the pace
+ * stays forward, at the stride's own; across it and backward, at `follow`. Asked 60 degrees to one side of his facing and the
+ * other each half second, the Warrior fell in 28 of 36 trials following every change at 2 m/s², and in none following along.
  */
 function towardWalk(
   s: StepPiece, pace: readonly [number, number], walk: readonly [number, number], heading: number, seconds: number,
@@ -1438,6 +1441,18 @@ function towardWalk(
   const { accel } = s.work.stepTuning;
   const dx = walk[0] - pace[0];
   const dz = walk[1] - pace[1];
+  if (s.tuning.along && s.work.stepTuning.flies !== true) {
+    const fx = sin(heading);
+    const fz = cos(heading);
+    const going = pace[0] * fx + pace[1] * fz;
+    const along = dx * fx + dz * fz;
+    const across = dx * fz - dz * fx;
+    const most = Math.min(accel, s.tuning.follow) * seconds;
+    const ahead = going >= 0 && going + along >= 0 ? accel * seconds : most;
+    const a = Math.max(-ahead, Math.min(ahead, along));
+    const b = Math.max(-most, Math.min(most, across));
+    return [pace[0] + a * fx + b * fz, pace[1] + a * fz - b * fx];
+  }
   let rate = accel;
   if (s.tuning.ahead && s.work.stepTuning.flies !== true) {
     const fx = sin(heading);
