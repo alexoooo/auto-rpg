@@ -31,8 +31,8 @@ interface BalanceConfig extends Varied {
  * radian of heel rise (see docs/approaches.md, Where the feet go). `thrown` is the same but for a
  * walk's body out past what its feet hold, any way, by more than its walk, caught (`BalanceTuning.thrown`).
  * `stepwise` is `thrown` with a walk turned by its steps, each as far as the hips let it (`BalanceTuning.stepwise`).
- * `striding` is `stepwise` with its pace following the request at 2 m/s² and its hips turned to their heading in 0.1 s, not 0.15: at 0.05 s
- * he wobbles and falls.
+ * `striding` is `stepwise` with its pace following the request at 2 m/s² and its hips turned to their heading in 0.1 s, not 0.15: at 0.05
+ * s he wobbles and falls.
  */
 const PUSH: BalanceTuning = {
   least: 0.225, follow: 0.75, ahead: true, sooner: true, quicker: true, landings: 3, launch: { peak: 0.4, rise: 1 },

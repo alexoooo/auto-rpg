@@ -134,7 +134,7 @@ const WALK_STOPS: readonly GaitStop[] = deepFreeze([
 
 /**
  * **A body's legs, under the balance**: both feet bearing, the centre of mass held at a height (its
- * carriage's `lower` under the height it stands at in the reference pose, where none is asked), the
+ * carriage's `lower` under the height it stands at in the reference pose, where none is asked, or the square's walking `upright`), the
  * pelvis facing a heading, and walking at a velocity or standing. What it remembers (`LegsMemory`)
  * it keeps in the state it is made with.
  */
@@ -164,7 +164,7 @@ interface LegsMemory {
   carriage: CarriageName;
 }
 
-function balanceLegs(state: LegsMemory, feet: readonly BearingEnd[]): BalanceLegs {
+function balanceLegs(state: LegsMemory, feet: readonly BearingEnd[], upright: boolean): BalanceLegs {
   return {
     goal(view, heading, walk, asked, walkHeading = heading) {
       // The reference height is the body's (`BodyView.standing`), taken at the first view after a step.
@@ -172,7 +172,7 @@ function balanceLegs(state: LegsMemory, feet: readonly BearingEnd[]): BalanceLeg
         if (view.time <= view.born) return null;
         state.reference = supportHeight(view);
       }
-      let height = asked ?? state.reference - CARRIAGES[state.carriage].lower;
+      let height = asked ?? state.reference - (upright && walk ? BALANCE_LOWER : CARRIAGES[state.carriage].lower);
       const rising = state.rising;
       if (rising) {
         const u = (view.time - rising.at) / RISING_SECONDS;
@@ -216,6 +216,11 @@ interface WalkOptions {
   readonly turns?: "stepping";
   /** The carriage it holds where a legs goal asks none, by name (`CARRIAGES`); square where none. */
   readonly carriage?: CarriageName;
+  /**
+   * Whether it walks at the square balance's height (`BALANCE_LOWER`), its carriage's kept for standing; none, it walks as low
+   * as it stands.
+   */
+  readonly upright?: boolean;
   /**
    * What a stop sets that carriage's footing about: `feet`, the middle of the soles, which sway never moves, feet each within a
    * quarter sole's length of their places staying; the centre of mass where none, whatever foot the weight is over.
@@ -337,6 +342,7 @@ export function locomotion(
     turnStep,
     turns,
     carriage: own = "square",
+    upright = false,
     stands,
     builtFooting,
     stepwise = false,
@@ -360,7 +366,7 @@ export function locomotion(
     unmet: { ...ALL_MET },
   };
   const names = Object.freeze(feet.map((foot) => foot.end.name));
-  const legs = balanceLegs(state, names);
+  const legs = balanceLegs(state, names, upright);
   /** The balance's foot on each side, by name (`Feet`). */
   const footOf = (side: Side) => feet.find((foot) => foot.side === side)!.end;
   const ends = { left: footOf("left").name, right: footOf("right").name };
