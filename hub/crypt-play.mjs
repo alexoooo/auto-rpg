@@ -333,24 +333,40 @@ function placesBeside() {
  * and which foot, what he was at; where the foot left the ground and where it was to land, each across the bearing sole toward the
  * foot's own side and along it, m, with how far from that sole's middle the path keeps, across and along; and each world step of it:
  * the bend asked, m, the acceleration asked of the foot, m/s², the most a leg is asked to press, N, how far the foot is off its path,
- * m, whether another body touches him, and how far out his weight is (`BalanceReading.unheld`). Beside them, each spell on his feet and each that another body touches him, from and to.
+ * m, whether another body touches him, and how far out his weight is (`BalanceReading.unheld`). Beside them, each spell on his feet and each that another body touches him, from and to;
+ * and each that something bears a sole from below (`stood`): from and to, which foot, the most it bore, N, the part of another body it is on or
+ * null for the ground, what he was at and what was asked of that foot.
  * It reads what the last command left and works the bend out on feet of its own, so it changes no play.
  */
 export function swingSteps(built) {
   const feet = footStatesOf(built), spare = feet[0].middle.clone(), bow = { aside: [0, 0], at: 0 };
-  const steps = [], up = [], touched = [];
+  const steps = [], up = [], touched = [], stood = [], own = new Set([...built.segments.values()].map(({ body }) => body));
   let on = null, of = null;
   const spell = (kept, time, dt) => {
     const last = kept.at(-1);
     if (last && time - last[1] < 1.5 * dt) last[1] = seconds(time);
     else kept.push([seconds(time), seconds(time)]);
   };
-  return { steps, up, touched, read({ body, minded }, time, dt) {
+  const bearing = ({ minded }, time, dt) => {
+    for (const { name, contactParts } of feet) {
+      const borne = new Map();
+      for (const { segment } of contactParts) for (const { other, impulse, normal } of built.physics.contactsOf(segment.body, one => !own.has(one)))
+        if (impulse > 0 && normal[1] < -.5) borne.set(other?.pose.name ?? null, (borne.get(other?.pose.name ?? null) ?? 0) - impulse * normal[1] / dt);
+      for (const [part, load] of borne) {
+        const last = stood.findLast(one => one.foot === name && one.part === part);
+        if (last && time - last.to < 1.5 * dt) Object.assign(last, { to: seconds(time), load: Math.max(last.load, Math.round(load)) });
+        else stood.push({ at: seconds(time), to: seconds(time), foot: name, part, load: Math.round(load), doing: minded.report.engagement?.phase ?? null,
+          asked: minded.report.actions?.filter(({ effector }) => effector === name).map(({ action, stage }) => [action, stage]) ?? [] });
+      }
+    }
+  };
+  return { steps, up, touched, stood, read({ body, minded }, time, dt) {
     const { step: { underway }, feet: memories, reading } = minded.state.mind.layers.motor.balance;
     const touching = against(built).length > 0;
     if (touching) spell(touched, time, dt);
     if (body.down) return void (on = null);
     spell(up, time, dt);
+    bearing({ minded }, time, dt);
     if (underway.phase !== "swing" || !underway.lifted) return void (on = null);
     const { swing, whose } = underway, k = feet.findIndex(({ name }) => name === swing.foot), foot = feet[k], bearer = feet[1 - k];
     readSupport(feet, feet, spare);
@@ -490,7 +506,7 @@ export async function dungeon({ seed, cover, single, mind, skills, party, fakes,
       kills: enemies.filter(e => !e.alive).length, hero: hero.vitality, enemies: life,
       lastKill: killed === null ? null : seconds(killed), door: opened === null ? null : seconds(opened),
       early, exit: run.status === "won" ? seconds(run.clock) : null, longest: seconds(longest), gaps, falls, strokes, launches, stuck, out, halted, kickWalks: kicks.walks, jumps: kicks.jumps,
-      ...fake && { faked: fake.did }, ...beside && { places: beside.kept }, ...walked && { swings: { steps: walked.steps, up: walked.up, touched: walked.touched } },
+      ...fake && { faked: fake.did }, ...beside && { places: beside.kept }, ...walked && { swings: { steps: walked.steps, up: walked.up, touched: walked.touched, stood: walked.stood } },
     } };
   } finally { run.dispose(); }
 }
