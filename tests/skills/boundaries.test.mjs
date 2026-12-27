@@ -548,6 +548,38 @@ test("a kick set so holds the weight on the kicking foot's side of its standing 
 });
 
 /**
+ * At a fallen skeleton a kick swung on by the clock, its leg still short of the fold it was asked, and took .4 HP less of him in 90 s
+ * than one that waits for its leg. The kick drill scores the blow, not when a stage ends.
+ */
+test("a kick set so drives once its leg is folded, not as the fold's time is over", async () => {
+  const stand = await coreStand(stock), body = stockBody(stand.built, stand.world, { servoSeconds: .1 }), hub = createSenses(stand.world);
+  try {
+    hub.add({ id: "foe", side: "foe", built: stand.built, out: () => false });
+    const senses = hub.add({ id: "kicker", side: "kicker", built: stand.built, out: () => false })(), dt = 1 / 120;
+    stand.step(stand.seconds(.2));
+    const { legs, angles } = body.commanded.view, sole = legs.ends["foot.left"].middle;
+    const over = { ...legs, centre: new Vector3(sole.x, legs.centre.y, sole.z), velocity: new Vector3(), own: null, phase: "stand" };
+    const view = { ...body.commanded.view, down: false, senses, legs: over };
+    const drives = (set, folds) => {
+      const kick = LOW_KICK_PART.make({ body: body.commanded, aim: () => ({ at: [0, 0, 1] }) }, { kind: "low-kick", ...set }, [{ name: "low-kick" }]);
+      const request = { id: 1, action: "low-kick", effector: "foot.right", target: { kind: "body", body: "foe", region: { kind: "segment", segment: "upperTrunk" } } };
+      const { state } = kick;
+      kick.start(view, request, { lower: 0 });
+      for (let k = 0; k < 240 && state.live.stage !== "chamber"; k++) kick.update(view, [request], { lower: 0 }, dt);
+      assert.equal(state.live.stage, "chamber", "his weight is over the standing foot");
+      const seen = folds ? { ...view, angles: { ...angles, ...state.live.goals } } : view;
+      let ticks = 0;
+      while (state.live.stage === "chamber" && ticks < 20) ticks++, kick.update(seen, [request], { lower: 0 }, dt);
+      return [state.live.stage, ticks];
+    };
+    const [clock, waits, folded] = [drives({}, false), drives({ posed: 1 }, false), drives({ posed: 1 }, true)];
+    assert.equal(clock[0], "extend", "by the clock it drives with its leg not folded");
+    assert.deepEqual(waits, ["chamber", 20], "it waits for its leg");
+    assert.deepEqual(folded, ["extend", 1], "its leg folded, it drives at once");
+  } finally { hub.dispose(); body.dispose(); stand.dispose(); }
+});
+
+/**
  * In the Crypt he stood over a fallen foe with an arm on a tomb, shifted his weight for the kick 35 times and never swung, each settle
  * running out its time too: the arm counted as a hand or a knee on the floor. An empty Arena has nothing of that height to lean on.
  */
