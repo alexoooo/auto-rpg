@@ -54,6 +54,11 @@ export interface TouchWatch<B> {
   /** Its memory (`src/core/state.ts`). */
   readonly state: object;
   /**
+   * Watch `body` too, from where it stands, after those watched already; the touches under way go on. The watch then reads each
+   * step after what `body` does at its end, as it does for every body.
+   */
+  add(body: B): void;
+  /**
    * The masses `touch` meets on each side, kg (`Infinity` for something fixed), and its energy, J.
    * Read from the bodies as they stand: good only while the touch is being heard. With the
    * contact's `stiffness` (N/m, its surfaces in series; `Infinity` for two rigid ones), what each
@@ -108,32 +113,37 @@ export function watchTouches<B extends { readonly built: BuiltBody }>(
 ): TouchWatch<B> {
   const owners = new Map<SegmentBody, Owned<B>>();
   const state: TouchState = { touching: new Set(), last: [] };
-  const massesOf = new Map<B, ContactMass>();
-  for (const body of bodies) {
+  const watched: B[] = [];
+  /** The parts whose contacts are read (`TouchOptions.reads`), in the order their bodies were given. */
+  let read: Owned<B>[] = [];
+  const join = (body: B) => {
     const masses = contactMass(body.built);
-    massesOf.set(body, masses);
+    watched.push(body);
     for (const segment of body.built.segments.values()) {
       if (owners.has(segment.body)) throw new Error(`${body.built.spec.model}'s ${segment.spec.name} is another watched body's`);
       const { origin, x, y, z } = segment.frame;
       const c = segment.rigid.centre;
       const d = [c[0] - origin[0], c[1] - origin[1], c[2] - origin[2]];
       const local = new Vector3(...[x, y, z].map((a) => d[0]! * a[0] + d[1]! * a[1] + d[2]! * a[2]) as [number, number, number]);
-      owners.set(segment.body, { key: state.last.length, body, segment, masses, local });
+      const owned = { key: state.last.length, body, segment, masses, local };
+      owners.set(segment.body, owned);
       state.last.push({ velocity: new Vector3(), spin: new Vector3(), centre: new Vector3() });
-    }
-  }
-  const remember = () => {
-    for (const owned of owners.values()) {
-      const { segment } = owned;
-      const last = state.last[owned.key]!;
-      segment.body.linearVelocityToRef(last.velocity);
-      segment.body.angularVelocityToRef(last.spin);
-      owned.local.applyRotationQuaternionToRef(segment.pose.rotation, last.centre).addInPlace(segment.pose.position);
+      remember(owned);
     }
   };
-  remember();
-  const read = bodies.filter((body) => options.reads?.(body) ?? true)
-    .flatMap((body) => [...body.built.segments.values()].map((segment) => owners.get(segment.body)!));
+  const remember = ({ key, segment, local }: Owned<B>) => {
+    const last = state.last[key]!;
+    segment.body.linearVelocityToRef(last.velocity);
+    segment.body.angularVelocityToRef(last.spin);
+    local.applyRotationQuaternionToRef(segment.pose.rotation, last.centre).addInPlace(segment.pose.position);
+  };
+  /** A body that joins may give one watched already something to read. */
+  const chooseRead = () => {
+    read = watched.filter((body) => options.reads?.(body) ?? true)
+      .flatMap((body) => [...body.built.segments.values()].map((segment) => owners.get(segment.body)!));
+  };
+  bodies.forEach(join);
+  chooseRead();
   /** The velocity of `owned`'s segment at `point` as the last step left it. */
   const velocityAt = (owned: Owned<B>, point: Vector3): Vector3 => {
     const last = state.last[owned.key]!;
@@ -164,7 +174,7 @@ export function watchTouches<B extends { readonly built: BuiltBody }>(
     return on !== undefined && options.counts(reading!, on);
   };
 
-  const hook = world.afterStep(() => {
+  const tell = () => {
     const now = new Set<string>();
     telling = true;
     for (const part of read) {
@@ -190,11 +200,18 @@ export function watchTouches<B extends { readonly built: BuiltBody }>(
     reading = null;
     posed.clear();
     state.touching = now;
-    remember();
-  });
+    for (const owned of owners.values()) remember(owned);
+  };
+  let hook = world.afterStep(tell);
 
   return {
     state,
+    add(body) {
+      join(body);
+      chooseRead();
+      hook.dispose();
+      hook = world.afterStep(tell);
+    },
     priced(touch, stiffness) {
       const of = owners.get(touch.of.segment.body);
       const on = touch.on ? owners.get(touch.on.segment.body) : null;

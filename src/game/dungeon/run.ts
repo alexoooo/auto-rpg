@@ -21,7 +21,7 @@ import { cryptModel } from "./actors.ts";
 import { saveState } from "../../core/state.ts";
 import { createWorld, loadWorld, type World, type WorldSave } from "../../core/world/world.ts";
 import type { MindPlace } from "../../minds/seat/apart.ts";
-import { isBody } from "../../core/bodies/read-body.ts";
+import { contactLabels } from "../contact-labels.ts";
 import { atExit, canSee, clearSegment, distance, explorationGoal, findPath, knownExit, reveal, sightIndex, walkable,
   type DungeonMap, type Point, type SightIndex } from "./map.ts";
 import type { PlayerLead } from "../player-input.ts";
@@ -295,7 +295,7 @@ export class DungeonRun {
     map: null as DungeonMap | null, world: null as object | null, senses: null as object | null,
     team: null as object | null, foes: null as object | null, watch: null as object | null,
     actors: {} as Record<string, ActorMemory>, lead: { keys: null, walk: false } as PlayerLead,
-    blows: [] as LandedBlow[], explored: new Set<number>(), visible: new Set<number>(),
+    explored: new Set<number>(), visible: new Set<number>(),
     status: "playing" as RunStatus, nextPerception: 0, given: new Map<string, Orders>(),
   };
   get map(): DungeonMap { return this.state.map!; }
@@ -312,7 +312,7 @@ export class DungeonRun {
   readonly party: DungeonActor[] = [];
   readonly enemies: DungeonActor[] = [];
   /** Every blow and clash so far. */
-  get blows(): LandedBlow[] { return this.state.blows; }
+  get blows(): readonly LandedBlow[] { return this.watch.blows; }
   get explored(): Set<number> { return this.state.explored; }
   get visible(): Set<number> { return this.state.visible; }
   set visible(visible: Set<number>) { this.state.visible = visible; }
@@ -324,8 +324,11 @@ export class DungeonRun {
   private set nextPerception(time: number) { this.state.nextPerception = time; }
   /** The map's sight index, and how many of its doors were open when it was made: `sight` makes it again when another has opened. */
   private seeing: { index: SightIndex; opened: number } | null = null;
-  private watch: BlowWatch | null = null;
   private readonly rules = rulebook("dungeon");
+  /** The blows among everybody built so far: each joins it as it is built, the party first, so a touch is read from the party's side. */
+  private readonly watch: BlowWatch;
+  /** What each body's segments are called by a mind that touches them. */
+  private readonly labels = contactLabels();
   private readonly options: AdmittedDungeonRunOptions;
   private readonly senses: SensesHub;
   /** The party and the enemies, and the orders each last gave by member id: a body given none stands. */
@@ -355,6 +358,8 @@ export class DungeonRun {
     this.state.world = this.world.state;
     this.senses = this.lifetime.own(createSenses(this.world));
     this.state.senses = this.senses.state;
+    this.watch = this.lifetime.own(watchBlows(this.world, [], this.rules, options.onBlow));
+    this.state.watch = this.watch.state;
     this.level = this.lifetime.own(dungeonSolids(this.map, this.world.physics));
     this.groundLevel = this.ground((places) => { this.visible = this.sight(places); });
     const party = options.party ?? this.map.battle?.party ?? RUN_COMMANDERS.party;
@@ -414,12 +419,8 @@ export class DungeonRun {
     this.warm(options.engine);
     this.wake(Infinity);
     this.visible = this.sight(this.party.map(member => member.home));
-    this.lifetime.own({ dispose: () => this.watch?.dispose() });
     completed = true;
-    } finally { if (!completed) {
-      this.watch?.dispose();
-      this.lifetime.dispose();
-    } }
+    } finally { if (!completed) this.lifetime.dispose(); }
   }
 
   /** Seconds since the run began: the world's clock. */
@@ -440,16 +441,10 @@ export class DungeonRun {
       solids: () => this.level.sensedSolids,
       mind: this.mindOf(actor), catalog: this.context.catalog, name: `crypt ${actor.side}`, seed: seedOf(this.options.seed, actor.id),
       phase: phaseOf(this.actors.indexOf(actor)),
-      contactIdentity: other => {
-        if (!other) return { kind: "world" };
-        for (const candidate of [...this.party, ...this.enemies]) for (const segment of candidate.fighter?.built.segments.values() ?? []) {
-          if (isBody(other, segment.body)) return { kind: "body", body: candidate.id, segment: segment.spec.name,
-            guard: candidate.fighter!.built.spec.marks.guards.includes(segment.spec.name) };
-        }
-        return null;
-      },
+      contactIdentity: this.labels.touched,
       orders: () => this.given.get(actor.id) ?? STAND_ORDERS,
     });
+    this.labels.add(actor.id, actor.fighter.built);
     this.lifetime.own(actor.fighter.body);
     this.built.push(actor.id);
     this.state.actors[actor.id]!.fighter = {
@@ -462,14 +457,7 @@ export class DungeonRun {
         configurations: actor.fighter.built.configurations.state,
       },
     };
-    this.watch?.dispose();
-    // The party first: a touch is read from the fighter given first (`watchBlows`), and the party's bodies are the fewer.
-    const fighters = [...this.party, ...this.enemies].flatMap((a) => a.fighter ? [a.fighter] : []);
-    this.watch = watchBlows(this.world, fighters, this.rules, (blow) => {
-      this.blows.push(blow);
-      this.options.onBlow?.(blow);
-    });
-    this.state.watch = this.watch.state;
+    this.watch.add(actor.fighter);
   }
 
   /**
