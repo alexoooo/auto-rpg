@@ -136,6 +136,8 @@ export interface BalanceTuning {
    * right round at a walk with his hips stopped at each step, 60 degrees behind his feet, and his push off the new way turned them
    * back. With this they came round in 1.59 s for 2.30, 72 turns, and told a new way each .3 to 1 s he fell in 6 of 288 runs for 16. A
    * foot landed as far round from the step's heading, not from where the pelvis had come to, left the hips behind: 13 falls for 15.
+   * Told a way more than 60 degrees aside, he loses at once the pace that does not go it (`towardWalk`): a quarter turn at a walk had him
+   * going the new way after 1.49 s for 1.89, .92 m past it for 1.31.
    */
   readonly wheels?: boolean;
   /**

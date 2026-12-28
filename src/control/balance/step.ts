@@ -1448,6 +1448,12 @@ export function aimRecovery(s: StepPiece): void {
  */
 const PACE_LEADS = 0.15;
 
+/**
+ * The cosine of how far aside of the way asked a pace goes that loses at once what goes aside (`towardWalk`): past 60 degrees. A
+ * numeric setting: past any at all, he lost his speed to each small change of his way.
+ */
+const SHARP = 0.5;
+
 /** How much faster `pace` goes the way `x`, `z` than the body does, m/s. */
 const leads = ({ state: { reading: { velocity: v } } }: StepPiece, pace: readonly [number, number], x: number, z: number): number =>
   (pace[0] - v.x) * x + (pace[1] - v.z) * z;
@@ -1468,14 +1474,19 @@ const leads = ({ state: { reading: { velocity: v } } }: StepPiece, pace: readonl
  * stays forward, at the stride's own; across it and backward, at `follow`. Asked 60 degrees to one side of his facing and the
  * other each half second, the Warrior fell in 28 of 36 trials following every change at 2 m/s², and in none following along.
  * Starting the way it is asked (`BalanceTuning.starts`), it speeds up so only while the body keeps up with it (`PACE_LEADS`).
- * Swerving (`BalanceTuning.swerves`), a pace that goes against the way asked starts again from a stand.
+ * Swerving (`BalanceTuning.swerves`), a pace that goes against the way asked starts again from a stand; its turn going on through its
+ * steps (`BalanceTuning.wheels`), one further aside of it than `SHARP` keeps only what goes along it.
  */
 function towardWalk(
   s: StepPiece, went: readonly [number, number], walk: readonly [number, number], heading: number, seconds: number,
 ): [number, number] {
   const { accel } = s.work.stepTuning;
-  const turnsBack = s.tuning.swerves && s.work.stepTuning.flies !== true && went[0] * walk[0] + went[1] * walk[1] < 0;
-  const pace = turnsBack ? [0, 0] as const : went;
+  const onWay = went[0] * walk[0] + went[1] * walk[1];
+  const asked = hypot(walk[0], walk[1]);
+  const least = s.tuning.wheels ? SHARP * asked * hypot(went[0], went[1]) : 0;
+  const turns = s.tuning.swerves && s.work.stepTuning.flies !== true && onWay < least;
+  const kept = turns ? Math.max(0, onWay) / (asked * asked) : 0;
+  const pace = turns ? [walk[0] * kept, walk[1] * kept] as const : went;
   const dx = walk[0] - pace[0];
   const dz = walk[1] - pace[1];
   if (s.tuning.along && s.work.stepTuning.flies !== true) {
