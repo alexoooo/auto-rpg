@@ -57,11 +57,12 @@ export interface WalkConfig extends Nearing {
 
 /**
  * How a walk slows into its site (`WalkConfig.arrive`, `approachSpot`): to close what is left in a
- * second, or braked only as its gait stops at a place moving as its site does (`stopping`).
+ * second; so, but no slower than the strike it goes to may start at (`entering`); or braked only as its gait stops at a place
+ * moving as its site does (`stopping`).
  */
 const ARRIVE_FIELD = optionalChoice<WalkConfig, "arrive">(
   "arrive", "Slows into its site", "To close it in a second",
-  () => [["stopping", "As its gait stops, at the site's pace"]],
+  () => [["entering", "No slower than its strike may start"], ["stopping", "As its gait stops, at the site's pace"]],
 );
 
 /** How much of its way is left when a walk turns to face as its site asks (`WalkConfig.faces`, `Nearing`); the most, all of it. */

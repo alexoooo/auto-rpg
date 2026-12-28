@@ -626,6 +626,18 @@ test("a walk past a fallen foe is not slowed for it, and one up to it is", () =>
 });
 
 /**
+ * Asked to close the last metre in a second, a Warrior whose balance slows as it is told came up to a standing skeleton at a stand and
+ * punched with no weight behind it: .85 of the foes' life in the Crypt's first 25 s, for 1.43 on one that went on past what it was asked.
+ */
+test("a walk to a strike asked to enter at its speed slows no further than the strike may start at, and no more than it is let go", () => {
+  const view = { senses: { side: "party", others: [], solids: [] }, legs: { centre: new Vector3(0, 1, 0), velocity: new Vector3(), facing: 0 } };
+  const pace = (z, ceiling, nearing) => approachSpot(view, { x: 0, z, face: 0, near: .1, speed: 1, velocity: { x: 0, z: -.5 } }, ceiling, 0, nearing).pace;
+  assert.equal(pace(.6, 1.3, { arrive: "entering" }), 1);
+  assert.equal(pace(.6, .4, { arrive: "entering" }), .4);
+  assert.ok(pace(.6, 1.3, {}) < .2);
+});
+
+/**
  * Close to a fallen foe a low kick's window went from the part it walks to over to the part its toe would meet, and its place,
  * held till then, to the body's other side, 1.2 m off, as the Warrior came to it. Later a second passing lost it, or a limb that
  * twitched a little nearer than a place is chosen with, about once a second in 48 Crypt runs. No drill follows a walk's place.

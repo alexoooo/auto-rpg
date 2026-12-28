@@ -487,19 +487,21 @@ export function windowSpot(view: BodyView, window: Window, approach: Approach): 
     face,
     near: windowNear(window),
     facing: window.facing,
+    speed: window.speed,
     ...(on ? { velocity: { x: on.velocity.x, z: on.velocity.z } } : {}),
   };
   return beside ? { ...at, route: beside.route.map((point) => ({ x: point[0], z: point[2] })), by: beside.by } : at;
 }
 
 /**
- * How a walk nears its spot (`approachSpot`): braked to close what is left in a second, or only as its gait stops (`stopping`); and
- * how much of its way is left, m, when it turns from the way it goes to the spot's facing (`Intent.travelFacing`); none, it faces
- * so all the way. `turned: "sooner"`: it goes facing its way wherever that brings it there, and turned as the spot asks, sooner
+ * How a walk nears its spot (`approachSpot`): braked to close what is left in a second, or so but no slower than what it goes there
+ * to do may start at (`Spot.speed`, `entering`), or only as its gait stops (`stopping`); and how much of its way is left, m, when it
+ * turns from the way it goes to the spot's facing (`Intent.travelFacing`); none, it faces so all the way. `turned: "sooner"`: it goes
+ * facing its way wherever that brings it there, and turned as the spot asks, sooner
  * (`soonest`, `src/minds/option/options/places.ts`).
  */
 export interface Nearing {
-  readonly arrive?: "stopping";
+  readonly arrive?: "stopping" | "entering";
   readonly faces?: number;
   readonly turned?: "sooner";
 }
@@ -530,7 +532,8 @@ function paceBeside(view: BodyView, to: GroundPoint, near: number): number {
  * **A walk to `spot`** (`Spot`), facing as it asks, or the way it goes until `nearing` says (`Nearing.faces`): a place goal there
  * (its route where it has one, round the bodies lying, which are not kept off besides, `MovementRequest`'s `by`) under
  * `ceiling` and no faster than it closes in `RESPONSE`, the spot moving at its velocity along the way
- * there (`approachPace`); or, `nearing` as its gait stops (`Nearing`), braked only so at a place moving so
+ * there (`approachPace`), or than it may enter at (`entering`);
+ * or, `nearing` as its gait stops (`Nearing`), braked only so at a place moving so
  * (`MovementRequest`'s `drift`, `travelSpeed`). It counts as arrived within the spot's `near` (`stands`, as the navigator
  * reads it), where the legs turn standing (`turns`) to face within its `facing` there (`Intent.facing`); where they turn only as
  * they step, once the body, facing `heading`, faces within its `facing`, and not before.
@@ -560,7 +563,8 @@ export function approachSpot(view: BodyView, spot: Spot, ceiling: number, headin
     ...(nearing.faces === undefined ? {} : { travelFacing: nearing.faces }),
   };
   if (nearing.arrive !== "stopping") {
-    return { move: null, face: spot.face, ...facing, movement: placed, pace: approachPace(ceiling, distance, drift) };
+    const least = nearing.arrive === "entering" ? Math.min(ceiling, spot.speed ?? 0) : 0;
+    return { move: null, face: spot.face, ...facing, movement: placed, pace: Math.max(least, approachPace(ceiling, distance, drift)) };
   }
   return {
     move: null,
