@@ -278,10 +278,13 @@ export function createDungeonRun(options: DungeonRunOptions, context: GameContex
   return new DungeonRun({ ...options, layout, prepared }, context);
 }
 
-/** A run as a step left it (`DungeonRun.save`), plain data: whose bodies were built, in their order, and the ids of the doors open. */
+/**
+ * A run as a step left it (`DungeonRun.save`), plain data: with it what its world was given and what was taken from it since its
+ * level was built, in order: a body, by its actor's id, or a door opened, by its number. The physics names a collider by the place it
+ * was put in, and one made after a door is gone takes the door's.
+ */
 export interface DungeonSave extends WorldSave {
-  readonly built: readonly string[];
-  readonly opened: readonly number[];
+  readonly changes: readonly (string | number)[];
 }
 
 interface ActorMemory {
@@ -339,8 +342,8 @@ export class DungeonRun {
   /** The levels' rule with its lines that let a fixed body go `AHEAD_METRES` farther: where an enemy is built (`wake`). */
   private readonly ahead: LevelRule;
 
-  /** Who has a body, by id, in the order they were built, which is the physics' own. */
-  private readonly built: string[] = [];
+  /** The bodies built and the doors opened so far, in order (`DungeonSave.changes`). */
+  private readonly changes: (string | number)[] = [];
 
   private readonly lifetime = constructionScope();
   private readonly context: GameContext;
@@ -360,7 +363,7 @@ export class DungeonRun {
     this.state.senses = this.senses.state;
     this.watch = this.lifetime.own(watchBlows(this.world, [], this.rules, options.onBlow));
     this.state.watch = this.watch.state;
-    this.level = this.lifetime.own(dungeonSolids(this.map, this.world.physics));
+    this.level = this.lifetime.own(dungeonSolids(this.map, this.world.physics, (door) => { this.changes.push(door.id); }));
     this.groundLevel = this.ground((places) => { this.visible = this.sight(places); });
     const party = options.party ?? this.map.battle?.party ?? RUN_COMMANDERS.party;
     this.team = createTeam(this.groundLevel, createCommander(context.commanders, this.groundLevel, party));
@@ -446,7 +449,7 @@ export class DungeonRun {
     });
     this.labels.add(actor.id, actor.fighter.built);
     this.lifetime.own(actor.fighter.body);
-    this.built.push(actor.id);
+    this.changes.push(actor.id);
     this.state.actors[actor.id]!.fighter = {
       body: actor.fighter.body.state,
       mind: actor.fighter.minded.state,
@@ -681,8 +684,7 @@ export class DungeonRun {
   /** The run as the last step left it: what `load` puts back. */
   save(): DungeonSave {
     return {
-      built: [...this.built],
-      opened: this.map.doors.filter((door) => door.open).map((door) => door.id),
+      changes: [...this.changes],
       physics: this.world.physics.save(),
       state: saveState(this.state),
     };
@@ -691,12 +693,14 @@ export class DungeonRun {
   /**
    * Put the run where `saved` left one of its options, so that the next step is the step that followed
    * the save. It loads a run that has not stepped: the enemies built and the doors opened since the
-   * start are built and opened here first, as the physics is loaded into a world of the same bodies and colliders.
+   * start are built and opened here first, in their order, as the physics is loaded into a world of the same bodies and colliders.
    */
   load(saved: DungeonSave): void {
     if (this.clock > 0) throw new Error("a crypt run is loaded before its first step");
-    for (const id of saved.built.slice(this.built.length)) this.build(this.actors.find((actor) => actor.id === id)!);
-    this.level.opened(saved.opened);
+    for (const change of saved.changes.slice(this.changes.length)) {
+      if (typeof change === "number") this.level.opened([change]);
+      else this.build(this.actors.find((actor) => actor.id === change)!);
+    }
     loadWorld(this.world, saved, { root: this.state, senses: this.senses, kept: [] });
   }
 
