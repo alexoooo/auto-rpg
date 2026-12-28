@@ -109,7 +109,10 @@ measured**: without that table the Rogues stood two minutes without a strike.
   Falls 1.13 a run of the Crypt for 1.85 over 144 starts, half with it. *Shown*, on the man alone.
 - **A walk turned by its steps, each as far round as the hips and his speed allow** (`balance/stepwise`): sent a quarter round he faces
   the way in .39 of the time, 2 falls in 576 turns for 7, and wins .583 of 1152 bouts against `thrown` (.554 to .611), 666 by kills for
-  478, though he falls .280 times a bout for .234. Winning counts before not falling, so it is his default. *Shown*, empty-handed.
+  478, though he falls .280 times a bout for .234. Winning counts before not falling, so he turns so by default. *Shown*, empty-handed.
+- **A swing going round the standing foot by its time** (`balance/stepsround`, his default): by its way, a foot owed a few centimetres early in its
+  step was asked metres aside, and such recoveries fell 10.2 in 100 more. Level in the Crypt and in bouts. *Shown*, empty-handed.
+- **A walk told to stand stops at once** (`balance/halting`, a setting): from 1.3 m/s on by .9 m in 2 steps for 2.1 in 7, no falls in 32. *Shown on the drill.*
 
 **Does not work, and why**
 
