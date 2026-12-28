@@ -309,6 +309,11 @@ export interface RecoveryTuning {
   readonly fast?: number;
   /** The share of the hip's strength its swing takes, over `seconds` where its way asks longer; none, the walk's (`StepTuning.effort`). */
   readonly effort?: number;
+  /**
+   * Whether a step a goal asked, its foot in the air, is a catch once the body has left what its bearing sole and its landing
+   * hold (`pastLanding`), the same foot's, aimed from there as every catch is; none, it lands where it was asked, whatever the body does.
+   */
+  readonly asked?: boolean;
   /** How far past the capture point the foot lands, as a fraction of its distance from the bearing sole's middle. */
   readonly reach: number;
   /** The longest catch, from the bearing sole's middle, as a fraction of the leg; none, a walk's longest step (`StepTuning.longest`). */

@@ -135,9 +135,15 @@ measured**: without that table the Rogues stood two minutes without a strike.
 - **A catch swung with all of his hip's strength** (`balance/catching`, his default), for the half a walk's step takes, lands sooner, the body having fallen on less: shoved at 1.4 m/s it is over in .29 s for .36. From
   561 moments of his bouts just before a run of catches, twice each, he falls .091 for .113 (.022 ± .007 fewer); told a new way each .3 to 1 s, 5 falls in 288 runs for 7. In 144 crypts his longest gap between
   wounds is 6.4 s shorter (.3 to 12.5), surely, he is 3.2 s sooner (16.2 sooner to 9.8 later), won .958 for .917, falls 1.35 for 1.22 (.27 fewer to .52 more); in 192 bouts he falls .37 for .35, and .46 before; in 96 others .47 for .51 (± .05 each), so what it is worth in whole bouts is not sure. *Shown.*
+- **A step he is asked is a catch once he is pushed past it** (`balance/righting`, a setting): the step that sets his feet back to his stance, .4 to .9 s after a stop, landed where it was asked whatever the
+  body did. Stopped from 1.2 m/s and shoved as much .6 to 1.3 s after, he fell in 96 of 384 runs, and with this in 15. In 192 fighter-bouts against himself he falls .40 for .39 (± .05): few of a bout's
+  shoves come in that step. *Shown on the drill.*
+- **A punch's walk that goes on from one blow to the next** (a strike's `goes`, a setting): its place was where its foe would be by the blow, .1 s on, so he stood at it, saw it move and set off again.
+  With it he makes 4.4 short stands a fighter-bout for 14.3. In 144 crypts it is level, 1.8 s later (11.1 sooner to 14.6 later), falls 1.19 for 1.07; in 192 bouts he falls .38 for .36. *Counted.*
 
 **Does not work, and why**
 
+- **A softer stop, or a step to settle after it**, does not lessen the falls of a quick stop, and nor does landing a catch further past the capture point by its kind. *Shown on the drill.*
 - **A catch landed further past his capture point stops him where he only changes his way.** By .3 of its way from the standing foot, he falls .088 for .113 from those fresh moments, but 22 times for 7 told new ways; by .15,
   16. The harm is all in the catches of a walk thrown past what his feet hold (21 for 5), which gain nothing by it in his bouts; those of a body not walking gain .009 ± .009. *Shown.*
 - **A catch aimed again to land sooner where its leg does not reach** is worth .010 ± .011 of those falls, and nothing beside the strength; crossing the standing foot as far as the leg reaches, nothing. *Shown.*
