@@ -77,7 +77,7 @@ and equipment from a delayed view, so adding or removing a skill cannot change w
 - **A punch wants him to come in at speed, and his walk asks him to stop first** (`approachPace`). A balance slow to brake hides that: the empty-handed Warrior goes on
   past what he is asked, and his punches begun closing at .7 m/s or more take .44 of a skeleton's life each, those under .3 about .1. On one that brakes as told, `balance/swerving`,
   he took .85 of the foes' life in the Crypt's first 25 s for 1.43. Slowed no further than the strike may start at (`walk-to`'s `arrive`, `entering`): 1.21 there, 1.40 for 1.33 on
-  `balance/starting`, 1.47 for 1.43 on his default; 96 starts each, give or take .06. *Shown for the first 25 s alone.*
+  `balance/starting`, 1.47 for 1.43 on `balance/halting`; 96 starts each, give or take .06. So he enters by default. *Shown for the first 25 s alone.*
 - **The square walk beside the walk loses or is level; the run beside it** ends bouts 5 s sooner, wins no more and falls .43
   for .26. A gait chosen inside the walk is level with one searched as a branch. *Repeated.*
 - **A place to strike from is picked where the body has room**, by the navigator's own clearance. Picked by the foe alone, it

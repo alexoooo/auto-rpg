@@ -21,20 +21,22 @@ test("a sole that a body lying bears reads as down", async () => {
     assert.equal(built.refused, undefined);
     try {
       const { segments, physics } = built.body.built, lying = new Set([...built.lying.segments.values()].map(({ body }) => body));
-      let borne = 0, down = 0;
+      const unread = {};
+      let borne = 0, longest = 0;
       for (let step = 0; step < 6 * built.world.hz; step++) {
         built.world.step(1);
         for (const [foot, { touching }] of Object.entries(built.body.body.commanded.view.balance.ends)) {
           const from = [...segments.values()].filter(({ spec }) => spec.name === foot || spec.parent === foot)
             .flatMap(({ body }) => physics.contactsOf(body)).filter(({ impulse, normal }) => impulse > 0 && normal[1] < -.5);
-          if (!from.length || !from.every(({ other }) => lying.has(other))) continue;
+          if (!from.length || !from.every(({ other }) => lying.has(other))) { unread[foot] = 0; continue; }
           borne++;
-          down += touching;
+          unread[foot] = touching ? 0 : (unread[foot] ?? 0) + 1;
+          longest = Math.max(longest, unread[foot]);
         }
       }
       assert.ok(borne >= 20, `the case: a body at ${at} alone bore a sole for ${borne} steps`);
       // Read as the next command begins: one step late at each landing.
-      assert.ok(down >= .7 * borne, `a body at ${at} alone bore a sole for ${borne} steps, read as down for ${down}`);
+      assert.ok(longest <= 1, `a body at ${at} alone bore a sole for ${borne} steps, unread for ${longest} running`);
     } finally { built.dispose(); }
   }
 });

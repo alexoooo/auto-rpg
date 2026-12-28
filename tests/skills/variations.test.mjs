@@ -133,7 +133,7 @@ test("a character holding several variations of a walk builds each one's gait", 
   const stand = await coreStand(spec), actor = stockBody(stand.built, stand.world, { servoSeconds: .1, motor: motorOf(parts, parts.fitting("motor", spec)) });
   try {
     const legs = legsOf(parts, actor.commanded, parts.fitting("locomotion", spec));
-    for (const gait of ["square", "staggered", "run"]) assert.ok(legs.gaits.includes(gait), `${gait}: ${legs.gaits.join(", ")}`);
+    for (const gait of ["square", "turning", "run"]) assert.ok(legs.gaits.includes(gait), `${gait}: ${legs.gaits.join(", ")}`);
   } finally { actor.dispose(); stand.dispose(); }
 });
 
@@ -144,7 +144,7 @@ test("a character holding several variations of a walk builds each one's gait", 
 test("a gait added gives no more walks, and a way is priced and gone by the gait its rule picks", async () => {
   const base = withLoadout(resolveCharacter({ model: "man" }).spec, { left: "empty", right: "empty" });
   const spec = { ...base, skills: [...base.skills, "walk/square", "run/run"] };
-  const spot = { x: 0, z: 8, face: 0 }, sites = { all: [{ name: "there", spot: () => spot }], names: ["there"] };
+  const spot = { x: 0, z: 20, face: 0 }, sites = { all: [{ name: "there", spot: () => spot }], names: ["there"] };
   const given = body => ({ parts, spec: body, legs: parts.fitting("locomotion", body), sites, walk: walker(body, "speed", null, "body"), falls: CLINCHED });
   const walks = (body, config = {}) => WALK_OPTION.make({ kind: "walk-to", ...config }, given(body));
   assert.deepEqual(walks(base).map(option => option.targets), [sites.names]);

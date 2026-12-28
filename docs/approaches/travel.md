@@ -1,6 +1,7 @@
 # Travel
 
-**Where it stands.** The Warrior walks `staggered` on `balance/halting`, kept low in his guard, and holds no run by default. Rising out of
+**Where it stands.** The Warrior walks `turning` on `balance/swerving`, kept low in his guard: he stops, sets off and goes back the other way at once, turns on the spot
+by his steps, and faces the way he goes where that gets him there sooner (`walk-to`'s `turned`). He holds no run by default. Rising out of
 it by his pace and sinking into it as he stops, `walk/upright`, was his default for a day and lost him his bouts: 41% of 384 against
 himself kept low, give or take 2.6, and 44% and 42% against him on `balance/thrown`, upright and low; low on both balances, 49%. The Rogue and the
 Skeleton walk square on `balance/push` and run on the clip cycle `cycle-run` under one learned actor. That run
@@ -113,19 +114,21 @@ measured**: without that table the Rogues stood two minutes without a strike.
   478, though he falls .280 times a bout for .234. Winning counts before not falling, so he turns so by default. *Shown*, empty-handed.
 - **A swing going round the standing foot by its time** (`balance/stepsround`): by its way, a foot owed a few centimetres early in its
   step was asked metres aside, and such recoveries fell 10.2 in 100 more. Level in the Crypt and in bouts. *Shown*, empty-handed.
-- **A walk told to stand stops at once** (`balance/halting`, his default): from 1.3 m/s on by .9 m in 2 steps for 2.1 in 7, no falls in 32. In 144
+- **A walk told to stand stops at once** (`balance/halting`, and so his default, `balance/swerving`): from 1.3 m/s on by .9 m in 2 steps for 2.1 in 7, no falls in 32. In 144
   crypts 7.1 s sooner (19.9 sooner to 5.8 later); in bouts he scores .484 for .524 ± .047, and may fall more, .43 for .30. *Shown on the drill.*
-- **A walk starts the way it is asked, whichever way it faces** (`balance/starting`, a setting): falling that way before its
+- **A walk starts the way it is asked, whichever way it faces** (`balance/starting`, and so his default): falling that way before its
   first lift, he is 1.2 m aside in 2.7 s for 3.8. Speeding up along it at his stride's rate too took 2.4, and brought falls (below). *Shown on the drill.*
   From his guard, ahead or back, he starts with the foot behind and pushes off both to get over the one ahead: .72 m on in 1 s for .33.
-
-**Does not work, and why**
-
-- **Told back against his pace, a walk stops it at once** (`balance/swerving`, a setting on top of the start), as a quick stop does, and a foot in the air lands for
+- **Told back against his pace, a walk stops it at once** (`balance/swerving`, his default), as a quick stop does, and a foot in the air lands for
   the way asked now. Before, the old way's pace came round at .75 m/s², and a foot in the air landed behind him for the old way and sped him on along it. Alone at 1.3 m/s,
   facing his way, he is 2 m along the new way after 2.2 s at 45 degrees, 3.6 a quarter round, 4.2 at 135 degrees and 4.1 right round, for 2.2, 4.1, 5.3 and 5.8 on
   `balance/halting`. Told a new way each .3 to 1 s, 192 runs of 20 s, he goes 8.9% of the way asked for 4.0, with .16 falls a minute for .09; facing one way throughout, 10.3% for 3.7,
-  with .08 for none. *Shown on the drill.*
+  with .08 for none. *Shown on the drill.* With turns on the spot by steps (`walk/turning`), facing his way where that is sooner and entering his strikes at speed, on turns measured for it: 6.3 s
+  sooner in 144 crypts (17.8 sooner to 5.3 later), won .958 for .931, falls 1.46 a run for 1.22 (.13 fewer to .61 more); in 192 bouts he scores .557 ± .036, with .44 falls for .42. On `balance/thrown`'s
+  turns, without the facing or the turns on the spot, 82 of 192.
+
+**Does not work, and why**
+
 - **Stopping also what of his pace goes aside of the way asked, or past the pace asked, costs him his punch.** It turned him a little sooner (3.1 s a quarter round, a stand in .9 s for
   1.5), and the hub refused it: 16.4 s later in the Crypt, .56 more falls a run (`fix-my6wbrhc`). Each small change of his way took his speed, and he came to his strikes with no weight
   behind them. In the Crypt's first 25 s, entering his strikes at speed, he took 1.21 of the foes' life so, 1.25 keeping the pace past the one asked alone, 1.38 losing just the part against

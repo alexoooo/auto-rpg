@@ -1,5 +1,10 @@
 import type { MindPreset } from "../../minds/index.ts";
-import { RISE_AND_REST, type OptionMindConfig } from "../../minds/option/index.ts";
+import {
+  BACK_STEP_OPTION, BITE_OPTION, BONK_OPTION, BRACE_OPTION, BRACE_TUMBLING_OPTION, CLUB_BLOW_OPTION, COVER_OPTION, FLATTEN_OPTION,
+  GUARD_OPTION, HEAD_PUNCH_OPTION, HOLD_OPTION, LAND_OPTION, LOW_SWING_OPTION, ORDERS_OPTION, REGAIN_OPTION, REPOSITION_OPTION,
+  RISE_AND_REST, STRAIGHT_PUNCH_OPTION, SWORD_THRUST_OPTION, WALK_OPTION, WAY_UP_OPTION, type OptionMindConfig,
+} from "../../minds/option/index.ts";
+import type { ConfigFor } from "../../parts/index.ts";
 import { deepFreeze } from "../../core/state.ts";
 
 /**
@@ -51,12 +56,25 @@ const SHARED = deepFreeze({
 }) satisfies OptionMindConfig;
 
 /**
+ * Every Option on offer, in the order registered, each by its defaults but the walk, which slows into its site no further than the strike
+ * it goes to may start at (`arrive` entering), and goes facing its way where that gets him there sooner (`turned` sooner). On the balance
+ * that slows as it is told (`balance/swerving`) a walk that closes in a second stood him before his foe, and his punch had no weight.
+ */
+const GOING: readonly ConfigFor<"option">[] = deepFreeze([
+  ...[ORDERS_OPTION, STRAIGHT_PUNCH_OPTION, HEAD_PUNCH_OPTION, CLUB_BLOW_OPTION, SWORD_THRUST_OPTION, BONK_OPTION, LOW_SWING_OPTION,
+    BITE_OPTION].map((part) => part.defaults),
+  { ...WALK_OPTION.defaults, arrive: "entering", turned: "sooner" },
+  ...[BACK_STEP_OPTION, BRACE_TUMBLING_OPTION, REGAIN_OPTION, WAY_UP_OPTION, REPOSITION_OPTION, FLATTEN_OPTION, LAND_OPTION, COVER_OPTION,
+    HOLD_OPTION, GUARD_OPTION, BRACE_OPTION].map((part) => part.defaults),
+]);
+
+/**
  * `option-tuned`, the empty-handed Warrior's: the strongest setup the hub's search found for its compute. The shared
  * settings, but a line is worth the life dealt and taken along it (`leaf` tail), a body lying down walked on until it is
  * up and at a strike (`tail` risen); each state worth its lines' mean (`best` 0), aggression 5; 10 runs a search, which
  * play as 50 do. A strike is priced by what followed it whole (`strikeOutcomes`), a walk timed as walks arrived
  * (`walkArrivalTime`), and what the foe does meanwhile, up or down, by the pressure he was measured to put on
- * (`pressure`, `downCost`): each fitted on the data version `data`.
+ * (`pressure`, `downCost`): each fitted on the data version `data`. He goes facing his way, and comes to his strikes at speed (`GOING`).
  */
 const LEAN = deepFreeze({
   ...SHARED,
@@ -65,6 +83,7 @@ const LEAN = deepFreeze({
   predictions: {
     ...SHARED.predictions, strikeOutcomes: "measured", pressure: "independent", downCost: "pressure", walkArrivalTime: "measured",
   },
+  options: GOING,
   data: "23c86232",
 }) satisfies OptionMindConfig;
 

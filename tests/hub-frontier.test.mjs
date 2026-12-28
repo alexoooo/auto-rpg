@@ -58,7 +58,8 @@ test("a fighter that names its Options is described by those it sets otherwise t
   const closer = own.with(head, { ...own[head], skill: { ...own[head].skill, from: "close" } });
   assert.match(described(closer), /^straight-punch\/head \(from close\)/);
   assert.match(described(own.toSpliced(head, 1)), /^− straight-punch\/head/);
-  assert.equal(described(own), described(undefined), "naming the default's own Options is no difference");
+  assert.equal(described(own), describe(WARRIOR, { body: false }), "naming the default's own Options is no difference");
+  assert.equal(described(optionsOf({}, partLookup)), described(undefined), "naming every Option on offer is naming none");
 });
 
 // Observed 2026-12-22: one bout timed beside another run read a fighter at 9.5 times the no-op, some three times what its like read, and the mean put it off the frontier.
@@ -155,8 +156,8 @@ test("a fighter whose strength is guessed plays those rated nearest it beside th
 // B: a skill task left open at a measure on a variation the game's own character holds kept the Warrior as the game fields him, and every fighter one change from him, off the frontier: the search ended after one fighter.
 test("a variation the body's own character holds is not being developed, one it does not hold is", () => {
   const opened = (task, variation) => ({ type: "skill-task", task, body: "man", variation });
-  const events = [opened("staggered", "walk/staggered"), opened("sprint", "run/sprint")];
-  assert.ok(WARRIOR.skills.includes("walk/staggered") && !WARRIOR.skills.includes("run/sprint"));
+  const events = [opened("turning", "walk/turning"), opened("sprint", "run/sprint")];
+  assert.ok(WARRIOR.skills.includes("walk/turning") && !WARRIOR.skills.includes("run/sprint"));
   assert.deepEqual([...developing(events)], ["man run/sprint"]);
 });
 
