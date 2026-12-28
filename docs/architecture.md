@@ -75,7 +75,7 @@ names a body for everything measured on it.
   and speed into a motor target and torque ceilings: activation times the peak torque that way
   times the joint's strength times Hill's force-velocity factor.
 - **A body runs at a level** (`BodyLevel`): `full` (mind stepped, motors driven), `limp` (motors
-  released, no mind), `held` (released, every segment fixed). The level is the rules'
+  released, no mind), `fixed` (released, every segment fixed). The level is the rules'
   ([Rules and wounds](#rules-and-wounds)).
 
 ## Arithmetic
@@ -400,7 +400,7 @@ any page.
 - **Life** (`pool.ts`): one bar a body and one a limb. An empty limb bar cripples it
   (`crippleLimb`); an edge strong enough severs (`cutOff`). A body is out when slain, beheaded or
   maimed.
-- **Levels** (`levelsOf`, `src/game/levels.ts`): a body with nothing to do and nobody near is `held`; any
+- **Levels** (`levelsOf`, `src/game/levels.ts`): a body with nothing to do and nobody near is `fixed`; any
   other is `full` in the fight and `limp` out of it.
 
 ## The screens
