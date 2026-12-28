@@ -12,6 +12,8 @@ import { REPRESENTATIVE } from "../loadouts.ts";
 import { modelHolding, modelHoldingChecked, type BodyModel } from "../../core/bodies/models.ts";
 import { isRefused } from "../../core/refusal.ts";
 import type { TechniqueName } from "../../skills/recovery/shared/technique.ts";
+import { STRIKES } from "../../skills/strikes/index.ts";
+import type { HitFigure } from "../../skills/strikes/shared/strike.ts";
 import { createRising } from "../rising.ts";
 import { createStrikeCases } from "../strike/cases.ts";
 import { createLocomotionCases } from "../locomotion/cases.ts";
@@ -38,14 +40,6 @@ const TABLE_MIND = "option-ranked";
  * of the punches thrown at it taken (`evade`).
  */
 export type Judge = "way-up" | "orders" | "strike" | "cover" | "evade";
-
-/**
- * **What a strike's figure reads of its hit** (`StrikeHit`), beside its value: a fist's speed over
- * its last run in (`fist`), a foot's (`foot`), a held blow's energy (`energy`), a point's closing
- * speed (`point`), a bite's teeth's closing speed (`teeth`); the person's figure for each is `BAR`'s
- * (`personOf`), a bite's none.
- */
-export type HitFigure = "fist" | "foot" | "energy" | "point" | "teeth";
 
 /**
  * **One drill reading of a cell**: the evaluation, its protocol and the subject it reads, how its
@@ -102,9 +96,24 @@ export type Cell = {
 /** Whether a hand of `loadout` holds `held`. */
 const holds = (loadout: Loadout, carried: Carried): boolean => loadout.left === carried || loadout.right === carried;
 
-/** The Strike drill's subject for `action` with the striker holding `loadout`: none named for empty hands. */
-const strikeSubject = (action: string, loadout: Loadout): string =>
-  `${TABLE_MIND}/${action}${loadout.left === "empty" && loadout.right === "empty" ? "" : `@${loadoutKey(loadout)}`}`;
+/** Whether both hands of `loadout` are empty. */
+const emptyHanded = (loadout: Loadout): boolean => loadout.left === "empty" && loadout.right === "empty";
+
+/**
+ * The Strike drill's subject for the strike `skill` with the striker holding `loadout`, none named for empty hands, and
+ * having of that skill the one `variation` (`<skill>/<variation>`), where one is named.
+ */
+const strikeSubject = (skill: string, variation: string | undefined, loadout: Loadout): string =>
+  `${TABLE_MIND}/${skill}${emptyHanded(loadout) ? "" : `@${loadoutKey(loadout)}`}${variation === undefined ? "" : `+${variation}`}`;
+
+/** What a strike's cell prints of its hit beside its value, in words, by what its figure reads. */
+const HIT_READS: Readonly<Record<HitFigure, string>> = Object.freeze({
+  fist: "the fist's speed over its last 0.1 m",
+  foot: "the foot's speed over its last 0.1 m",
+  energy: "the blow's energy",
+  point: "the point's closing speed at the contact",
+  teeth: "the teeth's closing speed at the contact",
+});
 
 /**
  * **A skill**: its name, what its value is in words, whether a body holding a loadout does it
@@ -166,10 +175,6 @@ export const createTableCells = perContext((context: GameContext) => {
       + "over the body's falls holding the loadout, shoved and from bouts, that reach a posture it begins from",
   });
 
-  /** Whether the table's mind strikes by `action` on a body holding a loadout (`strikesBy`): where a blow has a cell. */
-  const struck = (skill: string) => (model: BodyModel, carried: Loadout): boolean =>
-    strikesBy({ mind: context.catalog.minds[TABLE_MIND]!.config, skill, model, carried, mark: null });
-
   /**
    * The Strike drill's protocol that throws `rung` from `body`: the rung's own, or its `-bodies`
    * for a body its own leaves out.
@@ -177,20 +182,29 @@ export const createTableCells = perContext((context: GameContext) => {
   const strikeProtocol = (rung: string, body: BodyModel): string =>
     STRIKE_CASES[rung]!.conditions.some((condition) => condition.model === body) ? rung : `${rung}-bodies`;
 
-  /** A strike rung's reading of `action` thrown from `body` holding `loadout`, its hit's `hit` beside its value. */
-  const strikeRung = (rung: string, hit: HitFigure, action: string, body: BodyModel, loadout: Loadout): Reading =>
-    ({ drill: "strike", protocol: strikeProtocol(rung, body), subject: strikeSubject(action, loadout), judge: "strike", hit });
-
   /**
-   * A blow's rungs: the Strike drill's still and walk, a target that lets the blow happen. A cell
+   * **The strikes' cells**, one for each way of throwing one that is drilled (`StrikeThrow.drill`): where the table's mind strikes by
+   * it on a body holding a loadout (`strikesBy`), read on its rungs, each a target that lets the blow happen. A cell
    * reads a skill on its own merit; what a blow brings against a foe fighting back is its
    * predictor's, fitted from forks of fights, and never in a cell.
    */
-  const blowRungs = (action: string, hit: HitFigure, body: BodyModel, loadout: Loadout): readonly Reading[] =>
-    ["still", "walk"].map((rung) => strikeRung(rung, hit, action, body, loadout));
+  const strikeCells = STRIKES.flatMap(({ part, throws }) => Object.values(throws).flatMap(({ drill, runs }): readonly Skill[] => {
+    if (drill === undefined) return [];
+    const skill = part.defaults.kind;
+    const variation = runs?.variation === undefined ? undefined : `${skill}/${runs.variation}`;
+    return [{
+      name: drill.cell,
+      has: (model, carried) => (!drill.emptyHanded || emptyHanded(carried)) && strikesBy({
+        mind: context.catalog.minds[TABLE_MIND]!.config, skill, model, carried, mark: null, ...variation === undefined ? {} : { variation },
+      }),
+      readings: (body, loadout) => drill.rungs.map((rung) => ({
+        drill: "strike", protocol: strikeProtocol(rung, body), subject: strikeSubject(skill, variation, loadout),
+        judge: "strike", hit: drill.hit,
+      })),
+      value: `${BLOW}; ${HIT_READS[drill.hit]} beside it`,
+    }];
+  }));
 
-  /** A cell for an optional strike checks and plays the same variation, independently of the default kit. */
-  const swing = "low-kick/swing";
   /** **Every skill the table reads**, in the order it prints them. */
   const TABLE_SKILLS: readonly Skill[] = Object.freeze([
     ...drillWaysUp().map(wayUp),
@@ -281,46 +295,13 @@ export const createTableCells = perContext((context: GameContext) => {
         + "so long with (his run most), after a stand as long as his, most too short for a step; then a stop; calm and "
         + "gusts, seeds 1 to 64, each its own heading",
     },
-    {
-      name: "punch",
-      has: struck("straight-punch"),
-      readings: (body, loadout) => blowRungs("straight-punch", "fist", body, loadout),
-      value: `${BLOW}; the fist's speed over its last 0.1 m beside it`,
-    },
-    {
-      name: "low-swing",
-      has: (model, carried) => model === "man" && carried.left === "empty" && carried.right === "empty"
-        && strikesBy({ mind: context.catalog.minds[TABLE_MIND]!.config, skill: "low-kick", model, carried, mark: "any", variation: swing }),
-      readings: (body, loadout) => ["low", "low-lying"].map(rung => {
-        const reading = strikeRung(rung, "foot", "low-kick", body, loadout);
-        return { ...reading, subject: `${reading.subject}+${swing}` };
-      }),
-      value: `${BLOW} anywhere on a standing or fallen opponent`,
-    },
+    ...strikeCells,
     {
       name: "back-step",
       has: (body, loadout) => body === "man" && loadout.left === "empty" && loadout.right === "empty",
       readings: () => [{ drill: "back-step", protocol: "drilled", subject: TABLE_MIND, judge: "evade" }],
       value: "against an opponent walked in and ordered to punch, the subject ordered to step back as it comes within 1.05 m, "
         + "the life each trial lost to its punches; the share of them that left it out of reach beside it",
-    },
-    {
-      name: "bite",
-      has: struck("bite"),
-      readings: (body, loadout) => [strikeRung("biting", "teeth", "bite", body, loadout)],
-      value: `${BLOW}; the teeth's closing speed at the contact beside it`,
-    },
-    {
-      name: "bonk",
-      has: struck("bonk"),
-      readings: (body, loadout) => ["bonk", "walk"].map((rung) => strikeRung(rung, "energy", "bonk", body, loadout)),
-      value: `${BLOW}; the blow's energy on the head beside it`,
-    },
-    {
-      name: "thrust",
-      has: struck("sword-thrust"),
-      readings: (body, loadout) => blowRungs("sword-thrust", "point", body, loadout),
-      value: `${BLOW}; the point's closing speed at the contact beside it`,
     },
     {
       name: "buckler-cover",

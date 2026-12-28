@@ -156,8 +156,13 @@ beneath, executors running discrete actions over them. What a mind holds is one 
   step after its request until the next answer, so native play and training step alike; every
   training environment steps through `research/learner-adapter.mjs`.
 - **Strikes** (`src/skills/strikes/`): a punch or a thrust drives the arm at a contact pose on a timed schedule
-  (`TimedPush`), steered by its body's network where its record has one; a club's blows are one swing
-  (`shared/swing.ts`); the low kick forecasts a foot swing (`low-kick/leg-swing.ts`).
+  (`TimedPush`), steered by its body's network where its record has one; a club is
+  swung on an arc (`shared/swing.ts`); the low kick forecasts a foot swing (`low-kick/leg-swing.ts`). What every strike
+  repeats, from its request to its end, is one executor (`shared/strike-executor.ts`), and each supplies its movement.
+- **A strike is one definition** (`strike`, `shared/strike.ts`): its part, its records, and each way it is thrown: with
+  which limbs, where it is aimed, and the cell and the drill opponent it has. To add one: a folder with its definition, its
+  records in `assets/skills/strikes/`, and its line in the list (`STRIKES`, `src/skills/strikes/index.ts`), which the
+  executors, the data, the Mind's Options, the drills and the table's cells are read from.
 - **Stand up** (`src/skills/recovery/`): a body down rises by techniques (`TECHNIQUES`): the ways
   up, each with the postures it begins from and reaches (its `edges`), and the modes of the ground
   (brace, flatten). A posture (`Position`) names what bears the body, read each step
@@ -246,7 +251,7 @@ memory and what checks them.
   chooser prices nothing and takes firm orders first, then the first Option on offer. Every drill and
   skill search runs `option-ranked`, on the ranked chooser.
 - **Its config is Options** (`OptionMindConfig`) in rank order: each strike its own kind
-  (`strike-<skill>`), one Option a limb; each way up and mode of the ground an Option naming its
+  (`strike-<throw>`, `STRIKE_OPTIONS`), one Option a limb; each way up and mode of the ground an Option naming its
   technique (`options/rise.ts`); one walk, whatever its gaits, to the sites the other Options name.
 
 **Entrants.** An `Entrant` (`src/minds/catalog/entrant.ts`) is one AI: its kinds of mind, parts and

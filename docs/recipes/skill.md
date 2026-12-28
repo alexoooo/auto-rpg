@@ -73,7 +73,7 @@ decides what to keep.
   against the same opponents.
 - **Its record and its predictor are installed in one change**, since the game prices a skill by its
   predictor.
-- **Register it** (`OPTION_KINDS`): a Mind naming no Options fights by every registered one.
+- **Register it** (a strike in `STRIKES`, any other in `OPTION_KINDS`): a Mind naming no Options fights by every registered one.
 
 ## Every step
 

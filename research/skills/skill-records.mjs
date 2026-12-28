@@ -18,39 +18,28 @@ import { parseArgs } from "node:util";
 import { readRecordFiles, writeRecordFiles } from "../../scripts/skill-record-files.mjs";
 import { holdsNetwork, installShares, lookedOf, requireLook, sharesMade } from "../look-gate.mjs";
 import { validSitBack, validStepUp } from "../../src/skills/recovery/shared/staged/records.ts";
-import { validSwordThrust } from "../../src/skills/strikes/sword-thrust/index.ts";
-import { validSwing } from "../../src/skills/strikes/shared/swing.ts";
+import { STRIKES } from "../../src/skills/strikes/index.ts";
 import { RUN_PART } from "../../src/skills/locomotion/run/index.ts";
 import { wholeRecipe } from "../../src/skills/recovery/righting-recipe/righting-recipe/recipe.ts";
-import { wholeBite } from "../../src/skills/strikes/bite/bite/bite.ts";
-import { wholeLowKick } from "../../src/skills/strikes/low-kick/kick.ts";
-import { validStraightDrive } from "../../src/skills/strikes/shared/straight-drive.ts";
 
-/** Each skill tuned per body: whether settings are its whole and valid. */
+/** Each skill tuned per body: whether settings are its whole and valid; a strike's by its variation (`<skill>/<variation>`), as the strike says (`Strike.whole`). */
 export const SKILLS = Object.freeze({
   "step-up": validStepUp,
   "sit-back": validSitBack,
   righting: (s) => s !== null && typeof s === "object" && wholeRecipe(s),
-  bite: (s) => s !== null && typeof s === "object" && wholeBite(s),
   "run": (s) => s !== null && typeof s === "object" && "walk" in s && "run" in s
     && Object.keys(s).every((key) => RUN_PART.tuning.includes(key)) && RUN_PART.faults({ kind: "run", tuning: s }).length === 0,
-  "sword-thrust": (s) => s !== null && typeof s === "object" && validSwordThrust(s),
-  "club-blow": (s) => s !== null && typeof s === "object" && validSwing(s),
-  bonk: (s) => s !== null && typeof s === "object" && validSwing(s),
-  "low-kick/swing": (s) => s !== null && typeof s === "object" && wholeLowKick(s),
-  "straight-punch/head": (s) => s !== null && typeof s === "object" && validStraightDrive(s),
+  ...Object.fromEntries(STRIKES.flatMap(({ part, whole }) => part.variations.map((variation) =>
+    [`${part.defaults.kind}/${variation}`, (s) => s !== null && typeof s === "object" && whole(s)]))),
 });
-
-/** Each strike's variation whose records these are: its file of settings. */
-const VARIATIONS = Object.freeze({ bite: "bite", "sword-thrust": "drive", "club-blow": "swing", bonk: "swing" });
 
 /** Where `skill`'s records are, without their extension; a name with a variation (`low-kick/swing`) is that variation's of the strike. */
 const pathOf = (skill) => {
   if (skill.startsWith("run/")) return `assets/skills/locomotion/${skill}`;
   if (skill.includes("/")) return `assets/skills/strikes/${skill}`;
   const directory = skill === "step-up" || skill === "sit-back" ? "recovery/staged"
-    : skill === "righting" ? "recovery/righting" : skill === "run" ? "locomotion/run" : `strikes/${skill}`;
-  return `assets/skills/${directory}/${VARIATIONS[skill] ?? skill}`;
+    : skill === "righting" ? "recovery/righting" : "locomotion/run";
+  return `assets/skills/${directory}/${skill}`;
 };
 
 /** Every body's records of `skill`, as its file holds them now. */

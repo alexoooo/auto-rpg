@@ -747,11 +747,12 @@ const TABLE_CASES = firstOfEach(tableCells().flatMap((cell) => cell.readings.map
  */
 const RUNG_CASES = [
   ["straight-punch", "empty", "letgo", "fist"], ["straight-punch", "empty", "letgo-punched", "fist"], ["straight-punch", "empty", "fight", "fist"],
-  ["low-kick", "empty", "low-lying", "foot"], ["club-blow", "club", "swing-motion", "energy"],
+  ["low-kick", "empty", "low-lying", "foot"], ["club-swing/trunk", "club", "swing-motion", "energy"],
 ].map(([action, held, protocol, hit]) => {
-  const loadout = rightHand(held), subject = `option-ranked/${action}${held === "empty" ? "" : `@${loadoutKey(loadout)}`}`;
+  const loadout = rightHand(held), [skill, variation] = action.split("/");
+  const subject = `option-ranked/${skill}${held === "empty" ? "" : `@${loadoutKey(loadout)}`}${variation === undefined ? "" : `+${action}`}`;
   return { name: `rung man ${action} ${loadoutKey(loadout)}, strike/${protocol}`, full: true,
-    run: () => readingPlayed({ body: "man", loadout, skill: action }, { drill: "strike", protocol, subject, judge: "strike", hit }) };
+    run: () => readingPlayed({ body: "man", loadout, skill }, { drill: "strike", protocol, subject, judge: "strike", hit }) };
 });
 const DATA_CASES = [
   { name: "data: straight-punch", run: () => {

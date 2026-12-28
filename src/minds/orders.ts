@@ -34,7 +34,7 @@ export interface Orders {
   readonly region?: Region;
   /**
    * Strike an ordered body by this skill the body has, its executor's kind (`KitEntry.kind`:
-   * `straight-punch`, `club-blow`); absent, by any. A skill whose action aims at nothing (a back
+   * `straight-punch`, `club-swing`); absent, by any. A skill whose action aims at nothing (a back
    * step) is carried out on the body itself while the orders name it.
    */
   readonly skill?: string;

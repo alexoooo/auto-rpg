@@ -1,9 +1,9 @@
-import movingMeta from "../../../../../assets/skills/strikes/straight-punch/moving.meta.json" with { type: "json" };
-import headMeta from "../../../../../assets/skills/strikes/straight-punch/head.meta.json" with { type: "json" };
-import type { Network } from "../../../../core/math/learning/recovery-network.ts";
-import { deepFreeze } from "../../../../core/state.ts";
-import type { SkillRecord } from "../../../framework/records.ts";
-import type { StraightDrive } from "../../shared/straight-drive.ts";
+import movingMeta from "../../../../assets/skills/strikes/straight-punch/moving.meta.json" with { type: "json" };
+import headMeta from "../../../../assets/skills/strikes/straight-punch/head.meta.json" with { type: "json" };
+import type { Network } from "../../../core/math/learning/recovery-network.ts";
+import { deepFreeze } from "../../../core/state.ts";
+import type { SkillRecord } from "../../framework/records.ts";
+import type { StraightDrive } from "../shared/straight-drive.ts";
 
 /**
  * **A straight punch's record for one body** (`dataOf("straight-punch/moving")`,
@@ -23,7 +23,7 @@ type PunchRecords = Readonly<Record<string, PunchRecord>>;
 /** **The straight punch's records**, each a variation's own (`straight-punch/<variation>`) and read by every variation that names it. */
 export type PunchRecordKey = "straight-punch/moving" | "straight-punch/head";
 
-declare module "../../../../core/data/store.ts" {
+declare module "../../../core/data/store.ts" {
   interface DataOf {
     /** Every body's record of the punch on the move (`assets/skills/strikes/straight-punch/moving.json`). */
     "straight-punch/moving": PunchRecords;

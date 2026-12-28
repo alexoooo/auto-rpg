@@ -1,7 +1,7 @@
 /**
- * **How a bonk is read**: a club's blow at the head against the bar an overhead blow is held to
+ * **How an overhead blow is read**: a club's blow at the head against the bar an overhead blow is held to
  * (`OverheadBar`), from the club as each step of its action left it and the limb's first touch on
- * the target (`BonkWatch`).
+ * the target (`OverheadWatch`).
  */
 import { pointOfToRef } from "../../core/bodies/read-motion.ts";
 import type { BuiltBody, BuiltSegment } from "../../core/bodies/build/build-body.ts";
@@ -12,7 +12,7 @@ import type { Vec3 } from "../../core/quantity.ts";
 import { swellShapes } from "./swell.ts";
 
 /**
- * **What a bonk is held to**: its `energy`, J; how high the club hand rises over the crown in the
+ * **What an overhead blow is held to**: its `energy`, J; how high the club hand rises over the crown in the
  * chamber (`hand`), and the swell over the point it strikes (`rise`), m; the shaft's sweep from
  * the chamber to contact, its least and most, and its largest reversal, degrees; and how far
  * below horizontal the swell's path comes in, degrees.
@@ -26,16 +26,16 @@ export type OverheadBar = {
   readonly descent: number;
 };
 
-/** A bonk's tests (`OverheadBar`), in the order a reading names those it fell short of. */
+/** An overhead blow's tests (`OverheadBar`), in the order a reading names those it fell short of. */
 const TESTS = Object.freeze([
   "chamber", "one stroke", "descent", "swell on the head", "arm straight", "full strength", "back to guard",
 ] as const);
 
-/** One of a bonk's tests, as the drill names one it fell short of. */
+/** One of an overhead blow's tests, as the drill names one it fell short of. */
 type OverheadTest = typeof TESTS[number];
 
 /**
- * **A bonk's reading**: a club's blow at the head against `OverheadBar`. The chamber is the
+ * **An overhead blow's reading**: a club's blow at the head against `OverheadBar`. The chamber is the
  * swell's highest place between the action's start and the contact. It reads the club hand's
  * greatest height over the striker's crown up to the chamber (`hand`) and the swell's height there
  * over its place at contact (`rise`), m; the angle the shaft turned from the chamber to contact
@@ -57,7 +57,7 @@ export type Overhead = {
   readonly short: readonly OverheadTest[];
 };
 
-/** The club as one step of a bonk's action left it. */
+/** The club as one step of an overhead blow's action left it. */
 interface ClubSample {
   readonly time: number;
   /** How high the club hand and the striker's crown are, world, m. */
@@ -86,12 +86,12 @@ interface FirstTouch {
 }
 
 /**
- * **A contact a bonk is read at**: when it was and the energy it gave up, J, against the `bar` it
+ * **A contact an overhead blow is read at**: when it was and the energy it gave up, J, against the `bar` it
  * is held to, J; the swell's direction over its last run in, null where it travelled less; how
  * far the elbow was from straight, rad, and the most it may be (`bend`); and whether the hand came
  * back to its guard.
  */
-interface BonkContact {
+interface OverheadContact {
   readonly time: number;
   readonly energy: number;
   readonly bar: number;
@@ -101,8 +101,8 @@ interface BonkContact {
   readonly back: boolean;
 }
 
-/** Who a bonk is between: the striker's body and its club hand, the target's body and the segments of its mark. */
-interface BonkBodies {
+/** Who an overhead blow is between: the striker's body and its club hand, the target's body and the segments of its mark. */
+interface OverheadBodies {
   readonly striker: BuiltBody;
   readonly hand: BuiltSegment;
   readonly struck: BuiltBody;
@@ -113,11 +113,11 @@ interface BonkBodies {
 const between = (a: Vec3, b: Vec3): number => acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])));
 
 /**
- * **A bonk's watch**: the club each step of its action (`take`), and the bonk's reading at a
+ * **An overhead blow's watch**: the club each step of its action (`take`), and the overhead blow's reading at a
  * contact (`reading`).
  */
-export class BonkWatch {
-  private readonly bodies: BonkBodies;
+export class OverheadWatch {
+  private readonly bodies: OverheadBodies;
   private readonly bar: OverheadBar;
   private readonly head: BuiltSegment;
   /** The striker's crown, in its head's frame at the reference pose. */
@@ -133,7 +133,7 @@ export class BonkWatch {
   private readonly from = new Vector3();
   private readonly to = new Vector3();
 
-  private constructor(bodies: BonkBodies, bar: OverheadBar, head: BuiltSegment, crown: Vec3, club: Club) {
+  private constructor(bodies: OverheadBodies, bar: OverheadBar, head: BuiltSegment, crown: Vec3, club: Club) {
     this.bodies = bodies;
     this.bar = bar;
     this.head = head;
@@ -143,10 +143,10 @@ export class BonkWatch {
   }
 
   /**
-   * The watch of a bonk between `bodies`, held to `bar`; null where there is nothing to read it
+   * The watch of an overhead blow between `bodies`, held to `bar`; null where there is nothing to read it
    * by: the hand's item has no swell or no shaft, or the striker no head with a crown.
    */
-  static of(bodies: BonkBodies, bar: OverheadBar): BonkWatch | null {
+  static of(bodies: OverheadBodies, bar: OverheadBar): OverheadWatch | null {
     const spec = bodies.striker.spec;
     const head = bodies.striker.segments.get("head");
     const crown = spec.segments.find((one) => one.name === "head")?.distal.value;
@@ -155,7 +155,7 @@ export class BonkWatch {
     const shaftTo = points.get("swellTo")?.value;
     const swells = swellShapes(bodies.hand.rigid);
     if (swells.size === 0 || head === undefined || crown === undefined || shaftFrom === undefined || shaftTo === undefined) return null;
-    return new BonkWatch(bodies, bar, head, crown, { shaftFrom, shaftTo, swells });
+    return new OverheadWatch(bodies, bar, head, crown, { shaftFrom, shaftTo, swells });
   }
 
   /** Reads the club as this step left it, at `time`, its swell `swell` m high; and the hand's first touch on the target. */
@@ -183,8 +183,8 @@ export class BonkWatch {
     return null;
   }
 
-  /** The bonk's reading at `contact` (`Overhead`). */
-  reading(contact: BonkContact): Overhead {
+  /** The overhead blow's reading at `contact` (`Overhead`). */
+  reading(contact: OverheadContact): Overhead {
     const samples = this.samples;
     let end = samples.length - 1;
     while (end > 0 && samples[end]!.time > contact.time) end--;

@@ -1,6 +1,6 @@
 /**
  * **A carried strike as a part**: a hand's blow with what it carries, its settings its body's record of
- * its one variation, steered by the record's network where it has a steer. What a family of them
+ * its variation, steered by the record's network where it has a steer. What a family of them
  * shares (the swings', `swing.ts`; the drives', `straight-drive.ts`) is its settings
  * (`StrikeSettings`) and its executor; what a strike is, its item, what it meets the target with,
  * the bodies with a record and its data. Its part is a strike's (`strikeSkill`).
@@ -31,17 +31,17 @@ export interface CarriedStrikeRecord<S> extends SkillRecord<S> {
   readonly network?: Network | null;
 }
 
-/** A carried strike's records, by model. */
-type Records<S> = Readonly<Record<string, CarriedStrikeRecord<S>>>;
+/** **A carried strike's records**, by model. */
+export type CarriedStrikeRecords<S> = Readonly<Record<string, CarriedStrikeRecord<S>>>;
 
 /** The data keys whose records are a carried strike's of settings `S`: where a strike names its data, the compiler holds it to them. */
-type RecordsKey<S> = { [D in DataKey]: DataOf[D] extends Records<S> ? D : never }[DataKey];
+type RecordsKey<S> = { [D in DataKey]: DataOf[D] extends CarriedStrikeRecords<S> ? D : never }[DataKey];
 
 /**
  * **The records `key` holds** (`dataOf`): a strike's of settings `S`, as `RecordsKey` held it where
  * the strike was written, which a generic key does not carry into `dataOf`'s type.
  */
-const recordsOf = <S>(key: RecordsKey<S>): Records<S> => dataOf(key) as Records<S>;
+const recordsOf = <S>(key: RecordsKey<S>): CarriedStrikeRecords<S> => dataOf(key) as CarriedStrikeRecords<S>;
 
 /**
  * What a carried strike's executor is made of: the body, its guard, the actions it runs, its settings,
@@ -59,11 +59,19 @@ export interface CarriedStrikeMaking<S> {
 }
 
 /**
- * **A carried strike**: its kind, label, picture (`Part.icon`) and stage; the item it is struck with and what it meets the
- * target with (`Mechanism`); its one variation and the data its records are (`data`, by model),
- * the bodies with a record (`bodies`); its family's settings and executor and what the family needs
- * of a body beside a hand holding the item (`fits`); and how its steer reads and pushes, null where
- * it has none.
+ * **One variation of a carried strike**: the data its records are (`data`, by model), the bodies with one (`bodies`), and how
+ * its steer reads and pushes (`layout`), null where it has none.
+ */
+interface CarriedVariation<S> {
+  readonly data: RecordsKey<S>;
+  readonly bodies: readonly string[];
+  readonly layout: SteerLayout | null;
+}
+
+/**
+ * **A carried strike**: its kind, label and picture (`Part.icon`); the item it is struck with and what it meets the
+ * target with (`Mechanism`); its variations by name (`CarriedVariation`); and its family's settings and executor and what the
+ * family needs of a body beside a hand holding the item (`fits`).
  */
 interface CarriedStrike<K extends string, S> {
   readonly kind: K;
@@ -71,12 +79,9 @@ interface CarriedStrike<K extends string, S> {
   readonly icon: string;
   readonly item: Carried;
   readonly mechanism: Mechanism;
-  readonly variation: string;
-  readonly data: RecordsKey<S>;
-  readonly bodies: readonly string[];
+  readonly variations: Readonly<Record<string, CarriedVariation<S>>>;
   readonly settings: StrikeSettings<S>;
   readonly fits: readonly Fits<StrikeConfig<K, S>>[];
-  readonly layout: SteerLayout | null;
   executor(making: CarriedStrikeMaking<S>): Executor;
 }
 
@@ -89,14 +94,14 @@ interface CarriedStrike<K extends string, S> {
  */
 export function carriedStrikePart<K extends string, S>(strike: CarriedStrike<K, S>): ExecutorPart<StrikeConfig<K, S>> {
   const { item, mechanism } = strike;
-  const make: StrikeMaker<K, S> = ({ body, guard, aim }, config, actions) => {
+  const making = ({ data, layout }: CarriedVariation<S>): StrikeMaker<K, S> => ({ body, guard, aim }, config, actions) => {
     const spec = body.built.spec;
-    const records = recordsOf<S>(strike.data);
-    const network = strike.layout ? tunedNetwork(records[spec.model], config) : null;
+    const records = recordsOf<S>(data);
+    const network = layout ? tunedNetwork(records[spec.model], config) : null;
     return strike.executor({
       body, guard, actions: actions.map((action) => action.name), settings: tunedSettings(records, spec, config), resolve: aimedPoint(aim),
       faces: carriedFaces(spec, item, mechanism),
-      ...(strike.layout ? { layout: strike.layout } : {}),
+      ...(layout ? { layout } : {}),
       ...(network ? { policy: recoveryNetwork(network) } : {}),
     });
   };
@@ -104,9 +109,10 @@ export function carriedStrikePart<K extends string, S>(strike: CarriedStrike<K, 
     kind: strike.kind,
     label: strike.label,
     icon: strike.icon,
-    variations: { [strike.variation]: { reads: [strike.data], bodies: deepFreeze(strike.bodies), make } },
+    variations: Object.fromEntries(Object.entries(strike.variations).map(([name, one]) =>
+      [name, { reads: [one.data], bodies: deepFreeze(one.bodies), make: making(one) }])),
     settings: strike.settings,
-    steered: strike.layout !== null,
+    steered: Object.values(strike.variations).some((one) => one.layout !== null),
     fits: [
       (spec) => handConfigurationRefusal(spec, (spec.held ?? []).map((one) => one.segment), "grip"),
       strikesWithOneOf("hand.left", "hand.right"),

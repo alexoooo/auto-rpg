@@ -2,8 +2,9 @@
  * **A Mind config as the game names its settings today** (`renamedMind`). The Option Mind's
  * predictions and leaves were renamed to say what they are, the punch's small network became its
  * one, a walk's navigator and gaits the body's, its slowing for a fallen body as it comes near it
- * its only one, and some ways of the ground went; a config written before then (a link, a fighter
- * in the hub's record) names them as they were, and is read under today's names.
+ * its only one, some ways of the ground went, and the club's two strikes became one swing's
+ * variations; a config written before then (a link, a fighter in the hub's record) names them as
+ * they were, and is read under today's names.
  */
 
 /**
@@ -33,6 +34,26 @@ const WALK_GONE: readonly string[] = Object.freeze(["navigation", "fallen", "gai
 const goneFrom = (value: Readonly<Record<string, unknown>>): readonly string[] =>
   asksSmall(value) ? ["steers"] : value.kind === "walk-to" ? WALK_GONE.filter((name) => name in value) : [];
 
+/** The club's two strikes by their kinds before they were one, and the variation of the club swing each is. */
+const CLUB_SWINGS: Readonly<Record<string, string>> = Object.freeze({ bonk: "head", "club-blow": "trunk" });
+
+/** `value`, a skill's config or an Option's, under today's kind where it is one of the club's (`CLUB_SWINGS`); itself where not. */
+function clubNamed(value: Readonly<Record<string, unknown>>): Readonly<Record<string, unknown>> {
+  const kind = typeof value.kind === "string" ? value.kind : "";
+  const skill = CLUB_SWINGS[kind];
+  if (skill !== undefined) return { ...value, kind: "club-swing", variation: skill };
+  const option = kind.startsWith("strike-") ? CLUB_SWINGS[kind.slice("strike-".length)] : undefined;
+  return option === undefined ? value : { ...value, kind: `strike-club-swing-${option}` };
+}
+
+/** `options` with the club's two strikes side by side, the trunk's first, as the strikes are listed now; itself where it has not both. */
+function clubsTogether(options: readonly unknown[]): readonly unknown[] {
+  const head = options.findIndex((one) => isObject(one) && one.kind === "strike-bonk");
+  const trunk = options.findIndex((one) => isObject(one) && one.kind === "strike-club-blow");
+  if (head < 0 || trunk < 0) return options;
+  return options.flatMap((one, k) => k === trunk ? [one, options[head]] : k === head ? [] : [one]);
+}
+
 /** Whether `value` is a plain object, not an array. */
 const isObject = (value: unknown): value is Readonly<Record<string, unknown>> =>
   !!value && typeof value === "object" && !Array.isArray(value);
@@ -50,20 +71,22 @@ const optionGone = (option: unknown): boolean => {
 /**
  * `config` with every setting named as today: a `predictions` object's settings renamed
  * (`PREDICTIONS`), a tree chooser's `leaf` (`LEAVES`), a setting that went left unsaid
- * (`goneFrom`) and an Option that went off its list (`optionGone`), wherever in the tree they are;
+ * (`goneFrom`), an Option that went off its list (`optionGone`) and the club's two strikes the club swing's
+ * (`clubNamed`), wherever in the tree they are;
  * `config` itself where it names none as they were.
  */
 export function renamedMind<T>(config: T): T {
   const walk = (value: unknown, key: string | null): unknown => {
     if (Array.isArray(value)) {
-      const kept = key === "options" ? value.filter((item) => !optionGone(item)) : value;
+      const kept = key === "options" ? clubsTogether(value.filter((item) => !optionGone(item))) : value;
       const items = kept.map((item) => walk(item, null));
       return items.length < value.length || items.some((item, k) => item !== value[k]) ? items : value;
     }
     if (!isObject(value)) return value;
-    const gone = goneFrom(value);
-    const named = Object.entries(value).filter(([name]) => !gone.includes(name));
-    let changed = gone.length > 0;
+    const today = clubNamed(value);
+    const gone = goneFrom(today);
+    const named = Object.entries(today).filter(([name]) => !gone.includes(name));
+    let changed = gone.length > 0 || today !== value;
     const entries = named.map(([name, inner]) => {
       const renamed = key === "predictions" ? PREDICTIONS[name] ?? name : name;
       const walked = name === "leaf" && value.kind === "tree" && typeof inner === "string" ? LEAVES[inner] ?? inner : walk(inner, name);

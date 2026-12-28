@@ -5,9 +5,9 @@ import { deepFreeze } from "../../../core/state.ts";
 import { SIDES as BODY_SIDES, isPaired, pairedSegment, type PairedLimb, type Side } from "../../../core/bodies/bilateral.ts";
 
 /**
- * **The limbs an Option strikes with, by role**: either hand, a hand that holds nothing, the hand
- * that holds an item, either foot, or the jaw (a striker that is neither hand nor foot). A config
- * names a role, never a body's limb: each body makes one Option of each of its limbs that fits.
+ * **The limbs a strike is thrown with, by role**: either hand, a hand that holds nothing, the hand
+ * that holds an item, either foot, or the jaw (a striker that is neither hand nor foot). A throw
+ * names a role, never a body's limb: a mind makes one Option of each of its body's limbs that fits.
  */
 export type LimbRole = "either-hand" | "free-hand" | "holding-hand" | "either-foot" | "jaw";
 
@@ -22,8 +22,6 @@ export const LIMB_ROLES: readonly (readonly [LimbRole, string])[] = deepFreeze([
 
 /** The sides, the right first: the order a body's limbs of a role are offered in. */
 const SIDES: readonly Side[] = Object.freeze([...BODY_SIDES].reverse());
-
-/** Whether `segment` of `spec` holds an item. */
 
 /** The endpoints of `spec` of `role`, the right first; the executor decides which may strike. */
 function ofRole(spec: BodySpec, role: LimbRole): readonly string[] {
@@ -43,7 +41,7 @@ function ofRole(spec: BodySpec, role: LimbRole): readonly string[] {
 }
 
 /**
- * **The limbs of `spec` an Option of `role` strikes with by the executor `skill`**: those of the
+ * **The limbs of `spec` a strike of `role` is thrown with by the executor `skill`**: those of the
  * role (`ofRole`) the executor strikes with as the body holds what it holds (`ExecutorPart.effectors`,
  * `ExecutorPart.strikesWith`), the right first; none where the body has none.
  */

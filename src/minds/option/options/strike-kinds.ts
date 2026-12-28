@@ -2,22 +2,18 @@ import type { ActionConfig, ExecutorConfigs, ExecutorEntry } from "../../../skil
 import { isRegionMark, type Region } from "../../../skills/framework/action.ts";
 import type { ConfigFor, PartLookup } from "../../../parts/lookup.ts";
 import type { OptionContext } from "../contract/context.ts";
-import type { OptionConfigs, OptionPart, NamedSkills } from "../contract/parts.ts";
+import type { OptionPart, NamedSkills } from "../contract/parts.ts";
 import { choice, json, optionalChoice } from "../../../parts/fields.ts";
 import { anyBody, slotOne, slotSkill, type KeysOf, type PartConfig } from "../../../parts/parts.ts";
 import { variationsItHas, type BodySpec } from "../../../core/bodies/spec/body.ts";
 import { deepFreeze } from "../../../core/state.ts";
 import { recordingKey } from "../../../core/world/recording.ts";
-import { LIMB_ROLES, limbsOf, type LimbRole } from "./limbs.ts";
+import { LIMB_ROLES, limbsOf, type LimbRole } from "../../../skills/strikes/shared/strike-limbs.ts";
+import { STRIKES, type ThrowName } from "../../../skills/strikes/index.ts";
+import type { StrikeThrow } from "../../../skills/strikes/shared/strike.ts";
 import type { Option } from "../contract/option.ts";
 import type { Varied } from "../../../skills/framework/variations.ts";
 import { strike, strikeMeasure, type FoePosture } from "./strike.ts";
-import { handSet } from "../../../core/hand-set.ts";
-
-/**
- * **The name of each kind of strike registered** (`strike-<name>`, `OptionConfigs`): its skill's, or its own where it names a variation.
- */
-type StrikeName = { [kind in keyof OptionConfigs]: kind extends `strike-${infer name}` ? name : never }[keyof OptionConfigs];
 
 /**
  * **A strike's config**: the executor it strikes by (`skill`, of its kind's skill), the limbs it
@@ -25,7 +21,7 @@ type StrikeName = { [kind in keyof OptionConfigs]: kind extends `strike-${infer 
  * its aim (`AimPart`), the one posture of the foe it is withheld to where it names one (`foe`, `FoePosture`),
  * and whether, once begun, it is carried through its wind-up to its blow (`begun`, `Striking.carried`).
  */
-export interface StrikeConfig<K extends string = StrikeName> {
+export interface StrikeConfig<K extends string = ThrowName> {
   readonly kind: `strike-${K}`;
   readonly skill: ConfigFor<"executor">;
   readonly limbs: LimbRole;
@@ -38,10 +34,8 @@ export interface StrikeConfig<K extends string = StrikeName> {
 /** Each posture of a foe a strike may be withheld to (`FoePosture`), as the mind editor names it. */
 const FOE_POSTURES: readonly (readonly [FoePosture, string])[] = deepFreeze([["standing", "Standing"], ["lying", "Lying"]]);
 
-
 /** **A kind of strike**: a kind of option (`OptionPart`) that strikes by one skill, the executor kind it names (`skill`). */
-export type StrikeKindPart<N extends string = StrikeName, K extends string = keyof ExecutorConfigs> =
-  OptionPart<StrikeConfig<N>> & { readonly skill: K };
+export type StrikeKindPart<N extends string = ThrowName> = OptionPart<StrikeConfig<N>> & { readonly skill: keyof ExecutorConfigs };
 
 /** A strike's config of any kind: what the strikes' own helpers read of one. */
 type AnyStrike = StrikeConfig<string>;
@@ -252,19 +246,16 @@ function aimingFaults(config: AnyStrike, parts: PartLookup): readonly string[] {
 }
 
 /**
- * **The kind of strike by `skill`** (`strike-<skill>`, or `strike-<name>` where given): a strike (`strike`) of each of its actions on its
- * body, one a variation the body has (`strikeSkills`; the one `runs` names, where it names one, and
- * only on a body holding it; its skill set as `runs` says), with each of its limbs, one Option a limb (`limbAction`, named by the
+ * **The kind of strike `strike-<name>`**: `skill` thrown as its definition says (`StrikeThrow`), a strike (`strike`) of each of its
+ * actions on its body, one a variation the body has (`strikeSkills`; the one the throw names, where it names one, and
+ * only on a body holding it), with each of its limbs, one Option a limb (`limbAction`, named by the
  * action and the limb), each priced by its profile among the strikes' where one is measured as the
  * body reads it (`strikeMeasure`); none where the body does not fit its skill or has no limb of its
  * role.
  */
-function strikeKind<K extends keyof ExecutorConfigs, N extends string = K>(
-  skill: K,
-  label: string,
-  settings: Omit<StrikeConfig<N>, "kind" | "skill">,
-  { name = skill as string as N, runs }: { readonly name?: N; readonly runs?: Omit<ExecutorConfigs[K], "kind"> } = {},
-): StrikeKindPart<N, K> {
+function strikeKind<N extends string>(
+  skill: keyof ExecutorConfigs, name: N, { label, runs, limbs, regions, aim }: StrikeThrow,
+): StrikeKindPart<N> {
   const of = (config: StrikeConfig<N>, given: OptionContext): readonly Option[] =>
     strikeSkills(given.parts, given.spec, config, given.options).flatMap(({ executor, action }) => {
       const executors = [executor];
@@ -284,7 +275,7 @@ function strikeKind<K extends keyof ExecutorConfigs, N extends string = K>(
         });
       });
     });
-  return deepFreeze<StrikeKindPart<N, K>>({
+  return deepFreeze<StrikeKindPart<N>>({
     role: "option", label, stands: false, skill,
     fields: [
       choice<StrikeConfig<N>, "limbs">("limbs", "Limbs", () => LIMB_ROLES),
@@ -300,7 +291,7 @@ function strikeKind<K extends keyof ExecutorConfigs, N extends string = K>(
     defaults: {
       kind: `strike-${name}`,
       skill: { kind: skill, ...runs },
-      ...settings,
+      limbs, regions, aim,
     } as StrikeConfig<N>,
     keys: { kind: true, skill: true, limbs: true, regions: true, aim: true, foe: true, begun: true } as KeysOf<StrikeConfig<N>>,
     fits: anyBody,
@@ -323,75 +314,19 @@ function strikeKind<K extends keyof ExecutorConfigs, N extends string = K>(
 const strikesIn = (parts: PartLookup, options: readonly PartConfig[]): readonly StrikeConfig[] =>
   options.filter((option): option is PartConfig & StrikeConfig => "skill" in parts.of("option", option));
 
-/** A strike at the trunk's middle. */
-const MIDDLE: readonly Region[] = deepFreeze([{ kind: "mark", mark: "middle" }]);
-
-/** A strike aimed at its region's centre. */
-const CENTRE: ConfigFor<"aim"> = deepFreeze({ kind: "centre", lead: 0 });
-
-/** Aimed at the trunk's opening. */
-const TRUNK_OPENING = handSet<ConfigFor<"aim">>({
-  name: "TRUNK_OPENING", sort: "guess",
-  says: "Where on the trunk the sword's thrust aims for an opening.",
-  value: { kind: "surface", prefers: { upperTrunk: 1, middleTrunk: -1, square: 4 } },
-});
-
-/** Any part of the foe. */
-const ANYWHERE: readonly Region[] = deepFreeze([{ kind: "mark", mark: "any" }]);
-
-/** How either punch is thrown: at the part of the foe a blow tells most on, its throw timed to meet him and ended once the hand slows. */
-const PUNCHED = deepFreeze({ limbs: "either-hand", regions: ANYWHERE, aim: { kind: "telling" } } as const);
-const PUNCH_TIMING = deepFreeze({ from: "meeting", ends: "slowed" } as const);
+/** The Option of each way a strike is thrown, by its kind (`strike-<name>`). */
+type StrikeOptions = { readonly [N in ThrowName as `strike-${N}`]: StrikeKindPart<N> };
 
 /**
- * **The straight punch** (`straight-punch`, `assets/skills/strikes/straight-punch/moving.json`, the
- * Warrior's trained): with either hand, as a punch is thrown (`PUNCHED`).
+ * **A mind's Option of each way a strike is thrown** (`Strike.throws`), by its kind, in the strikes' order: a strike added to
+ * the list (`STRIKES`) is on offer here.
  */
-export const STRAIGHT_PUNCH_OPTION = strikeKind("straight-punch", "Straight punch", PUNCHED, { runs: PUNCH_TIMING });
+export const STRIKE_OPTIONS = Object.fromEntries(STRIKES.flatMap(({ part, throws }) => Object.entries(throws).map(([name, one]) =>
+  [`strike-${name}`, strikeKind(part.defaults.kind as keyof ExecutorConfigs, name as ThrowName, one)] as const))) as StrikeOptions;
 
-/**
- * **The head punch** (`strike-head-punch`, `straight-punch/head`, `assets/skills/strikes/straight-punch/head.json`):
- * the straight punch's variation trained at the head, offered only to a body having it, thrown as the
- * other is (`PUNCHED`). The straight punch's own Option leaves that variation to it.
- */
-export const HEAD_PUNCH_OPTION = strikeKind("straight-punch", "Head punch", PUNCHED,
-  { name: "head-punch", runs: { variation: "head", ...PUNCH_TIMING } });
-
-/** **The club's blow** (`club-blow`), with the hand that holds the club, at the trunk's middle. */
-export const CLUB_BLOW_OPTION = strikeKind("club-blow", "Club blow", { limbs: "holding-hand", regions: MIDDLE, aim: CENTRE });
-
-/** **The bonk** (`bonk`): the club swung overhead at the head, with the hand that holds the club. */
-export const BONK_OPTION = strikeKind("bonk", "Bonk", { limbs: "holding-hand", regions: [{ kind: "mark", mark: "high" }], aim: CENTRE });
-
-/**
- * **The sword's thrust** (`sword-thrust`, as its body's record has it,
- * `assets/skills/strikes/sword-thrust/drive.json`): with the hand that holds the sword, aimed at
- * the trunk's opening.
- */
-export const SWORD_THRUST_OPTION = strikeKind("sword-thrust", "Sword thrust", {
-  limbs: "holding-hand", regions: MIDDLE, aim: TRUNK_OPENING,
-});
-
-/** A low swing meets any surface along its drive. Its approach is to the nearest surface. */
-export const LOW_SWING_OPTION = strikeKind("low-kick", "Low swing", {
-  limbs: "either-foot", regions: ANYWHERE, aim: { kind: "nearest" },
-}, { name: "low-swing", runs: { variation: "swing", landed: 1, trunk: 1, middle: 1 } });
-
-/**
- * **The bite** (`bite`), with the jaw, at any part of a foe, aimed at the first surface its teeth meet as the jaw closes (`first-exposed`).
- */
-export const BITE_OPTION = strikeKind("bite", "Bite", {
-  limbs: "jaw", regions: ANYWHERE, aim: { kind: "first-exposed" },
-});
+/** Each strike's Option's config, by its kind. */
+type StrikeOptionConfigs = { readonly [N in ThrowName as `strike-${N}`]: StrikeConfig<N> };
 
 declare module "../contract/parts.ts" {
-  interface OptionConfigs {
-    readonly "strike-straight-punch": StrikeConfig<"straight-punch">;
-    readonly "strike-head-punch": StrikeConfig<"head-punch">;
-    readonly "strike-club-blow": StrikeConfig<"club-blow">;
-    readonly "strike-bonk": StrikeConfig<"bonk">;
-    readonly "strike-sword-thrust": StrikeConfig<"sword-thrust">;
-    readonly "strike-low-swing": StrikeConfig<"low-swing">;
-    readonly "strike-bite": StrikeConfig<"bite">;
-  }
+  interface OptionConfigs extends StrikeOptionConfigs {}
 }
