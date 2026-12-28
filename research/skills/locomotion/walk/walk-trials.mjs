@@ -303,7 +303,8 @@ export async function walk({ model, degrees, speed, balance, hz = 120, held = nu
  * along it and `side` m/s across it (`envelopePace`'s, the side way's fastest walk).
  *
  * The turn is asked as the body's legs ask it: at `rate`, or, of a balance that turns by its steps (`Body.stepwise`), whole at
- * once, the walk along the heading its steps have; `rate` is then only how soon it has to face there.
+ * once with the walk that way, as a fight tells it; `rate` is then only how soon it has to face there. Told to walk the way its steps
+ * had it face as it turned, which nothing in play asks, 357 of 698 half turns from 1 s of walking at 1 m/s and up fell or went astray.
  */
 export async function turn({ model, speed, rate, sense, balance, hz = 120, after = 3, held = null, actuation, physique, legs = null, steadiness = null, onto = null, stride }) {
   if (!Number.isFinite(rate) || rate <= 0) throw new Error("a turn rate must be finite and positive");
@@ -321,8 +322,8 @@ export async function turn({ model, speed, rate, sense, balance, hz = 120, after
     const face = stepwise && turning ? sense * round : heading;
     // As the legs have it, it heads as its last step was turned.
     faced = stepwise ? view.balance.own?.facing ?? faced : heading;
-    // The way walked, and how fast: along the heading at `speed`; onto a way, that way from the turn's start, within the ellipse.
-    const way = onto && turning ? sense * round : faced, f = Math.cos(way - faced), r = Math.sin(way - faced);
+    // The way walked, and how fast: along the heading at `speed`; told whole at once, or onto a way, that way from the turn's start, within the ellipse.
+    const way = turning && (onto || stepwise) ? sense * round : faced, f = Math.cos(way - faced), r = Math.sin(way - faced);
     const across = onto ? (onto.side > 0 ? r / onto.side : r === 0 ? 0 : Infinity) : 0, pace = Math.min(speed, 1 / Math.sqrt((f / speed) ** 2 + across ** 2));
     if (skill) return skillCommand(skill, view, walking ? [pace * f, pace * r] : null, face, dt, posture, (next) => { goal = next ?? goal; return goal; });
     if (!goal && view.time > 0) goal = { feet: SIDES.map(side => footOn(b.built.spec, side)), centre: null, height: view.standing - 0.03 };
