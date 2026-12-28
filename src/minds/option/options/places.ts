@@ -1,6 +1,7 @@
 import type { Spot } from "../../../skills/framework/menu.ts";
 import type { GaitName } from "../../../skills/framework/skill.ts";
-import { hypot } from "../../../core/math/real.ts";
+import { atan2, hypot } from "../../../core/math/real.ts";
+import { wrap } from "../../../core/math/turn.ts";
 import { approachSpot, atSpot, type Nearing } from "../../../skills/intent/action-window.ts";
 import type { PartConfig } from "../../../parts/parts.ts";
 import type { PartLookup } from "../../../parts/lookup.ts";
@@ -59,9 +60,37 @@ export const gaitsOf = (parts: PartLookup, legs: PartConfig, spec: BodySpec): re
 const WALK_SPACING = PROFILE_SPANS.range / 2;
 
 /**
+ * **How long each leg of the way to `spot` takes** by `gait` (`Walker.seconds`), s, and whether it is gone facing the way it goes
+ * (`onward`). It is gone facing the focus, unless the walk goes as gets it there `sooner` (`Nearing.turned`), its legs turn on
+ * the spot, and turning to its way, going, and turning to within the spot's facing there takes less than turning to that first
+ * and going so. Those turns are then in its first leg and its last. Once turned to its way it has that turn no more to
+ * make, and the other still, so what it chose it keeps.
+ */
+function soonest(at: Situation, spot: Spot, gait: GaitOf, walk: Walker, sooner: boolean): {
+  readonly legs: number[]; readonly onward: boolean;
+} {
+  const points = spot.route ?? [spot];
+  // The walk to a spot is ordered as a place to stand within its own nearness of (`Spot.near`, `approachSpot`), and priced so.
+  const legs = walk.seconds(at, gait.name, points, at.focus ? walk.facing(at) : null, spot.near);
+  const from = at.where;
+  const next = points[0]!;
+  const end = points[points.length - 1]!;
+  const before = points[points.length - 2] ?? from;
+  const goes = hypot(next.x - from.x, next.z - from.z) > 0 && hypot(end.x - before.x, end.z - before.z) > 0;
+  if (!sooner || !at.focus || !gait.turns || !goes) return { legs, onward: false };
+  const total = (each: readonly number[]) => each.reduce((sum, one) => sum + one, 0);
+  /** How long the turn from `face` to within the spot's facing takes. */
+  const settling = (face: number) => walk.turning(at, gait.name, Math.max(0, Math.abs(wrap(spot.face - face)) - (spot.facing ?? 0)));
+  const onward = walk.seconds(at, gait.name, points, null, spot.near);
+  onward[0]! += walk.turning(at, gait.name, wrap(atan2(next.x - from.x, next.z - from.z) - from.face));
+  onward[onward.length - 1]! += settling(atan2(end.x - before.x, end.z - before.z));
+  return total(onward) < settling(from.face) + total(legs) ? { legs: onward, onward: true } : { legs, onward: false };
+}
+
+/**
  * **A walk's model** from `at`: from where the body stands there to `spot` (by its route where it
  * has one) by `gait`, each leg of the way as long as the legs take on it (`Walker.seconds`: the
- * speed rule all along the way, facing the focus, or the way each leg goes with none); through the
+ * speed rule all along the way, facing the focus, or the way each leg goes with none or where that is `sooner`, `soonest`); through the
  * blow coming, and the focus's pressure along the part of each leg within its reach, the body
  * moving at the walk's velocity against the focus's (`Pressure.dealt`, from as long after `at` as
  * the way has gone, read at the middle of each `WALK_SPACING` of that part, so the reads follow the
@@ -84,6 +113,7 @@ export function walkTerms(
   walk: Walker,
   falls: FallRate,
   carriage: CarriageNumbers | null = null,
+  sooner = false,
 ): Terms | null {
   // Walking by the gait, the body stands as the gait stands it, and the focus's pressure is read there.
   const focus = at.focus;
@@ -92,8 +122,7 @@ export function walkTerms(
   const pressure = carriage ? at.predictions.pressure.atCarriage(carriage) : at.predictions.pressure;
   const reach = focus ? pressure.edge(at) + offset : 0;
   const points = spot.route ?? [spot];
-  // The walk to a spot is ordered as a place to stand within its own nearness of (`Spot.near`, `approachSpot`), and priced so.
-  const legs = walk.seconds(at, gait.name, points, focus ? walk.facing(at) : null, spot.near);
+  const { legs } = soonest(at, spot, gait, walk, sooner);
   const ruled = legs.reduce((sum, one) => sum + one, 0);
   if (walk.measured && ruled === 0) return null;
   const arrival = walk.measured ? walk.arrival(at, gait.times, spot) : null;
@@ -245,7 +274,12 @@ export function walkTo(
   const away = awayAt(sites);
   const stands = gaits.map((gait) => gait.carriage === null ? null : measuredCarriage(gait.carriage, spec));
   const rule = GAIT_RULES[picks];
-  const by = (at: Situation, spot: Spot, way: number) => walkTerms(at, spot, gaits[way]!, walk, falls, stands[way]);
+  const sooner = nearing.turned === "sooner";
+  const { faces = 0, ...held } = nearing;
+  /** Facing its way until `faces` m are left of it where it goes sooner so, and as its spot asks elsewhere. */
+  const turning = (now: Situation, spot: Spot, gait: GaitOf): Nearing =>
+    soonest(now, spot, gait, walk, true).onward ? { ...held, faces } : held;
+  const by = (at: Situation, spot: Spot, way: number) => walkTerms(at, spot, gaits[way]!, walk, falls, stands[way], sooner);
   const priced = (at: Situation, spot: Spot, ask: Ask): Terms | null => {
     if (gaits.length === 1) return by(at, spot, 0);
     let best: Terms | null = null;
@@ -287,7 +321,7 @@ export function walkTo(
       const gait = going(now, spot);
       const heading = now.sight.report.legs.heading;
       const asked = spot
-        ? approachSpot(now.sight.view, spot, now.orders?.pace ?? Infinity, heading, nearing, gait.turns)
+        ? approachSpot(now.sight.view, spot, now.orders?.pace ?? Infinity, heading, sooner ? turning(now, spot, gait) : nearing, gait.turns)
         : { move: null, face: walk.facing(now) };
       return { asked: { ...walk.kept(now, asked, spot?.by ?? null), actions: [], gait: gait.name }, holds: LEGS };
     },

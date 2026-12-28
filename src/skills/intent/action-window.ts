@@ -495,11 +495,13 @@ export function windowSpot(view: BodyView, window: Window, approach: Approach): 
 /**
  * How a walk nears its spot (`approachSpot`): braked to close what is left in a second, or only as its gait stops (`stopping`); and
  * how much of its way is left, m, when it turns from the way it goes to the spot's facing (`Intent.travelFacing`); none, it faces
- * so all the way.
+ * so all the way. `turned: "sooner"`: it goes facing its way wherever that brings it there, and turned as the spot asks, sooner
+ * (`soonest`, `src/minds/option/options/places.ts`).
  */
 export interface Nearing {
   readonly arrive?: "stopping";
   readonly faces?: number;
+  readonly turned?: "sooner";
 }
 
 /**

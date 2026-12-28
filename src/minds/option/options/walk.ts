@@ -1,7 +1,7 @@
 import type { GaitName } from "../../../skills/framework/skill.ts";
 import { atan2, cos, hypot, sin } from "../../../core/math/real.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
-import { envelopePace, steeredPace } from "../../../control/balance/walk-envelope.ts";
+import { envelopePace, steeredPace, turnAt } from "../../../control/balance/walk-envelope.ts";
 import { legSeconds } from "../../../skills/locomotion/shared/travel.ts";
 import type { RoundName } from "../../../skills/perception/downed/route.ts";
 import type { GroundPoint } from "../../../skills/framework/movement.ts";
@@ -59,6 +59,10 @@ export function walker(_spec: BodySpec, start: WalkStart, arrivals: WalkArrivalT
   return {
     pace,
     seconds,
+    turning: (now, gait, angle) => {
+      const envelope = now.sight.legs.limitsOf(gait)?.envelope;
+      return angle === 0 ? 0 : envelope ? Math.abs(angle) / turnAt(envelope, 0) : Infinity;
+    },
     stride,
     arrival: (now, gait, spot) => arrivals?.(now, gait, spot) ?? null,
     round,

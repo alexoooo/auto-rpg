@@ -69,6 +69,8 @@ export interface Walker {
    * speed slows itself to a speed it can turn at.
    */
   seconds(now: Situation, gait: GaitName, way: readonly GroundPoint[], face: number | null, near: number): number[];
+  /** How long `gait` takes to turn `angle` rad on the spot, s, at its envelope's rate from a stand; never, where that is none. */
+  turning(now: Situation, gait: GaitName, angle: number): number;
   /**
    * The forward speed the legs' gait now was measured to hold, m/s, or the explicit ordered pace
    * without an envelope: what a second of orders already carried out is priced by, the same by
