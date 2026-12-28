@@ -1,6 +1,6 @@
 # Travel
 
-**Where it stands.** The Warrior walks `turning` on `balance/wheeling`, kept low in his guard: he stops, sets off and goes back the other way at once, turns on the spot
+**Where it stands.** The Warrior walks `turning` on `balance/catching`, kept low in his guard: he stops, sets off and goes back the other way at once, turns on the spot
 by his steps, and faces the way he goes where that gets him there sooner (`walk-to`'s `turned`). He holds no run by default. Rising out of
 it by his pace and sinking into it as he stops, `walk/upright`, was his default for a day and lost him his bouts: 41% of 384 against
 himself kept low, give or take 2.6, and 44% and 42% against him on `balance/thrown`, upright and low; low on both balances, 49%. It is
@@ -116,7 +116,7 @@ measured**: without that table the Rogues stood two minutes without a strike.
   478, though he falls .280 times a bout for .234. Winning counts before not falling, so he turns so by default. *Shown*, empty-handed.
 - **A swing going round the standing foot by its time** (`balance/stepsround`): by its way, a foot owed a few centimetres early in its
   step was asked metres aside, and such recoveries fell 10.2 in 100 more. Level in the Crypt and in bouts. *Shown*, empty-handed.
-- **A walk told to stand stops at once** (`balance/halting`, and so his default, `balance/wheeling`): from 1.3 m/s on by .9 m in 2 steps for 2.1 in 7, no falls in 32. In 144
+- **A walk told to stand stops at once** (`balance/halting`, and so his default, `balance/catching`): from 1.3 m/s on by .9 m in 2 steps for 2.1 in 7, no falls in 32. In 144
   crypts 7.1 s sooner (19.9 sooner to 5.8 later); in bouts he scores .484 for .524 ± .047, and may fall more, .43 for .30. *Shown on the drill.*
 - **A walk starts the way it is asked, whichever way it faces** (`balance/starting`, and so his default too): falling that way before its
   first lift, he is 1.2 m aside in 2.7 s for 3.8. Speeding up along it at his stride's rate too took 2.4, and brought falls (below). *Shown on the drill.*
@@ -128,13 +128,19 @@ measured**: without that table the Rogues stood two minutes without a strike.
   with .08 for none. *Shown on the drill.* With turns on the spot by steps (`walk/turning`), facing his way where that is sooner and entering his strikes at speed, on turns measured for it: 6.3 s
   sooner in 144 crypts (17.8 sooner to 5.3 later), won .958 for .931, falls 1.46 a run for 1.22 (.13 fewer to .61 more); in 192 bouts he scores .557 ± .036, with .44 falls for .42. On `balance/thrown`'s
   turns, without the facing or the turns on the spot, 82 of 192.
-- **A turn goes on through his steps, his hips with his feet** (`balance/wheeling`, his default): they came to rest at each step's heading, and his push off the new way turned them back.
+- **A turn goes on through his steps, his hips with his feet** (`balance/wheeling`, and so his default): they came to rest at each step's heading, and his push off the new way turned them back.
   Told right round at 1.3 m/s they are round in 1.67 s for 2.22; told a new way each .3 to 1 s, 288 runs, 7 falls for 13. The turn is held stiffly in his walk's own steps alone: held so in
   his kicks and catches too, he fell .54 ± .20 more a run of the Crypt. *Shown on the drill.* In 144 crypts it is level: 1.6 s later (10.9 sooner to 14.1 later), won .972 for .917, falls 1.42
   a run for 1.26 (.27 fewer to .57 more); in 192 bouts he falls .55 for .45 (± .07), and goes backward for 2.7 s a bout for 2.4.
+- **A catch swung with all of his hip's strength** (`balance/catching`, his default), for the half a walk's step takes, lands sooner, the body having fallen on less: shoved at 1.4 m/s it is over in .29 s for .36. From
+  561 moments of his bouts just before a run of catches, twice each, he falls .091 for .113 (.022 ± .007 fewer); told a new way each .3 to 1 s, 5 falls in 288 runs for 7. In 144 crypts his longest gap between
+  wounds is 6.4 s shorter (.3 to 12.5), surely, he is 3.2 s sooner (16.2 sooner to 9.8 later), won .958 for .917, falls 1.35 for 1.22 (.27 fewer to .52 more); in 192 bouts he falls .37 for .35, and .46 before; in 96 others .47 for .51 (± .05 each), so what it is worth in whole bouts is not sure. *Shown.*
 
 **Does not work, and why**
 
+- **A catch landed further past his capture point stops him where he only changes his way.** By .3 of its way from the standing foot, he falls .088 for .113 from those fresh moments, but 22 times for 7 told new ways; by .15,
+  16. The harm is all in the catches of a walk thrown past what his feet hold (21 for 5), which gain nothing by it in his bouts; those of a body not walking gain .009 ± .009. *Shown.*
+- **A catch aimed again to land sooner where its leg does not reach** is worth .010 ± .011 of those falls, and nothing beside the strength; crossing the standing foot as far as the leg reaches, nothing. *Shown.*
 - **Told back, a pace begun again some way toward the new way, and not from a stand, brings falls and no time** (`balance/wheeling`): at .3, .6 and .9 m/s he fell in 14, 30 and 29 of 288 runs
   told a new way each .3 to 1 s, for 4, and 72 turns right round were level. *Shown on the drill.*
 - **The catch he brakes on landed further past his capture point is no quicker** (`balance/wheeling`): .15, .3 and .5 of its way from the standing foot further, he stopped .05 s sooner (level), .04 and .18

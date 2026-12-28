@@ -118,7 +118,8 @@ export function developing(events: readonly HubEvent[]): Set<string> {
  * added to by the commit that takes the variation off the character, as no record says what one held.
  */
 const ONCE_STOCK: ReadonlySet<string> = new Set([
-  "man balance/push", "man balance/stepwise", "man balance/stepsround", "man balance/halting", "man balance/swerving", "man walk/upright",
+  "man balance/push", "man balance/stepwise", "man balance/stepsround", "man balance/halting",
+  "man balance/swerving", "man balance/wheeling", "man walk/upright",
 ]);
 
 /** The variations `c` holds that have not landed: its body's own character never held them (`stock`), nor a fighter of a rated bout. */
