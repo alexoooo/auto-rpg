@@ -1,6 +1,6 @@
 /**
  * The core balance's batteries over balance tunings (`walk-trials.mjs`), each trial on a
- * worker of its own stand: prints, per tuning and human, what the tests read.
+ * worker of its own stand: prints, per tuning and human, what each battery reads.
  *
  *   node research/skills/locomotion/walk/walk-sweep.mjs --variants '[{}, {"track": 0.15}]' [--batteries stand,edge,step,walk,shove] [--hz 120] [--workers 14] [--steadiness 25]
  *
@@ -10,7 +10,7 @@
  *   stop off the soles' middle, its drift over the last 2 s, the feet's slide and sink, mm.
  * - edge: a place 30 cm out each of 4 ways; failures (fell, over 15 mm off the held place, 5 mm off
  *   height or 10 mm of slide), the worst stop and slide.
- * - step: each foot 15 and 25 cm forward, 15 back and 10 out; failures by the tests' bars, worst miss.
+ * - step: each foot 15 and 25 cm forward, 15 back and 10 out; failures, worst miss.
  * - walk: 0.3 m/s forward, right and back, then stop; failures, the mean speed along.
  * - gait: 0.2, 0.3, 0.4, 0.5 and 0.7 m/s (`--speeds`) five ways (`--ways`: forward, right, back, left, forward right),
  *   then stop: held (not fallen), on pace (0.8 to 1.25 of the speed along over 3 s, under a quarter

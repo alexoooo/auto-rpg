@@ -73,7 +73,8 @@ export const balanceOf = (spec: Pick<BodySpec, "skills">): string =>
 
 /**
  * The balance each reads the measurements of where its own were not taken, or that one's: each but goes by its
- * steps, or catches, its own way.
+ * steps, or catches, its own way. The stops kept as `wheeling` were taken on the balance before it, which differed only
+ * in how it turned.
  */
 const MEASURED_AS: Readonly<Record<string, string>> = Object.freeze({ wheeling: "thrown", catching: "wheeling" });
 /** What `kept` holds of the balance variation `balance`: its own measurements, or those it reads until they are taken. */
