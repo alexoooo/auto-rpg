@@ -93,9 +93,8 @@ export function pool(events: readonly HubEvent[]) {
  * the configurations there were before it. Once its task closes done, its holders are rated like
  * any other. The head punch's first task rated its holders as it went: ten fighters holding a
  * punch its bouts did not show to help, four of them the highest-rated. A variation the body's own
- * character holds (`stockHolds`) is not one: the game fields it as it stands, and the era rates the
- * game as it stands; its holders were read on no frontier while its task stood open at a measure. Nor is
- * one the character held in the era and holds no more (`ONCE_STOCK`): the fighters of its time are rated on.
+ * character holds, or held (`stock`), is not one: the game fields it as it stands, and the era rates the
+ * game as it stands; its holders were read on no frontier while its task stood open at a measure.
  */
 export function developing(events: readonly HubEvent[]): Set<string> {
   const of = new Map<string, string>();
@@ -109,7 +108,7 @@ export function developing(events: readonly HubEvent[]): Set<string> {
   }
   for (const held of open) {
     const [body, variation] = held.split(" ");
-    if (ONCE_STOCK.has(held) || stockHolds(body!, variation!)) open.delete(held);
+    if (stock(body!, variation!)) open.delete(held);
   }
   return open;
 }
@@ -118,16 +117,18 @@ export function developing(events: readonly HubEvent[]): Set<string> {
  * Each body and variation its character held in the era (`ERA`) and holds no more, its task never closed done:
  * added to by the commit that takes the variation off the character, as no record says what one held.
  */
-const ONCE_STOCK: ReadonlySet<string> = new Set(["man balance/push"]);
+const ONCE_STOCK: ReadonlySet<string> = new Set(
+  ["man balance/push", "man balance/stepwise", "man balance/stepsround", "man balance/halting", "man walk/upright"]);
 
-/** The variations `c` holds that have not landed: neither its body's own character nor a fighter of a rated bout held them. */
+/** The variations `c` holds that have not landed: its body's own character never held them (`stock`), nor a fighter of a rated bout. */
 export function unlanded(events: readonly HubEvent[], c: Configuration): string[] {
   const rated = new Set(played(events).flatMap(({ configuration }) => configuration.body === c.body ? configuration.skills : []));
-  return c.skills.filter((variation) => !rated.has(variation) && !stockHolds(c.body, variation));
+  return c.skills.filter((variation) => !rated.has(variation) && !stock(c.body, variation));
 }
 
-/** Whether the game's own character for the body model `body` holds `variation` (`characters.json`); none for a body with no character. */
-function stockHolds(body: string, variation: string): boolean {
+/** Whether the game's own character for the body model `body` holds `variation` (`characters.json`), or held it (`ONCE_STOCK`). */
+function stock(body: string, variation: string): boolean {
+  if (ONCE_STOCK.has(`${body} ${variation}`)) return true;
   try {
     return characterNamed(modelCharacter(body as BodyModel)).skills.includes(variation);
   } catch {

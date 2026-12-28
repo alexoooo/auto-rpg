@@ -38,6 +38,8 @@ test("a variation that has not landed waits for the reading before the one asked
   const own = characterNamed(modelCharacter("man")).skills, turn = holding("balance/thrown"), kinds = ["kept", "moments", "bouts", "crypt"];
   const said = (facts) => kinds.map((kind) => orderRefusal([rated, ...facts], [turn], kind));
   for (const kind of kinds) assert.equal(orderRefusal([rated], [holding(...own), holding("walk/square")], kind), null);
+  // His quick stop was refused as never landed from the commit that gave him the next balance: he could not be played against his last self.
+  for (const kind of kinds) assert.equal(orderRefusal([rated], [holding("balance/halting")], kind), null);
   assert.ok(said([]).every((why) => /no open task/.test(why)));
   const facts = [{ type: "skill-task", at: "2026-01-02", by: "a", task: "t", hub: HUB, body: "man", variation: "balance/thrown", cell: "balance", panel: ["f"] }];
   assert.deepEqual(said(facts).map((why) => why && /its drill measured and looked at comes before/.test(why)), [null, true, true, true]);
