@@ -1,4 +1,3 @@
-import { cryptPlayers, type CryptRoster } from "../crypt-roster.ts";
 import type { PlayerLead } from "../../game/player-input.ts";
 import { isRefused, type Refused } from "../../core/refusal.ts";
 import type { Command } from "../../minds/command/commands.ts";
@@ -13,7 +12,7 @@ import type { GameContext } from "../../game/context.ts";
 import { debrisCues, type SoundCue, type SoundPoint } from "../../game/audio/cues.ts";
 import { hearRun } from "../../game/dungeon/hearing.ts";
 import { cellKey, type DungeonMap } from "../../game/dungeon/map.ts";
-import { DungeonRun, prepareDungeonCharacters, runParticipants, type Participant, type RunStatus } from "../../game/dungeon/run.ts";
+import { DungeonRun, prepareDungeonCharacters, type DungeonActor, type RunFighters, type RunStatus } from "../../game/dungeon/run.ts";
 import { fighterReading, type FighterReader, type FighterReading } from "../../game/arena/fighter-readout.ts";
 import type { MenuEntry } from "../../skills/framework/menu.ts";
 import { inspectedOf, type Inspected } from "./inspection.ts";
@@ -22,14 +21,14 @@ import type { Stage, StageRuntime } from "./stage.ts";
 import { damageCues } from "./damage-cues.ts";
 
 /**
- * **A Crypt run as its page starts it** (`cryptStage`), plain data: the run's roster, level,
+ * **A Crypt run as its page starts it** (`cryptStage`), plain data: the run's fighters, level,
  * commanders and the person's lead as it stands.
  */
 export interface CryptStart {
   readonly seed: number;
   /** The level, as the page drew it (`runMap`). */
   readonly layout: DungeonMap;
-  readonly roster: CryptRoster;
+  readonly fighters: RunFighters;
   readonly party: CommanderConfig;
   readonly enemies: CommanderConfig;
   readonly lead: PlayerLead;
@@ -114,7 +113,7 @@ export interface CryptNews {
 }
 
 /** A body of a Crypt stage as the page draws it: who it is. */
-export type CryptCard = Participant;
+export type CryptCard = Pick<DungeonActor, "id" | "side" | "model">;
 
 /** What a Crypt run is built with beside its start: its stage's runtime, and where what a blow takes off is put. */
 interface CryptRuntime extends StageRuntime {
@@ -130,14 +129,15 @@ interface CryptRuntime extends StageRuntime {
 async function buildCryptRun(context: GameContext, start: CryptStart, { cues, minds: makeMinds }: CryptRuntime) {
   const { treeData, loadData } = context.catalog;
   const layout = structuredClone(start.layout);
-  const fielded = { seed: start.seed, layout, ...cryptPlayers(start.roster) };
-  const prepared = prepareDungeonCharacters(layout, fielded);
+  // Admitting a fighter asks its Mind, which reads its data.
+  const { party, enemies } = start.fighters;
+  await loadData([...party, ...enemies].flatMap(({ mind }) => treeData(mind)));
+  const prepared = prepareDungeonCharacters(context, layout, start.fighters);
   if (isRefused(prepared)) return prepared;
-  await loadData(runParticipants(layout, fielded).flatMap((participant) => treeData(fielded.mind(participant))));
   return scopedAsync(async (scope) => {
     const minds = scope.own(await makeMinds?.());
     const seen = (point: Vec3) => run.visible.has(cellKey(run.map, { x: point[0], z: point[2] }));
-    const run: DungeonRun = scope.own(new DungeonRun({ ...fielded, prepared, engine: await loadEngine(),
+    const run: DungeonRun = scope.own(new DungeonRun({ seed: start.seed, layout, prepared, engine: await loadEngine(),
       party: start.party, enemies: start.enemies, ...minds ? { minds } : {},
       onBlow: (blow) => { if (seen(blow.point)) cues.push(...debrisCues(blow)); } }, context));
     const apply = cryptInput(run);
@@ -199,11 +199,11 @@ export async function cryptStage(
     const hearing = scope.own(hearRun(run, (cue) => { cues.push(cue); }));
     const tape: CryptTapeEntry[] = [];
     const roster = run.actors.map((actor) => ({ id: actor.id,
-      segments: prepared.specs.get(actor.id)!.segments.map((segment) => segment.name),
+      segments: prepared.bodies.get(actor.id)!.spec.segments.map((segment) => segment.name),
       card: { id: actor.id, side: actor.side, model: actor.model } }));
     const { length } = frameLayout(roster);
     const bodies: FramedBody[] = run.actors.map((actor, k) => {
-      const spec = prepared.specs.get(actor.id)!;
+      const { spec } = prepared.bodies.get(actor.id)!;
       const unbuilt = new Map(spec.segments.map((segment) => [segment.name, { ...UNBUILT, spec: segment }]));
       let reading: (() => PhysicalReading) | null = null;
       let on: ((segment: ReadSegment) => boolean) | null = null;

@@ -355,7 +355,7 @@ export const STAND_HELD = { seconds: 1, settle: 0.5, arrived: 0.001 };
 
 /**
  * The ankle dorsiflexion, rad, the balance's height leaves unused. With the feet flat and the pelvis
- * upright, a lower balance tips the shanks forward until the ankle's range (`humanoidSpec`) ends it;
+ * upright, a lower balance tips the shanks forward until the ankle's range (`humanoidSpecChecked`) ends it;
  * asked lower, the balance sinks only as far as the ankles reach less this spare, where held to the
  * height asked it would press its ankles on their stops. A lower
  * balance needs the hip to hinge, which the balance does not do.

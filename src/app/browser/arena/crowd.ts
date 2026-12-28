@@ -5,10 +5,8 @@ import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import type { ScreenContext } from "../ui/screen.ts";
 import { need as find } from "../dom.ts";
 import { MENU_HREF } from "../../../game/route.ts";
-import { drawCarried } from "../render/body-shapes.ts";
 import { dresserFor } from "../render/dress.ts";
-import { handsOf } from "../render/strike-hands.ts";
-import { puppetBody } from "../render/puppet.ts";
+import { DrawnFighter } from "../render/drawn-fighter.ts";
 import { ContactShade } from "../render/contact-shade.ts";
 import { LIFE_BAR, LifeBars } from "../render/life-bars.ts";
 import { warmScene } from "../render/ready.ts";
@@ -18,16 +16,17 @@ import { frameMeter } from "../ui/frame-meter.ts";
 import { GameHud, settingsRow } from "../ui/game-hud.ts";
 import { PlaybackSpeed } from "../ui/playback-speed.ts";
 import { cameraChoices } from "../ui/view-controls.ts";
-import { bodyBetween, openWorld, posePuppet, readPlayback, type Between } from "../worker/client.ts";
+import { openWorld, readPlayback, type Between } from "../worker/client.ts";
 import type { TeamCard } from "../../worker/stage.ts";
 import { buildArena } from "./scene.ts";
 import { arenaCameraRig, type ArenaSubjects } from "./camera.ts";
 import { readArenaView } from "./view.ts";
 import { ARENA_SIDES } from "./sides.ts";
 import { endingText } from "../../../game/arena/end-rule.ts";
-import { teamSpec } from "../../../game/arena/team-bout.ts";
+import { isRefused } from "../../../core/refusal.ts";
+import { fighterBody, fighterModel } from "../../../game/fighter.ts";
 import { crowdFight } from "../game.ts";
-import type { ArenaSeat as Side } from "../../../game/arena/seat.ts";
+import { ARENA_SEATS as SIDES, bySeat, type ArenaSeat as Side } from "../../../game/arena/seat.ts";
 import { damageFlashes } from "../render/damage-flashes.ts";
 import { isSeed } from "../../../core/math/random.ts";
 
@@ -67,7 +66,14 @@ export async function bootCrowd(context: ScreenContext): Promise<void> {
   const { scene, camera, shadows } = arena;
   context.own(() => scene.dispose());
   await arena.setLevel("open");
-  const dress = await dresserFor("man", scene);
+  // A line's fighters may differ: each body has its own spec, and each model its dresser.
+  const specs = bySeat((side) => recipe[side].map((fighter) => {
+    const made = fighterBody(fighter);
+    if (isRefused(made)) throw new Error(made.refused);
+    return made.spec;
+  }));
+  const models = [...new Set(SIDES.flatMap((side) => recipe[side].map(fighterModel)))];
+  const dressers = new Map(await Promise.all(models.map(async (model) => [model, await dresserFor(model, scene)] as const)));
   const link = await opening;
   context.signal.throwIfAborted();
   const flashes = damageFlashes(scene, new Map(link.roster.map(({ id, card }) => [id, ARENA_SIDES[card.side].colour])));
@@ -79,21 +85,12 @@ export async function bootCrowd(context: ScreenContext): Promise<void> {
     unitBars.dispose();
     shade.dispose();
   });
-  const bodies = link.roster.map(({ id, card }, k) => {
-    const puppet = puppetBody(teamSpec(recipe[card.side]), scene);
-    const hands = handsOf(puppet.configurations.state);
-    const skin = dress(puppet, { closure: hands.closure });
-    shade.add(puppet, skin.meshes);
-    const carried = drawCarried(puppet, scene);
-    for (const mesh of [...skin.meshes, ...carried.meshes]) shadows.addShadowCaster(mesh);
-    context.own(() => {
-      skin.dispose();
-      carried.dispose();
-      puppet.dispose();
-    });
-    const body = { id, side: card.side, puppet, offset: link.offsets[k]!, centre: new Vector3(), life: 1, out: false };
-    unitBars.add({ puppet, centre: body.centre, colour: ARENA_SIDES[card.side].colour, life: () => body.out ? 0 : body.life });
-    return body;
+  const bodies = link.roster.map(({ segments, card: { side, index } }, k) => {
+    const drawn = new DrawnFighter({ scene, shade, bars: unitBars }, { spec: specs[side][index]!, segments, offset: link.offsets[k]!,
+      newest: link.newest, dress: dressers.get(fighterModel(recipe[side][index]!))!, colour: ARENA_SIDES[side].colour });
+    for (const mesh of drawn.meshes) shadows.addShadowCaster(mesh);
+    context.own(() => drawn.dispose());
+    return { side, drawn };
   });
 
   // The camera frames each side's middle as the arena's frames each fighter.
@@ -103,8 +100,8 @@ export async function bootCrowd(context: ScreenContext): Promise<void> {
     return { get position() {
       at.setAll(0);
       let n = 0;
-      for (const body of bodies) if (body.side === side && !body.out) {
-        at.addInPlace(body.centre);
+      for (const { side: on, drawn } of bodies) if (on === side && !drawn.out) {
+        at.addInPlace(drawn.centre);
         n++;
       }
       return n ? at.scaleInPlace(1 / n) : at;
@@ -130,14 +127,14 @@ export async function bootCrowd(context: ScreenContext): Promise<void> {
     return column;
   };
   const teams = { left: teamColumn("left"), right: teamColumn("right") };
-  const bars = bodies.map((body, k) => {
+  const bars = link.roster.map(({ card: { side, index } }) => {
     const row = document.createElement("div");
     const fill = document.createElement("span");
     row.className = "crowd-bar";
-    row.title = `${ARENA_SIDES[body.side].label} ${k % recipe[body.side].count + 1}`;
-    fill.style.background = ARENA_SIDES[body.side].colour;
+    row.title = `${ARENA_SIDES[side].label} ${index + 1}`;
+    fill.style.background = ARENA_SIDES[side].colour;
     row.append(fill);
-    teams[body.side].append(row);
+    teams[side].append(row);
     return fill;
   });
   const meter = frameMeter(engine, speed, context.signal);
@@ -190,12 +187,9 @@ export async function bootCrowd(context: ScreenContext): Promise<void> {
 
   /** Pose every body between `at`'s frames, with its bar. */
   const pose = (at: Between) => {
-    bodies.forEach((body, k) => {
-      posePuppet(body.puppet, body.offset, at);
-      const { life, out } = bodyBetween(body.offset, at, body.centre);
-      body.life = life;
-      body.out = out;
-      bars[k]!.style.width = `${(100 * life).toFixed(1)}%`;
+    bodies.forEach(({ drawn }, k) => {
+      drawn.pose(at);
+      bars[k]!.style.width = `${(100 * drawn.life).toFixed(1)}%`;
     });
     const time = at.from[0]! + (at.to[0]! - at.from[0]!) * at.share;
     flashes.update(time);
@@ -230,7 +224,7 @@ export async function bootCrowd(context: ScreenContext): Promise<void> {
       pose(link.between(now));
       rig.frame("fight", subjects, seconds, engine.getAspectRatio(camera));
       if (!paused) arena.burn(seconds);
-      arena.updateRoomOcclusion(bodies.filter((body) => !body.out).map((body) => body.centre));
+      arena.updateRoomOcclusion(bodies.filter(({ drawn }) => !drawn.out).map(({ drawn }) => drawn.centre));
       scene.render();
     });
   });
@@ -241,7 +235,7 @@ export async function bootCrowd(context: ScreenContext): Promise<void> {
     pose({ from: newest, to: newest, share: 1 });
     scene.render();
   };
-  Object.assign(window, { __crowd: { world: link, scene, engine, puppets: bodies.map((body) => body.puppet), step } });
+  Object.assign(window, { __crowd: { world: link, scene, engine, puppets: bodies.map(({ drawn }) => drawn.puppet), step } });
   context.own(() => unhookConsole("__crowd", engine));
   pose(link.between(performance.now()));
   await warmScene(scene, context.signal);

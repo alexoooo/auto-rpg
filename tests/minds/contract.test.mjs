@@ -108,7 +108,7 @@ test("recorded orders accept configured gait names across JSON transport", () =>
  * fork on its own build never meets another build's save.
  */
 test("a bout's save made on another build loads its bodies, and starts fresh a mind whose memory is built otherwise", async () => {
-  const recipe = { ...recipeOf("?matchup=man,man&control=option-standard,option-standard&left.loadout=empty,empty&right.loadout=empty,empty", { left: {}, right: {} }, "open"),
+  const recipe = { ...recipeOf("?left.character=warrior&right.character=warrior&left.control=option-standard&right.control=option-standard&left.loadout=empty,empty&right.loadout=empty,empty", "open"),
     scripts: { left: { kind: "drill", after: 0 } } };
   const original = await buildBout(recipe), fork = await buildBout(recipe), woken = await buildBout(recipe);
   const report = (bout, side) => structuredClone(reportNow(bout.duel.duelists[side].minded.report));
@@ -146,7 +146,7 @@ test("a bout's save made on another build loads its bodies, and starts fresh a m
  * left character retreats in place of the back step the save's left mind starts fresh as well.
  */
 test("a bout's save loads under other skills, the mind that runs them starting fresh", async () => {
-  const recipe = recipeOf("?matchup=man,man&control=option-standard,option-standard&left.loadout=empty,empty&right.loadout=empty,empty", { left: {}, right: {} }, "open");
+  const recipe = recipeOf("?left.character=warrior&right.character=warrior&left.control=option-standard&right.control=option-standard&left.loadout=empty,empty&right.loadout=empty,empty", "open");
   const own = modelSpec("man").skills, without = own.filter(skill => skill !== "straight-punch/head");
   assert.ok(without.length < own.length, "the fixture must add a skill on load");
   const original = await buildBout({ ...recipe, skills: { left: without } }), other = await buildBout(recipe);
@@ -172,7 +172,7 @@ test("a bout's save loads under other skills, the mind that runs them starting f
  * memory whole, and plays on past that step's landing.
  */
 test("a bout's save loads under each variation that only sets a control, the step under way going on to its landing", async () => {
-  const recipe = recipeOf("?matchup=man,man&control=option-standard,option-standard&left.loadout=empty,empty&right.loadout=empty,empty", { left: {}, right: {} }, "open");
+  const recipe = recipeOf("?left.character=warrior&right.character=warrior&left.control=option-standard&right.control=option-standard&left.loadout=empty,empty&right.loadout=empty,empty", "open");
   const own = modelSpec("man").skills, parts = Object.entries(CONTEXT.catalog.allParts()).filter(([, { variationsSet }]) => variationsSet);
   const others = parts.flatMap(([skill, { variations }]) => variations.map((name) => `${skill}/${name}`)).filter((name) => !own.includes(name));
   assert.deepEqual(parts.map(([skill]) => skill), ["balance"], "a part that comes to say so is played here in a motion of its own");
@@ -258,8 +258,7 @@ test("a bout put back to its own save plays on as it did from there before", asy
  * before the following step can overwrite its effect.
  */
 test("reading an offered strike does not change either Mind's memory", async () => {
-  const recipe = recipeOf("?matchup=man,man&control=option-standard,option-standard&left.loadout=empty,sword&right.loadout=empty,sword",
-    { left: {}, right: {} }, "open");
+  const recipe = recipeOf("?left.character=warrior&right.character=warrior&left.control=option-standard&right.control=option-standard&left.loadout=empty,sword&right.loadout=empty,sword", "open");
   const bout = await buildBout(recipe);
   try {
     const sides = Object.values(bout.duel.duelists);

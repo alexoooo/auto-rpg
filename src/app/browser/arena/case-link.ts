@@ -6,15 +6,12 @@
  * is a reel of one. The Arena plays each case's recipe and tape as this build's code builds them
  * (`reel.ts`); the address the case gives the pickers only shows its choices.
  */
-import { writeSkills } from "../../../game/skill-link.ts";
-import { MINDS } from "../../catalog.ts";
+import { fighterSearch } from "../../../game/fighter-link.ts";
+import { defaultMind, MINDS } from "../../catalog.ts";
 import { recordingKey } from "../../../core/world/recording.ts";
-import { writeAttributes } from "../../../game/attribute-link.ts";
-import { SIDES, type DuelRecipe } from "../../../game/arena/duel.ts";
-import { matchupSearch } from "../../../game/arena/matchup.ts";
-import { modelCharacter } from "../../../core/bodies/models.ts";
+import { duelFighters, SIDES, type DuelRecipe } from "../../../game/arena/duel.ts";
 import type { Refused } from "../../../core/refusal.ts";
-import { defaultControl, mindsSearch } from "../setup.ts";
+import { defaultControl, writeFighter } from "../setup.ts";
 
 /** A reel as a link carries it. */
 export interface LinkedReel {
@@ -59,7 +56,7 @@ export function readReel(hash: string): LinkedReel | Refused | null {
 
 /** The recipe's fields the pickers show (`caseSearch`). */
 const SHOWN: ReadonlySet<string> = new Set([
-  "left", "right", "characters", "level", "gap", "capSeconds", "loadouts", "attributes", "skills", "minds",
+  "left", "right", "characters", "level", "gap", "capSeconds", "loadouts", "attributes", "steadiness", "haste", "skills", "minds",
 ] satisfies (keyof DuelRecipe)[]);
 
 /** What `recipe` sets that the pickers do not show, by its field's name: every field but those they show. */
@@ -67,31 +64,20 @@ export const unshown = (recipe: DuelRecipe): string[] =>
   Object.entries(recipe).filter(([field, value]) => value !== undefined && !SHOWN.has(field)).map(([field]) => field);
 
 /**
- * The Arena address that shows `recipe`'s choices in the pickers: characters, level, gap, cap,
- * loadouts, attributes, and each side's mind as its preset, or its whole tree where no
- * preset is it.
+ * The Arena address that shows `recipe`'s choices in the pickers: level, gap, cap and its two
+ * fighters (`duelFighters`), each one's mind as its preset, or its whole tree where no preset is it.
  */
 export function caseSearch(recipe: DuelRecipe): string {
   const query = new URLSearchParams({ play: "arena", level: recipe.level ?? "open" });
   if (recipe.gap !== undefined) query.set("gap", String(recipe.gap));
   if (recipe.capSeconds !== undefined) query.set("cap", String(recipe.capSeconds));
+  const fighters = duelFighters(recipe, defaultMind);
   for (const side of SIDES) {
-    const loadout = recipe.loadouts?.[side];
-    if (loadout) query.set(`${side}.loadout`, `${loadout.left},${loadout.right}`);
-    if (recipe.attributes) writeAttributes(query, side, recipe.attributes[side]);
-    writeSkills(query, side, recipe.skills?.[side]);
+    const { skills, ...fighter } = fighters[side];
+    const played = recordingKey(fighter.mind);
+    const control = Object.keys(MINDS).find((id) => recordingKey(MINDS[id]!.config) === played)
+      ?? defaultControl(recipe[side], fighter.loadout, fighter.character);
+    writeFighter(query, side, { ...fighter, skills: skills ?? undefined, control, appearance: "default" });
   }
-  const controls = SIDES.map((side) => {
-    const mind = recipe.minds?.[side];
-    const loadout = recipe.loadouts?.[side];
-    const preset = mind && Object.keys(MINDS).find((id) => recordingKey(MINDS[id]!.config) === recordingKey(mind));
-    return preset ?? defaultControl(recipe[side], loadout, recipe.characters?.[side]);
-  });
-  query.set("control", controls.join(","));
-  const characters = {
-    left: recipe.characters?.left ?? modelCharacter(recipe.left),
-    right: recipe.characters?.right ?? modelCharacter(recipe.right),
-  };
-  const search = matchupSearch(`?${query}`, characters);
-  return recipe.minds ? mindsSearch(search, recipe.minds) : search;
+  return fighterSearch(query);
 }

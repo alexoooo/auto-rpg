@@ -442,6 +442,17 @@ change to it is a change to every one of them; a screen fills it and adds only w
 | Lab | `src/game/lab/` | one body in a scenario (`scenarios.ts`) |
 | Ratings | `src/app/browser/ratings/` | each evaluation's results; a drill's trials open in the Arena as a reel |
 
+- **A fighter** (`Fighter`, `src/game/fighter.ts`) is who fights, wherever the fight is: a character, and what this fight
+  changes of it, which is attributes over its own, skills in place of its own, what each hand holds and its Mind. How it looks is
+  kept beside it, as looks change no fight. `admitFighter` makes its body, armed, or says why it cannot fight. A Crypt run
+  (`RunFighters`) and a team bout (`TeamRecipe`) take lists of them, so two enemies on one body can differ. A bout's recipe
+  keeps a shape of its own, by which every fight played is found: `duelFighters` reads its two, `duelOf` writes it. To field
+  one: name a character (`plainFighter`) and change what the fight changes. Nothing is added for it anywhere.
+- **An address says a fighter one way** (`src/game/fighter-link.ts`), under the name of its place there: `left.` and `right.` in
+  the Arena, `hero.`, `ally-0.` and `enemy.skeleton.` in the Crypt. So one set up in the Arena is the same fighter in the
+  Crypt once its `left.` is written `hero.`. The Crypt's setup gives all the enemies on one body one fighter.
+- **A fighter is drawn one way** (`DrawnFighter`, `src/app/browser/render/drawn-fighter.ts`): its skin, its plain shapes, what it
+  holds, its shade and its life bar.
 - **Links are recipes.** An Arena address is its bout's recipe (`recipeOf`); a reel (`#reel=`)
   plays a result's trials again from their subject and conditions.
 - **The arena's solids are colliders** (`arenaSolids`), the same on the page and the stand; the

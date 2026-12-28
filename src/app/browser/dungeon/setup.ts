@@ -1,13 +1,12 @@
-import { characterNamed, modelCharacter, modelLabel, type BodyModel } from "../../../core/bodies/models.ts";
-import { RunPlayers } from "./run-players.ts";
-import { HEROES } from "../../../game/dungeon/actors.ts";
+import { characterNamed } from "../../../core/bodies/models.ts";
+import { HERO_CHARACTERS, linkedCompanions, partyCharacter, RunPlayers } from "./run-players.ts";
 import { COMMANDERS } from "../../registration/commanders.ts";
 import type { CommanderEntry } from "../../../minds/command/commander.ts";
 import { need as find } from "../dom.ts";
 import { publicAssetUrl } from "../asset-url.ts";
 import type { ScreenContext } from "../ui/screen.ts";
 import { isSeed } from "../../../core/math/random.ts";
-import { MOST_COMPANIONS, RUN_COMMANDERS } from "../../../game/dungeon/run.ts";
+import { HERO_ID, RUN_COMMANDERS } from "../../../game/dungeon/run.ts";
 import { REFERENCE_BATTLE } from "../../../game/dungeon/reference.ts";
 
 export type DungeonScenario = "generated" | "reference" | "random-crypt";
@@ -60,17 +59,18 @@ function dungeonSetup(context: ScreenContext): DungeonSetup {
   const setupQuery = new URLSearchParams(location.search);
   const linkedSeed = setupQuery.get("seed");
   seedInput.value = linkedSeed !== null && isSeedText(linkedSeed) ? linkedSeed : String(randomSeed());
-  for (const hero of HEROES) {
+  const linkedHero = partyCharacter(setupQuery, HERO_ID);
+  for (const hero of HERO_CHARACTERS) {
+    const { label: called, portrait: art } = characterNamed(hero);
     const label = document.createElement("label");
     const input = document.createElement("input");
     const name = document.createElement("span");
     input.type = "radio";
     input.name = "hero";
     input.value = hero;
-    input.checked = hero === (setupQuery.get("hero") ?? "man");
-    name.textContent = modelLabel(hero);
+    input.checked = hero === linkedHero;
+    name.textContent = called;
     label.append(input, name);
-    const art = characterNamed(modelCharacter(hero)).portrait;
     if (art) {
       const portrait = document.createElement("img");
       portrait.src = publicAssetUrl(art);
@@ -82,14 +82,8 @@ function dungeonSetup(context: ScreenContext): DungeonSetup {
     }
     heroChoices.append(label);
   }
-  if (!heroChoices.querySelector<HTMLInputElement>("input:checked")) {
-    heroChoices.querySelector<HTMLInputElement>("input")!.checked = true;
-  }
-  const linkedCompanions = (setupQuery.get("companions") ?? "")
-    .split(",")
-    .filter((value): value is BodyModel => HEROES.some(hero => hero === value))
-    .slice(0, MOST_COMPANIONS);
-  companionCount.querySelector<HTMLInputElement>(`input[value="${linkedCompanions.length}"]`)!.checked = true;
+  const companions = linkedCompanions(setupQuery);
+  companionCount.querySelector<HTMLInputElement>(`input[value="${companions.length}"]`)!.checked = true;
   const scenario = need<HTMLFieldSetElement>("dungeon-scene");
   const quality = need<HTMLSelectElement>("dungeon-quality");
   const requestedScene = setupQuery.get("scene");
@@ -100,13 +94,12 @@ function dungeonSetup(context: ScreenContext): DungeonSetup {
   const battle = () => choice(scenario) === "reference" ? REFERENCE_BATTLE : null;
   const roster = need("run-players");
   let players = new RunPlayers(roster, setupQuery, battle());
-  const selectedHero = () => HEROES.find(model => model === choice(heroChoices))!;
-  players.show(selectedHero(), linkedCompanions);
+  players.show(linkedHero, companions);
   const updateParty = () => {
-    const hero = selectedHero();
-    const at = HEROES.indexOf(hero);
+    const hero = choice(heroChoices);
+    const at = HERO_CHARACTERS.indexOf(hero);
     const count = Number(choice(companionCount));
-    players.show(hero, Array.from({ length: count }, (_, i) => HEROES[(at + 1 + i) % HEROES.length]!));
+    players.show(hero, Array.from({ length: count }, (_, i) => HERO_CHARACTERS[(at + 1 + i) % HERO_CHARACTERS.length]!));
   };
   heroChoices.addEventListener("change", updateParty);
   companionCount.addEventListener("change", updateParty);

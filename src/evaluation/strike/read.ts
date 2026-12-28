@@ -29,7 +29,7 @@ import type { FightMember } from "../../game/arena/fight.ts";
 import type { BuiltBout } from "../bout.ts";
 import type { BodySpec } from "../../core/bodies/spec/body.ts";
 import type { BodyView } from "../../control/body.ts";
-import { modelSpec } from "../../core/bodies/models.ts";
+import { plainSpec } from "../../core/bodies/models.ts";
 import { startVelocity } from "../../skills/framework/profile/numbers.ts";
 import { type Carriages } from "../../skills/framework/profile/profile.ts";
 import { placeInWindow, windowHeight } from "../../skills/intent/action-window.ts";
@@ -213,7 +213,7 @@ function strengthOf(spec: BodySpec): number {
 }
 
 /** The body `BAR` is set for: the Warrior at the default attributes. */
-const BAR_BODY = modelSpec("man");
+const BAR_BODY = plainSpec("man");
 const BARS = new WeakMap<BodySpec, Bar>();
 
 /**

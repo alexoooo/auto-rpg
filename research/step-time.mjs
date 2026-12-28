@@ -11,7 +11,7 @@
  * (`ReachMeter`, `src/control/motor.ts`): how many, their passes, and how many ran to the cap.
  *
  *   node research/step-time.mjs [--left man] [--right woman] [--runs 4] [--over 3]
- *   node research/step-time.mjs --link "?matchup=...&control=option-standard,option-standard&left.loadout=empty,sword" [--cap 60]
+ *   node research/step-time.mjs --link "?left.character=warrior&left.control=option-standard&left.loadout=empty,sword" [--cap 60]
  *   node research/step-time.mjs --crowd [--seed 0] [--cap 120]
  *   ... --minds 3                      every mind apart, on that many worker threads (`mindWorkers`, `src/app/node/minds.ts`)
  *
@@ -45,7 +45,7 @@ const { values } = parseArgs({ options: {
   cap: { type: "string" }, skip: { type: "string", default: "2" }, minds: { type: "string" },
 } });
 const cap = values.cap === undefined ? undefined : Number(values.cap), over = Number(values.over), skip = Number(values.skip);
-const recipe = values.link ? { ...recipeOf(values.link, { left: {}, right: {} }, "open"), capSeconds: cap ?? 60 } : { left: values.left, right: values.right, capSeconds: cap ?? 60 };
+const recipe = values.link ? { ...recipeOf(values.link, "open"), capSeconds: cap ?? 60 } : { left: values.left, right: values.right, capSeconds: cap ?? 60 };
 const crowd = values.crowd ? { ...crowdFight(Number(values.seed)), ...(cap === undefined ? {} : { capSeconds: cap }) } : null;
 const named = crowd ? `the crowd fight, seed ${values.seed}` : values.link ? `the bout of ${values.link}` : `${values.left} against ${values.right}`;
 /** The bout to play, built: its world, whether it has ended, and its sides' reach meters where it is a duel and its minds are here. */

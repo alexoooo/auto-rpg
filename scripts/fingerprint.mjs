@@ -72,7 +72,7 @@ import { Scene } from "@babylonjs/core/scene.js";
 import "@babylonjs/loaders/glTF/index.js";
 import { SIDES } from "../src/game/arena/duel.ts";
 import { CHARACTERS, WEAPONS, clipFor, shownGroups } from "../src/game/appearance/characters.ts";
-import { controlCharacter, controlsFor, defaultControl, readControls, readMinds, LAB_MIND } from "../src/app/node/setup.ts";
+import { controlsFor, defaultControl, recipeOf, LAB_MIND } from "../src/app/node/setup.ts";
 import { SERVO_SECONDS, commandsBody } from "../src/control/body.ts";
 import { stockBody } from "../src/app/stock-body.ts";
 import { loadoutKey } from "../src/core/bodies/items/carried.ts";
@@ -84,7 +84,8 @@ import { saveState } from "../src/core/state.ts";
 import { STAND_ORDERS } from "../src/minds/orders.ts";
 import { drillTrials, meanValue, playTrial, subjectOf } from "../research/drill-trials.mjs";
 import { readFought } from "../src/evaluation/strike/fought.ts";
-import { BODY_MODELS, HUMANOID_MODELS, modelSpec } from "../src/core/bodies/models.ts";
+import { BODY_MODELS, HUMANOID_MODELS, modelCharacter, modelSpec } from "../src/core/bodies/models.ts";
+import { runMap } from "../src/game/dungeon/run.ts";
 import { createMind } from "../src/minds/seat/create-mind.ts";
 import { generateCryptDungeon } from "../src/game/dungeon/crypt-dungeon.ts";
 import { CryptWeathering } from "../src/app/browser/dungeon/crypt-weathering.ts";
@@ -92,7 +93,7 @@ import { generateLevel } from "../src/game/dungeon/level.ts";
 import { referenceChamber } from "../src/game/dungeon/reference.ts";
 import { clearSegment, distance, findPath, reveal, walkable } from "../src/game/dungeon/map.ts";
 import { cutawayShader, REFERENCE_LOOK } from "../src/app/browser/dungeon/reference-look.ts";
-import { createDungeonRun, crowdFight, labActor } from "../src/app/node/game.ts";
+import { createDungeonRun, crowdFight, defaultFighters, labActor } from "../src/app/node/game.ts";
 import { revealScenery } from "../src/app/browser/dungeon/scenery-visibility.ts";
 import { startLocomotion } from "../src/game/lab/locomotion-mode.ts";
 import { TRACKS, trackOf } from "../src/game/lab/track.ts";
@@ -460,6 +461,9 @@ async function cryptFight(options, { seconds = 12, told = [] } = {}) {
 /** A point `x`, `z` m from where the run's party starts. */
 const fromStart = (run, x, z) => ({ x: run.map.start.x + x, z: run.map.start.z + z });
 
+/** Seed 1's run on `layout` with a Rogue following the Warrior. */
+const ledTwo = (layout) => ({ seed: 1, layout, fighters: defaultFighters(layout, ["warrior", "rogue"]) });
+
 /** What a person tells a party of two, one after another: every command there is, to both, to one and by the keys. */
 const TOLD = [
   [.5, (run) => run.command({ kind: "go", destination: fromStart(run, 1, 1) })],
@@ -631,16 +635,13 @@ function sight(seed) {
 
 const range = (n) => Array.from({ length: n }, (_, i) => i);
 const loadoutName = (loadout) => loadout.left === "empty" ? loadout.right : loadoutKey(loadout);
-/** A recipe's attributes where a side's preset names its character (`controlCharacter`), as the Arena builds it; else none. */
-const characters = (left, right) => {
-  const sides = { left: controlCharacter(left), right: controlCharacter(right) };
-  return Object.keys(sides.left).length + Object.keys(sides.right).length > 0 ? { attributes: sides } : {};
-};
 /** An arena bout of `left` and `right` under the controllers and per-hand loadouts a link names, each side as the link reads it. */
 const controlled = (left, right, controls, loadouts) => {
-  const search = `?matchup=${left},${right}&control=${controls}&left.loadout=${loadoutKey(loadouts.left)}&right.loadout=${loadoutKey(loadouts.right)}`;
+  const [leftControl, rightControl] = controls.split(",");
+  const side = (scope, model, control) => `${scope}.character=${modelCharacter(model)}&${scope}.control=${control}&${scope}.loadout=${loadoutKey(loadouts[scope])}`;
+  const search = `?${side("left", left, leftControl)}&${side("right", right, rightControl)}`;
   return { name: `arena ${left} v ${right}, ${controls}, ${loadoutKey(loadouts.left) === loadoutKey(loadouts.right) ? loadoutName(loadouts.left) : `${loadoutName(loadouts.left)} v ${loadoutName(loadouts.right)}`}`,
-    run: () => { const read = readControls(search); return arena({ left, right, loadouts, minds: readMinds(search), ...characters(read.left, read.right) }); } };
+    run: () => arena(recipeOf(search, "open")) };
 };
 const rightHand = (right) => ({ left: "empty", right });
 const both = (held) => ({ left: rightHand(held), right: rightHand(held) });
@@ -769,7 +770,7 @@ const DATA_CASES = [
  */
 const crowdOf = (left, right, rest) => {
   const recipe = crowdFight(0);
-  return { ...recipe, left: { ...recipe.left, count: left }, right: { ...recipe.right, count: right }, ...rest };
+  return { ...recipe, left: recipe.left.slice(0, left), right: recipe.right.slice(0, right), ...rest };
 };
 const CROWD_CASES = [
   { name: "crowd man 2 v 2, sword v club, drained",
@@ -781,10 +782,10 @@ const CROWD_CASES = [
 const CASES = [
   ...[1, 2].map((seed) => ({ name: `crypt fight, seed ${seed}`, run: () => cryptFight(() => ({ seed, layout: faceToFace(seed, 4) })) })),
   { name: "crypt, the Level-clearer in a battle", run: () => cryptFight(() => ({ seed: 1201, layout: referenceChamber(1201), party: { kind: "clearer" } }), { seconds: 20 }) },
-  { name: "crypt, the Level-clearer leading two out", run: () => cryptFight(() => ({ seed: 1, companions: ["woman"], party: { kind: "clearer" } }), { seconds: 24 }) },
+  { name: "crypt, the Level-clearer leading two out", run: () => cryptFight(() => ({ ...ledTwo(admitted(runMap({ seed: 1 }))), party: { kind: "clearer" } }), { seconds: 24 }) },
   { name: "crypt, the Level-clearer outnumbered", run: () => cryptFight(() => ({ seed: 2, layout: faceToFace(2, 4), party: { kind: "clearer" } }), { seconds: 24 }) },
-  { name: "crypt, two led by a person", run: () => cryptFight(() => ({ seed: 1, layout: faceToFace(1, 6), companions: ["woman"] }), { seconds: 20, told: TOLD }) },
-  { name: "crypt, two led by a person and the Level-clearer", run: () => cryptFight(() => ({ seed: 1, layout: faceToFace(1, 6), companions: ["woman"], party: { kind: "clearer" } }), { seconds: 20, told: TOLD }) },
+  { name: "crypt, two led by a person", run: () => cryptFight(() => ledTwo(faceToFace(1, 6)), { seconds: 20, told: TOLD }) },
+  { name: "crypt, two led by a person and the Level-clearer", run: () => cryptFight(() => ({ ...ledTwo(faceToFace(1, 6)), party: { kind: "clearer" } }), { seconds: 20, told: TOLD }) },
   ...[["man", "woman"], ["skeleton", "man"], ["woman", "skeleton"]]
     .map(([left, right]) => ({ name: `arena ${left} v ${right}`, run: () => arena({ left, right }) })),
   // The sample plays each mind with one of its loadouts, the minds taking them in turn.

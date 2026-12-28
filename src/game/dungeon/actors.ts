@@ -1,6 +1,6 @@
 import { lowsOf } from "../../control/ground.ts";
 import characters from "../../../assets/characters/characters.json" with { type: "json" };
-import { BODY_MODELS, modelSpec, type BodyModel } from "../../core/bodies/models.ts";
+import { BODY_MODELS, plainSpec, type BodyModel } from "../../core/bodies/models.ts";
 import { deepFreeze } from "../../core/state.ts";
 import { frameOf } from "../../core/bodies/spec/body.ts";
 import type { BodySpec } from "../../core/bodies/spec/body.ts";
@@ -35,7 +35,7 @@ const models = new Map<BodyModel, CryptModel>();
 /** What the crypt needs of `model` (`CryptModel`). */
 export function cryptModel(model: BodyModel, spec?: BodySpec): CryptModel {
   if (spec) {
-    const base = modelSpec(model);
+    const base = plainSpec(model);
     const own = cryptModel(model);
     const footprint = (body: BodySpec) => Math.max(...body.segments.map(segment => {
       const b = shapeBounds(segment, segment.shape);
@@ -46,6 +46,6 @@ export function cryptModel(model: BodyModel, spec?: BodySpec): CryptModel {
     return { radius: own.radius * (footprint(spec) / footprint(base)) };
   }
   let read = models.get(model);
-  if (!read) models.set(model, read = deepFreeze({ radius: ENTRIES[model].crypt?.radius ?? reachOf(modelSpec(model)) }));
+  if (!read) models.set(model, read = deepFreeze({ radius: ENTRIES[model].crypt?.radius ?? reachOf(plainSpec(model)) }));
   return read;
 }

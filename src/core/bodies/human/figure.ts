@@ -69,7 +69,7 @@ export interface HumanFigure {
    */
   readonly wounds: Pick<WoundSpec, "vital" | "whole" | "limbs" | "brain">;
   /**
-   * The last step of its body, on the whole spec (`humanoidSpec`): the skeleton's joints made
+   * The last step of its body, on the whole spec (`humanoidSpecChecked`): the skeleton's joints made
    * motors (`skeletonMotors`); a human's body as it is.
    */
   readonly finish: (spec: BodySpec) => BodySpec;

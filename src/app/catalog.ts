@@ -36,10 +36,15 @@ const PLAYED: Readonly<Record<BodyModel, { readonly mind: string; readonly minds
 function namesFault(): string | null {
   const offered = new Set(GAME.skills().flatMap(({ skill, variations }) => variations.map((variation) => `${skill}/${variation}`)));
   const mindFault = (mind: string | undefined) => mind === undefined || Object.hasOwn(MINDS, mind) ? null : `no Mind called ${mind}`;
+  // `defaultMind` looks a loadout up as `loadoutKey` writes it, so one written otherwise would never be found.
+  const named = (held: string) => {
+    const loadout = readLoadout(held);
+    return loadout && loadoutKey(loadout) === held;
+  };
   for (const model of BODY_MODELS) {
     const { mind, minds = {} } = PLAYED[model];
     const fault = [mind, ...Object.values(minds)].map(mindFault).find((one) => one)
-      ?? Object.keys(minds).filter((held) => !readLoadout(held)).map((held) => `${held} names no item for each hand`)[0];
+      ?? Object.keys(minds).filter((held) => !named(held)).map((held) => `${held} is not written as a loadout is, left,right`)[0];
     if (fault) return `body ${model}: ${fault}`;
   }
   for (const name of CHARACTERS) {

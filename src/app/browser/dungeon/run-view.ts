@@ -1,21 +1,22 @@
 import type { Scene } from "@babylonjs/core/scene.js";
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
-import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import type { SoundCue } from "../../../game/audio/cues.ts";
 import { LOOKS } from "../../../game/appearance/models.ts";
 import type { Command } from "../../../minds/command/commands.ts";
 import type { MindConfig } from "../../../minds/catalog/config.ts";
 import type { BodyModel } from "../../../core/bodies/models.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
-import { puppetBody, type Puppet } from "../render/puppet.ts";
+import { DrawnFighter } from "../render/drawn-fighter.ts";
+import type { ContactShade } from "../render/contact-shade.ts";
+import type { Dresser } from "../render/dress.ts";
 import { LIFE_BAR, LifeBars } from "../render/life-bars.ts";
-import { bodyBetween, posePuppet, type Between, type WorldLink } from "../worker/client.ts";
+import type { Between, WorldLink } from "../worker/client.ts";
 import type { ActorNews, BodyLook, CryptCard, CryptNews, LookedNews } from "../../worker/crypt-stage.ts";
 import { BODY_HEAD } from "../../worker/frame.ts";
 import { CAMERA_PITCH } from "../../../game/dungeon/bearing.ts";
 import type { PlayerLead } from "../../../game/player-input.ts";
 import { cellKey, type DungeonMap, type Point } from "../../../game/dungeon/map.ts";
-import { actorName, HERO_ID, type RunStatus } from "../../../game/dungeon/run.ts";
+import { actorName, HERO_ID, type PreparedDungeonCharacters, type RunStatus } from "../../../game/dungeon/run.ts";
 import type { DungeonSurfaces } from "./stone.ts";
 import { buildDungeonWorld, type DungeonWorld } from "./world.ts";
 import { damageFlashes, type DamageFlashes } from "../render/damage-flashes.ts";
@@ -35,12 +36,10 @@ export interface ViewActor {
   readonly offset: number;
   /** What the run last said of it. */
   news: ActorNews;
-  /** Its body drawn from its spec, once the run has built it; posed from the frames. */
-  puppet: Puppet | null;
-  /** Its centre as last drawn, world, m. */
-  readonly centre: Vector3;
-  /** What the page drew for it (its skin), shown while it is in sight, and picked to select or lock it. */
-  readonly meshes: AbstractMesh[];
+  /** Its body drawn, once the run has built it; posed from the frames. */
+  drawn: DrawnFighter | null;
+  /** What is drawn of it, shown while it is in sight, and picked to select or lock it. */
+  meshes: readonly AbstractMesh[];
   readonly alive: boolean;
   readonly vitality: number;
   /** Where it stands on the ground: where its centre is drawn while it stands, else where the run says. */
@@ -102,24 +101,28 @@ export class RunView {
   private readonly link: WorldLink<CryptCard>;
   private readonly scene: Scene;
   private readonly built: (actor: ViewActor) => void;
+  private readonly shade: ContactShade;
+  private readonly dresser: (card: CryptCard) => Dresser;
   private readonly heard: (cue: SoundCue) => void;
   private readonly flashes: DamageFlashes;
   private readonly bars: LifeBars;
 
   /**
-   * The run `link` steps, on `map` drawn with `visuals`, its bodies' specs from `specs` (`PreparedDungeonCharacters.specs`) and
-   * minds from `mind`, its lead `lead` as the run was started with it; `built` is given each body
-   * as its puppet is made, and `heard` each cue the run hears.
+   * The run `link` steps, on `map` drawn with `visuals`, its fighters as `prepared`, each dressed by its `dresser` with
+   * the page's `shade` under it, its lead `lead` as the run was started with it; `built` is given each body
+   * as it is drawn, and `heard` each cue the run hears.
    */
   constructor(scene: Scene, link: WorldLink<CryptCard>, options: {
-    readonly map: DungeonMap; readonly visuals: DungeonSurfaces; readonly specs: ReadonlyMap<string, BodySpec>;
-    readonly mind: (card: CryptCard) => MindConfig; readonly lead: PlayerLead; readonly toward: Point;
+    readonly map: DungeonMap; readonly visuals: DungeonSurfaces; readonly prepared: PreparedDungeonCharacters;
+    readonly shade: ContactShade; readonly dresser: (card: CryptCard) => Dresser; readonly lead: PlayerLead; readonly toward: Point;
     readonly built: (actor: ViewActor) => void; readonly heard: (cue: SoundCue) => void;
   }) {
     this.scene = scene;
     this.bars = new LifeBars(scene, LIFE_BAR.crowd);
     this.link = link;
     this.built = options.built;
+    this.shade = options.shade;
+    this.dresser = options.dresser;
     this.heard = options.heard;
     this.flashes = damageFlashes(scene, new Map(link.roster.map(({ id, card }) => [id, LOOKS[card.model].tint])));
     this.map = options.map;
@@ -127,10 +130,11 @@ export class RunView {
     this.lead = options.lead;
     this.toward = { ...options.toward };
     this.sentLead = JSON.stringify(options.lead);
+    const { bodies, participants } = options.prepared;
     this.actors = link.roster.map(({ card }, k): ViewActor => {
       const actor: ViewActor = {
         id: card.id, name: actorName(card.model), model: card.model, side: card.side,
-        spec: options.specs.get(card.id)!, mind: options.mind(card), offset: link.offsets[k]!,
+        spec: bodies.get(card.id)!.spec, mind: participants.find(({ id }) => id === card.id)!.fighter.mind, offset: link.offsets[k]!,
         news: {
           id: card.id,
           built: false,
@@ -144,9 +148,9 @@ export class RunView {
           forced: false,
           route: null,
         },
-        puppet: null, centre: new Vector3(), meshes: [],
+        drawn: null, meshes: [],
         get alive() { return this.news.alive; }, get vitality() { return this.news.vitality; },
-        feet() { return this.puppet && !this.news.limp ? { x: this.centre.x, z: this.centre.z } : this.news.feet; },
+        feet() { return this.drawn && !this.news.limp ? { x: this.drawn.centre.x, z: this.drawn.centre.z } : this.news.feet; },
       };
       return actor;
     });
@@ -190,20 +194,15 @@ export class RunView {
     news.actors.forEach((said, k) => {
       const actor = this.actors[k]!;
       actor.news = said;
-      if (!said.built || actor.puppet) return;
-      const puppet = actor.puppet = puppetBody(actor.spec, this.scene);
-      const drawn = [...puppet.segments.keys()].join();
-      if (drawn !== this.link.roster[k]!.segments.join()) {
-        throw new Error(`the page draws ${actor.id} with other segments than its world built`);
-      }
-      const newest = this.link.newest;
-      posePuppet(puppet, actor.offset, { from: newest, to: newest, share: 1 });
-      bodyBetween(actor.offset, { from: newest, to: newest, share: 1 }, actor.centre);
-      this.built(actor);
-      this.bars.add({
-        puppet, centre: actor.centre, colour: TEAM_COLOURS[actor.side],
+      if (!said.built || actor.drawn) return;
+      const { segments, card } = this.link.roster[k]!;
+      actor.drawn = new DrawnFighter({ scene: this.scene, shade: this.shade, bars: this.bars }, {
+        spec: actor.spec, segments, offset: actor.offset, newest: this.link.newest, dress: this.dresser(card),
+        colour: TEAM_COLOURS[actor.side], tint: LOOKS[actor.model].tint,
         life: () => actor.alive && this.shown(actor) ? actor.vitality : 0,
       });
+      actor.meshes = actor.drawn.meshes;
+      this.built(actor);
     });
   }
 
@@ -212,10 +211,9 @@ export class RunView {
     this.flashes.update(at.from[0]! + (at.to[0]! - at.from[0]!) * at.share);
     const newest = this.link.newest;
     for (const actor of this.actors) {
-      if (!actor.puppet) continue;
+      if (!actor.drawn) continue;
       const between = unbuilt(at.from, actor.offset) || unbuilt(at.to, actor.offset) ? { from: newest, to: newest, share: 1 } : at;
-      posePuppet(actor.puppet, actor.offset, between);
-      bodyBetween(actor.offset, between, actor.centre);
+      actor.drawn.pose(between);
     }
   }
 
@@ -289,7 +287,7 @@ export class RunView {
 
   /** The enemy standing in sight whose body this mesh belongs to, or null: a click on one attacks it. */
   targetAt(mesh: AbstractMesh): ViewActor | null {
-    return this.enemies.find((actor) => actor.puppet && actor.alive && actor.meshes.includes(mesh) &&
+    return this.enemies.find((actor) => actor.drawn && actor.alive && actor.meshes.includes(mesh) &&
       this.visible.has(cellKey(this.map, actor.feet()))) ?? null;
   }
 
@@ -304,7 +302,7 @@ export class RunView {
     this.link.dispose();
     this.flashes.dispose();
     this.bars.dispose();
-    for (const actor of this.actors) actor.puppet?.dispose();
+    for (const actor of this.actors) actor.drawn?.dispose();
     this.level.dispose();
   }
 }

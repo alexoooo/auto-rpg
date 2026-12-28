@@ -7,15 +7,15 @@ export interface Loadout {
   weapon: WeaponId
 }
 
-/** The Character Lab's characters. */
+/** The Character Lab's characters, and what each is first posed with: it wears what its body does (`wornBy`). */
 export const CHARACTERS = {
   man: {
     name: "The Warrior",
-    defaults: { boots: true, armour: true, weapon: "sword-shield" },
+    weapon: "sword-shield",
   },
   woman: {
     name: "The Rogue",
-    defaults: { boots: true, armour: false, weapon: "bow" },
+    weapon: "bow",
   },
 } as const;
 

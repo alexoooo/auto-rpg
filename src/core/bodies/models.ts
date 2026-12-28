@@ -30,7 +30,7 @@ export const BODY_MODELS: readonly BodyModel[] = Object.freeze(Object.keys(chara
 export const isBodyModel = (model: string): model is BodyModel => (BODY_MODELS as readonly string[]).includes(model);
 
 /**
- * A model with explicit attribute overrides, omitted fields inheriting that model's defaults; the
+ * A model with explicit attribute overrides, omitted fields inheriting its character's own; the
  * character it is (`CHARACTERS`), its model's own where it names none; and the skills it has
  * chosen (`SkillChoices`), its character's where it names none.
  */
@@ -119,13 +119,33 @@ interface RegistryFile {
   readonly characters: Readonly<Record<string, Omit<Character, "model" | "skills"> & { readonly model: string; readonly skills: unknown }>>;
 }
 
+/** What a body's entry says, all but the last three of it always, and what a character's may: a misspelt word would be read by nobody. */
+const BODY_WORDS = ["anatomy", "hp", "steadiness", "character", "items", "mind", "art", "tint", "minds", "wears", "crypt"];
+const BODY_MAY = 3;
+const CHARACTER_WORDS = ["model", "label", "portrait", "skills", "attributes", "items", "mind"];
+
+/** The first word of `entry` that is none of `words`, or null. */
+function strayWord(entry: object, words: readonly string[]): string | null {
+  const stray = Object.keys(entry).find((word) => !words.includes(word));
+  return stray === undefined ? null : `nothing reads ${stray}`;
+}
+
+/** Why `items` name no item for each hand, or null. */
+const itemsError = (items: unknown): string | null =>
+  typeof items === "string" && readLoadout(items) ? null : `${String(items)} names no item for each hand`;
+
 /** Why `registry` has no such body, or null: an anatomy the core has, numbers a character can have, items there are, a character on it. */
 function bodyError(registry: RegistryFile, model: string): string | null {
-  const { anatomy, hp, steadiness, character, items } = registry.bodies[model]!;
+  const entry = registry.bodies[model]!;
+  const { anatomy, hp, steadiness, character, items } = entry;
+  const missing = BODY_WORDS.slice(0, -BODY_MAY).find((word) => !Object.hasOwn(entry, word));
+  const worded = missing === undefined ? strayWord(entry, BODY_WORDS) : `no ${missing}`;
+  if (worded) return `body ${model}: ${worded}`;
   if (!Object.hasOwn(ANATOMIES, anatomy)) return `body ${model}: no anatomy called ${String(anatomy)}`;
   const numbers = attributesError({ hp, steadiness });
   if (numbers) return `body ${model}: ${numbers}`;
-  if (!readLoadout(items)) return `body ${model}: ${String(items)} names no item for each hand`;
+  const held = itemsError(items);
+  if (held) return `body ${model}: ${held}`;
   return Object.hasOwn(registry.characters, character) && registry.characters[character]!.model === model ? null
     : `body ${model}'s character ${String(character)} is no character on it`;
 }
@@ -147,8 +167,8 @@ function registryError(registry: RegistryFile): string | null {
       return `character ${name}: invalid portrait`;
     }
     const { attributes, items } = character;
-    const fault = skillsError(character.skills) ?? (attributes === undefined ? null : attributesError(attributes))
-      ?? (items === undefined || readLoadout(items) ? null : `${String(items)} names no item for each hand`);
+    const fault = strayWord(character, CHARACTER_WORDS) ?? skillsError(character.skills)
+      ?? (attributes === undefined ? null : attributesError(attributes)) ?? (items === undefined ? null : itemsError(items));
     if (fault) return `character ${name}: ${fault}`;
   }
   return null;

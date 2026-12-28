@@ -9,7 +9,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { deserialize, serialize } from "node:v8";
 import { gunzipSync, gzipSync } from "node:zlib";
-import { changed, game, kickWalks, seconds, swingSteps, walkToKick, WATCHED } from "./crypt-play.mjs";
+import { changed, fielding, game, kickWalks, seconds, swingSteps, walkToKick, WATCHED } from "./crypt-play.mjs";
 import { NUDGE } from "./drills.mjs";
 import { driving, fakes as faked } from "./fakes.mjs";
 import { nudged } from "./nudged.mjs";
@@ -30,8 +30,9 @@ const UNPICKED = 3, APART = 4, PLAYED = 8;
 
 /** The run of start `seed` with the fighter given, not yet stepped, `onBlow` told each of its blows. */
 export async function enter({ seed, mind, skills, party, onBlow }) {
-  const run = createDungeonRun({ engine: await loadEngine(DEFAULT_ENGINE), layout: referenceChamber(seed), seed,
-    ...mind && { mind: actor => actor.id === "hero" ? mind : null }, ...skills && { skills: actor => actor.id === "hero" ? skills : null }, ...party && { party }, ...onBlow && { onBlow } });
+  const layout = referenceChamber(seed);
+  const run = createDungeonRun({ engine: await loadEngine(DEFAULT_ENGINE), layout, seed, fighters: fielding(layout, { mind, skills }),
+    ...party && { party }, ...onBlow && { onBlow } });
   if (run.refused) throw new Error(run.refused);
   return run;
 }

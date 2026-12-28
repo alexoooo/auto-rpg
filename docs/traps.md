@@ -71,7 +71,7 @@ and in the tools on the development machine. Read the section before work of its
   (`msedge.exe --headless=new --remote-debugging-port=<port>`, a `--user-data-dir` under `.tmp/`) over
   its debugging protocol: `Runtime.evaluate`, `Page.captureScreenshot`,
   `Emulation.setDeviceMetricsOverride`.
-- **A link that names its matchup starts the bout itself**: clicking Fight again restarts it.
+- **An Arena link that names a fighter starts the bout itself**: clicking Fight again restarts it.
 - **The Arena's, crowd's and Crypt's worlds are in workers**: `await __arena.step(n)` (or `__crowd`,
   `__dungeon`) steps and draws; `__arena.world.tape()`, `__arena.verdict` and `__dungeon.run` read the
   state. `__arena.world.newest[0]` is the newest step's time in seconds; `received()` is emptied by the

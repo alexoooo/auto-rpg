@@ -17,7 +17,7 @@ export interface Entrant {
   readonly minds?: readonly Controller[];
   /** Its parts below a mind, of any role. */
   readonly parts?: readonly Part[];
-  /** Its named configs, by the id the Arena's picker and a link's `control=` use. */
+  /** Its named configs, by the id the Arena's picker and a link's `control` use. */
   readonly presets: Readonly<Record<string, MindPreset>>;
 }
 

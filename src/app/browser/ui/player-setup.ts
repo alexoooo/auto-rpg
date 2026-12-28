@@ -1,22 +1,23 @@
 import type { AttributeOverrides } from "../../../core/bodies/character-attributes.ts";
 import { CARRIED, carriedName, loadoutKey, withLoadout, type Loadout } from "../../../core/bodies/items/carried.ts";
 import {
-  characterNamed, modelHolding, modelHolds, resolveCharacterChecked, type BodyModel, type CharacterConfig,
+  characterNamed, modelCharacter, modelHolding, modelHolds, resolveCharacterChecked, type BodyModel, type CharacterConfig,
 } from "../../../core/bodies/models.ts";
 import type { BodySpec, SkillChoices } from "../../../core/bodies/spec/body.ts";
 import type { StoredKey } from "../../../core/data/store.ts";
 import { isRefused } from "../../../core/refusal.ts";
 import { appearanceFor, appearancesFor, type Appearance } from "../../../game/appearance/appearance.ts";
 import { SIDES, type Side } from "../../../core/bodies/bilateral.ts";
-import { writeAttributes } from "../../../game/attribute-link.ts";
-import { writeSkills } from "../../../game/skill-link.ts";
+import { characterLoadout } from "../../../game/model-loadouts.ts";
+import type { Fighter, FighterBody } from "../../../game/fighter.ts";
+import type { LinkedFighter } from "../../../game/fighter-link.ts";
 import type { EntryRule } from "../../../minds/catalog/catalog.ts";
 import type { MindConfig } from "../../../minds/catalog/config.ts";
 import { MINDS, partOf, skillsFor, treeData, treeObeys } from "../../catalog.ts";
-import { DUMMY, frontierFor, styleOf } from "../../frontier.ts";
+import { DUMMY, frontierFor, styleOf, type FrontierFighter } from "../../frontier.ts";
 import { mindKey, mindOf } from "../../hub/facts.ts";
 import type { PlayerPanel } from "./player-panel.ts";
-import { CONTROLS, controlCharacter, controlsFor, defaultControl } from "../setup.ts";
+import { CONTROLS, controlCharacter, controlsFor, defaultControl, writeFighter } from "../setup.ts";
 import { attributeEditor } from "./attribute-editor.ts";
 import { mindEditor } from "./mind-editor.ts";
 import { skillEditor } from "./skill-editor.ts";
@@ -32,19 +33,6 @@ function field(name: string): HTMLLabelElement {
 /** An option of a picker. */
 function option(value: string, textContent: string): HTMLOptionElement {
   return Object.assign(document.createElement("option"), { value, textContent });
-}
-
-/** What a side's setup opens with: what the link chose for it. */
-interface PlayerChoices {
-  readonly appearance: Appearance;
-  readonly attributes: AttributeOverrides;
-  /** Its skills. Undefined is its character's own (`Character.skills`). */
-  readonly skills: SkillChoices | undefined;
-  /** Its controller: a mind preset's id. */
-  readonly control: string;
-  readonly loadout: Loadout;
-  /** Its mind as the link carries it. */
-  readonly mind: MindConfig;
 }
 
 /** The screen supplies its rules and, in the Arena, a live portrait and a worker to preload the mind. */
@@ -91,14 +79,15 @@ export class PlayerSetup {
   private readonly skillPanel;
   /** The attributes' base the panel shows, as text: the chosen mind's character (`controlCharacter`). */
   private shownBase = "{}";
-  /** The body its fighters were last listed for, and what it holds; null before the first listing, which keeps the link's mind. */
+  /** The character its fighters were last listed for, and what it holds; null before the first listing, which keeps the link's mind. */
   private listedFor: string | null = null;
   /** Whether the body can play the dummy (`DUMMY`), so it is listed. */
   private dummy = false;
   /** Whether the setup is built. Until then no portrait is drawn: the page draws each side's once it has opened. */
   private opened = false;
 
-  constructor(panel: PlayerPanel, chosen: PlayerChoices, host: PlayerHost) {
+  /** `panel` with its pickers as `chosen` says, whose character its own picker already shows. */
+  constructor(panel: PlayerPanel, chosen: Omit<LinkedFighter, "character" | "faults" | "unread">, host: PlayerHost) {
     this.host = host;
     this.panel = panel;
     this.appearance = chosen.appearance;
@@ -189,22 +178,27 @@ export class PlayerSetup {
     return { left: this.hands.left.value as typeof CARRIED[number], right: this.hands.right.value as typeof CARRIED[number] };
   }
 
-  /** Save the explicit choices. Preset attributes are inherited again when the link opens. */
-  write(query: URLSearchParams, scope: string): void {
-    const draft = this.attributePanel.read();
-    if (draft) writeAttributes(query, scope, draft);
-    writeSkills(query, scope, this.skills);
-    query.set(`${scope}.loadout`, loadoutKey(this.loadout()));
+  /** Saves the explicit choices for `character`, which can be redrawn in the Arena, under `scope` (`writeFighter`). */
+  write(query: URLSearchParams, scope: string, character = this.character): void {
+    const { attributes, skills, control, mind, appearance } = this;
+    writeFighter(query, scope, { character, attributes, skills, loadout: this.loadout(), control, mind, appearance });
   }
 
-  /** The character the game fields, including the chosen preset's base attributes. */
-  characterConfig(character: string) {
-    return {
-      model: characterNamed(character).model,
-      character,
-      attributes: controlCharacter(this.control, { ...this.host.base, ...this.attributes }),
-      ...(this.skills ? { skills: this.skills } : {}),
-    };
+  /** The body the game builds for `character`: the chosen preset's attributes, the scenario's over them and the person's over both. */
+  private body(character: string): FighterBody {
+    const attributes = controlCharacter(this.control, { ...this.host.base, ...this.attributes });
+    return { character, attributes, skills: this.skills ?? null, loadout: this.loadout() };
+  }
+
+  /** The fighter the game fields: the picked character's body (`body`) under the mind its panel shows. */
+  fighter(): Fighter {
+    return { ...this.body(this.character), mind: this.mind };
+  }
+
+  /** The body of `character` as it and its portrait are resolved. */
+  private characterConfig(character: string): CharacterConfig {
+    const { attributes, skills } = this.body(character);
+    return { model: characterNamed(character).model, character, attributes, ...skills ? { skills } : {} };
   }
 
   /** Validate the draft for the character about to play, which can be redrawn in the Arena. */
@@ -268,9 +262,9 @@ export class PlayerSetup {
     } catch {
       choices = controlsFor(model, loadout);
     }
-    // The mind it plays stays while its body and what it holds do, the dummy on any that can play it; another body starts on
+    // The mind it plays stays while its character and what it holds do, the dummy on any that can play it; another starts on
     // its own default. One the link names stays whether the body can play it or not: its panel says why, and the bout is not played.
-    const body = `${model} ${loadoutKey(loadout)}`;
+    const body = `${this.character} ${loadoutKey(loadout)}`;
     const linked = this.listedFor === null && Object.hasOwn(MINDS, previous);
     const kept = linked || choices.includes(previous) && (this.listedFor === body || previous === DUMMY);
     this.listedFor = body;
@@ -326,9 +320,14 @@ export class PlayerSetup {
     this.nameControl();
   }
 
+  /** The hub's rated fighters for what the hands hold, on their body's own character: the one it played them on. */
+  private rated(): readonly FrontierFighter[] {
+    return this.character === modelCharacter(this.model()) ? frontierFor(this.model(), this.loadout()) : [];
+  }
+
   /**
-   * Lists the side's fighters, the weakest first, and selects the one it is: the dummy, the hub's rated ones for its body
-   * and what it holds (`frontierFor`), each by its style's name and its rating, or the body's default where none is rated;
+   * Lists the side's fighters, the weakest first, and selects the one it is: the dummy, the hub's rated ones for it
+   * and what it holds (`rated`), each by its style's name and its rating, or the body's default where none is rated;
    * and, where its mind, skills or attributes are none of theirs, its own.
    */
   private offer(): void {
@@ -345,7 +344,7 @@ export class PlayerSetup {
       const { config } = MINDS[control]!;
       return { control, name, plays: this.control === control && mindKey(config) === mind };
     };
-    const rated = frontierFor(this.model(), this.loadout()).map(({ fighter, label, rating, configuration: c }): Offer => {
+    const rated = this.rated().map(({ fighter, label, rating, configuration: c }): Offer => {
       const config = mindOf(c)!;
       return {
         // A fighter of a mind of its own is listed under its body's default control, whose tree its own replaces when it is picked.
@@ -376,7 +375,7 @@ export class PlayerSetup {
   private controlPicked(): void {
     this.controlPicker.blur();
     const picked = this.controlPicker.selectedOptions[0]?.dataset.fighter;
-    const fighter = frontierFor(this.model(), this.loadout()).find((one) => one.fighter === picked);
+    const fighter = this.rated().find((one) => one.fighter === picked);
     if (fighter) {
       this.skills = Object.freeze([...fighter.configuration.skills]);
       this.skillPanel.set(this.character, this.skills);
@@ -388,12 +387,19 @@ export class PlayerSetup {
     if (fighter) void this.drawPreview();
   }
 
-  /** Another character is picked: it starts from its own looks and skills, with the side's attributes. */
+  /**
+   * Another character is picked: it starts from its own looks and skills, holding its own items where it has any, with the
+   * side's attributes.
+   */
   pickCharacter(character: string): void {
     this.panel.select.value = character;
     this.appearance = "default";
     this.attributePanel.set({ model: this.model(), character: this.character, attributes: this.attributes });
     this.skills = undefined;
+    if (characterNamed(character).items !== undefined) {
+      const own = characterLoadout(character);
+      for (const hand of SIDES) this.hands[hand].value = own[hand];
+    }
     this.refresh();
     this.skillPanel.set(this.character, undefined);
     this.panel.select.blur();

@@ -1,7 +1,7 @@
 import type { Refused } from "../../core/refusal.ts";
 import { Quaternion, Vector3 } from "../../core/math/vector.ts";
 import type { BuiltBody } from "../../core/bodies/build/build-body.ts";
-import { modelSpec, type BodyModel } from "../../core/bodies/models.ts";
+import { modelSpec, plainSpec, type BodyModel } from "../../core/bodies/models.ts";
 import { randomStream } from "../../core/math/random.ts";
 import { cos, sin } from "../../core/math/real.ts";
 import type { World } from "../../core/world/world.ts";
@@ -43,7 +43,7 @@ const LAB_GUSTS: WindSettings = Object.freeze({ rate: .7, strength: 45 });
  * as much as his.
  */
 export const labGusts = (model: BodyModel): WindSettings =>
-  ({ rate: LAB_GUSTS.rate, strength: LAB_GUSTS.strength * (modelSpec(model).mass.value / modelSpec("man").mass.value) });
+  ({ rate: LAB_GUSTS.rate, strength: LAB_GUSTS.strength * (modelSpec(model).mass.value / plainSpec("man").mass.value) });
 
 /** Still air. */
 export const CALM: WindSettings = Object.freeze({ rate: 0, strength: 0 });

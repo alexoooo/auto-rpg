@@ -40,7 +40,7 @@ import { mindOf, seatCharacter } from "../evaluation.ts";
 import { presetFitsModel } from "../../minds/catalog/controller.ts";
 import type { Orders } from "../../minds/orders.ts";
 import { cos, sin } from "../../core/math/real.ts";
-import { modelHolding, modelSpec, type BodyModel } from "../../core/bodies/models.ts";
+import { modelHolding, modelSpec, plainSpec, type BodyModel } from "../../core/bodies/models.ts";
 import { EMPTY_LOADOUT, loadoutKey, type Loadout } from "../../core/bodies/items/carried.ts";
 import { envelopePace } from "../../control/balance/walk-envelope.ts";
 import { walkEnvelope } from "../../skills/locomotion/shared/measured.ts";
@@ -346,7 +346,7 @@ export const TURNING = 2 * Math.PI / TURN_RATE;
  * Warrior's is `impulse` itself.
  */
 const shoveOf = (model: BodyModel, impulse: number): number =>
-  impulse * (modelSpec(model).mass.value / modelSpec("man").mass.value);
+  impulse * (modelSpec(model).mass.value / plainSpec("man").mass.value);
 
 /**
  * **The paces `protocol` walks `model` holding `loadout` the way `way` degrees from forward**, m/s:

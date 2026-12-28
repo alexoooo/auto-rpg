@@ -4,7 +4,7 @@
  * into Rapier's WebAssembly, over one bout to its verdict or `--cap` s. Counts are the same on every
  * machine: a change that holds work shows here before and after.
  *
- *   node research/call-count.mjs --link "?matchup=...&control=option-standard,option-standard&left.loadout=empty,sword" [--cap 60]
+ *   node research/call-count.mjs --link "?left.character=warrior&left.control=option-standard&left.loadout=empty,sword" [--cap 60]
  *   node research/call-count.mjs --crowd [--seed 0] [--cap 60]
  */
 import { register } from "node:module";
@@ -26,7 +26,7 @@ if (!values.crowd && !values.link) throw new Error("name a bout: --link or --cro
 const cap = Number(values.cap);
 const built = values.crowd
   ? await buildTeamBout({ ...crowdFight(Number(values.seed)), capSeconds: cap }, { engine: BOUT_ENGINE }).then(({ world, bout, dispose }) => ({ world, over: () => bout.verdict !== null, dispose }))
-  : await buildBout({ ...recipeOf(values.link, { left: {}, right: {} }, "open"), capSeconds: cap }, { engine: BOUT_ENGINE }).then(({ world, duel, dispose }) => ({ world, over: () => duel.verdict !== null, dispose }));
+  : await buildBout({ ...recipeOf(values.link, "open"), capSeconds: cap }, { engine: BOUT_ENGINE }).then(({ world, duel, dispose }) => ({ world, over: () => duel.verdict !== null, dispose }));
 for (const key of Object.keys(globalThis.__calls)) delete globalThis.__calls[key];
 let steps = 0;
 while (!built.over()) { built.world.step(); steps++; }
