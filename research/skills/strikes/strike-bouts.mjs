@@ -71,9 +71,9 @@ if (isMainThread) {
     import("../../../src/evaluation/strike/read.ts"), import("../../../src/app/node/context.ts"), import("../../../src/app/catalog.ts"),
     import("../../../src/core/world/recording.ts"), import("../../../src/evaluation/sha256.ts")]);
   /** Both sides' minds, `left`'s and `right`'s: each its model's own with what `--set` gives that side or its body, in that order; null where it gives nothing. */
-  const mindsOf = (left, right) => sets.length === 0 ? null : Object.fromEntries(["left", "right"].map((side) => {
+  const mindsOf = (left, right, held) => sets.length === 0 ? null : Object.fromEntries(["left", "right"].map((side) => {
     const model = side === "left" ? left : right;
-    return [side, sets.filter((one) => one.side === null || one.side === side || one.side === model).reduce((mind, { path, value }) => replacedAt(mind, path, value), CONTEXT.defaultMind(model))];
+    return [side, sets.filter((one) => one.side === null || one.side === side || one.side === model).reduce((mind, { path, value }) => replacedAt(mind, path, value), CONTEXT.defaultMind(model, { left: "empty", right: held }))];
   }));
   const models = values.models?.split(",") ?? HUMANOID_MODELS, against = values.against?.split(",") ?? null, gaps = values.gaps.split(",").map(Number), seconds = Number(values.seconds);
   const lanes = Number(values.workers ?? defaultLanes()), helds = values.held.split(",");
@@ -85,7 +85,7 @@ if (isMainThread) {
   const jobs = [];
   // Each model against each, or, with `--against`, each of `models` against each of those, on either side.
   const pairs = against ? models.flatMap((one) => against.flatMap((other) => [[one, other], [other, one]])) : models.flatMap((left) => models.map((right) => [left, right]));
-  for (const held of helds) for (const gap of gaps) for (const [left, right] of pairs) jobs.push({ left, right, gap, held, seconds, minds: mindsOf(left, right) });
+  for (const held of helds) for (const gap of gaps) for (const [left, right] of pairs) jobs.push({ left, right, gap, held, seconds, minds: mindsOf(left, right, held) });
   /** A bout's key: its bodies, gap, what they hold and its seconds, and a digest of its minds. */
   const key = (job) => `${job.left} ${job.right} ${job.gap} ${job.held} ${job.seconds} ${sha256Text(recordingKey({ minds: job.minds })).slice(0, 16)}`;
   const loaded = new Map(values.load ? savedBouts(values.load) : []);
@@ -260,7 +260,7 @@ if (isMainThread) {
       // Each side's strikes as profiles' trials, under the key each profile is found by.
       const thrown = fought.done(), specOf = (side) => duel.duelists[side].body.built.spec;
       const strikes = SIDES.map((side) => {
-        const spec = specOf(side), struck = specOf(side === "left" ? "right" : "left"), mind = duel.recipe.minds?.[side] ?? CONTEXT.defaultMind(duel.recipe[side]);
+        const spec = specOf(side), struck = specOf(side === "left" ? "right" : "left"), mind = duel.recipe.minds?.[side] ?? CONTEXT.defaultMind(duel.recipe[side], duel.recipe.loadouts[side]);
         const { executors, actions } = strikesOf(spec, mind), keyed = new Map();
         for (const { action: name, effector, reading } of thrown.filter((one) => one.striker === side)) {
           const action = actions.find((one) => one.name === name), trial = action && strikeTrial(reading, { spec, struck, rules: duel.rules });

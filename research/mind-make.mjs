@@ -24,7 +24,7 @@ const makes = Number(values.makes), WARM = 3;
 const BODIES = [["man", { left: "empty", right: "club" }], ["skeleton", { left: "empty", right: "empty" }]];
 
 for (const [model, loadout] of BODIES) {
-  const spec = modelHolding(model, loadout), config = defaultMind(model), stand = await coreStand(spec);
+  const spec = modelHolding(model, loadout), config = defaultMind(model, loadout), stand = await coreStand(spec);
   try {
     const times = [];
     for (let i = 0; i < makes; i++) {

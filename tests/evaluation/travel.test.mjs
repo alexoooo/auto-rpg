@@ -60,7 +60,7 @@ test("the Warrior stands still when a travel trial gives its first order", async
     heading: 0, loadout: { left: "empty", right: "empty" }, seed: 1, gusts: true };
   const { model, heading, loadout, seed, gusts } = condition;
   const built = await LONE_WORLD.build({ kind: "lone", engine: DEFAULT_ENGINE, lone: { model, heading, loadout, seed, gusts,
-    mind: defaultMind(model), floorSize: 400, steadiness: 0, script: travelScript(condition).cues } });
+    mind: defaultMind(model, loadout), floorSize: 400, steadiness: 0, script: travelScript(condition).cues } });
   assert.ok(!("refused" in built), built.refused);
   try {
     const reader = readTravel(built, condition);

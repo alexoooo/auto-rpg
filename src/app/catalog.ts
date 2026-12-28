@@ -44,9 +44,10 @@ const bodyName = (spec: BodySpec): string =>
 
 /**
  * The mind a body of `model` holding `loadout` plays unless its fight or run says otherwise: its
- * body's (`DEFAULT_BODIES`), else its model's (`DEFAULT_MINDS`).
+ * body's (`DEFAULT_BODIES`), else its model's (`DEFAULT_MINDS`). An untyped caller that leaves out what the body holds is refused.
  */
 export function defaultMind(model: BodyModel, loadout: Loadout): MindConfig {
+  if (!loadout) throw new Error(`the ${model}'s own mind is asked for without what it holds`);
   const spec = modelHoldingChecked(model, loadout);
   const body = isRefused(spec) ? null : bodyName(spec);
   return MINDS[body !== null && Object.hasOwn(DEFAULT_BODIES, body) ? DEFAULT_BODIES[body]! : DEFAULT_MINDS[model]]!.config;

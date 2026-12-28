@@ -126,11 +126,11 @@ export async function felled({ model, held, degrees, impulse = 1.5, level = 0, h
 }
 
 /**
- * `felled`, under `mind` (a `MindConfig`; the game's for its model, `defaultMind`, unless given) ordered to stand in
+ * `felled`, under `mind` (a `MindConfig`; the game's for its model and what it holds, `defaultMind`, unless given) ordered to stand in
  * guard, and watched `watch` s.
  */
 export async function shoved({ mind: given, watch = WATCH_SECONDS, ...shove }) {
-  const mind = given ?? defaultMind(shove.model);
+  const mind = given ?? defaultMind(shove.model, { left: "empty", right: shove.held });
   const { world, built, body, dispose } = await felled(shove,
     (made, into) => createMind(GAME, made, into, mind, { rules: rulebook("arena"), name: "battery", orders: () => STAND_ORDERS }).body, mind);
   try {
