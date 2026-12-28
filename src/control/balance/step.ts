@@ -1442,11 +1442,11 @@ export function aimRecovery(s: StepPiece): void {
   underway.swing = { ...underway.swing, to: aimed.to };
 }
 
-/** The part of `pace` that goes the way `walk` does, none of it where it goes against it; `pace` whole where `walk` asks no way. */
+/** The part of `pace` going the way `walk` does, no faster than it asks, none where it goes against it; whole where `walk` asks no way. */
 function alongWay(pace: readonly [number, number], walk: readonly [number, number]): readonly [number, number] {
   const asked = hypot(walk[0], walk[1]);
   if (asked === 0) return pace;
-  const along = Math.max(0, pace[0] * walk[0] + pace[1] * walk[1]) / asked;
+  const along = Math.min(asked, Math.max(0, pace[0] * walk[0] + pace[1] * walk[1]) / asked);
   return [walk[0] / asked * along, walk[1] / asked * along];
 }
 

@@ -125,6 +125,9 @@ measured**: without that table the Rogues stood two minutes without a strike.
   old way and sped him on along it. Alone at 1.3 m/s, facing his way, he is 2 m along the new way after 2.8 s a quarter round, 3.6 at 135 degrees and 3.8 right round, for 4.1, 5.3 and 5.8
   on `balance/halting`, and stands after .9 s for 1.5. Told a new way each .3 to 1 s, 192 runs of 20 s, he goes 8.8% of the way asked for 4.0, with .18 falls a minute for .09; facing one
   way throughout, 10.6% for 3.7, with .13 for none.
+  A pace past the one asked is dropped by the same rule. On a straight walk that changes nothing, his steps braking no sooner; but told to a place 2 to 4 m aside or behind him,
+  facing his way until .5 m are left and then as he began, he was not there and turned within the time in 66 of 432 for 137, and fell in 17 for 26. That is still the worst of his
+  walking: he goes past the place and turns there only as he stands. *Shown on the drill.*
 - **How fast his pace comes up decides the falls.** At his stride's 2 m/s² the start and the change of way each brought falls: .76 a minute together for .23, and in the
   Crypt .61 more a run (.22 to 1.00), no sooner (`fix-my6qeheg`, refused). At 1 m/s², .38; at the .75 of every other change, .18. Kept at 2 along his facing alone,
   .42. He runs on past the pace asked before he falls: of orders given him over 1.2 m/s, one in six ends in a fall, and under .9 one in 200, whichever way he is sent.
