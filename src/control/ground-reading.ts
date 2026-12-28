@@ -360,7 +360,7 @@ export function standReady(view: { readonly down: boolean; readonly ground: Grou
  * Quiet on its feet at any height, down or not: every sole flat and together bearing nearly all the
  * weight, slow, little spin, and the centre of mass inside the soles' inset outline.
  */
-export function quietOnFeet(g: GroundReading): boolean {
+function quietOnFeet(g: GroundReading): boolean {
   let load = 0;
   for (let i = 0; i < g.flat.length; i++) {
     if (!g.flat[i]) return false;

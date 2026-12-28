@@ -3,7 +3,7 @@ import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import type { ConfigFor, PartLookup } from "../../../parts/lookup.ts";
 import { deepFreeze } from "../../../core/state.ts";
 import { BRACED, standIn } from "../predictions/by-hand.ts";
-import { byHand, given, notPriced, type Source } from "../../../skills/framework/profile/source.ts";
+import { byHand, notPriced, type Source } from "../../../skills/framework/profile/source.ts";
 import { tumbling, type GroundReading, type Position } from "../../../control/ground-reading.ts";
 import { isWayUp, type TechniqueName, type TechniquePart } from "../../../skills/recovery/shared/technique.ts";
 import { edgeExpected } from "../../../skills/recovery/data/profiles.ts";
@@ -19,7 +19,7 @@ import type { OptionContext, Tried } from "../contract/context.ts";
 import { recorded } from "../situation/record.ts";
 import { remembered } from "../../../core/remembered.ts";
 import type { GuessedWay } from "../contract/predictors.ts";
-import { LAIN, NO_BLOW, STAYS, STILL, UNMOVED } from "./outcomes.ts";
+import { LAIN, NO_BLOW, STILL, UNMOVED } from "./outcomes.ts";
 import type { Outcome, Terms, TermSources } from "../contract/terms.ts";
 import type { NamedSkills, OptionPart } from "../contract/parts.ts";
 
@@ -53,9 +53,6 @@ const downTerms = (at: Situation, seconds: number, outcomes: readonly Outcome[],
  */
 const downSources = remembered((source: Source): TermSources =>
   Object.freeze({ duration: source, dealt: NO_BLOW, taken: LAIN, leaves: source }));
-
-/** Lying where it is for one step: priced over that step, moving nothing. */
-const A_STEP: TermSources = Object.freeze({ duration: given("it is priced over one step"), dealt: NO_BLOW, taken: LAIN, leaves: STAYS });
 
 /** Tumbling under a brace: how long the brace is held for is set by hand (`BRACED`), and where the tumble leaves the body is not priced. */
 const TUMBLING: TermSources = Object.freeze({
@@ -277,8 +274,8 @@ function wayUp(given: OptionContext, config: GroundConfig<string>, part: Techniq
 
 /**
  * **A kind of ground option's config**: its kind, and the technique it runs (`skill`, a
- * `TechniquePart`): a way up, or a mode of the ground. A way up or reposition that names none
- * stands for every registered technique of its purpose (`TechniquePart.purpose`, `each`).
+ * `TechniquePart`): a way up, or a mode of the ground. A way up that names none stands for every
+ * registered one (`isWayUp`, `each`).
  */
 interface GroundConfig<K extends string> {
   readonly kind: K;
@@ -297,26 +294,24 @@ const fitting = (config: GroundConfig<string>, spec: BodySpec, parts: PartLookup
 
 /**
  * A kind of ground option, `kind`, labelled `label`, running the technique its config names (a way
- * up of `purpose` where it has one, else the mode of the ground `technique`), made by `make`
- * where that technique fits the body, none else. A way up's config that names none stands for every
- * registered technique of its purpose, in the order registered.
+ * up where `technique` is null, else the mode of the ground it names), made by `make` where that
+ * technique fits the body, none else.
  */
 function groundKind<K extends string>(
   kind: K,
   label: string,
   technique: TechniqueName | null,
-  routing: { readonly purpose: "ascent" | "fallback" } | null,
   make: (given: OptionContext, config: GroundConfig<K>, part: TechniquePart) => readonly Option[],
 ): OptionPart<GroundConfig<K>> {
-  const wayUp = routing !== null;
+  const wayUp = technique === null;
   return deepFreeze<OptionPart<GroundConfig<K>>>({
     role: "option", label, stands: true,
-    ...(routing ? { recovery: { purpose: routing.purpose, technique: (config: GroundConfig<K>) => skillOf(config) } } : {}),
+    ...(wayUp ? { ascent: (config: GroundConfig<K>) => skillOf(config) } : {}),
     fields: [],
-    // A way up's technique may be left unnamed: it then runs every registered one of its purpose (`supplies`).
-    slots: [{ ...slotSkill("skill", "Technique", "technique"), optional: routing !== null }],
-    ...(routing ? { supplies: (config: GroundConfig<K>, parts: PartLookup) => config.skill ? []
-      : techniquesFor(routing.purpose, parts).map((skill) => ({ role: "technique" as const, config: skill })) } : {}),
+    // A way up's technique may be left unnamed: it then runs every registered one (`supplies`).
+    slots: [{ ...slotSkill("skill", "Technique", "technique"), optional: wayUp }],
+    ...(wayUp ? { supplies: (config: GroundConfig<K>, parts: PartLookup) => config.skill ? []
+      : registeredWaysUp(parts).map((skill) => ({ role: "technique" as const, config: skill })) } : {}),
     defaults: technique === null ? { kind } : { kind, skill: { kind: technique } },
     keys: { kind: true, skill: true } as KeysOf<GroundConfig<K>>,
     fits: anyBody,
@@ -329,36 +324,24 @@ function groundKind<K extends string>(
   });
 }
 
-/** Every registered technique of `purpose` (`TechniquePart.purpose`), in the order registered. */
-const techniquesFor = (purpose: "ascent" | "fallback", parts: PartLookup): readonly ConfigFor<"technique">[] =>
-  parts.candidates("technique").filter((one) => parts.of("technique", one).purpose === purpose);
+/** Every registered way up (`isWayUp`), in the order registered. */
+const registeredWaysUp = (parts: PartLookup): readonly ConfigFor<"technique">[] =>
+  parts.candidates("technique").filter((one) => isWayUp(parts.of("technique", one)));
 
 /**
- * What a way up's config of `kind` stands for (`OptionPart.each`): itself, or, naming no technique,
- * one of each technique of `purpose` (`techniquesFor`).
+ * **A way up** (`attempt`): its technique's edges, priced by its profile, else by its Mind's guess
+ * of a way up. Naming no technique, it stands for one of each registered (`registeredWaysUp`).
  */
-const every = (kind: "way-up" | "reposition", purpose: "ascent" | "fallback") =>
-  (config: GroundConfig<string>, parts: PartLookup): readonly ConfigFor<"option">[] =>
-    waysUp(kind, config.skill ? [config.skill] : techniquesFor(purpose, parts));
-
-/** **A way up** (`attempt`): its technique's edges, priced by its profile, else by its Mind's guess of a way up. */
 export const WAY_UP_OPTION = deepFreeze({
-  ...groundKind("way-up", "Way up", null, { purpose: "ascent" }, (given, config, part) => [wayUp(given, config, part, part.edges)]),
-  each: every("way-up", "ascent"),
-});
-
-/** Every enabled reposition's own transitions, competing with ascent choices through the chooser. */
-export const REPOSITION_OPTION = deepFreeze({
-  ...groundKind("reposition", "Reposition", null, { purpose: "fallback" }, (given, config, part) =>
-    [wayUp(given, config, part, part.edges)]),
-  each: every("reposition", "fallback"),
+  ...groundKind("way-up", "Way up", null, (given, config, part) => [wayUp(given, config, part, part.edges)]),
+  each: (config: GroundConfig<"way-up">, parts: PartLookup) => waysUp(config.skill ? [config.skill] : registeredWaysUp(parts)),
 });
 
 /** A flatten's config: on offer where the body lies on its lie already too, unless `already` says not. */
 interface FlattenConfig extends GroundConfig<"flattening"> { readonly already?: "not" }
 
 /** The flatten groundKind makes, its config read as a flatten's. */
-const FLATTEN = groundKind("flattening", "Flatten", "flatten", null, (given, config: FlattenConfig, part) => {
+const FLATTEN = groundKind("flattening", "Flatten", "flatten", (given, config: FlattenConfig, part) => {
   const { way, reads } = groundWay(given, skillOf(config), part.defaults.kind as string, "way");
   const lain = config.already === "not";
   const toward = (from: Position, g: GroundReading | null): Position | null => {
@@ -381,77 +364,6 @@ export const FLATTEN_OPTION = deepFreeze<OptionPart<FlattenConfig>>({
 });
 
 /**
- * **The regain**, on its feet while its rise runs (`onFeet`), over the whole body, yielding: priced as
- * a way up from where it stands to standing, by its profile where one is measured, by its Mind's
- * guess of a regain else (`groundWay`), its try's seconds left (`Situation.regained`); its route from a
- * crouch to standing. Its try is noted in the record as it ends: done where its rise is over, not
- * where its try ran out with the rise still on.
- */
-export const REGAIN_OPTION = groundKind("regaining", "Regain", "regain", null, (given, config, part) => {
-  const name = part.defaults.kind as string;
-  const record = given.record;
-  const { way, reads } = groundWay(given, skillOf(config), name, "regain");
-  const memory = { id: null as number | null, start: part.starts[0]!,  from: null, regained: 0 };
-  const sides = bindingSegments(part, given.spec, skillOf(config));
-  const NOT_ON_FEET = blocked("not on its feet in a rise");
-  return [{
-    ...PLAIN_OPTION, name: () => "regain", kind: "regain", state: memory, reads,
-    entry: (now) => {
-      const g = now.ground;
-      return { readiness: g && onFeet(g) ? READY : NOT_ON_FEET, claims: WHOLE };
-    },
-    status(now): Status {
-      if (now.rising) return "yields";
-      if (memory.id !== null) {
-        record.note(name, now.posture, true);
-        memory.id = null;
-      }
-      return "over";
-    },
-    model(at) {
-      const g = at.ground;
-      if (!g || !onFeet(g)) return null;
-      const expected = way(g.position);
-      if (!expected) return null;
-      return downTerms(at, Math.max(0, expected.seconds - at.regained), endings(expected, g.position, "standing"), expected.from);
-    },
-    begin() {
-      memory.id = null;
-      memory.regained = 0;
-    },
-    end() { memory.id = null; },
-    step(now) {
-      // Its try ran out with the rise still on: noted, and begun afresh.
-      if (now.regained < memory.regained) record.note(name, now.posture, false);
-      memory.regained = now.regained;
-      return asks(now, memory, name, sides);
-    },
-  }];
-});
-
-/**
- * **Landing**: the command carried on while the body, in its rise and off its feet, lands calm, its
- * position not yet read; priced as lying where it is a step.
- */
-export const LAND_OPTION = groundKind("landing", "Land", "land", null, (given, config, part) => {
-  const name = part.defaults.kind as string;
-  const memory = { id: null as number | null, start: part.starts[0]!,  from: null };
-  const sides = bindingSegments(part, given.spec, skillOf(config));
-  const NOT_LANDING = blocked("not landing");
-  return [{
-    ...PLAIN_OPTION, name: () => name, kind: "land", state: memory,
-    entry: (now) => {
-      const g = now.ground;
-      return { readiness: g && !onFeet(g) && !g.settled && calm(now, g) ? READY : NOT_LANDING, claims: WHOLE };
-    },
-    status: () => "yields",
-    model: (at) => at.ground ? downTerms(at, 1 / given.hz, UNMOVED, A_STEP) : null,
-    begin() { memory.id = null; }, end() { memory.id = null; },
-    step: (now) => asks(now, memory, name, sides),
-  }];
-});
-
-/**
  * **Brace while tumbling**, in its rise off its feet and moving: not calm (`calm`), or lying, its
  * position read, where one of its mind's ways up (`waysUpIn`) begins but none admits the body yet
  * (`SkillsActions.readiness`: too fast for it). A body on its feet is the balance's to catch, and bracing it
@@ -459,7 +371,7 @@ export const LAND_OPTION = groundKind("landing", "Land", "land", null, (given, c
  * brace saves (`BRACED`); else until a way up admits it, where the body is then, by its profile from
  * where it lies where one is measured, by its Mind's guess of a brace else (`groundWay`).
  */
-export const BRACE_TUMBLING_OPTION = groundKind("brace-tumbling", "Brace while tumbling", "brace", null, (given, config, part) => {
+export const BRACE_TUMBLING_OPTION = groundKind("brace-tumbling", "Brace while tumbling", "brace", (given, config, part) => {
   const name = part.defaults.kind as string;
   const memory = { id: null as number | null, start: part.starts[0]!,  from: null };
   const sides = bindingSegments(part, given.spec, skillOf(config));
@@ -506,7 +418,7 @@ export const BRACE_TUMBLING_OPTION = groundKind("brace-tumbling", "Brace while t
  * lying where it lies; on offer on every body.
  */
 export const BRACE_OPTION = deepFreeze<OptionPart<GroundConfig<"brace-down">>>({
-  ...groundKind("brace-down", "Brace", "brace", null, () => []),
+  ...groundKind("brace-down", "Brace", "brace", () => []),
   skills: (config: GroundConfig<"brace-down">, spec: BodySpec, parts: PartLookup): NamedSkills =>
     fitting(config, spec, parts) ? { technique: skillOf(config) } : {},
   make: (config: GroundConfig<"brace-down">, given: OptionContext) => {
@@ -518,42 +430,34 @@ export const BRACE_OPTION = deepFreeze<OptionPart<GroundConfig<"brace-down">>>({
 });
 
 /** The way-up options of `techniques`, each a way up of its own (`WAY_UP_OPTION`). */
-const waysUp = (kind: "way-up" | "reposition", techniques: readonly ConfigFor<"technique">[]): readonly ConfigFor<"option">[] =>
-  techniques.map((skill) => ({ kind, skill }));
+const waysUp = (techniques: readonly ConfigFor<"technique">[]): readonly ConfigFor<"option">[] =>
+  techniques.map((skill) => ({ kind: "way-up", skill }));
 
-/** The Option's declared recovery purpose and configured technique, null where its kind is no way off the ground. */
-function recoveryOf(parts: PartLookup, option: PartConfig) {
-  const part = parts.of("option", option);
-  return part.recovery ? { purpose: part.recovery.purpose, technique: part.recovery.technique(option) } : null;
-}
+/** The way up `option` declares (`OptionPart.ascent`); null where its kind is none. */
+const ascentOf = (parts: PartLookup, option: PartConfig): ConfigFor<"technique"> | null =>
+  parts.of("option", option).ascent?.(option) ?? null;
 
-/** The applicable techniques of declared ordinary ascent choices, in configured order. */
+/** The applicable techniques of declared ways up, in configured order. */
 export const waysUpIn = (parts: PartLookup, spec: BodySpec, options: readonly PartConfig[]): readonly ConfigFor<"technique">[] =>
   options.flatMap(option => {
-    if (recoveryOf(parts, option)?.purpose !== "ascent") return [];
+    if (!ascentOf(parts, option)) return [];
     const technique = parts.of("option", option).skills?.(option, spec, parts, options)?.technique;
     return technique && isWayUp(parts.of("technique", technique)) ? [technique] : [];
   });
 
-/** Replace declared ascent choices, excluding fallback transitions whose technique is now an ascent. */
+/** `options` with a way up of each of `techniques` in place of those they declare, where the first of them was. */
 export function withWaysUp(
   parts: PartLookup,
   options: readonly ConfigFor<"option">[],
   techniques: readonly ConfigFor<"technique">[],
 ): readonly ConfigFor<"option">[] {
-  const kinds = new Set(techniques.map((technique) => technique.kind));
-  const declared = options.map(option => recoveryOf(parts, option));
-  const first = declared.findIndex(one => one?.purpose === "ascent");
-  return options.flatMap((option, i) => i === first ? waysUp("way-up", techniques)
-    : declared[i]?.purpose === "ascent" || declared[i]?.purpose === "fallback" && kinds.has(declared[i]!.technique.kind) ? [] : [option]);
+  const first = options.findIndex(option => ascentOf(parts, option));
+  return options.flatMap((option, i) => i === first ? waysUp(techniques) : ascentOf(parts, option) ? [] : [option]);
 }
 
-/** The techniques of `options`' declared ascent choices, in their order, whether or not they fit a body. */
+/** The techniques of `options`' declared ways up, in their order, whether or not they fit a body. */
 export const declaredWaysUp = (parts: PartLookup, options: readonly PartConfig[]): readonly ConfigFor<"technique">[] =>
-  options.flatMap((option) => {
-    const recovery = recoveryOf(parts, option);
-    return recovery?.purpose === "ascent" ? [recovery.technique] : [];
-  });
+  options.flatMap((option) => ascentOf(parts, option) ?? []);
 
 /**
  * **`options` with the way up `first` ranked before the others they declare** (`withWaysUp`), the
@@ -570,10 +474,7 @@ export const withWayUpFirst = (
 declare module "../contract/parts.ts" {
   interface OptionConfigs {
     readonly "way-up": GroundConfig<"way-up">;
-    readonly reposition: GroundConfig<"reposition">;
     readonly flattening: FlattenConfig;
-    readonly regaining: GroundConfig<"regaining">;
-    readonly landing: GroundConfig<"landing">;
     readonly "brace-tumbling": GroundConfig<"brace-tumbling">;
     readonly "brace-down": GroundConfig<"brace-down">;
   }

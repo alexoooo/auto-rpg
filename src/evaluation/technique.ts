@@ -19,21 +19,18 @@ import { feetOf } from "../control/support.ts";
 import { cos, sin } from "../core/math/real.ts";
 import { modelSpec, type HumanoidModel } from "../core/bodies/models.ts";
 import { guardPosture } from "../skills/guard/shared/guard.ts";
-import type { BodySpec } from "../core/bodies/spec/body.ts";
+import { withVariations, type BodySpec } from "../core/bodies/spec/body.ts";
 import { createWorld, type World } from "../core/world/world.ts";
 import { groundPlacement, type GROUND_POSTURES } from "../game/lab/ground-starts.ts";
 import type { LabAddress } from "../game/lab/scenarios.ts";
 import type { CaseWorld, Json, Reader, WorldKind } from "./evaluation.ts";
 import type { FallPlacement } from "./fall.ts";
-import type { PartConfig } from "../parts/parts.ts";
 import { type GameContext, perContext } from "../game/context.ts";
 
 /**
  * One case, as plain data: the body, what its right hand holds and its left (empty where it names none), its start (placed in `posture`, or
  * standing in guard and shoved at 1 s toward `degrees` from +z by 1.5 s of its weight a kg), the
- * seed that moves a placed start's joints, the techniques played in turn, the last the one read,
- * and the config a technique of them is played under where it is not its own (`Part.defaults`): a
- * candidate's settings, as a search plays them.
+ * seed that moves a placed start's joints, and the technique played.
  */
 export interface TechniqueCase {
   readonly model: HumanoidModel;
@@ -43,17 +40,20 @@ export interface TechniqueCase {
   readonly start:
     | { readonly kind: "placed"; readonly posture: (typeof GROUND_POSTURES)[number] }
     | { readonly kind: "shoved"; readonly degrees: number };
-  readonly chain: readonly TechniqueName[];
-  readonly configs?: Readonly<Partial<Record<TechniqueName, PartConfig>>>;
+  readonly technique: TechniqueName;
 }
 
 /**
- * How long a technique may wait for its entry to admit the body, s, from the start, the end of the
- * one before, or a shoved body first down; how long one may run, s; how long a body a technique
- * stood is watched on its feet, s; and how long a body one did not take to its posture is watched
+ * How long a technique may wait for its entry to admit the body, s, from the start, or a shoved body
+ * first down; how long it may run, s; how long a body it stood is watched on its feet, s; and how
+ * long a body it did not take to its posture is watched
  * coming to rest, s, and how slow it is then, m/s.
  */
 export const TECHNIQUE_LIMITS = Object.freeze({ admit: 2, run: 16, stood: 2, rest: 2, still: .1 });
+
+/** The longest a case plays, s. */
+export const TECHNIQUE_SECONDS =
+  TECHNIQUE_LIMITS.admit * 2 + TECHNIQUE_LIMITS.run + TECHNIQUE_LIMITS.stood + TECHNIQUE_LIMITS.rest + 2;
 
 /**
  * How far a seed moves a placed start's joints, a share of each joint's range: a posture the route
@@ -61,13 +61,12 @@ export const TECHNIQUE_LIMITS = Object.freeze({ admit: 2, run: 16, stood: 2, res
  */
 const TECHNIQUE_SPREAD = .02;
 
-/** How a technique of the chain came to its end: one of its own (`TechniqueEnd`), never admitted, or stood and fallen again. */
-type LinkEnd = TechniqueEnd | "not entered" | "fell";
+/** How a technique came to its end: one of its own (`TechniqueEnd`), never admitted, or stood and fallen again. */
+type CaseEnd = TechniqueEnd | "not entered" | "fell";
 
-/** What one technique of the chain came to: its end, how long it ran, s, and the body as it began and as it ended. */
-export type LinkReading = {
-  readonly technique: string;
-  readonly end: LinkEnd;
+/** What a case came to: the technique's end, how long it ran, s, and the body as it began and as it ended. */
+export type TechniqueReading = {
+  readonly end: CaseEnd;
   readonly seconds: number;
   /**
    * As it was begun: the raw position, the centre of mass's speed, m/s, the pelvis's spin, rad/s,
@@ -77,9 +76,6 @@ export type LinkReading = {
   /** The settled position at its end; where it ended not done, where the body came to rest (`TECHNIQUE_LIMITS.rest`). */
   readonly position: string;
 };
-
-/** What a case came to: each technique's reading in turn, the last the one the case reads. */
-export type TechniqueReading = { readonly links: readonly LinkReading[] };
 
 /** The placed starts lying on the ground. */
 const LYING: readonly string[] = Object.freeze(["back", "front", "left", "right"]);
@@ -94,9 +90,11 @@ export interface BuiltTechnique {
   dispose(): void;
 }
 
-/** The body a case plays: the model, holding what it names in each hand (`withLoadout`). */
-const techniqueSpec = (one: Pick<TechniqueCase, "model" | "held" | "left">): BodySpec =>
-  withLoadout(modelSpec(one.model), { left: one.left ?? "empty", right: one.held });
+/** The body a case plays: the model, holding what it names in each hand (`withLoadout`) and the technique among its skills. */
+export function techniqueSpec(one: Pick<TechniqueCase, "model" | "held" | "left" | "technique">): BodySpec {
+  const spec = withLoadout(modelSpec(one.model), { left: one.left ?? "empty", right: one.held });
+  return { ...spec, skills: withVariations(spec.skills ?? [], [`${one.technique}/${one.technique}`]) };
+}
 
 /** Where a case's body is built, or why its start is refused, a sentence. */
 export function techniquePlacement(one: TechniqueCase): FallPlacement {
@@ -121,25 +119,22 @@ export const createTechnique = perContext((context: GameContext) => {
 
   /**
    * `one`'s world on `engine`: the body built in its placement on the arena's solids, under the
-   * command layers with one sub-mind that plays the chain. Placed lying, or shoved once it is first
-   * down (standing in guard until then), it lies slack until the first technique begins; placed in
-   * any other posture, it holds its placement's. Each technique begins once its entry admits the body (on its first side), the settled
-   * position read, within `TECHNIQUE_LIMITS.admit` s; until then the commands of the one before
-   * carry on. The case ends at the last technique's end, or `TECHNIQUE_LIMITS.stood` s after a
-   * technique that stands the body, or when one is not entered; once one ends not done, the body
-   * lies slack until it comes to rest, for up to `TECHNIQUE_LIMITS.rest` s.
+   * command layers with one sub-mind that plays the technique. Placed lying, or shoved once it is first
+   * down (standing in guard until then), it lies slack until the technique begins; placed in any
+   * other posture, it holds its placement's. The technique begins once its entry admits the body (on
+   * its first side), the settled position read, within `TECHNIQUE_LIMITS.admit` s. The case ends at
+   * the technique's end, `TECHNIQUE_LIMITS.stood` s after one that stands the body, or where it is not
+   * entered; once it ends not done, the body lies slack until it comes to rest, for up to
+   * `TECHNIQUE_LIMITS.rest` s.
    */
   async function buildTechnique(one: TechniqueCase, engine: CaseWorld["engine"]): Promise<BuiltTechnique | Refused> {
-    if (one.chain.length === 0) return { refused: "a technique case plays at least one technique" };
     const placement = techniquePlacement(one);
     if ("refused" in placement) return placement;
     const spec = techniqueSpec(one);
-    for (const name of one.chain) {
-      const part = TECHNIQUES[name];
-      if (!part) return { refused: `unknown technique ${name}` };
-      const refused = part.fits(spec, one.configs?.[name] ?? part.defaults, partLookup);
-      if (refused) return { refused };
-    }
+    const part: TechniquePart | undefined = TECHNIQUES[one.technique];
+    if (!part) return { refused: `unknown technique ${one.technique}` };
+    const refused = part.fits(spec, part.defaults, partLookup);
+    if (refused) return { refused };
     return scopedAsync(async (scope) => {
       const world = scope.own(createWorld(await loadEngine(engine)));
       addArenaSolids(world.physics);
@@ -154,27 +149,21 @@ export const createTechnique = perContext((context: GameContext) => {
       // The body's muscle channels: one a joint's freedom.
       const channels = spec.joints.reduce((n, j) => n + j.dofs.length, 0);
       const state = {
-        link: 0,
         phase: "start" as "start" | "wait" | "run" | "rest" | "stood" | "over",
         since: 0,
         down: false,
         shoved: false,
         command: { activation: new Float64Array(channels), velocity: new Float64Array(channels) },
-        runs: [] as object[],
-        links: [] as LinkReading[],
-        entry: null as LinkReading["entry"],
-        last: "between",
+        run: null as object | null,
+        end: null as Omit<TechniqueReading, "entry"> | null,
+        entry: null as TechniqueReading["entry"],
       };
-      let runs: TechniqueRun[] = [];
       const motor = motorAndGuardOf(partLookup, spec).motor;
       const body = commandedBody(built, world, { servoSeconds: .1, motor }, [(own, view, clock, afterPhysics) => {
         const fitted = motorAndGuardOf(partLookup, own.spec);
         const drive = poseDrive(own.muscles);
-        runs = one.chain.map((name) => {
-          const part: TechniquePart = TECHNIQUES[name];
-          return part.make(own, view, clock, fitted, one.configs?.[name] ?? part.defaults, afterPhysics);
-        });
-        state.runs = runs.map(run => run.state);
+        const run: TechniqueRun = part.make(own, view, clock, fitted, part.defaults, afterPhysics);
+        state.run = run.state;
         const command = state.command;
         const remember = (control: BodyControl) => {
           command.activation.set(control.muscles.activation);
@@ -184,10 +173,8 @@ export const createTechnique = perContext((context: GameContext) => {
           control.muscles.activation.set(command.activation);
           control.muscles.velocity.set(command.velocity);
         };
-        const close = (end: LinkEnd, g: GroundReading | null) => {
-          const seconds = state.phase === "run" ? clock.time - state.since : 0;
-          state.links.push({ technique: one.chain[state.link]!, end, seconds, entry: state.entry, position: g?.position ?? "between" });
-          state.entry = null;
+        const close = (end: CaseEnd, g: GroundReading | null) => {
+          state.end = { end, seconds: state.phase === "run" ? clock.time - state.since : 0, position: g?.position ?? "between" };
         };
         return plainHandle("technique case", { state,
           wants: () => state.phase !== "over" && state.phase !== "stood" && (one.start.kind === "placed" || state.down),
@@ -201,12 +188,12 @@ export const createTechnique = perContext((context: GameContext) => {
           },
           end() {
             if (state.phase === "run") {
-              runs[state.link]!.end();
+              run.end();
               close("interrupted", view.ground);
               state.phase = "over";
             }
           },
-          // The chain runs in the motor part, on the body as it is, as the game's ground skills do (`groundSkills`).
+          // The technique runs in the motor part, on the body as it is, as the game's ground skills do (`groundSkills`).
           think() {},
           interrupt() {},
           act(control) {
@@ -218,20 +205,18 @@ export const createTechnique = perContext((context: GameContext) => {
               return;
             }
             if (state.phase === "rest") {
-              // A technique that ended short: the body lies slack until it comes to rest, read there.
+              // One that ended short: the body lies slack until it comes to rest, read there.
               control.muscles.activation.fill(0);
               control.muscles.velocity.fill(0);
               const still = g.settled && g.velocity.lengthSquared() < TECHNIQUE_LIMITS.still * TECHNIQUE_LIMITS.still;
               if (still || clock.time - state.since + dt / 2 >= TECHNIQUE_LIMITS.rest) {
-                const last = state.links.length - 1;
-                state.links[last] = { ...state.links[last]!, position: g.position };
+                state.end = { ...state.end!, position: g.position };
                 state.phase = "over";
               }
               return;
             }
             if (state.phase === "wait") {
-              const run = runs[state.link]!;
-              const side = TECHNIQUES[one.chain[state.link]!].starts[0]!;
+              const side = part.starts[0]!;
               if (g.settled && run.admits(g, side)) {
                 const speed = Math.sqrt(g.velocity.lengthSquared());
                 state.entry = { position: g.raw, speed, spin: g.spin, waited: clock.time - state.since };
@@ -239,7 +224,7 @@ export const createTechnique = perContext((context: GameContext) => {
                 state.since = clock.time;
                 run.begin(side);
               } else {
-                if (state.link === 0 && !lying) drive(control.muscles, posed); else carry(control);
+                if (!lying) drive(control.muscles, posed); else carry(control);
                 remember(control);
                 if (clock.time - state.since + dt / 2 >= TECHNIQUE_LIMITS.admit) {
                   close("not entered", g);
@@ -249,30 +234,17 @@ export const createTechnique = perContext((context: GameContext) => {
               }
             }
             carry(control);
-            const run = runs[state.link]!;
-            let end: LinkEnd | null = run.step(g, senses, control, dt);
+            let end: CaseEnd | null = run.step(g, senses, control, dt);
             if (!end && clock.time - state.since >= TECHNIQUE_LIMITS.run) {
               run.end();
               end = "timed-out";
             }
             remember(control);
             if (!end) return;
-            const stands = TECHNIQUES[one.chain[state.link]!].edges.some((edge) => edge.to === "standing") && end === "done";
             close(end, g);
-            if (state.link + 1 < one.chain.length && end === "done") {
-              state.link++;
-              state.phase = "wait";
-              state.since = clock.time;
-            }
-            else if (stands) {
-              state.phase = "stood";
-              state.since = clock.time;
-            }
-            else if (end !== "done") {
-              state.phase = "rest";
-              state.since = clock.time;
-            }
-            else state.phase = "over";
+            const stands = part.edges.some((edge) => edge.to === "standing");
+            state.phase = end !== "done" ? "rest" : stands ? "stood" : "over";
+            state.since = clock.time;
           } });
       }]);
       scope.own(body);
@@ -294,29 +266,23 @@ export const createTechnique = perContext((context: GameContext) => {
         const a = one.start.degrees * Math.PI / 180;
         root.body.applyImpulse(new Vector3(1.5 * mass * sin(a), 0, 1.5 * mass * cos(a)), root.pose.position);
       }));
-      const cap = TECHNIQUE_LIMITS.admit * (one.chain.length + 1) + TECHNIQUE_LIMITS.run * one.chain.length
-        + TECHNIQUE_LIMITS.stood + TECHNIQUE_LIMITS.rest + 2;
       const result: BuiltTechnique = {
         world, body: built,
-        get ended() { return state.phase === "over" || world.time >= cap; },
+        get ended() { return state.phase === "over" || world.time >= TECHNIQUE_SECONDS; },
         afterStep() {
           if (state.shoved && body.commanded.view.down) state.down = true;
           if (state.phase === "stood") {
             if (body.commanded.view.down) {
-              state.links[state.links.length - 1] = { ...state.links[state.links.length - 1]!, end: "fell" };
+              state.end = { ...state.end!, end: "fell" };
               state.phase = "over";
             }
             else if (world.time - state.since >= TECHNIQUE_LIMITS.stood) state.phase = "over";
           }
         },
-        reading: () => {
-          const links = [...state.links];
-          for (let k = links.length; k < one.chain.length; k++) {
-            const position = body.commanded.view.ground?.position ?? "between";
-            links.push({ technique: one.chain[k]!, end: "not entered", seconds: 0, entry: null, position });
-          }
-          return { links };
-        },
+        reading: () => ({
+          ...state.end ?? { end: "not entered", seconds: 0, position: body.commanded.view.ground?.position ?? "between" },
+          entry: state.entry,
+        }),
         dispose: scope.dispose,
       };
       return result;
@@ -325,7 +291,7 @@ export const createTechnique = perContext((context: GameContext) => {
 
   /**
    * The technique world kind: built by `buildTechnique`, its one body traced, played by the world's
-   * clock; it loads what its chain's techniques, its motor and its guards read.
+   * clock; it loads what its technique, its motor and its guards read.
    */
   const TECHNIQUE_WORLD: WorldKind<Extract<CaseWorld, { readonly kind: "technique" }>, BuiltTechnique> = {
     build: (world) => buildTechnique(world.technique, world.engine),
@@ -335,7 +301,7 @@ export const createTechnique = perContext((context: GameContext) => {
       return {
         models: [one.model],
         keys: [
-          ...one.chain.flatMap((name) => TECHNIQUES[name] ? treeData(one.configs?.[name] ?? TECHNIQUES[name].defaults) : []),
+          ...TECHNIQUES[one.technique] ? treeData(TECHNIQUES[one.technique].defaults) : [],
           ...treeData(filledOf(partLookup, spec, "motor")),
           ...guardConfigs(partLookup, spec).flatMap(treeData),
         ],

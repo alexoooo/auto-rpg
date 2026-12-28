@@ -80,8 +80,6 @@ export interface Percepts {
   readonly ground: GroundReading | null;
   /** The seconds the body has been braced tumbling in its rise. */
   readonly tumbled: number;
-  /** The seconds its regain has held it in its try. */
-  readonly regained: number;
   /** Where on the ground it stands and the way it faces: its balance's centre and its heading. */
   readonly where: Footing;
   /** What its reader keeps of the stretches it has spent within each foe's reach (`ReachMemory`). */

@@ -23,7 +23,7 @@ import { unpackedTrees } from "../../../src/core/data/heap-trees.ts";
 test("a search counts each fitted strike where a walk ends, the body at rest there or still walking in", () => {
   const spec = modelSpec("man"), reading = new Perceiver(new ProfileExchange({ pressure: null, guesses: BY_HAND }));
   const actions = { needs: () => [], readiness: () => ({ kind: "ready" }), around: null };
-  const root = reading.at({ spec, hz: 120, delay: 0, rules: rulebook("arena"), reach: reachMemory(), risen: { state: { rising: null, tumbled: 0, regained: 0 } },
+  const root = reading.at({ spec, hz: 120, delay: 0, rules: rulebook("arena"), reach: reachMemory(), risen: { state: { rising: null, tumbled: 0 } },
     focus: { id: "foe", spec, centre: new Vector3(0, 1, 1), velocity: new Vector3(), segments: new Map(), life: 1, down: false, time: 0 },
     sight: { actions, view: { down: false, ground: null, reading: { stamp: 1 }, head: new Vector3(0, 1.7, 0), legs: { centre: new Vector3(), velocity: new Vector3() },
       senses: { life: 1 }, time: 0.15 }, report: { legs: {}, ledger: [], actions: [] } } });
@@ -56,7 +56,7 @@ test("a fitted strike takes as much more of a foe's life as it has fewer hit poi
     [skill, unpackedTrees(JSON.parse(readFileSync(new URL(`../../../assets/minds/${key}.json`, import.meta.url), "utf8")))]));
   const against = (hp) => {
     const foe = { ...spec, wounds: { ...spec.wounds, hp: { ...spec.wounds.hp, value: hp } } };
-    const now = reading.at({ spec, hz: 120, delay: 0, rules: rulebook("arena"), reach: reachMemory(), risen: { state: { rising: null, tumbled: 0, regained: 0 } },
+    const now = reading.at({ spec, hz: 120, delay: 0, rules: rulebook("arena"), reach: reachMemory(), risen: { state: { rising: null, tumbled: 0 } },
       focus: { id: "foe", spec: foe, centre: new Vector3(0, 1, 1), velocity: new Vector3(), segments: new Map(), life: 1, down: false, time: 0 },
       sight: { view: { down: false, ground: null, reading: { stamp: hp }, head: new Vector3(0, 1.7, 0), legs: { centre: new Vector3(), velocity: new Vector3() },
         senses: { life: 1 }, time: 0.15 }, report: { legs: {}, ledger: [], actions: [] } } });

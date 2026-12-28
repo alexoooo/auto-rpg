@@ -32,7 +32,6 @@ export interface Reading {
   readonly contact: number;
   readonly rising: boolean;
   readonly tumbled: number;
-  readonly regained: number;
   readonly around: number;
   /** How far off the way the focus faces the body is (`Percepts.facing`). */
   readonly facing: number;
@@ -99,7 +98,7 @@ export function readingAt(at: Situation, grace: number, offered: readonly Offere
   return {
     range: at.range, apart: at.apart, down: at.down, posture: at.posture, foePosture: at.foePosture, phase: at.phase,
     incoming: !!at.incoming, ward: !!at.ward, contact: Math.min(at.contact, LONGEST), rising: !!at.rising,
-    tumbled: at.tumbled, regained: at.regained, around: at.around, lead: at.lead, lateness: at.lateness,
+    tumbled: at.tumbled, around: at.around, lead: at.lead, lateness: at.lateness,
     life: at.sight.view.senses.life, foeLife: focus.life, grace: Math.min(grace, LONGEST),
     carriage: carriage(at.carriages?.own), foeCarriage: carriage(at.carriages?.target),
     // Read only where asked (by the features, the record), so a Mind that reads neither pays nothing for them.
@@ -122,7 +121,11 @@ const code = (list: readonly string[], value: string) => {
 };
 const finite = (x: number) => Number.isFinite(x) ? x : 0;
 
-/** **The features a state value reads**, by name, in `featuresOf`'s order: what its asset is checked against. */
+/**
+ * **The features a state value reads**, by name, in `featuresOf`'s order: what its asset is checked
+ * against. `regained`, the seconds in a way of the ground the game no longer has, is 0 of every
+ * state: the assets fitted with it name it still.
+ */
 export const FEATURES = deepFreeze([
   "range", "apart", "closing", "across", "ownSpeed", "foeSpeed", "down", "posture", "foePosture", "phase", "striking",
   "incoming", "ward", "contact", "rising", "around", "life", "foeLife", "lead", "lateness",
@@ -282,7 +285,7 @@ function numbersOf(r: Reading): number[] {
     ...r.carriage, ...r.foeCarriage,
     finite(bestRate), bestStrikeDealt, finite(bestStrikeRate), finite(bestWalkRate), r.offered.length, strikes, openTakenMax,
     finite(runTakenMin), runTakenMax,
-    bestStrikeDur, bestRateDur, r.tumbled, r.regained, r.grace,
+    bestStrikeDur, bestRateDur, r.tumbled, 0, r.grace,
   ];
 }
 

@@ -19,7 +19,6 @@ export const KIP_UP = technique("kip-up", {
   icon: RISE_ICON,
   requires: [SUPPORT_REFERENCE, MOTOR_BALANCE],
   reads: () => ["kip-up", "step-up", "sit-back"],
-  purpose: "ascent",
   moving: true,
   sides: ONE_SIDE,
   edges: deepFreeze((["back", "left", "right", "front", "sitting", "fours"] as const)

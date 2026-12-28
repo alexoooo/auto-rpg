@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { decode, searchOn, startOf } from '../research/skills/skill-search.mjs';
 import { HUMANOID_MODELS, modelSpec } from '../src/core/bodies/models.ts';
-import { SIT_BACK, stageFaults } from '../src/skills/recovery/shared/staged/stages.ts';
+import { ROCK_UP, stageFaults } from '../src/skills/recovery/shared/staged/stages.ts';
 import { stepUpRecipe, stepUpTuningWith } from '../src/skills/recovery/shared/staged/records.ts';
 
 /**
@@ -19,7 +19,7 @@ test('searched recovery angles remain inside the body ranges at both decoded end
       const candidate = [...unit]; candidate[i] = end;
       const settings = decode(search, start, candidate);
       const tuning = stepUpTuningWith(spec, skill === 'roll' ? { stepUp: settings } : { sitBack: settings });
-      const recipe = skill === 'roll' ? stepUpRecipe(tuning) : stepUpRecipe(tuning, SIT_BACK);
+      const recipe = skill === 'roll' ? stepUpRecipe(tuning) : stepUpRecipe(tuning, ROCK_UP);
       assert.deepEqual(stageFaults(recipe, spec), [], `${model}, ${skill}, ${search.dims[i][0]}, endpoint ${end}`);
     }
   }

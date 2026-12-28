@@ -394,6 +394,14 @@ test("a fighter that asked its punches for their small network is read as the on
   assert.deepEqual(renamedMind(asking), { ...mind, options: listed });
 });
 
+// The game lost six ways of the ground: 57 fighters of the record list them, each refused with its bouts were they not read without them.
+test("a fighter that listed a way of the ground the game no longer has is read without it", () => {
+  const mind = mindOf(WARRIOR), options = optionsOf(mind, partLookup), ways = ["roll", "roll-back", "staged-down", "sit-back"].map((kind) => ({ kind }));
+  const listed = [{ kind: "reposition", skill: ways[0] }, ...options, ...ways.map((skill) => ({ kind: "way-up", skill })),
+    { kind: "regaining", skill: { kind: "regain" } }, { kind: "landing", skill: { kind: "land" } }, { kind: "reposition" }];
+  assert.deepEqual(renamedMind({ ...mind, options: listed }), { ...mind, options });
+});
+
 // B: the frontier search gave its base a second balance; the game took the fighter, his bouts threw, none of his play was recorded and the search of 31 proposals ended at its third.
 test("a fighter whose character has two variations of a skill that runs one, and names neither, is refused", () => {
   const twofold = movesOf(WARRIOR).filter((m) => m.change.startsWith("+ balance/"));

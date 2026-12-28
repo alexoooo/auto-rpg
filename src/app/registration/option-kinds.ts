@@ -6,7 +6,7 @@ import {
   STRAIGHT_PUNCH_OPTION, SWORD_THRUST_OPTION,
 } from "../../minds/option/options/strike-kinds.ts";
 import {
-  BRACE_OPTION, BRACE_TUMBLING_OPTION, FLATTEN_OPTION, LAND_OPTION, REPOSITION_OPTION, REGAIN_OPTION, WAY_UP_OPTION,
+  BRACE_OPTION, BRACE_TUMBLING_OPTION, FLATTEN_OPTION, WAY_UP_OPTION,
 } from "../../minds/option/options/rise.ts";
 
 /**
@@ -25,11 +25,8 @@ export const OPTION_KINDS = {
   "walk-to": WALK_OPTION,
   "steps-back": BACK_STEP_OPTION,
   "brace-tumbling": BRACE_TUMBLING_OPTION,
-  regaining: REGAIN_OPTION,
   "way-up": WAY_UP_OPTION,
-  reposition: REPOSITION_OPTION,
   flattening: FLATTEN_OPTION,
-  landing: LAND_OPTION,
   covers: COVER_OPTION,
   "hold-position": HOLD_OPTION,
   "hold-at-place": HOLD_AT_OPTION,

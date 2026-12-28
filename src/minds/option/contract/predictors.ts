@@ -146,8 +146,8 @@ export interface GuessedLimb {
   readonly placing: Placing;
 }
 
-/** What a guess is of, of the ground's Options: a way up, the regain, or a brace until a way up admits the body. */
-export type GuessedWay = "way" | "regain" | "settle";
+/** What a guess is of, of the ground's Options: a way up, or a brace until a way up admits the body. */
+export type GuessedWay = "way" | "settle";
 
 /**
  * **Numbers set by hand that stand in where a measurement is missing.** A Mind has them only where
@@ -165,7 +165,7 @@ export interface Guesses {
   limb(seen: Seen, limb: GuessedLimb): ProfileReading;
   /** A blow already coming from a limb with no profile of its own, its striker `range` m away, as a reading of what it deals. */
   blow(seen: Seen, blow: NonNullable<Seen["blow"]>, range: number): ProfileReading;
-  /** How long a way up, a regain or a brace takes and how often it does what it does, where no drill measured it. */
+  /** How long a way up or a brace takes and how often it does what it does, where no drill measured it. */
   way(kind: GuessedWay): Prior;
   /**
    * The entries in the registry of numbers set by hand (`handSet`) that each guess is made of, by

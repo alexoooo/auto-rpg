@@ -88,11 +88,8 @@ export interface OptionPart<C extends PartConfig = PartConfig> extends Part<C> {
   readonly keys: KeysOf<C>;
   /** The configs a config of it stands for, where it stands for several (`optionsOf`); itself where absent. */
   each?(config: C, parts: PartLookup): readonly ConfigFor<"option">[];
-  /**
-   * The way off the ground it is, where it is one: an ordinary ascent establishes routes; a
-   * fallback serves only the starts no ascent covers.
-   */
-  readonly recovery?: { readonly purpose: "ascent" | "fallback"; technique(config: C): ConfigFor<"technique"> };
+  /** The technique `config` rises by, where the part is a way up. */
+  ascent?(config: C): ConfigFor<"technique">;
   /** The Options a config of it makes, from what the Mind gives (`given`), in their rank order. */
   make(config: C, given: OptionContext): readonly Option[];
 }

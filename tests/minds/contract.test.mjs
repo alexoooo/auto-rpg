@@ -434,41 +434,6 @@ test("a pending Mind frame stays intact while the world writes the next one", as
 });
 
 /**
- * Reproduce generalized recovery discovery treating a reposition as an ascent, suppressing its own
- * transitions and changing brace admission. Construct the real fallback alone at an uncovered
- * ready start and verify registered ascent declarations drive discovery/replacement, including an
- * entrant-owned kind; a full bout can avoid the fallback and conceal the defect.
- */
-test("a fallback recovery Option does not count its own transition as an ordinary ascent", async () => {
-  const { GAME } = await import("../../src/app/catalog.ts");
-  const { catalogOf } = await import("../../src/minds/catalog/catalog.ts");
-  const { toolkitLists } = await import("../../src/app/toolkit.ts");
-  const { REPOSITION_OPTION, WAY_UP_OPTION, waysUpIn, withWaysUp } = await import("../../src/minds/option/options/rise.ts");
-  const { walker } = await import("../../src/minds/option/options/walk.ts");
-  const { optionRecord } = await import("../../src/minds/option/situation/record.ts");
-  const { BY_HAND } = await import("../../src/minds/option/predictions/by-hand.ts");
-  const { predicted } = await import("../../src/skills/framework/outcomes.ts");
-  const stock = modelSpec("man"), [fallback] = REPOSITION_OPTION.each(REPOSITION_OPTION.defaults, GAME.partLookup);
-  const spec = { ...stock, skills: [...stock.skills, "roll/roll"] };
-  const technique = GAME.partLookup.of("technique", fallback.skill), from = technique.edges[0]?.from;
-  assert.equal(technique.fits(spec, fallback.skill, GAME.partLookup), null, "the real fallback technique must fit the fixture body");
-  assert.ok(from && technique.starts.length, "the fallback must expose a transition and a declared beginning");
-  const [option] = REPOSITION_OPTION.make(fallback, { spec, hz: 120, rate: 120, delay: 0, parts: GAME.partLookup, legs: { kind: "move", otherwise: "square" },
-    options: [fallback], outcomes: predicted({}), guesses: BY_HAND, tries: null, walk: walker(spec, "speed", null, "body"), record: optionRecord(), sites: { all: [], names: [] } });
-  assert.ok(option, "the fallback constructor must produce its transition Option");
-  const ground = { settled: true, position: from, raw: from, side: "left", velocity: new Vector3(), spin: 0 };
-  const now = { ground, sight: { view: { ground }, actions: { around: { heading: 0, placed: false, lower: 0, support: null, walk: null }, readiness: () => ({ kind: "ready" }) } } };
-  assert.deepEqual(option.entry(now, 0).readiness, { kind: "ready" }, "a ready uncovered start must retain the fallback's own transition");
-  assert.deepEqual(waysUpIn(GAME.partLookup, spec, [fallback]), []);
-  const ascent = { ...WAY_UP_OPTION, defaults: { kind: "fixture:ascent", skill: fallback.skill } };
-  const catalog = catalogOf(() => ({ ...toolkitLists(), entrants: [{ name: "fixture", parts: [ascent], presets: {} }] }));
-  assert.deepEqual(catalog.faults, []);
-  assert.deepEqual(waysUpIn(catalog.partLookup, spec, [ascent.defaults, fallback]), [fallback.skill]);
-  assert.deepEqual(withWaysUp(catalog.partLookup, [ascent.defaults, fallback], [fallback.skill]), [{ kind: "way-up", skill: fallback.skill }]);
-});
-
-
-/**
  * A valid numeric order reached the script but received zero obedience value without a
  * calibration, so the chooser held still; trace the measured actor through selection to its first
  * landing. Calibrated drills do not reach this path.

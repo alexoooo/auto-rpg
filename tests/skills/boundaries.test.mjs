@@ -161,38 +161,6 @@ test("cached support controllers refuse changing colliders and admit identical n
     } finally { stand.dispose(); }
   }
 });
-import { pendingControl } from "../../research/minds/pending-control.mjs";
-import { plainHandle } from "../../src/minds/mind.ts";
-
-import { regaining } from "../../src/skills/recovery/regain/regain/regain.ts";
-import { motorAndGuardOf } from "../../src/skills/assembly/filled.ts";
-/**
- * Reproduce a recovery that starts before the host has driven. Drills begin a recovery only after
- * the body has been driven.
- */
-test("the regain mode initializes its own balance when it is the first holder", async () => {
-  const stand = await coreStand(stock);
-  let regain, ticks = 0;
-  const body = stockBody(stand.built, stand.world, { servoSeconds: .1 }, [(own, view) => {
-    regain = regaining(own, view, motorAndGuardOf(partLookup, own.spec));
-    const pending = pendingControl(own.muscles.channels.length);
-    return plainHandle("first recovery", {
-      state: { regain: regain.state, pending: pending.state }, wants: () => true, begin() { regain.begin?.(); }, end() {},
-      act: pending.act, interrupt: pending.interrupt,
-      think() {
-        pending.think(); regain.step(pending.control, own.dt); ticks++;
-        assert.ok([...pending.control.muscles.velocity].every(value => !Number.isNaN(value)), "torque-source speeds may be unbounded, but never NaN");
-        assert.ok([...pending.control.muscles.activation].every(Number.isFinite));
-      },
-    });
-  }]);
-  try {
-    stand.step(3);
-    assert.equal(ticks, 3, "the first-holder control steps actually ran");
-    assert.ok(regain.state.legs.reference !== null && Number.isFinite(regain.state.legs.reference), "the private locomotion initializes while the host has never driven");
-  } finally { body.dispose(); stand.dispose(); }
-});
-
 import { PAW_LEGS_PART } from "../../src/skills/locomotion/paw-legs/index.ts";
 import { PAW_MOTOR } from "../../src/control/quadruped/paw-motor.ts";
 
@@ -337,7 +305,7 @@ test("a low quadruped clears its supporting arena floor while retaining real par
 import { COVER_GUARD } from "../../src/skills/guard/cover-guard/index.ts";
 import { LOW_KICK_PART } from "../../src/skills/strikes/low-kick/index.ts";
 import { supportReadiness } from "../../src/skills/strikes/shared/support-readiness.ts";
-import { STAGED_DOWN } from "../../src/skills/recovery/staged-down/index.ts";
+import { ROCK_UP } from "../../src/skills/recovery/rock-up/index.ts";
 import { stepUpTuning } from "../../src/skills/recovery/shared/staged/records.ts";
 import { TROT_PART } from "../../src/skills/locomotion/paw-trot/index.ts";
 import { CRAWL_PART } from "../../src/skills/locomotion/paw-crawl/index.ts";
@@ -398,11 +366,10 @@ test("admission resolves guard, staged channels and timed strike and gait settin
   assert.match(COVER_GUARD.fits(spec, COVER_GUARD.defaults, partLookup), /hand.left.*open.*configuration/);
   assert.deepEqual(COVER_GUARD.faults({ kind: "cover-guard", tuning: { covering: null } }), ["invalid guard tuning"]);
   assert.match(COVER_GUARD.fits(stock, { kind: "cover-guard", tuning: { covering: null } }, partLookup), /invalid guard tuning/);
-  const staged = { ...stock, skills: [...stock.skills, "staged-down/staged-down"] };
-  const tuning = structuredClone(stepUpTuning(staged));
+  const tuning = structuredClone(stepUpTuning(stock));
   tuning.stages.fold = { ...tuning.stages.fold, scale: 1, posture: { "unknown channel": 0 } };
-  assert.deepEqual(STAGED_DOWN.faults({ kind: "staged-down", tuning }), []);
-  assert.match(STAGED_DOWN.fits(staged, { kind: "staged-down", tuning }, partLookup), /unknown channel/);
+  assert.deepEqual(ROCK_UP.faults({ kind: "rock-up", tuning }), []);
+  assert.match(ROCK_UP.fits({ ...stock, skills: [...stock.skills, "rock-up/rock-up"] }, { kind: "rock-up", tuning }, partLookup), /unknown channel/);
   assert.match(LOW_KICK_PART.fits(stock, { kind: "low-kick", tuning: { chamberSeconds: 0 } }, partLookup), /invalid low kick/);
   const reptile = modelSpec("reptile");
   for (const [part, tuning] of [[TROT_PART, { speed: 0 }], [CRAWL_PART, { settle: 0, shift: 0, swing: 0, plant: 0 }], [BITE_PART, { prepare: 0 }], [BITE_PART, { snap: 0 }]]) {

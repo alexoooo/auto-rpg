@@ -69,7 +69,7 @@ export function hasActor(body, variation) {
   return !!record && holdsNetwork(readRecordFiles(record)[body]);
 }
 
-/** The movement a search of the skill whose record is `record` tunes, as its look names it: a variation itself (`low-kick/swing`), else the skill's own (`regain/regain`). */
+/** The movement a search of the skill whose record is `record` tunes, as its look names it: a variation itself (`low-kick/swing`), else the skill's own (`rock-up/rock-up`). */
 export const lookedOf = (record) => record.includes("/") ? record : `${record}/${record}`;
 
 /** Where the look of `body`'s `variation` at `code` is kept. */

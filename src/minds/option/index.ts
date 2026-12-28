@@ -9,7 +9,7 @@ export {
   STRAIGHT_PUNCH_OPTION, SWORD_THRUST_OPTION, type StrikeConfig,
 } from "./options/strike-kinds.ts";
 export {
-  BRACE_OPTION, BRACE_TUMBLING_OPTION, REGAIN_OPTION, FLATTEN_OPTION, LAND_OPTION, REPOSITION_OPTION, WAY_UP_OPTION,
+  BRACE_OPTION, BRACE_TUMBLING_OPTION, FLATTEN_OPTION, WAY_UP_OPTION,
 } from "./options/rise.ts";
 export { RISE_AND_REST } from "./options/rise-and-rest.ts";
 export type { Chooser } from "./contract/chooser.ts";

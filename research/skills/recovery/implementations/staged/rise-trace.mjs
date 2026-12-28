@@ -30,11 +30,10 @@ async function traceFall(job) {
   const { buildFall } = await import("../../../../../src/app/node/evaluation.ts");
   const { DEFAULT_ENGINE } = await import("../../../../../src/core/physics/engines.ts");
   const { stepUpRecipe, stepUpTuning } = await import("../../../../../src/skills/recovery/shared/staged/records.ts");
-  const { SIT_BACK } = await import("../../../../../src/skills/recovery/shared/staged/stages.ts");
+  const { ROCK_UP } = await import("../../../../../src/skills/recovery/shared/staged/stages.ts");
   const { humanoidSpec } = await import("../../../../../src/core/bodies/human/spec.ts");
-  const tuning = stepUpTuning(humanoidSpec(job.fall.model)), stepUp = stepUpRecipe(tuning).rise.map((one) => one.name), sitBack = stepUpRecipe(tuning, SIT_BACK).rise.map((one) => one.name);
-  /** Each staged part's rise stage names from where it begins (`PARTS`, `techniques.ts`). */
-  const names = { "staged-down": stepUp, "sit-back": sitBack.slice(sitBack.indexOf("plant")) };
+  /** Rock up's rise stage names, in their order. */
+  const names = stepUpRecipe(stepUpTuning(humanoidSpec(job.fall.model)), ROCK_UP).rise.map((one) => one.name);
   /** The run's state of the ground skill running action `id` (`groundSkills`); none where no ground skill runs it. */
   const runOf = (mind, id) => mind?.skills?.actions?.executors?.find((one) => one?.live?.id === id)?.run ?? null;
   /** Where the ground Option asking action `id` began its try (`attempt`); null where none keeps one. */
@@ -42,11 +41,12 @@ async function traceFall(job) {
   /** What ground action `name` is doing, as its run's state `run` reads: its phase, and in a staged rise the stage. */
   const stageOf = (run, name, fallback) => {
     if (!run) return fallback;
-    // A staged part's state: the roll's has no phase of its own and a rise each way over, a part of the rise's is "rise" or "regain".
-    const rise = run.rise ?? run.rises?.[run.entry], rising = (run.phase ?? "rise") === "rise";
-    if (rising && rise && names[name] && rise.phase === "rise") return names[name][rise.stage] ?? `stage ${rise.stage}`;
-    if (rising && rise) return rise.phase;
-    return run.phase ?? fallback;
+    if (name !== "rock-up") return run.phase ?? fallback;
+    // Rock up's state: its roll, one each way over, then its rise, whose phase is "rise" or "regain".
+    if (run.turning) return run.roll.rises[run.roll.entry].phase;
+    const { phase, rise } = run.rise;
+    if (phase === "rise" && rise.phase === "rise") return names[rise.stage] ?? `stage ${rise.stage}`;
+    return phase === "rise" ? rise.phase : phase;
   };
   const built = await buildFall(job.fall, DEFAULT_ENGINE);
   if (isRefused(built)) throw new Error(built.refused);

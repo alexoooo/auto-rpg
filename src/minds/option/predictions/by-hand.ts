@@ -11,7 +11,6 @@ import type { Seen, Situation } from "../contract/situation.ts";
 import { blowLife, BLOW_SPEED } from "../../../combat/blow-life.ts";
 import { limbReach } from "./limb-reach.ts";
 import { hypot } from "../../../core/math/real.ts";
-import { REGAIN_TRY } from "../situation/rise-memory.ts";
 
 /**
  * **The numbers set by hand that say what happens in a fight.** Each is an entry in the registry
@@ -108,7 +107,7 @@ const READINGS = new WeakMap<BodySpec, WeakMap<BodySpec, Map<number, Map<number,
 /** The registry entries each guess is made of (`Guesses.entries`). */
 const ENTRIES: Guesses["entries"] = Object.freeze({
   strike: ["PRIOR", "BLOW_SPEED", "CLINCH"], limb: ["RATE", "PRIOR", "BLOW_SPEED"], blow: ["LANDS"],
-  way: ["WAYS"], regain: ["WAYS"], settle: ["WAYS"],
+  way: ["WAYS"], settle: ["WAYS"],
 });
 
 /** Where a guessed limb's reading and a guessed blow's come from: the guess, by hand. */
@@ -155,14 +154,13 @@ function reading(guessed: Guessed): ProfileReading {
 
 /**
  * What each of the ground's Options is taken to do where no drill measured it: a way up runs 5 s
- * and stands the body seven times in ten; the regain stands a body on its feet ready in its try
- * (`REGAIN_TRY`) nine times in ten; a brace holds a quarter second until a way up admits the body,
- * after which one does.
+ * and stands the body seven times in ten; a brace holds a quarter second until a way up admits the
+ * body, after which one does.
  */
 const WAYS = handSet<Readonly<Record<GuessedWay, Prior>>>({
   name: "WAYS", sort: "guess",
   says: "How long each of the ground's Options runs, s, and the share of its tries it does what it is for, where no drill measured it.",
-  value: { way: { seconds: 5, done: .7 }, regain: { seconds: REGAIN_TRY, done: .9 }, settle: { seconds: .25, done: 1 } },
+  value: { way: { seconds: 5, done: .7 }, settle: { seconds: .25, done: 1 } },
 });
 
 /**
@@ -178,7 +176,7 @@ const WAYS = handSet<Readonly<Record<GuessedWay, Prior>>>({
  *
  * A blow coming: its energy at the speed it closes, landing as often as `LANDS`.
  *
- * A way up, a regain or a brace: `WAYS`.
+ * A way up or a brace: `WAYS`.
  */
 export const BY_HAND: Guesses = Object.freeze<Guesses>({
   strike(at, { action, throws, target, forecast }, progress) {

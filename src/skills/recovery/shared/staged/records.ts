@@ -47,7 +47,7 @@ export interface StepUpTuning extends StepUpSettings {
   readonly loadouts?: Readonly<Record<string, StepUpSettings>>;
 }
 
-/** **The sit-back's settings**: the timings of its own stages (`SIT_BACK`'s `plant`, `sit back` and `up`). */
+/** **The sit-back's settings**: the timings of Rock up's own stages (`ROCK_UP`'s `plant`, `sit back` and `up`). */
 interface SitBackTuning { readonly stages: StageTimings }
 
 declare module "../../../../core/data/store.ts" {

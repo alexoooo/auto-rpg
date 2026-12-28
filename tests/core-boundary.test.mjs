@@ -308,8 +308,8 @@ test("source imports follow responsibility, runtime and package ownership", () =
     ["src/skills/strikes/straight-punch/index.ts", `import { drive } from "./drive/drive.ts"; import { face } from "../shared/carried-face.ts";`],
     ["src/skills/strikes/straight-punch/drive/drive.ts", `import { steer } from "../../shared/steer.ts"; import { push } from "./push.ts";`],
     ["src/skills/locomotion/shared/gaits.ts", `import { RUN_PART } from "../run/index.ts"; import { BALANCE_LOWER } from "./locomotion.ts";`],
-    ["src/skills/recovery/brace/brace/brace.ts", `import { regaining } from "../../regain/regain/regain.ts"; import { MODE } from "../../shared/modes.ts"; import { balanceOf } from "../../../locomotion/shared/locomotion.ts";`],
-    ["src/skills/recovery/roll/roll/roll.ts", `import { ROLL_BACK } from "../../roll-back/index.ts"; import { PROFILES } from "../../data/profiles.ts";`],
+    ["src/skills/recovery/brace/brace/brace.ts", `import { kipUp } from "../../kip-up/kip-up/kip-up.ts"; import { MODE } from "../../shared/modes.ts"; import { balanceOf } from "../../../locomotion/shared/locomotion.ts";`],
+    ["src/skills/recovery/flatten/flatten/flatten.ts", `import { ROCK_UP } from "../../rock-up/index.ts"; import { PROFILES } from "../../data/profiles.ts";`],
     ["src/skills/guard/rest/index.ts", `import { covering } from "../cover-guard/cover-guard/cover.ts"; import { guardSkill } from "../shared/guard.ts";`],
   ]);
   assert.deepEqual(probe.unplaced, ["src/unknown/alone.ts"]);
@@ -322,9 +322,9 @@ test("source imports follow responsibility, runtime and package ownership", () =
   assert.deepEqual(probe.ownership.filter((crossing) => crossing.startsWith("src/skills/")), [
     "src/skills/guard/rest/index.ts -> src/skills/guard/cover-guard/cover-guard/cover.ts",
     "src/skills/locomotion/shared/gaits.ts -> src/skills/locomotion/run/index.ts",
-    "src/skills/recovery/brace/brace/brace.ts -> src/skills/recovery/regain/regain/regain.ts",
-    "src/skills/recovery/roll/roll/roll.ts -> src/skills/recovery/data/profiles.ts",
-    "src/skills/recovery/roll/roll/roll.ts -> src/skills/recovery/roll-back/index.ts",
+    "src/skills/recovery/brace/brace/brace.ts -> src/skills/recovery/kip-up/kip-up/kip-up.ts",
+    "src/skills/recovery/flatten/flatten/flatten.ts -> src/skills/recovery/data/profiles.ts",
+    "src/skills/recovery/flatten/flatten/flatten.ts -> src/skills/recovery/rock-up/index.ts",
     "src/skills/strikes/bonk/swing/steer.ts -> src/skills/strikes/bonk/index.ts",
     "src/skills/strikes/bonk/swing/swing.ts -> src/skills/strikes/club-blow/swing/swing.ts",
     "src/skills/strikes/low-kick/index.ts -> src/skills/strikes/straight-punch/drive/drive.ts",

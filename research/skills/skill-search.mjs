@@ -16,8 +16,8 @@
  * its fights then did (the head punch's cell and every harder rung over 31 changes, the low
  * kick's over 12), so a candidate ranked on it is ranked on nothing its fights reward.
  *
- * - The sit-back: its record drives the sit-back (`sit-back`), so it is searched
- *   on the twin of its table cells on the body, every loadout or `--loadout`'s (the way-up
+ * - The sit-back: its record drives Rock up's last stages (`rock-up`), so it is searched
+ *   on the twin of Rock up's table cells on the body, every loadout or `--loadout`'s (the way-up
  *   drill's fresh falls and bouts, `research/skills/recovery/way-up-trials.mjs`), each fall risen by the
  *   drills' Mind with the cell's way up first and every staged way up on the candidate
  *   (`stagedValue`), at 120 Hz, and confirmed on the cells' own falls at 120 and 480 Hz, the worse
@@ -26,8 +26,7 @@
  *   where it goes at `ATTEMPT_CAP`; a fall not exercised scores nothing. A record it writes leaves
  *   the body's ways up's predictors stale for the game's Mind until they are fitted again from
  *   forks (`research/skills/predictors.mjs --write`); the table reads none.
- * - The roll: the same way, on the cells of the ways up its record (the body's step-up record,
- *   `record`) drives, Rock up's roll (`rock-up`) and `staged-down`. The search moves the joint angles the
+ * - The roll: the same way, Rock up's roll, its record the body's step-up record (`record`). The search moves the joint angles the
  *   roll's four poses drive toward and each pose's time; the record's roll poses are the game's
  *   (`ROLL_POSES`) where it has none of its own, and a row it writes keeps how the rest was made.
  *   The step-up's loadout rows (the Warrior's) keep the times they set. Its profiles are stale
@@ -72,7 +71,7 @@ import { modelSpec } from "../../src/core/bodies/models.ts";
 import { ROLL_POSES } from "../../src/skills/recovery/shared/staged/stages.ts";
 import { cmaSearch, workerPool } from "../cma.mjs";
 import { CONFIRM_RATES, drillTrials, playTrial, subjectOf } from "../drill-trials.mjs";
-import { RECORD_WAYS, stagedValue, tuningOn, wayCells } from "./recovery/way-up-trials.mjs";
+import { stagedValue, tuningOn, wayCells, WAYS } from "./recovery/way-up-trials.mjs";
 import { recordsOf, writeRecord } from "./skill-records.mjs";
 import { lookedOf, requireLook } from "../look-gate.mjs";
 import { defaultLanes } from "../../scripts/lanes.mjs";
@@ -111,13 +110,13 @@ function rollWith(settings, key, value) {
 }
 
 /**
- * A staged record's trials on `model`: the drill's trials of the table's way-up cells of the ways
- * up `record` drives (`RECORD_WAYS`; `loadout`'s cells alone where given), their training twin's
- * (`twin`, the search's) or the cells' own (`cell`, the confirmation's).
+ * A staged record's trials on `model`: the drill's trials of the table's cells of the staged ways
+ * up (`WAYS`; `loadout`'s cells alone where given), their training twin's (`twin`, the search's) or
+ * the cells' own (`cell`, the confirmation's).
  */
-const wayUpTrials = (record) => (model, held, loadout) => {
-  const cells = wayCells(RECORD_WAYS[record], model, loadout);
-  if (cells.length === 0) throw new Error(`the table has no way-up cell of ${RECORD_WAYS[record].join(" or ")} on ${model}${loadout ? ` holding ${loadout}` : ""}`);
+const wayUpTrials = (model, held, loadout) => {
+  const cells = wayCells(model, loadout);
+  if (cells.length === 0) throw new Error(`the table has no way-up cell of ${WAYS.join(" or ")} on ${model}${loadout ? ` holding ${loadout}` : ""}`);
   return cells.flatMap((cell) => drillTrials(cell, held));
 };
 
@@ -152,9 +151,9 @@ export const SEARCHES = {
   // Its three stages' times; their postures are authored (the recipe's step 4: timings and gains, never shape).
   "sit-back": { dims: [["plant: scale", .5, 1.5], ["sit back: scale", .5, 1.5], ["up: scale", .5, 1.5]],
     get: sitBackTime, set: sitBackTimed, channels: postureChannels,
-    trials: wayUpTrials("sit-back"), search: "twin", confirm: "cell", said: wayUpSaid,
+    trials: wayUpTrials, search: "twin", confirm: "cell", said: wayUpSaid,
     trial: wayUpTrial((sitBack) => ({ sitBack })), error: -ATTEMPT_CAP, lost: "falls with an attempt not reached", rates: CONFIRM_RATES,
-    task: "the way-up cells of sit-back" },
+    task: "the way-up cells of rock-up" },
   // Every channel the game's roll poses drive (`ROLL_POSES`), within each body's range, and each stage's time.
   roll: { dims: [["wind: hip.far flexion", .4, 2], ["wind: hip.far abduction", 0, .55], ["wind: hip.near flexion", -.35, .8], ["wind: shoulder.near flexion", 1.4, 3],
       ["swing: hip.far flexion", .2, 1.8], ["swing: hip.far internal rotation", -.5, .64], ["swing: hip.near abduction", -.2, .55], ["swing: lumbar flexion", 0, .88],
@@ -163,9 +162,9 @@ export const SEARCHES = {
       ["flat: shoulder.near flexion", 1.4, 3], ["flat: shoulder.far internal rotation", -1.5, .4], ["flat: elbow.far flexion", .6, 2.4],
       ["wind: scale", .1, 1.2], ["swing: scale", .3, 2], ["over: scale", .3, 2.4], ["flat: scale", .3, 1.8]],
     get: rollValue, set: rollWith, channels: postureChannels, record: "step-up",
-    trials: wayUpTrials("step-up"), search: "twin", confirm: "cell", said: wayUpSaid,
+    trials: wayUpTrials, search: "twin", confirm: "cell", said: wayUpSaid,
     trial: wayUpTrial((stepUp) => ({ stepUp })), error: -ATTEMPT_CAP, lost: "falls with an attempt not reached", rates: CONFIRM_RATES,
-    task: "the way-up cells of rock-up and staged-down" },
+    task: "the way-up cells of rock-up" },
 };
 
 /** The search's ranges intersected with every channel they drive on `model`, rounded inward to the decoded angles' precision. */

@@ -7,7 +7,7 @@ import { brace } from "./brace/brace.ts";
 /** **Brace**, a mode of the ground: the protective flexion held while the body falls or lies (`brace`). */
 export const BRACE_MODE = technique("brace", {
   asSkill: { group: "Balance", ends: POSITIONS },
-  mode: { braces: true, climbs: null },
+  braces: true,
   label: "Brace",
   sides: ONE_SIDE,
   edges: NO_EDGES,

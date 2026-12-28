@@ -32,7 +32,7 @@ const endingOf = (end: TechniqueEnd | null): ActionEnding => {
  * their own; what an action of theirs holds (every effector's segment, the legs and the trunk); and
  * the time a ground action last ran (`carriedAt`), so one begun the step another ran carries the
  * command on, and one begun on a body no ground action ran the step before takes the muscles'
- * command as it is, every run forgetting what it had under way (`TechniqueRun.forget`).
+ * command as it is.
  */
 /** The body the ground skills share (`groundBody`): its own command, readings and needs, and how an action takes it. */
 interface GroundBody {
@@ -47,7 +47,7 @@ interface GroundBody {
   claim(): ActionClaim;
 }
 
-function groundBody(body: Body, runs: readonly TechniqueRun[]): GroundBody {
+function groundBody(body: Body): GroundBody {
   const n = body.muscles.channels.length;
   const state = { ...drivenCommand(n), carriedAt: -Infinity };
   const driven = drivenBody(body, state);
@@ -73,12 +73,11 @@ function groundBody(body: Body, runs: readonly TechniqueRun[]): GroundBody {
     drop(): void { state.carriedAt = -Infinity; },
     /**
      * Begin a ground action at `view`'s step: the command carried on where one ran this step, else
-     * the muscles' taken and every run's memory forgotten.
+     * the muscles' taken.
      */
     take(view: BodyView): void {
       if (state.carriedAt === view.time) return;
       driven.take();
-      for (const run of runs) run.forget?.();
     },
     /** What a ground action pushes: every muscle as its run commanded it, at its activation and toward its speed, asking no balance. */
     claim(): ActionClaim {
@@ -218,7 +217,7 @@ export function groundSkills(body: Body, clock: Clock, fitted: MotorAndGuard, te
   const fitting = techniques.filter((config) => fitted.parts.of("technique", config).fits(body.built.spec, config, fitted.parts) === null);
   if (!fitting.length) return { executors: [], actions: [] };
   const runs: TechniqueRun[] = [];
-  const ground = groundBody(body, runs);
+  const ground = groundBody(body);
   for (const config of fitting) {
     runs.push(fitted.parts.of("technique", config).make(ground.own, body.view, clock, fitted, config, ground.afterPhysics));
   }

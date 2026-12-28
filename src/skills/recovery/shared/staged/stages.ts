@@ -511,13 +511,13 @@ const UPRIGHT = {
 };
 
 /**
- * **The sit-back**: from the front, the game's rise onto hands and knees (`fold` to `prop`); then
- * the toes planted under the feet, sat back onto the heels and the hands off, and the weight
- * brought up over the feet at the pace their balls stay down, where the balance takes the body to
- * standing. Each stage ends on what the body has done (`Until`). For a body with toes, which the
+ * **Rock up's rise**: from the front, the game's rise onto hands and knees (`fold` to `prop`); then
+ * the toes tucked quickly and planted under the feet, sat back onto the heels and the hands off once both
+ * are planted, and the weight brought up over the feet at the pace their balls stay down, where the
+ * balance takes the body to standing. Each stage ends on what the body has done (`Until`). For a body with toes, which the
  * plant stands on, on the game's humans' names.
  */
-export const SIT_BACK: Recipe = deepFreeze({
+export const ROCK_UP: Recipe = deepFreeze({
   ...RISE,
   handover: { load: 0.5, upright: 0.7, speed: 0.8, seconds: 0.05 },
   roll: { back: [], left: [], right: [] },
@@ -527,7 +527,7 @@ export const SIT_BACK: Recipe = deepFreeze({
     { ...RISE.rise.find((stage) => stage.name === "fours") as BearStage, posture: bothSides({ ...FOURS, "ankle.@ dorsiflexion": 0.7 }) },
     // The shins lowered and the ankles bent until each foot's ball is on the ground.
     {
-      kind: "pose", name: "plant", posture: bothSides(PLANT), seconds: 2, drive: { speed: 2, within: 0.2, turning: true },
+      kind: "pose", name: "plant", posture: bothSides(PLANT), seconds: 2, drive: { speed: 3, within: 0.15, turning: true },
       until: { balls: 0.01, for: 0.1 },
     },
     {
@@ -540,18 +540,6 @@ export const SIT_BACK: Recipe = deepFreeze({
       until: { along: 0.85, slow: 0.3, for: 0.05 },
     },
   ],
-});
-
-/**
- * **Rock up**: carry the roll into the push through the hands. Once supported on hands
- * and knees, tuck the toes quickly, still waiting for both to plant before rocking back.
- */
-export const ROCK_UP: Recipe = deepFreeze({
-  ...SIT_BACK,
-  rise: SIT_BACK.rise.map(stage =>
-    stage.kind === "pose" && stage.name === "plant"
-      ? { ...stage, drive: { speed: 3, within: 0.15, turning: true } }
-      : stage),
 });
 
 /**

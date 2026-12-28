@@ -7,7 +7,7 @@ page holds which reading answers which question, its command and its counts.
 | --- | --- | --- |
 | [The way-up drill](#the-way-up-drill) | one way up's own attempts: the table's cells | `src/evaluation/way-up/` |
 | [The owner's target](#the-owners-target) | a mind's whole rise after a fall: research, no cell | `src/evaluation/rising-target/` |
-| [The Rise drill](#one-technique-alone) | one technique with no mind choosing: where a technique is developed | `src/evaluation/rise/` |
+| [The Rise drill](#one-way-up-alone) | one way up with no mind choosing: where a way up is developed | `src/evaluation/rise/` |
 
 ## The way-up drill
 
@@ -22,8 +22,8 @@ npm run evaluate -- way-up [option-ranked/<way up> ...] [--protocol fresh | bout
   the drills' Mind with the way up read ranked first, seconds an attempt.
 - **`fresh` and `bouts-fresh`** are the training twins
   ([the skill recipe](../recipes/skill.md#research-scores-on-its-drill)).
-- **Shared records**. The step-up record drives Rock up's roll and staged-down. The sit-back
-  record drives the sit-back. Knee spring's record names where each body uses those stages
+- **Shared records**. Rock up plays the step-up record's roll and first stages and the sit-back
+  record's last three. Knee spring's record names where each body uses those stages
   before springing. A body without that record uses the curled turn and straight-arm push.
 
 ## The owner's target
@@ -47,18 +47,17 @@ npm run evaluate -- rising-target [riser ...] [--protocol fresh]
   Bond University); the target's clock also holds the landing before the rise and the regain
   after it.
 
-## One technique alone
+## One way up alone
 
 ```powershell
-npm run evaluate -- rise [technique ...] --protocol <placed | moving | placed-bodies | moving-bodies>
+npm run evaluate -- rise [way up ...] --protocol <placed | moving | placed-bodies | moving-bodies>
 ```
 
-- **`placed`**: the technique begun from each position it starts in, the body at rest, six seeds.
-  **`moving`**: begun as the route hands the body over, after the techniques before it.
+- **The ways up** are every one registered, where none is named: Rock up and Knee spring.
+- **`placed`**: the way up begun from each position it starts in, the body at rest, six seeds.
+  **`moving`**: begun as a fall leaves the body, shoved off its feet six ways.
 - **The bodies**: `placed` and `moving` play the Warrior with empty hands and with the club and
   buckler; the `-bodies` protocols every other body and rated loadout.
-- **The Skeleton has no installed start on hands and knees** (`assets/research/posture-holds.bin`),
-  so its sit-back is read on `moving-bodies` alone.
 
 ## Searching a way up's settings
 
@@ -67,10 +66,11 @@ node research/skills/skill-search.mjs <sit-back | roll> <model> --out .tmp/skill
 node research/skills/skill-search.mjs <sit-back | roll> <model> --confirm .tmp/skill-search/<model>.json --write
 ```
 
-- **What it moves** is `SEARCHES`: the sit-back's stage times, its postures authored; the roll's
+- **What it moves** is `SEARCHES`, both parts of Rock up: its last three stages' times (`sit-back`),
+  their postures authored; and its roll's
   pose angles and each pose's time. The Skeleton has roll poses of its own; the Warrior's and the
   Rogue's are the game's (`ROLL_POSES`).
-- **It plays the twins** of the cells the record drives, one body at a time, and ends as
+- **It plays the twins** of Rock up's cells, one body at a time, and ends as
   [the skill recipe's search](../recipes/skill.md#4-tune-its-timings-and-gains)
   does.
 - **`--confirm`** plays the record as it stands and the search's best on the cells' own falls;

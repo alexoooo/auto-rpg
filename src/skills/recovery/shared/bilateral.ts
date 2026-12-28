@@ -53,7 +53,7 @@ export function mirrorPosture(posture: Readonly<Record<string, number>>): Readon
  * its configs' `defaults` and `keys`, the sides it starts from, and its run on a body (`make`).
  */
 type TechniqueFields<C extends { readonly kind: string } & Varied> =
-  Pick<TechniquePart<C>, "label" | "icon" | "edges" | "purpose" | "mode" | "defaults" | "keys"> & {
+  Pick<TechniquePart<C>, "label" | "icon" | "edges" | "braces" | "defaults" | "keys"> & {
   readonly asSkill: AsSkill;
   readonly sides: readonly Side[];
   readonly make: (...args: Parameters<TechniquePart<C>["make"]>) => TechniqueRun<Side>;
@@ -63,8 +63,8 @@ type TechniqueFields<C extends { readonly kind: string } & Varied> =
 
 /**
  * A technique part over configs `C` (`TechniqueFields`), its one variation the technique itself
- * (`varied`), fitted to a body the balance stands on its feet (`soleRefusal`), as a technique's
- * regain and balance do.
+ * (`varied`), fitted to a body the balance stands on its feet (`soleRefusal`), as a
+ * technique's climb does.
  */
 export const techniquePart = <C extends { readonly kind: string } & Varied>(
   { sides, make, defaults, keys, ...rest }: TechniqueFields<C>,
@@ -91,7 +91,6 @@ export const techniquePart = <C extends { readonly kind: string } & Varied>(
           run.begin(start);
         },
         step: (reading, senses, control, dt) => run.step(reading, senses, control, dt), end: (why) => run.end(why),
-        ...(run.forget ? { forget: () => run.forget!() } : {}),
       };
     } };
   return Object.freeze(made);

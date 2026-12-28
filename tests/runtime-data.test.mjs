@@ -483,7 +483,7 @@ test("a state is read by a body of any build's features where its asset names th
   near(shape.lift, 0.4); near(shape.tilt, 1); near(shape.along, 0.25); near(shape.across, 0.15); near(shape.closing, 3 * 3.5 / Math.hypot(3.5, 0.3));
   near(shape.reach, Math.hypot(3.5, 0.3));
   const reading = { range: 1, apart: 1, down: false, posture: "standing", foePosture: "standing", phase: "clear", incoming: true, ward: false,
-    contact: 5, rising: false, tumbled: 0, regained: 0, around: 0, lead: 0, lateness: 0, life: 1, foeLife: 1, grace: 5,
+    contact: 5, rising: false, tumbled: 0, around: 0, lead: 0, lateness: 0, life: 1, foeLife: 1, grace: 5,
     carriage: [0, 0, 0], foeCarriage: [0, 0, 0], foeShape: [0.4, 1, 0.25, 0.15, 3, 2], foeDown: true, focusIncoming: false,
     velocity: [0, 0], foeVelocity: [0, 0], at: [0, 0], foeAt: [1, 0], offered: [] };
   const named = (set) => Object.fromEntries(set.map((name, k) => [name, sv.featuresOf(reading, set)[k]]));

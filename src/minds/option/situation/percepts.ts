@@ -108,7 +108,6 @@ const PERCEPTS = Object.freeze<{ readonly [K in keyof Percepts]: Percept<Percept
   rising: { read: (seen) => seen.risen.state.rising },
   ground: { read: ({ risen, sight }) => risen.state.rising ? sight.view.ground : null },
   tumbled: { read: (seen) => seen.risen.state.tumbled },
-  regained: { read: (seen) => seen.risen.state.regained },
   where: { read: ({ sight }) => ({ x: sight.view.legs.centre.x, z: sight.view.legs.centre.z, face: sight.report.legs.heading }) },
   reached: { read: (seen) => seen.reach },
   orders: { read: (seen) => seen.orders, cue: ordersAsked },
@@ -247,7 +246,6 @@ class SensedSituation implements Situation {
   private risingRead: Percepts["rising"] | Unread = UNREAD;
   private groundRead: Percepts["ground"] | Unread = UNREAD;
   private tumbledRead: Percepts["tumbled"] | Unread = UNREAD;
-  private regainedRead: Percepts["regained"] | Unread = UNREAD;
   private whereRead: Percepts["where"] | Unread = UNREAD;
   private reachedRead: Percepts["reached"] | Unread = UNREAD;
   private ordersRead: Percepts["orders"] | Unread = UNREAD;
@@ -302,9 +300,6 @@ class SensedSituation implements Situation {
     return this.tumbledRead === UNREAD ? this.tumbledRead = PERCEPTS.tumbled.read(this.seen) : this.tumbledRead;
   }
 
-  get regained(): Percepts["regained"] {
-    return this.regainedRead === UNREAD ? this.regainedRead = PERCEPTS.regained.read(this.seen) : this.regainedRead;
-  }
 
   get where(): Percepts["where"] {
     return this.whereRead === UNREAD ? this.whereRead = PERCEPTS.where.read(this.seen) : this.whereRead;

@@ -22,8 +22,7 @@ import { traceFall } from "./rise-trace.mjs";
 const mind = risingMind(), options = optionsOf(mind, partLookup);
 const routes = declaredWaysUp(partLookup, options);
 export const ways = routes.filter(t => isWayUp(partLookup.of("technique", t))).map(t => t.kind);
-const withoutFallback = options.filter(o => partLookup.of("option", o).recovery?.purpose !== "fallback");
-const neutral = { mind: { ...mind, options: withWaysUp(partLookup, withoutFallback, []) },
+const neutral = { mind: { ...mind, options: withWaysUp(partLookup, options, []) },
   variations: ways.map(kind => `${kind}/${NO_VARIATION}`) };
 const nameOf = ({ condition: c }) => c.start === "bout" ? `bout ${c.gap}/${c.across}` : `${c.level} ${c.degrees}`;
 
@@ -38,9 +37,7 @@ export function trialsOf({ body, variation, control, confirm, isolated, trace })
   if (trace && confirm) throw new Error("A trace is only of training falls");
   const alone = isolated || !!trace;
   if (alone && !control && (!trace || trace.paired)) throw new Error("Name a control for isolated pairs");
-  // With one ascent, also remove reposition options, which can run other techniques.
-  const base = alone ? withoutFallback : options;
-  const seat = (ordered, variations) => ({ mind: { ...mind, options: withWaysUp(partLookup, base, alone ? ordered.slice(0, 1) : ordered) },
+  const seat = (ordered, variations) => ({ mind: { ...mind, options: withWaysUp(partLookup, options, alone ? ordered.slice(0, 1) : ordered) },
     way: ordered[0].kind, variations });
   const before = trace && !trace.paired ? null : seat(old, [`${skill}/${NO_VARIATION}`]);
   const after = seat([{ kind: skill }, ...old], alone && control ? [variation, `${control}/${NO_VARIATION}`] : [variation]);

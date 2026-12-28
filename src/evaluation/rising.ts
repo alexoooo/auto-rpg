@@ -250,7 +250,7 @@ export const createRising = perContext((context: GameContext) => {
     const factor = job.factor ?? 1;
     const cap = Math.min(8, job.cap ?? 8);
     if (!Number.isFinite(factor) || factor < 1 || factor > 1.5) throw new Error("research strength factor stays between 1 and 1.5");
-    const technique = job.technique ?? "sit-back";
+    const technique = job.technique ?? "rock-up";
     if (!TECHNIQUES[technique] || !isWayUp(TECHNIQUES[technique])) throw new Error(`no way up ${technique}`);
     const rejected = (error: string): TechniqueResult => ({
       ...job,

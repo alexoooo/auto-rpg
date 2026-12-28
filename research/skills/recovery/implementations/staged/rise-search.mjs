@@ -22,7 +22,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { dirname } from 'node:path';
 import { cmaSearch } from '../../../../cma.mjs';
 import { confirmRow, drillTrials, scoreOn, subjectOf, trialPool } from '../../../../drill-trials.mjs';
-import { RECORD_WAYS, stagedValue, wayCells } from '../../way-up-trials.mjs';
+import { stagedValue, wayCells } from '../../way-up-trials.mjs';
 import { stepUpTuning } from "../../../../../src/skills/recovery/shared/staged/records.ts";
 import { modelHolding } from "../../../../../src/core/bodies/models.ts";
 import { BUILD_IDENTITY } from '../../../../../scripts/build-identity.mjs';
@@ -42,9 +42,6 @@ const decode = (base,u) => {
   return t;
 };
 
-/** Every way up a staged tuning drives: both records'. */
-const WAYS = [...RECORD_WAYS['step-up'], ...RECORD_WAYS['sit-back']];
-
 /** A trial's subject value with every staged way up on `tuning`. */
 const valueOn = (tuning) => (one) => stagedValue(subjectOf(one).value, tuning);
 
@@ -52,7 +49,7 @@ const {values}=parseArgs({options:{model:{type:'string',default:'man'},loadout:{
   generations:{type:'string',default:'8'},lambda:{type:'string',default:'8'},workers:{type:'string',default:'8'},
   out:{type:'string'},sigma:{type:'string',default:'.13'},resume:{type:'string'},confirm:{type:'string'}}});
 const [left,right]=values.loadout.split(','), record=structuredClone(stepUpTuning(modelHolding(values.model,{left,right})));
-const cells=wayCells(WAYS,values.model,values.loadout);
+const cells=wayCells(values.model,values.loadout);
 if(!cells.length) throw new Error(`the table has no way-up cell of ${values.model} holding ${values.loadout}`);
 const pool=trialPool(Number(values.workers));
 if(values.confirm) {

@@ -65,7 +65,7 @@ const DIGITS = 7;
 const START = Object.freeze(["rho", "rho2", "closing", "across"]), BENT = Object.freeze(["rho", "rho2"]);
 
 /** The kinds of Option that run a ground technique and read its predictor (`groundWay`). */
-const GROUND = new Set(["way-up", "reposition", "flattening", "brace-tumbling"]);
+const GROUND = new Set(["way-up", "flattening", "brace-tumbling"]);
 /** The lies a body comes to rest on, flat: where a flatten is done (`FLATTEN`). */
 const LIES = Object.freeze(["back", "front", "left", "right"]);
 
@@ -77,7 +77,7 @@ const LIES = Object.freeze(["back", "front", "left", "right"]);
  * reads. A strike is named for its action and limb (`straight-punch hand.right`, its support after
  * it), its skill as the body holds it (`strikeSkill`), done where it dealt any life; the back step
  * for its skill as the body holds it (`BACK_STEP_PART`, `techniqueSkill`), done where it ended up: an action that aims at nothing is no strike. A ground technique's Option is asked at the
- * world's rate (`edgeExpected`), done where its Option ended of itself: a way up or a reposition, named for its technique, where the body is then
+ * world's rate (`edgeExpected`), done where its Option ended of itself: a way up, named for its technique, where the body is then
  * where its edge from where it began goes; a flatten, where it lies flat; a brace while tumbling,
  * there. Its skill is the technique as the body holds it (`techniqueSkill`).
  */
@@ -92,7 +92,7 @@ export function actsOf(spec, mind, settings) {
     const technique = GROUND.has(option.kind) ? option.skill : null, part = technique && partLookup.of("technique", technique);
     if (!part?.edges) continue;
     const act = (name, done) => acts.set(name, { table: "edges", skill: techniqueSkill(spec, technique), limb: null, settings: ground, done: (run) => over(run) && done(run) });
-    if (option.kind === "way-up" || option.kind === "reposition") act(technique.kind, (run) => part.edges.some((edge) => edge.from === run.from.posture && edge.to === run.to.posture));
+    if (option.kind === "way-up") act(technique.kind, (run) => part.edges.some((edge) => edge.from === run.from.posture && edge.to === run.to.posture));
     else if (option.kind === "flattening") act(technique.kind, (run) => LIES.includes(run.to.posture));
     else if (option.kind === "brace-tumbling") act("brace while tumbling", () => true);
   }

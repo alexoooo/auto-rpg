@@ -19,7 +19,6 @@ export const RIGHTING = {
   bindings: (spec: BodySpec) => bilateralBindings(spec, SIDES),
   role: "technique",
   icon: RISE_ICON,
-  purpose: "ascent",
   moving: true,
   starts: SIDES,
   fields: [],

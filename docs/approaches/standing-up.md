@@ -1,8 +1,7 @@
 # Standing up
 
 **Where it stands.** Fighters rise from hands and knees on toes that bend and a sit-back. The Warrior, Rogue and
-Skeleton hold Knee spring (`kip-up`); each can select Rock up or the earlier ways. Brace and Flatten start enabled, Land
-and Regain disabled. The Rogue still struggles at 480 Hz.
+Skeleton hold Knee spring (`kip-up`); each can select Rock up. Brace and Flatten start enabled. The Rogue still struggles at 480 Hz.
 
 **Works**
 
@@ -26,6 +25,11 @@ and Regain disabled. The Rogue still struggles at 480 Hz.
 - **By poses alone none rises**: only a bearing phase carrying the centre of mass over the feet does (`63b74deb`,
   `58f10e91`, `2f7404b8`). *Repeated.*
 - **A scripted rise does not carry to other falls**, 1 to 2° away (`415480c6`, `a19748a0`). *Repeated.*
+- **Land and Regain**, holding the command as he lands and climbing from a crouch by balance alone, changed nothing in the
+  Crypt: won .958 of 144 starts with them and without, 89.6 s for 89.7, 1.19 falls a run for 1.15. Deleted. *Shown.*
+- **A way up in parts**, a roll onto the front or the back, a step down to hands and knees and a sit-back, each an Option of
+  its own, is one Rock up plays through without a pause between. The rolls gained nothing in the Crypt
+  ([travel](travel.md)). Deleted. *Shown.*
 - **A kick from the back into a squat never caught the feet** (`c9208db5e`, 0 of 32). *Shown.*
 - **Knee spring's roll ended as his turn stops** (`1bfb50966`): the wait on his side is not idle, and reaching at once 42%
   went over for 57. Giving up on the back alone is not tried. *Shown.*

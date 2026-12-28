@@ -160,7 +160,7 @@ beneath, executors running discrete actions over them. What a mind holds is one 
   (`shared/swing.ts`); the low kick forecasts a foot swing (`low-kick/leg-swing.ts`).
 - **Stand up** (`src/skills/recovery/`): a body down rises by techniques (`TECHNIQUES`): the ways
   up, each with the postures it begins from and reaches (its `edges`), and the modes of the ground
-  (brace, land, regain, flatten). A posture (`Position`) names what bears the body, read each step
+  (brace, flatten). A posture (`Position`) names what bears the body, read each step
   by the ground reading (`groundReading`).
 
 ## Minds

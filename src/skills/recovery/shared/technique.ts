@@ -33,11 +33,6 @@ export interface TechniqueRun<Start extends string = string> {
    * which a run may try differently next (the roll over its other side).
    */
   end(why?: "interrupted" | "obstructed"): void;
-  /**
-   * Forget what it had under way, as the body's ground skills begin afresh with none carried over
-   * (`groundBody`); absent where it keeps nothing past its run.
-   */
-  forget?(): void;
 }
 /**
  * **A technique**: a part of role `technique` that a stand-up routes through: the start identifiers
@@ -45,23 +40,13 @@ export interface TechniqueRun<Start extends string = string> {
  */
 export interface TechniquePart<C extends PartConfig = PartConfig> extends Part<C> {
   readonly role: "technique";
-  /**
-   * What it does as a mode of the ground, run until it is let go, where it is one: whether it `braces` the
-   * body as it falls, and where it regains the body's feet, the stage it `climbs` in (null, it
-   * regains none), its try timed (`riseMemory`).
-   */
-  readonly mode?: { readonly braces: boolean; readonly climbs: string | null };
+  /** Whether it braces the body as it falls and lies, run until it is let go, and so is no try at rising (`riseMemory`). */
+  readonly braces?: boolean;
   readonly keys: KeysOf<C>;
   readonly starts: readonly string[];
   /** Physical segment identifiers used to select the declared start tokens. */
   bindings(spec: BodySpec, config: C): readonly { readonly segment: string; readonly start: string }[];
   readonly edges: readonly { readonly from: Position; readonly to: Position }[];
-  /**
-   * What a mind that names no technique of its own takes it for, where it is a way up (its `edges`):
-   * rising (`ascent`, a way up, `WAY_UP_OPTION`) or changing the lie the body rises from
-   * (`fallback`, a reposition, `REPOSITION_OPTION`).
-   */
-  readonly purpose?: "ascent" | "fallback";
   /**
    * Its entry (`TechniqueRun.admits`) reads the body's motion and its raw position
    * (`GroundReading.raw`): a stand-up begins it on a body still tumbling where it admits it, and
@@ -89,9 +74,6 @@ export function onTrunk(spec: BodySpec): (g: GroundReading) => boolean {
 
 /** The picture of a technique that brings a body to its feet (`Part.icon`): an arrow up from the ground. */
 export const RISE_ICON = "M12 2.5l6 7h-4v8h-4v-8H6ZM4 19.5h16v2H4Z";
-
-/** The picture of a technique that rolls a lying body over (`Part.icon`): an arrow turning round. */
-export const ROLL_ICON = "M12 4a8 8 0 1 0 8 8h-2.5a5.5 5.5 0 1 1-5.5-5.5ZM12 1.5l5 3.75l-5 3.75Z";
 
 /** A reached physical predicate must remain true this long; search settings cannot change it. */
 export const REACHED_SECONDS = .1;
@@ -154,13 +136,6 @@ export const POSE_DRIVING: PoseDriving = Object.freeze({ within: 0.2, top: 3, ac
 function postureGoal(channel: MuscleReading["channels"][number], posture: Readonly<Record<string, number>>): number {
   const dof = channel.dof.spec;
   return Math.max(dof.min.value, Math.min(dof.max.value, (posture[channel.name] ?? 0) - dof.bind.value));
-}
-
-/** How far the channels `indices` are from what `posture` asks of them (`postureGoal`), on average, rad; NaN with none. */
-export function postureError(muscles: MuscleReading, indices: readonly number[], posture: Readonly<Record<string, number>>): number {
-  let error = 0;
-  for (const i of indices) error += Math.abs(postureGoal(muscles.channels[i]!, posture) - muscles.angle(i));
-  return error / indices.length;
 }
 
 /** A pose drive (`poseDrive`): it writes into `command` the muscles' drive toward `posture`. */

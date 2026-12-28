@@ -184,7 +184,6 @@ class ImaginedSituation implements Situation {
   get rising(): Percepts["rising"] { return this.parent.rising; }
   get ground(): Percepts["ground"] { return this.groundThere === AS_BEFORE ? this.parent.ground : this.groundThere; }
   get tumbled(): Percepts["tumbled"] { return this.parent.tumbled; }
-  get regained(): Percepts["regained"] { return this.parent.regained; }
   get where(): Percepts["where"] { return this.whereThere === AS_BEFORE ? this.parent.where : this.whereThere; }
   get reached(): Percepts["reached"] { return this.parent.reached; }
   get orders(): Percepts["orders"] { return this.parent.orders; }
