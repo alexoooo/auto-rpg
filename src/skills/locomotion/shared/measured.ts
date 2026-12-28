@@ -73,7 +73,7 @@ export const balanceOf = (spec: Pick<BodySpec, "skills">): string =>
 
 /** The balance variations not measured themselves that read another's: each but turns, rounds a foot, stops or starts its own way. */
 const MEASURED_AS: Readonly<Record<string, string>> = Object.freeze({ stepwise: "thrown", striding: "thrown", stepsround: "thrown",
-  halting: "thrown", starting: "thrown" });
+  halting: "thrown", starting: "thrown", swerving: "thrown" });
 const measuredAs = (balance: string): string => MEASURED_AS[balance] ?? balance;
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>

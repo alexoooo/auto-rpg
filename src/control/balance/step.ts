@@ -1442,6 +1442,14 @@ export function aimRecovery(s: StepPiece): void {
   underway.swing = { ...underway.swing, to: aimed.to };
 }
 
+/** The part of `pace` that goes the way `walk` does, none of it where it goes against it; `pace` whole where `walk` asks no way. */
+function alongWay(pace: readonly [number, number], walk: readonly [number, number]): readonly [number, number] {
+  const asked = hypot(walk[0], walk[1]);
+  if (asked === 0) return pace;
+  const along = Math.max(0, pace[0] * walk[0] + pace[1] * walk[1]) / asked;
+  return [walk[0] / asked * along, walk[1] / asked * along];
+}
+
 /**
  * `pace` gone toward `walk` over `seconds` at the step tuning's acceleration. Following ahead
  * (`BalanceTuning.ahead`), that is a change that speeds the pace up forward along `heading`'s
@@ -1458,11 +1466,13 @@ export function aimRecovery(s: StepPiece): void {
  * Following along (`BalanceTuning.along`), each part of a change goes at its own rate: along the facing, faster or slower while the pace
  * stays forward, at the stride's own; across it and backward, at `follow`. Asked 60 degrees to one side of his facing and the
  * other each half second, the Warrior fell in 28 of 36 trials following every change at 2 m/s², and in none following along.
+ * Swerving (`BalanceTuning.swerves`), it goes on from the part of the pace already along the way asked (`alongWay`).
  */
 function towardWalk(
-  s: StepPiece, pace: readonly [number, number], walk: readonly [number, number], heading: number, seconds: number,
+  s: StepPiece, went: readonly [number, number], walk: readonly [number, number], heading: number, seconds: number,
 ): [number, number] {
   const { accel } = s.work.stepTuning;
+  const pace = s.tuning.swerves && s.work.stepTuning.flies !== true ? alongWay(went, walk) : went;
   const dx = walk[0] - pace[0];
   const dz = walk[1] - pace[1];
   if (s.tuning.along && s.work.stepTuning.flies !== true) {

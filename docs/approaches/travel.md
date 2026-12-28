@@ -120,6 +120,10 @@ measured**: without that table the Rogues stood two minutes without a strike.
 
 **Does not work, and why**
 
+- **Told another way, a walk stops at once what of its pace does not go that way** (`balance/swerving`, a setting on top of the start): it came round within .75 m/s², so
+  he faced the new way and went on drifting the old. Alone at 1.3 m/s, facing his way, he is 2 m along it after 3.1 s a quarter round and 4.4 right round, for 4.1 and 5.8 on
+  `balance/halting`. Told a new way each .3 to 1 s he falls more on either, .06 a minute on `halting`, .6 on `starting`, 1.0 on this: a catch lands early and short, and the
+  same foot is lifted again.
 - **What the drill rewards, bouts often do not.** Better on the drill and lost or level in bouts: a step on the side the
   body has gone, a catch eased to its place, a stop braked or a start taken at the stride's rate, a swing paced to the
   walk. *Repeated.*

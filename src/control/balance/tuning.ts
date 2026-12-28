@@ -65,6 +65,12 @@ export interface BalanceTuning {
    */
   readonly halts?: boolean;
   /**
+   * Whether a walk asked another way stops at once what of its pace does not go that way, as `halts` stops all of it (`alongWay`);
+   * none, that comes round within `follow`. Told another way at 1.3 m/s, the Warrior was 2 m along it after 3.1 s a quarter round
+   * and 4.4 s right round, for 3.7 and 5.6 without this.
+   */
+  readonly swerves?: boolean;
+  /**
    * Whether a walk's step under way that its leg does not reach by its time lands sooner, as a
    * catch's does (`ownStep`); none, it lands as planned, reach cutting it short. In the man's bouts
    * the leg's reach cut 195 of 208 of his steps that set down outside the capture point, by 0.22 m.
@@ -508,6 +514,7 @@ export interface ResolvedBalance {
   readonly along: boolean;
   readonly starts: boolean;
   readonly halts: boolean;
+  readonly swerves: boolean;
   readonly sooner: boolean;
   readonly quicker: boolean;
   readonly thrown: number;
@@ -529,6 +536,7 @@ export function resolveBalance(tuning: BalanceTuning): ResolvedBalance {
     along: tuning.along ?? false,
     starts: tuning.starts ?? false,
     halts: tuning.halts ?? false,
+    swerves: tuning.swerves ?? false,
     sooner: tuning.sooner ?? false,
     quicker: tuning.quicker ?? false,
     thrown: tuning.thrown ?? Infinity,
