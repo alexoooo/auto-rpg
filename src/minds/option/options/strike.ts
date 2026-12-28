@@ -88,6 +88,14 @@ interface Stood {
   readonly through: number
 }
 
+/** `spot` moved `by` m toward `foe`; as it is where it is at the foe already. */
+function pastSpot(spot: Spot, foe: BodySense, by: number): Spot {
+  const dx = foe.centre.x - spot.x;
+  const dz = foe.centre.z - spot.z;
+  const apart = hypot(dx, dz);
+  return apart > 0 && by > 0 ? { ...spot, x: spot.x + dx / apart * by, z: spot.z + dz / apart * by } : spot;
+}
+
 /**
  * **A posture of a foe a strike may be withheld to**: standing, or lying, by the foe's own body's
  * rule as sensed (`BodySense.down`). A strike is on offer at a foe in any posture its readiness
@@ -104,6 +112,9 @@ const inPosture = (focus: BodySense, posture: FoePosture | null): boolean => pos
  * the foe it is withheld to, null none (`FoePosture`), and whether it keeps what it claims from the
  * moment its blow is under way (`carried`), else only from its commit: what it is priced to bring is
  * a blow carried through, and one dropped in its wind-up for a walk priced near it brings nothing.
+ * Thrown on the way (`onTheWay`), its walk goes `on` from one blow to the next: once it is ready, through the spot it
+ * stands at for its target as it is now, as while its blow is live. Else to where the blow will meet its target, which
+ * is nearer by what the two close till then: the walk was there at once and stopped, and went on with the blow.
  */
 interface Striking {
   readonly action: ActionConfig;
@@ -115,7 +126,8 @@ interface Striking {
   readonly guesses: Guesses;
   readonly name: string;
   readonly foe: FoePosture | null;
-  readonly carried: boolean
+  readonly carried: boolean;
+  readonly on: boolean
 }
 
 /**
@@ -162,7 +174,7 @@ interface Striking {
  * on offer; elsewhere, at one of its sites (`atSite`), or where the spot it stands at is within its
  * window now, ready or not (`windowAny`, `windowHolds`), its model there as it would be here.
  */
-export function strike({ action, skill, walk, throws, measure, guesses, name, foe, carried }: Striking): StrikeOption {
+export function strike({ action, skill, walk, throws, measure, guesses, name, foe, carried, on }: Striking): StrikeOption {
   const state = { target: null as TargetRef | null, id: null as number | null, since: 0, over: false, began: null as number | null,
     // Each side's place beside a body lying (`HeldBeside`), and its spot as last read: at what
     // time, for what focus, and where in its window (`placeInWindow`); and the spot last read with
@@ -443,21 +455,14 @@ export function strike({ action, skill, walk, throws, measure, guesses, name, fo
           kept.spot = stood && foe
             ? { ...stood.spot, x: stood.spot.x + foe.centre.x - stood.foe[0], z: stood.spot.z + foe.centre.z - stood.foe[1] } : null;
           // Its blow live, the walk is sent its window's `through` past the spot toward the focus, so the body travels into the blow.
-          if (kept.spot && foe && stood && stood.through > 0 && running && !at.sight.view.down) {
-            const dx = foe.centre.x - kept.spot.x;
-            const dz = foe.centre.z - kept.spot.z;
-            const apart = hypot(dx, dz);
-            if (apart > 0) {
-              kept.spot = { ...kept.spot, x: kept.spot.x + dx / apart * stood.through, z: kept.spot.z + dz / apart * stood.through };
-            }
-          }
+          if (kept.spot && foe && stood && running && !at.sight.view.down) kept.spot = pastSpot(kept.spot, foe, stood.through);
           kept.place = stood ? stood.place : null;
         } else {
           const { ready, placed } = offer(at);
           const window = ready === null ? placed?.readiness.kind === "position" ? placed.readiness.window : null
             : onTheWay(at) && ready.readiness.kind === "ready" ? ready.readiness.window ?? null : null;
           const { view, report, navigation } = at.sight;
-          kept.spot = window ? windowSpot(view, window, {
+          kept.spot = window ? windowSpot(view, on && window.now ? { ...window, at: window.now } : window, {
             heading: report.legs.heading, side, clearance: navigation.clearance, round: walk.round, kept: kept.beside, going: null,
           }) : null;
           kept.place = window && kept.spot ? placeInWindow(window, kept.spot.x, kept.spot.z, kept.spot.face) : null;
@@ -470,6 +475,7 @@ export function strike({ action, skill, walk, throws, measure, guesses, name, fo
               foe: [foe.centre.x, foe.centre.z],
               through: window?.through ?? 0,
             };
+            if (on && ready !== null) kept.spot = pastSpot(kept.spot, foe, kept.stood.through);
           }
         }
       }

@@ -129,7 +129,7 @@ export function strikeWindow(view: BodyView, at: readonly [number, number, numbe
   };
   const missed = windowMiss(view, window, heading);
   const met = missed !== null && stand.comes
-    ? { ...window, at: [at[0] + stand.comes[0], at[1], at[2] + stand.comes[1]] as const } : window;
+    ? { ...window, at: [at[0] + stand.comes[0], at[1], at[2] + stand.comes[1]] as const, now: at } : window;
   const miss = (met === window ? missed : windowMiss(view, met, heading)) ?? (stand.poised && !quietToStrike(view) ? "quiet" : null);
   return miss === null ? { kind: "ready", window: met } : { kind: "position", window, reason: missed ?? miss };
 }

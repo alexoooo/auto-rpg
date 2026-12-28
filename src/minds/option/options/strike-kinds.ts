@@ -23,7 +23,8 @@ type StrikeName = { [kind in keyof OptionConfigs]: kind extends `strike-${infer 
  * **A strike's config**: the executor it strikes by (`skill`, of its kind's skill), the limbs it
  * strikes with by role (`LimbRole`), where its executor aims the regions it strikes, in order, and
  * its aim (`AimPart`), the one posture of the foe it is withheld to where it names one (`foe`, `FoePosture`),
- * and whether, once begun, it is carried through its wind-up to its blow (`begun`, `Striking.carried`).
+ * whether, once begun, it is carried through its wind-up to its blow (`begun`, `Striking.carried`), and where its walk goes
+ * once it is ready (`goes`, `Striking.on`).
  */
 export interface StrikeConfig<K extends string = StrikeName> {
   readonly kind: `strike-${K}`;
@@ -33,6 +34,7 @@ export interface StrikeConfig<K extends string = StrikeName> {
   readonly aim?: ConfigFor<"aim">;
   readonly foe?: FoePosture;
   readonly begun?: "carried";
+  readonly goes?: "on";
 }
 
 /** Each posture of a foe a strike may be withheld to (`FoePosture`), as the mind editor names it. */
@@ -281,6 +283,7 @@ function strikeKind<K extends keyof ExecutorConfigs, N extends string = K>(
           name: `${action.name} ${limb}`,
           foe: config.foe ?? null,
           carried: config.begun === "carried",
+          on: config.goes === "on",
         });
       });
     });
@@ -292,6 +295,8 @@ function strikeKind<K extends keyof ExecutorConfigs, N extends string = K>(
       optionalChoice<StrikeConfig<N>, "foe">("foe", "Foe's posture", "Any its readiness admits", () => FOE_POSTURES),
       optionalChoice<StrikeConfig<N>, "begun">("begun", "Once begun", "Dropped in its wind-up for a better choice", () =>
         [["carried", "Carried through to its blow"]]),
+      optionalChoice<StrikeConfig<N>, "goes">("goes", "Ready on the way, its walk goes", "To where its blow will meet its target", () =>
+        [["on", "On through where it stands for it now"]]),
     ],
     slots: [
       slotSkill("skill", "Skill", "executor"),
@@ -302,7 +307,7 @@ function strikeKind<K extends keyof ExecutorConfigs, N extends string = K>(
       skill: { kind: skill, ...runs },
       ...settings,
     } as StrikeConfig<N>,
-    keys: { kind: true, skill: true, limbs: true, regions: true, aim: true, foe: true, begun: true } as KeysOf<StrikeConfig<N>>,
+    keys: { kind: true, skill: true, limbs: true, regions: true, aim: true, foe: true, begun: true, goes: true } as KeysOf<StrikeConfig<N>>,
     fits: anyBody,
     faults: (config: StrikeConfig<N>, parts: PartLookup) => {
       return config.skill.kind !== skill ? [`skill: a ${skill}`] : aimingFaults(config, parts);

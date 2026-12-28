@@ -79,6 +79,8 @@ export interface Swing {
 export interface Window {
   readonly strike?: StrikeForecast;
   readonly at: Vec3;
+  /** Where the target is now, where `at` is where it will be by the blow. */
+  readonly now?: Vec3;
   /**
    * The body its target is on, where the executor names it: a walk into the window keeps its feet
    * off that body where it lies (`windowSpot`).
