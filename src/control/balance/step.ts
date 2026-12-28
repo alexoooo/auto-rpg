@@ -1719,6 +1719,11 @@ export function ownStep(s: StepPiece, { heading, facing, hip, halted, walk }: Ow
   return { whose: underway.whose, swing: underway.swing };
 }
 
+/** Whether the walk stops at once: `goal` asks so (`BalanceGoal.halt`), or to stand, of a balance that stops so (`BalanceTuning.halts`). */
+function haltsAt(s: StepPiece, goal: BalanceGoal | null): boolean {
+  return goal !== null && (goal.halt === true || s.tuning.halts && !(goal.walk && (goal.walk[0] || goal.walk[1])));
+}
+
 /**
  * **The step piece, this command**: each foot's time off the ground, the walk's pace toward the
  * goal's (`paceToward`) and the step under way (`chooseStep`).
@@ -1728,8 +1733,9 @@ export function takeStep(s: StepPiece, goal: BalanceGoal | null, dt: number): St
   const { reading } = s.state;
   for (const foot of feet) foot.memory.lifted = reading.ends[foot.name]!.touching ? 0 : foot.memory.lifted + dt;
   // Halted, the pace is nought within the step, whatever walk is asked, as if the step tuning's acceleration had no bound.
-  const ownWalk = stepsOfItself(s, goal) && !goal!.halt ? goal!.walk : null;
-  paceToward(s, ownWalk, goal ? headingOf(s, goal) : 0, s.work.height - s.rise, goal?.halt ? Infinity : dt);
+  const halted = haltsAt(s, goal);
+  const ownWalk = stepsOfItself(s, goal) && !halted ? goal!.walk : null;
+  paceToward(s, ownWalk, goal ? headingOf(s, goal) : 0, s.work.height - s.rise, halted ? Infinity : dt);
   return chooseStep(s, goal);
 }
 
@@ -1881,7 +1887,7 @@ function chooseStep(s: StepPiece, goal: BalanceGoal | null): StepUnderway {
   } else if (caught) taken = { whose: "catch", swing: caught };
   else if (goal && (stepsOfItself(s, goal) || waits)) {
     const facing = headingOf(s, goal);
-    taken = ownStep(s, { heading: goal.heading, facing, hip: s.work.height - s.rise, halted: goal.halt === true, walk: goal.walk });
+    taken = ownStep(s, { heading: goal.heading, facing, hip: s.work.height - s.rise, halted: haltsAt(s, goal), walk: goal.walk });
     stands = step.underway.whose;
   } else {
     // A requested step uses its goal's heading, independent of the last catch's facing.

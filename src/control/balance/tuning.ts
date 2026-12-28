@@ -52,6 +52,11 @@ export interface BalanceTuning {
    */
   readonly along?: boolean;
   /**
+   * Whether a walk asked to stand stops at once, as a goal's `BalanceGoal.halt` asks; none, its pace comes down within
+   * `follow`. Slowed so from 1.3 m/s, the Warrior went on 2.06 m in 7.2 steps, and stopped at once .91 m in 1.9.
+   */
+  readonly halts?: boolean;
+  /**
    * Whether a walk's step under way that its leg does not reach by its time lands sooner, as a
    * catch's does (`ownStep`); none, it lands as planned, reach cutting it short. In the man's bouts
    * the leg's reach cut 195 of 208 of his steps that set down outside the capture point, by 0.22 m.
@@ -493,6 +498,7 @@ export interface ResolvedBalance {
   readonly follow: number;
   readonly ahead: boolean;
   readonly along: boolean;
+  readonly halts: boolean;
   readonly sooner: boolean;
   readonly quicker: boolean;
   readonly thrown: number;
@@ -512,6 +518,7 @@ export function resolveBalance(tuning: BalanceTuning): ResolvedBalance {
     follow: tuning.follow ?? Infinity,
     ahead: tuning.ahead ?? false,
     along: tuning.along ?? false,
+    halts: tuning.halts ?? false,
     sooner: tuning.sooner ?? false,
     quicker: tuning.quicker ?? false,
     thrown: tuning.thrown ?? Infinity,

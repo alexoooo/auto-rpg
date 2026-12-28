@@ -217,11 +217,11 @@ test("the frontier search proposes one change at a time from the frontier, plays
       assert.equal(search.start({ by: "test", body: "man", loadout: ["empty", "empty"], proposals, seed: 7 }).status, 202);
       return { search, facts, clock };
     };
-    const whole = await run(join(folder, "whole.json"), 14);
+    const whole = await run(join(folder, "whole.json"), 20);
     await whole.search.settled();
     const shown = whole.search.shown(), proposed = shown.tried.filter((one) => one.kind === "proposal");
-    assert.equal(shown.ended.why, "its budget: 14 proposals played");
-    assert.equal(proposed.filter((one) => !one.refused).length, 14);
+    assert.equal(shown.ended.why, "its budget: 20 proposals played");
+    assert.equal(proposed.filter((one) => !one.refused).length, 20);
     assert.deepEqual([proposed[0].from, proposed[0].fighter], [null, fighterId(WARRIOR)]);
     assert.equal(new Set(shown.tried.filter((one) => one.kind === "proposal").map((one) => one.fighter)).size, proposed.length);
     const configurations = new Map(whole.facts.filter((e) => e.type === "tried").map((e) => [e.fighter, e.configuration]));
@@ -238,7 +238,7 @@ test("the frontier search proposes one change at a time from the frontier, plays
 
     // Stopped by a restart as its third proposal plays: a hub started again on its file goes on, played as the whole search was.
     const file = join(folder, "restarted.json"), third = proposed.filter((one) => !one.refused)[2].fighter;
-    const stopped = await run(file, 14, (fighter) => fighter === third);
+    const stopped = await run(file, 20, (fighter) => fighter === third);
     while (!JSON.parse(readFileSync(file, "utf8")).playing) await new Promise((done) => setTimeout(done, 5));
     assert.equal(JSON.parse(readFileSync(file, "utf8")).playing.fighter, third);
     const again = frontierSearch({ file, facts: () => stopped.facts, plays: madeWorkflow(stopped.facts, stopped.clock), now: stopped.clock });
