@@ -50,7 +50,7 @@ export function buckler(): ItemSpec {
   const alongGrip = (name: string, y: (length: number, radius: number) => number): Quantity<Vec3> =>
     derive("m", name, [GRIP_LENGTH, GRIP_RADIUS], (l, r) => [0, y(l, r), 0]);
   return {
-    name: "buckler", mass, centreOfMass, inertia, grip: GRIP_RADIUS, substance: "metal",
+    name: "buckler", type: "shield", mass, centreOfMass, inertia, grip: GRIP_RADIUS, substance: "metal",
     shapes: [
       { kind: "hull", points: rim },
       {

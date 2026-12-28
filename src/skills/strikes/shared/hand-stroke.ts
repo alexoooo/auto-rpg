@@ -41,9 +41,9 @@ export const handTouches = (view: BodyView, live: Stroke<HandMotion>): boolean =
 
 /** **A hand's own blow** (`handStroke`): what sets a swing apart from a drive. */
 export interface HandBlow<M extends HandMotion> extends Pick<Movement<M>, "label" | "state" | "read" | "target" | "end"> {
-  /** How long it stands ready before its blow, s, and how long its hand takes to come back, s. */
-  readonly settle: number;
-  readonly recover: number;
+  /** How long `hand` stands ready before its blow, s, and how long it takes to come back, s. */
+  settle(hand: Side): number;
+  recover(hand: Side): number;
   /** What it holds as each hand strikes. */
   readonly holds: Readonly<Record<Side, readonly Resource[]>>;
   /** Whether `hand` has what it strikes with. */
@@ -71,7 +71,7 @@ export interface HandBlow<M extends HandMotion> extends Pick<Movement<M>, "label
  * and comes back for `recover` s. The hand is free again as soon as nobody asks for it.
  */
 export function handStroke<M extends HandMotion>(blow: HandBlow<M>): Movement<M> {
-  const { label, settle, recover } = blow;
+  const { label } = blow;
   const comeBack = (live: Stroke<M>, ending: ActionEnding): void => {
     live.ending = ending;
     enter(live, "release", "return");
@@ -101,7 +101,7 @@ export function handStroke<M extends HandMotion>(blow: HandBlow<M>): Movement<M>
           const ready = blow.prepares(view, live, around);
           motion.quiet = ready ? motion.quiet + dt : 0;
           if (live.time >= PREPARE_LIMIT) comeBack(live, { kind: "stalled", reason: "settling deadline" });
-          else if (ready && motion.quiet >= settle) {
+          else if (ready && motion.quiet >= blow.settle(motion.hand)) {
             enter(live, "commit", "swing");
             motion.touched = null;
             motion.touching = handTouches(view, live);
@@ -117,7 +117,7 @@ export function handStroke<M extends HandMotion>(blow: HandBlow<M>): Movement<M>
           if (ending) comeBack(live, ending);
           return null;
         }
-        case "release": return live.time >= recover ? live.ending : null;
+        case "release": return live.time >= blow.recover(live.motion.hand) ? live.ending : null;
         default: {
           const never: never = live.phase;
           throw new Error(`unknown phase ${never}`);

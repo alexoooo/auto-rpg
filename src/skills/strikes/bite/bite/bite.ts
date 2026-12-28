@@ -24,9 +24,8 @@ import { pawReader } from "../../../../control/quadruped/paws.ts";
 import meta from "../../../../../assets/skills/strikes/bite/bite.meta.json" with { type: "json" };
 import { dataOf } from "../../../../core/data/store.ts";
 import { fitsAll, type PartConfig } from "../../../../parts/parts.ts";
-import { recordFault, tunedSettings, type SkillRecords } from "../../../framework/records.ts";
+import { recordFault, tunedOn, tunedSettings, type SkillRecords } from "../../../framework/records.ts";
 import type { BodySpec } from "../../../../core/bodies/spec/body.ts";
-import { deepFreeze } from "../../../../core/state.ts";
 
 /** Backward travel asked while the bite withdraws, m/s. */
 const WITHDRAW_SPEED = 1.15;
@@ -83,13 +82,13 @@ export const wholeBite = (tuning: Partial<BiteTuning>): boolean =>
 /** Whether a body of `spec` has a bite, its jaw (`fitsJaw`) and its record of the bite, or a whole research `tuning` in its place. */
 export const fitsBite = fitsAll<PartConfig & { readonly tuning?: Partial<BiteTuning> }>(
   fitsJaw,
-  recordFault("bite", deepFreeze(meta.bodies), wholeBite),
+  recordFault("bite", tunedOn(meta.bodies), wholeBite),
   (spec, config) => wholeBite(biteSettings(spec, config)) ? null : "invalid bite settings",
 );
 
 /** The bite's settings on a body of `spec`: its record's, with `config`'s research tuning over them. */
 export const biteSettings = (spec: BodySpec, config: { readonly tuning?: Partial<BiteTuning> }): BiteTuning =>
-  tunedSettings(dataOf("bite/bite"), spec, config);
+  tunedSettings(dataOf("bite/bite")[spec.model], config);
 
 /** What a bite keeps through one stroke: its strike cycle, and where it drives the jaw, the head and the lean this step. */
 interface BiteMotion {

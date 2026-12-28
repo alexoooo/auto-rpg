@@ -1,6 +1,6 @@
 import type { Body, BodyView } from "../../control/body.ts";
 import type { Clock } from "../../core/world/clock.ts";
-import type { BodySpec } from "../../core/bodies/spec/body.ts";
+import type { BodySpec, ItemType } from "../../core/bodies/spec/body.ts";
 import type { Executor, Strikable, TargetRef, TargetResolver } from "./action.ts";
 import type { Pose } from "../../core/bodies/spec/pose.ts";
 import type { ActionConfig } from "../config.ts";
@@ -41,6 +41,8 @@ export interface ExecutorPart<C extends PartConfig = PartConfig> extends Part<C>
    * says none. A drill reads a carried item's blow against it.
    */
   readonly meets?: Mechanism;
+  /** The type of item it is thrown with; absent, it is thrown with the body itself, and its records are kept by body alone. */
+  readonly weapon?: ItemType;
   /**
    * Whether it strikes with `effector` of `spec`, as it holds what it holds; with each of its
    * `effectors` unless it says. A mind reads it to throw only the blows its body can (`limbsOf`).

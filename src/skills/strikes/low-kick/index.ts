@@ -6,8 +6,7 @@ import { aimedPoint, type ExecutorPart } from "../../framework/executor-part.ts"
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import { executorOf, varied, type ExecutorVariations, type Varied } from "../../framework/variations.ts";
 import { strike } from "../shared/strike.ts";
-import { bodyRecords, recordFault, tunedSettings, type SkillRecords } from "../../framework/records.ts";
-import { deepFreeze } from "../../../core/state.ts";
+import { bodyRecords, recordFault, tunedOn, tunedSettings, type SkillRecords } from "../../framework/records.ts";
 import { number } from "../../../parts/fields.ts";
 import {
   LOW_KICK_PATH, lowKickExecutor, kickRefusal, validLowKickPart, validLowKickTuning, wholeLowKick, type LowKickTuning,
@@ -35,7 +34,7 @@ interface Config extends Varied, Partial<Pick<LowKickTuning, typeof HELD[number]
 
 /** The body's low swing with any research tuning applied, and over both what the fighter's config sets (`HELD`). */
 const settings = (spec: BodySpec, config: Config): LowKickTuning => ({
-  ...tunedSettings(dataOf("low-kick/swing"), spec, config),
+  ...tunedSettings(dataOf("low-kick/swing")[spec.model], config),
   ...Object.fromEntries(HELD.flatMap((key) => config[key] === undefined ? [] : [[key, config[key]]])),
 });
 
@@ -77,7 +76,7 @@ const LOW_KICK_PART: ExecutorPart<Config> = {
   slots: [], tuning: Object.keys(LOW_KICK_PATH),
   ...varied({ skill: "low-kick", label: "low kick", variations: VARIATIONS, of: executorOf, fits: [
     kickRefusal,
-    recordFault("low kick", deepFreeze(swingMeta.bodies), wholeLowKick),
+    recordFault("low kick", tunedOn(swingMeta.bodies), wholeLowKick),
     (spec, config) => validLowKickTuning(settings(spec, config)) ? null : "invalid low kick executor settings",
   ] }),
   faults: (config) => config.tuning === undefined || validLowKickPart(config.tuning) ? [] : ["invalid low kick tuning"],

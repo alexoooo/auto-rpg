@@ -71,7 +71,7 @@ import { Logger } from "@babylonjs/core/Misc/logger.js";
 import { Scene } from "@babylonjs/core/scene.js";
 import "@babylonjs/loaders/glTF/index.js";
 import { SIDES } from "../src/game/arena/duel.ts";
-import { CHARACTERS, WEAPONS, clipFor } from "../src/game/appearance/characters.ts";
+import { CHARACTERS, WEAPONS, clipFor, shownGroups } from "../src/game/appearance/characters.ts";
 import { controlCharacter, controlsFor, defaultControl, readControls, readMinds, LAB_MIND } from "../src/app/node/setup.ts";
 import { SERVO_SECONDS, commandsBody } from "../src/control/body.ts";
 import { stockBody } from "../src/app/stock-body.ts";
@@ -571,7 +571,7 @@ async function character(id) {
             forearmExpansion(regions[side], points, elbow, wrist),
           ]));
         }
-        for (const held of WEAPONS[weapon].groups) {
+        for (const held of shownGroups(weapon)) {
           const grip = surface(mesh(`${held}__grip`));
           for (const pad of PADS) {
             const patch = regions[GRIP_HAND[held]][pad].map((i) => points[i]), distances = gripDistances(patch, grip);

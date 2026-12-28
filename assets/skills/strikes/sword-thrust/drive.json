@@ -1,29 +1,28 @@
 {
   "man": {
-    "made": "The schedule searched drawn back, its wrist servoed onto the line to the target (research/punch-drill.mjs --blow sword-thrust --chamber --near, 31 generations from 1.2 and 1.5 m at 120 and 480 Hz, research/sword-thrust-search.json)",
-    "settings": {
-      "pace": 1.021,
-      "reach": 0.8,
-      "band": 0.25,
-      "settle": 0.5349861449539313,
-      "through": 0.27389952068507534,
-      "hips": 0.5479988175110455,
-      "turn": 0.38460432988182475,
-      "lean": 0,
-      "chamber": 0.7125617880544605,
-      "lead": 0.1401124201493415,
-      "elbow": 0,
-      "brake": 0,
-      "follow": 0.02,
-      "longest": 0.5,
-      "recover": 0.376,
-      "aside": 0.3,
-      "squared": true,
-      "above": 0.1,
-      "halts": true,
-      "timed": {
-        "left": [],
-        "right": [
+    "sword": {
+      "made": "The schedule searched drawn back, its wrist servoed onto the line to the target (research/punch-drill.mjs --blow sword-thrust --chamber --near, 31 generations from 1.2 and 1.5 m at 120 and 480 Hz, research/sword-thrust-search.json)",
+      "settings": {
+        "pace": 1.021,
+        "reach": 0.8,
+        "band": 0.25,
+        "settle": 0.5349861449539313,
+        "through": 0.27389952068507534,
+        "hips": 0.5479988175110455,
+        "turn": 0.38460432988182475,
+        "lean": 0,
+        "chamber": 0.7125617880544605,
+        "lead": 0.1401124201493415,
+        "elbow": 0,
+        "brake": 0,
+        "follow": 0.02,
+        "longest": 0.5,
+        "recover": 0.376,
+        "aside": 0.3,
+        "squared": true,
+        "above": 0.1,
+        "halts": true,
+        "timed": [
           {
             "channel": "thoracic rotation right",
             "level": -0.43680484974078027,

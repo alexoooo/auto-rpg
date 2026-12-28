@@ -29,26 +29,31 @@ export interface Tuned<S> {
   readonly tuning?: Partial<S> & { readonly network?: Network };
 }
 
+/** What a skill has no record for of a body, as its refusal names it (`man`, `man with a wooden club`); null where it has one. */
+export type Untuned = (spec: BodySpec) => string | null;
+
+/** `Untuned` for a skill recorded on `bodies`, whatever they hold. */
+export const tunedOn = (bodies: readonly string[]): Untuned => ({ model }) => bodies.includes(model) ? null : model;
+
 /**
- * A part's `fits` for a skill tuned per body (`SkillRecord`): why a body of `spec` has no `skill`
- * under `config`, or null: no record of its own among `bodies` and no whole research tuning in its
- * place (`whole`).
+ * A part's `fits` for a skill tuned per body (`SkillRecord`): why a body has no `skill` under a config, or null: no record of
+ * its own (`untuned`) and no whole research tuning in its place (`whole`).
  */
 export function recordFault<T>(
   skill: string,
-  bodies: readonly string[],
+  untuned: Untuned,
   whole: (tuning: T) => boolean,
 ): (spec: BodySpec, config: { readonly tuning?: T }) => string | null {
   return (spec, config) => {
-    const tuned = bodies.includes(spec.model) || config.tuning !== undefined && whole(config.tuning);
-    return tuned ? null : `the ${skill} is not tuned for ${spec.model}`;
+    const what = untuned(spec);
+    return what === null || config.tuning !== undefined && whole(config.tuning) ? null : `the ${skill} is not tuned for ${what}`;
   };
 }
 
-/** The settings a skill throws on a body of `spec`: its record's among `records`, with `config`'s research tuning over them. */
-export function tunedSettings<S>(records: SkillRecords<S>, spec: BodySpec, config: Tuned<S>): S {
+/** The settings a skill is played with: its `record`'s, with `config`'s research tuning over them. */
+export function tunedSettings<S>(record: SkillRecord<S> | undefined, config: Tuned<S>): S {
   const { network: _network, ...tuning } = config.tuning ?? {};
-  return { ...records[spec.model]?.settings, ...tuning } as S;
+  return { ...record?.settings, ...tuning } as S;
 }
 
 /** The network that steers a skill: its record's, or under a research tuning only the one the tuning names (`network`). */

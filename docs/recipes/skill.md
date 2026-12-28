@@ -24,7 +24,7 @@ decides what to keep.
 - **Everything a fighter selects is a skill**: a step and a strike are each one, met by the Mind and the Move. An Option is one skill
   used one way.
 - **No body is named in control code.** A body's own way of doing a skill is a variation
-  (`Part.variations`), its settings a record per body (`SkillRecord`).
+  (`Part.variations`), its settings a record per body, and per item where it is thrown with one (`SkillRecord`).
 - **Tuned to its own body, it works on any opponent it can reach**, read as sensed. Where the
   opponent is out of its reach it is not offered.
 - **What the body can do is found first**, its muscles pushed flat out. A body that cannot do the

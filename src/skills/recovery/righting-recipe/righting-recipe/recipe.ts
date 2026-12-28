@@ -3,7 +3,7 @@ import { servo } from "../../../../control/servo.ts";
 import type { OwnBody } from "../../../../core/bodies/own-body.ts";
 import { turnOfToRef } from "../../../../core/bodies/read-motion.ts";
 import type { TechniqueEnd, TechniqueRun } from "../../shared/technique.ts";
-import { opposite } from "../../shared/bilateral.ts";
+import { opposite } from "../../../../core/bodies/mirror.ts";
 
 /**
  * One pose of a righting recipe: each freedom's angle by its channel's name, the rest at their

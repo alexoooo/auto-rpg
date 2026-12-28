@@ -27,10 +27,10 @@ declare module "../../../core/data/store.ts" {
 const CLUB_SWING_PART = carriedStrikePart({
   // A club, with three marks of its blow round its head.
   icon: "M2.8 19.8L12.67 6.67A3.3 3.3 0 0 1 17.33 11.33L4.2 21.2ZM13.3 1.5h1.4v3h-1.4ZM19.9 2.7l1.4 1.4l-2 2l-1.4-1.4ZM19.5 9.3h3v1.4h-3Z",
-  kind: "club-swing", label: "Club swing", item: "club", mechanism: "blunt",
+  kind: "club-swing", label: "Club swing", weapon: "club", mechanism: "blunt",
   variations: {
-    head: { data: "club-swing/head", bodies: headMeta.bodies, layout: deepFreeze(checkedLayout(headLayout as SteerLayout)) },
-    trunk: { data: "club-swing/trunk", bodies: trunkMeta.bodies, layout: null },
+    head: { data: "club-swing/head", tuned: headMeta.bodies, layout: deepFreeze(checkedLayout(headLayout as SteerLayout)) },
+    trunk: { data: "club-swing/trunk", tuned: trunkMeta.bodies, layout: null },
   },
   settings: SWING_SETTINGS, fits: [], executor: swingStrike,
 });

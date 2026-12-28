@@ -55,7 +55,7 @@ export function woodenClub(): ItemSpec {
     (lh, ls, rs) => lh + ls - rs,
   );
   return {
-    name: "wooden club", mass, centreOfMass, inertia,
+    name: "wooden club", type: "club", mass, centreOfMass, inertia,
     shapes: [
       { kind: "capsule", radius: haftRadius,
         from: at("the haft's capsule, in by its radius from the butt", [haftRadius], (rh) => rh),

@@ -63,8 +63,11 @@ names a body for everything measured on it.
   skills: a list of each variation of a skill it has, `skill/variation`, several of one skill
   if it likes. The characters are `assets/characters/characters.json`; each model has its own.
   Each variation it has is a skill of its own to its mind.
-- **Items** (`src/core/bodies/items/`): `CARRIED` is what a hand may carry; `armedWith` and
-  `withLoadout` arm a body. An item's frame is y along the grip or blade, x across, z out.
+- **An item is one definition** (`ItemSpec`): its shapes and mass, in a frame y along the grip or blade, x across, z out, and its
+  `type` (`ItemType`: a club, a sword, a shield), stated and never worked out from its shape. `armedWith` and `withLoadout` arm a body.
+  To add one: a file in `src/core/bodies/items/` and its row in `ITEMS` (`carried.ts`), which the loadouts, the pickers and the labs
+  are read from. A strike asks for a type, so a mace is a club to it; it needs a record of its own with each body that swings it, and
+  until it has one the body holds it and does not strike with it.
 - **Every number in a spec is a `Quantity`** (`src/core/quantity.ts`): a value, a unit and its
   origin, a leaf `sourced` from an entry of `SOURCES` (`src/core/sources.ts`), anything else
   `derive`d by a named rule.
@@ -144,7 +147,11 @@ beneath, executors running discrete actions over them. What a mind holds is one 
 - **Skills live in an area** of `src/skills/` (`guard/`, `locomotion/`, `strikes/`, `recovery/`), a folder a
   skill: its part names its variations, and what skills share is in the area's `shared/`.
 - **Tuned per body**: a skill that reads a record has its settings as its body's record (`SkillRecord`),
-  read as mind data by model from `assets/skills/`. A body with no record does not use the skill.
+  read as mind data by model from `assets/skills/`, and by the item held too where a strike is thrown with one.
+  A body with no record does not use the skill, and says what it is not tuned for.
+- **Neither hand is special.** What one hand does is stored for the right, whichever hand it was trained on, and the left does its mirror
+  (`handed`, `src/skills/strikes/shared/hands.ts`). A walk's limits are read for what each hand holds, the left's mirrored, and the slower
+  of the two holds.
 - **Locomotion** (`Locomotion`): legs take one goal (`LegsGoal`) and say what they left undone (`LegsUnmet`).
   `move` goes by the gait its goal names, else by its config's `otherwise`. A new way of walking is a
   record of a walk's settings, not new code. A skill shapes the legs only through the goal's physical

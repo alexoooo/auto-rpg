@@ -19,6 +19,12 @@ const records = new Map();
 
 const parsed = (path) => JSON.parse(readFileSync(path, "utf8"));
 
+/** Records written while each hand had numbers of its own, the left's the right's mirror, as they are written now: the right's. */
+const oneHanded = (records) => Object.fromEntries(Object.entries(records).map(([body, record]) => {
+  const { settings } = record;
+  return [body, settings?.timed?.right ? { ...record, settings: { ...settings, timed: settings.timed.right } } : record];
+}));
+
 /** The names in both `before` and `now` whose values differ, each by its path; a record's account of itself (`made`) is no number of it. */
 export function changed(before, now, at = "") {
   const held = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -37,7 +43,7 @@ export function staleFits(root) {
       if (!records.has(at)) {
         let text = null;
         try { text = execFileSync("git", ["show", at], { cwd: root, encoding: "utf8", maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "ignore"] }); } catch { /* This clone holds none. */ }
-        records.set(at, text === null ? null : JSON.parse(text));
+        records.set(at, text === null ? null : oneHanded(JSON.parse(text)));
       }
       return records.get(at);
     };

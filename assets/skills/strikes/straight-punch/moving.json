@@ -23,60 +23,32 @@
       "above": 0.1,
       "below": 0.25,
       "fire": 0.2194164944323229,
-      "timed": {
-        "left": [
-          {
-            "channel": "thoracic rotation right",
-            "level": 1,
-            "from": 0.018894205402851732,
-            "length": 0.3514880760046568
-          },
-          {
-            "channel": "lumbar rotation right",
-            "level": 0.48254901435084274,
-            "from": 0.15478688497815826,
-            "length": 0.45
-          },
-          {
-            "channel": "thoracic flexion",
-            "level": 0.6601989967941946,
-            "from": 0.2828276366840063,
-            "length": 0.24309590314283966
-          },
-          {
-            "channel": "lumbar flexion",
-            "level": 0.1576916207844199,
-            "from": 0.11413454826313968,
-            "length": 0.2777812999548098
-          }
-        ],
-        "right": [
-          {
-            "channel": "thoracic rotation right",
-            "level": -1,
-            "from": 0.018894205402851732,
-            "length": 0.3514880760046568
-          },
-          {
-            "channel": "lumbar rotation right",
-            "level": -0.48254901435084274,
-            "from": 0.15478688497815826,
-            "length": 0.45
-          },
-          {
-            "channel": "thoracic flexion",
-            "level": 0.6601989967941946,
-            "from": 0.2828276366840063,
-            "length": 0.24309590314283966
-          },
-          {
-            "channel": "lumbar flexion",
-            "level": 0.1576916207844199,
-            "from": 0.11413454826313968,
-            "length": 0.2777812999548098
-          }
-        ]
-      },
+      "timed": [
+        {
+          "channel": "thoracic rotation right",
+          "level": -1,
+          "from": 0.018894205402851732,
+          "length": 0.3514880760046568
+        },
+        {
+          "channel": "lumbar rotation right",
+          "level": -0.48254901435084274,
+          "from": 0.15478688497815826,
+          "length": 0.45
+        },
+        {
+          "channel": "thoracic flexion",
+          "level": 0.6601989967941946,
+          "from": 0.2828276366840063,
+          "length": 0.24309590314283966
+        },
+        {
+          "channel": "lumbar flexion",
+          "level": 0.1576916207844199,
+          "from": 0.11413454826313968,
+          "length": 0.2777812999548098
+        }
+      ],
       "steered": true,
       "inside": true,
       "deeper": 0.3
@@ -108,60 +80,32 @@
       "poised": false,
       "above": 0.1,
       "fire": 0.2194164944323229,
-      "timed": {
-        "left": [
-          {
-            "channel": "thoracic rotation right",
-            "level": 1,
-            "from": 0.018894205402851732,
-            "length": 0.3514880760046568
-          },
-          {
-            "channel": "lumbar rotation right",
-            "level": 0.48254901435084274,
-            "from": 0.15478688497815826,
-            "length": 0.45
-          },
-          {
-            "channel": "thoracic flexion",
-            "level": 0.6601989967941946,
-            "from": 0.2828276366840063,
-            "length": 0.24309590314283966
-          },
-          {
-            "channel": "lumbar flexion",
-            "level": 0.1576916207844199,
-            "from": 0.11413454826313968,
-            "length": 0.2777812999548098
-          }
-        ],
-        "right": [
-          {
-            "channel": "thoracic rotation right",
-            "level": -1,
-            "from": 0.018894205402851732,
-            "length": 0.3514880760046568
-          },
-          {
-            "channel": "lumbar rotation right",
-            "level": -0.48254901435084274,
-            "from": 0.15478688497815826,
-            "length": 0.45
-          },
-          {
-            "channel": "thoracic flexion",
-            "level": 0.6601989967941946,
-            "from": 0.2828276366840063,
-            "length": 0.24309590314283966
-          },
-          {
-            "channel": "lumbar flexion",
-            "level": 0.1576916207844199,
-            "from": 0.11413454826313968,
-            "length": 0.2777812999548098
-          }
-        ]
-      },
+      "timed": [
+        {
+          "channel": "thoracic rotation right",
+          "level": -1,
+          "from": 0.018894205402851732,
+          "length": 0.3514880760046568
+        },
+        {
+          "channel": "lumbar rotation right",
+          "level": -0.48254901435084274,
+          "from": 0.15478688497815826,
+          "length": 0.45
+        },
+        {
+          "channel": "thoracic flexion",
+          "level": 0.6601989967941946,
+          "from": 0.2828276366840063,
+          "length": 0.24309590314283966
+        },
+        {
+          "channel": "lumbar flexion",
+          "level": 0.1576916207844199,
+          "from": 0.11413454826313968,
+          "length": 0.2777812999548098
+        }
+      ],
       "steered": false,
       "inside": true,
       "deeper": 0.3
@@ -191,72 +135,38 @@
       "poised": false,
       "above": 0.1,
       "fire": 0.21793900128696336,
-      "timed": {
-        "left": [
-          {
-            "channel": "thoracic rotation right",
-            "level": 0.49367637065365644,
-            "from": 0.11048158759994015,
-            "length": 0.23325096548538035
-          },
-          {
-            "channel": "lumbar rotation right",
-            "level": 1,
-            "from": 0.18732456576895407,
-            "length": 0.2043500701411366
-          },
-          {
-            "channel": "thoracic flexion",
-            "level": -0.7074299086184994,
-            "from": 0.3300056783397954,
-            "length": 0.16172193676521696
-          },
-          {
-            "channel": "lumbar flexion",
-            "level": -0.8363365959024363,
-            "from": 0.3251910583701676,
-            "length": 0.42349028308212566
-          },
-          {
-            "channel": "shoulder.left internal rotation",
-            "level": -0.712263999134667,
-            "from": 0.3524163869444548,
-            "length": 0.43299975236819727
-          }
-        ],
-        "right": [
-          {
-            "channel": "thoracic rotation right",
-            "level": -0.49367637065365644,
-            "from": 0.11048158759994015,
-            "length": 0.23325096548538035
-          },
-          {
-            "channel": "lumbar rotation right",
-            "level": -1,
-            "from": 0.18732456576895407,
-            "length": 0.2043500701411366
-          },
-          {
-            "channel": "thoracic flexion",
-            "level": -0.7074299086184994,
-            "from": 0.3300056783397954,
-            "length": 0.16172193676521696
-          },
-          {
-            "channel": "lumbar flexion",
-            "level": -0.8363365959024363,
-            "from": 0.3251910583701676,
-            "length": 0.42349028308212566
-          },
-          {
-            "channel": "shoulder.right internal rotation",
-            "level": -0.712263999134667,
-            "from": 0.3524163869444548,
-            "length": 0.43299975236819727
-          }
-        ]
-      },
+      "timed": [
+        {
+          "channel": "thoracic rotation right",
+          "level": -0.49367637065365644,
+          "from": 0.11048158759994015,
+          "length": 0.23325096548538035
+        },
+        {
+          "channel": "lumbar rotation right",
+          "level": -1,
+          "from": 0.18732456576895407,
+          "length": 0.2043500701411366
+        },
+        {
+          "channel": "thoracic flexion",
+          "level": -0.7074299086184994,
+          "from": 0.3300056783397954,
+          "length": 0.16172193676521696
+        },
+        {
+          "channel": "lumbar flexion",
+          "level": -0.8363365959024363,
+          "from": 0.3251910583701676,
+          "length": 0.42349028308212566
+        },
+        {
+          "channel": "shoulder.right internal rotation",
+          "level": -0.712263999134667,
+          "from": 0.3524163869444548,
+          "length": 0.43299975236819727
+        }
+      ],
       "steered": false,
       "inside": true,
       "deeper": 0.3

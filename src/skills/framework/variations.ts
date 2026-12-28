@@ -5,7 +5,7 @@ import type { Executor } from "./action.ts";
 import type { ExecutorMaking } from "./executor-part.ts";
 import { fitsAll, type PartConfig } from "../../parts/parts.ts";
 import type { PartLookup } from "../../parts/lookup.ts";
-import { recordFault } from "./records.ts";
+import { recordFault, type Untuned } from "./records.ts";
 
 /** **A part's config that may name a variation** (`Varied`). */
 export type VariedConfig = PartConfig & Varied;
@@ -26,12 +26,12 @@ export type ExecutorVariations<C> = Variations<(making: ExecutorMaking, config: 
 
 /**
  * **What a variation tuned per body reads**: the records it names (`reads`, mind data by model,
- * `SkillRecord`), its own or another variation's, which is how two share one; and the bodies that
- * have them (`bodies`), known before the records load.
+ * `SkillRecord`), its own or another variation's, which is how two share one; and what of a body
+ * has none (`untuned`), known before the records load.
  */
 export interface Recorded {
   readonly reads: readonly DataKey[];
-  readonly bodies: readonly string[];
+  readonly untuned: Untuned;
 }
 
 /** **A variation tuned per body**: what its part makes of it, `V`, and what it reads (`Recorded`). */
@@ -58,7 +58,7 @@ export function variationReads(variations: Variations<Recorded>): (config: Varie
 /**
  * A part's `fits` for its `variations` tuned per body (`Recorded`): why a body of `spec` has no
  * record of a variation of `skill` (its `label`) it runs as `config` names it (the one it names,
- * else each its character has), or null (`recordFault`, of that variation's `bodies`, which
+ * else each its character has), or null (`recordFault`, of that variation's `untuned`, which
  * names the variation where the skill has several), a research tuning in its place whole by
  * `whole` for that variation.
  */
@@ -70,7 +70,7 @@ export function variationRecordFault<T>(
 ): (spec: BodySpec, config: VariedConfig & { readonly tuning?: T }) => string | null {
   const several = Object.keys(variations).length > 1;
   const faults = new Map(Object.entries(variations).map(([name, one]) =>
-    [name, recordFault(several ? `${label} ${name}` : label, one.bodies, (tuning: T) => whole(tuning, name))]));
+    [name, recordFault(several ? `${label} ${name}` : label, one.untuned, (tuning: T) => whole(tuning, name))]));
   return (spec, config) => {
     const named = config.variation;
     for (const variation of named !== undefined ? [named] : variationsItHas(spec, skill)) {

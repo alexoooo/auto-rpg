@@ -26,7 +26,7 @@ export function shortSword(): ItemSpec {
       }
       : {};
   return {
-    name: "short sword", mass: q(.75, "kg", "short sword: mass"), centreOfMass: point([0, .29, 0]),
+    name: "short sword", type: "sword", mass: q(.75, "kg", "short sword: mass"), centreOfMass: point([0, .29, 0]),
     inertia: q([.018, .0001, .018], "kg m2", "short sword: principal moments about its centre"),
     shapes: [{ kind: "capsule", from: point([0, .014, 0]), to: point([0, .106, 0]), radius: q(.014, "m", "short sword: grip radius") }],
     contacts: [

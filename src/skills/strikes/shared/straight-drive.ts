@@ -22,7 +22,9 @@ import type { ContactTarget } from "../../../core/bodies/contact-identity.ts";
 import { bodiesClear, clearAhead, quietToStrike, strikeWindow, trunksClear } from "./strike-window.ts";
 import type { BodySense } from "../../../core/bodies/senses.ts";
 import { sensedActionTarget } from "../../framework/action-aim.ts";
-import { stepShare, timedPushes, validPush, type TimedPush } from "./timed-push.ts";
+import { mirrorPushes, stepShare, timedPushes, validPush, type TimedPush } from "./timed-push.ts";
+import { eachHand, trainedHands, type Hands, type StrikingHand } from "./hands.ts";
+import { opposite } from "../../../core/bodies/mirror.ts";
 import { handConfiguration, closesToStrike } from "../../reach/hand.ts";
 import { keepsWalk, steerChannels, steerFeatures, legsAsks, steerPushes, type SteerChannels, type SteerLayout } from "./steer.ts";
 import type { StrikingFace } from "./carried-face.ts";
@@ -123,7 +125,8 @@ export interface StraightDrive {
   readonly armSpeed?: number;
   readonly trunkSpeed?: number;
   readonly spent?: number;
-  readonly timed?: { readonly left: readonly TimedPush[]; readonly right: readonly TimedPush[] };
+  /** The right hand's; the left's is its mirror (`mirrorDrive`). */
+  readonly timed?: readonly TimedPush[];
 }
 
 /** The settings every straight drive names; the rest are its options. */
@@ -159,8 +162,7 @@ export function validStraightDrivePart(settings: Partial<StraightDrive>): boolea
     && (settings.above === undefined || Number.isFinite(settings.above))
     && (settings.below === undefined || Number.isFinite(settings.below) && settings.below >= 0)
     && (settings.rise === undefined || Number.isFinite(settings.rise))
-    && (settings.timed === undefined
-      || HANDS.every((hand) => Array.isArray(settings.timed![hand]) && settings.timed![hand].every(validPush)));
+    && (settings.timed === undefined || Array.isArray(settings.timed) && settings.timed.every(validPush));
 }
 
 /** Whether `settings` are a straight drive's: each it names valid (`validStraightDrivePart`), and every one it must name named. */
@@ -171,11 +173,13 @@ export function validStraightDrive(settings: Partial<StraightDrive>): settings i
 /** Why a body of `spec` cannot take `settings`' schedule, or null: a channel it pushes that the body lacks. */
 export function timedChannelFault(spec: BodySpec, settings: Pick<StraightDrive, "timed">): string | null {
   const channels = new Set(spec.joints.flatMap((joint) => joint.dofs.map((dof) => `${joint.name} ${dof.positive}`)));
-  const missing = settings.timed
-    ? HANDS.flatMap((hand) => settings.timed![hand].map((push) => push.channel)).filter((channel) => !channels.has(channel))
-    : [];
+  const missing = (settings.timed ?? []).flatMap(({ channel }) => [opposite(channel), channel]).filter((channel) => !channels.has(channel));
   return missing.length ? `has no ${missing.join(", ")} to push` : null;
 }
+
+/** A straight drive's settings for the other hand: its schedule the other side's (`mirrorPushes`), all else the same. */
+export const mirrorDrive = <S extends Pick<StraightDrive, "timed">>(settings: S): S =>
+  settings.timed ? { ...settings, timed: mirrorPushes(settings.timed) } : settings;
 
 /**
  * Whether a body of `spec` can throw a straight drive: a hand effector each side that makes a fist
@@ -233,8 +237,6 @@ interface TrunkGoal {
   readonly angle: number;
 }
 
-const HANDS: readonly Side[] = SIDES;
-
 const facingWork = new Vector3();
 /**
  * The way `foe`'s body faces, world, into `out` (made where null): its upper trunk's forward, the
@@ -276,13 +278,6 @@ export interface StraightDriveOptions {
   readonly label: string;
   /** How its steer reads and pushes (`SteerLayout`): its network's inputs and outputs. */
   readonly layout: SteerLayout;
-  /**
-   * The hands that strike with a carried face (`StrikingFace`), gripped; a hand it names none for is
-   * refused. Absent, each hand strikes with its fist.
-   */
-  readonly faces?: Partial<Record<Side, StrikingFace>>;
-  /** Its steer from what it reads, where a network steers it. */
-  readonly policy?: (features: readonly number[]) => number[];
   /** How it throws its commit, and what it does with the legs (`Throw`): the drive's own (`DRIVE_THROW`) or its skill's. */
   readonly throws: ThrowMaker;
 }
@@ -312,8 +307,8 @@ export interface Throw {
   touches(met: ContactTarget | undefined): boolean;
   /** Whether its commit still holds the arm it is to throw: its stage is `wait`, and `swing` once thrown. */
   waits(): boolean;
-  /** How its commit has ended, `since` s in and touched `touched` s ago (null before); null while it goes on. */
-  ending(since: number, touched: number | null): ActionEnding | null;
+  /** How `hand`'s commit has ended, `since` s in and touched `touched` s ago (null before); null while it goes on. */
+  ending(hand: Side, since: number, touched: number | null): ActionEnding | null;
   /** Its posture as `hand` throws, `since` s into its commit and touched `touched` s ago (null before), its pushes added to `pushes`. */
   drive(view: BodyView, hand: Side, since: number, touched: number | null, pushes: MusclePush[]): Pose;
   /**
@@ -329,13 +324,16 @@ export interface Throw {
   legs(view: BodyView, hand: Side, phase: Phase, lower: number, heading: number): LegsGoal | null;
 }
 
-/** **A throw made for one executor** (`Throw`), of its body, its guard, its technique (`StraightTechnique`) and its settings. */
+/** **A throw made for one executor** (`Throw`), of its body, its guard, its technique (`StraightTechnique`) and its hands' settings. */
 export type ThrowMaker = (made: {
   readonly body: Body;
   readonly guard: Pose;
   readonly technique: StraightTechnique;
-  readonly settings: StraightDrive;
+  readonly hands: DriveHands;
 }) => Throw;
+
+/** What each hand that throws a straight drive strikes with; one with a carried face grips it, one without strikes with its fist. */
+export type DriveHands = Hands<StrikingHand<StraightDrive>>;
 
 /** What a reach finds (`StraightTechnique`'s `reach`): what a throw of a skill's own solves its arm by. */
 export interface StrokeReach {
@@ -505,13 +503,12 @@ export class StraightTechnique {
   readonly steeredChannels: Readonly<Record<Side, SteerChannels>>;
   private readonly body: Body;
   private readonly guard: Pose;
-  private readonly settings: StraightDrive;
-  /** Its steer from what it reads, where a network steers it (`StraightDriveOptions.policy`). */
-  private readonly policy: StraightDriveOptions["policy"];
+  /** What each hand that throws it strikes with (`DriveHands`): a hand asked to throw has its own. */
+  private readonly hands: DriveHands;
   /** What each hand's drive moves (`Limb`). The angles in it are work: each solve writes them before it reads them. */
-  private readonly limbs: Readonly<Record<Side, Limb>>;
+  private readonly limbs: Hands<Limb>;
   /** The channels each hand's schedule names, which are pushed only on it. */
-  private readonly scheduled: Readonly<Record<Side, ReadonlySet<string>>>;
+  private readonly scheduled: Hands<ReadonlySet<string>>;
   /**
    * The target in the body frame, as the last solve left it. It is one step's own reading: a steer
    * reads it in the step its solve wrote it, so dropping it changes no result.
@@ -524,31 +521,25 @@ export class StraightTechnique {
   private readonly struckAt = new Vector3();
   private readonly forward = new Vector3();
 
-  /** A technique on `body` that returns to `guard`, with `settings`, as its skill names it. A body that does not fit is a defect. */
-  constructor(body: Body, guard: Pose, settings: StraightDrive, { label, layout, faces, policy }: StraightDriveOptions) {
+  /** A technique on `body` that returns to `guard`, with its `hands`, as its skill names it. A body that does not fit is a defect. */
+  constructor(body: Body, guard: Pose, hands: DriveHands, { label, layout }: StraightDriveOptions) {
     const spec = body.built.spec;
     if (!straightDriveFits(spec)) throw new Error(`${spec.model} cannot throw the ${label}`);
     this.body = body;
     this.guard = guard;
-    this.settings = settings;
-    this.policy = policy;
+    this.hands = hands;
     this.sense = { left: turnSense("left"), right: turnSense("right") };
-    this.limbs = { left: limbOf(body.built, "left", settings, faces?.left), right: limbOf(body.built, "right", settings, faces?.right) };
+    this.limbs = eachHand(hands, ({ settings, face }, hand) => limbOf(body.built, hand, settings, face));
     const leg = legOf(spec);
     this.steeredChannels = { left: steerChannels("left", leg, layout), right: steerChannels("right", leg, layout) };
-    this.scheduled = {
-      left: new Set((settings.timed?.left ?? []).map((p) => p.channel)),
-      right: new Set((settings.timed?.right ?? []).map((p) => p.channel)),
-    };
-    // Its learner waits on a trainer only where it steers (`StraightDrive.steered`) with no network of its own.
-    const trained = settings.steered !== true || policy !== undefined;
+    this.scheduled = eachHand(hands, ({ settings }) => new Set((settings.timed ?? []).map((p) => p.channel)));
     this.state = {
       seen: { facing: null, guard: null },
       target: [0, 0, 0], aimed: [0, 0, 0], face: 0,
       apart: 0, along: 0,
       fired: null,
       step: 0,
-      learner: learnerOf(layout.inputs.length, layout.interval, { running: false, trained }),
+      learner: learnerOf(layout.inputs.length, layout.interval, { running: false, trained: trainedHands(hands) }),
       shoulders: { left: [0, 0, 0], right: [0, 0, 0] },
     };
   }
@@ -559,7 +550,7 @@ export class StraightTechnique {
    */
   standOff(hand: Side, up: number): number {
     const [across, high, ahead] = this.state.shoulders[hand];
-    const length = this.settings.reach * this.limbs[hand].arm;
+    const length = this.hands[hand]!.settings.reach * this.limbs[hand]!.arm;
     const rise = up - high;
     const ground = Math.sqrt(Math.max(0, length * length - rise * rise));
     return Math.max(0, ahead + Math.sqrt(Math.max(0, ground * ground - across * across)));
@@ -572,16 +563,16 @@ export class StraightTechnique {
    * the floor, its trunk too low to aim at: of 256 punches over .3 m down at one lying, 9% met it.
    */
   heightFits(hand: Side, up: number): boolean {
-    const settings = this.settings;
+    const { settings } = this.hands[hand]!;
     const over = up - this.state.shoulders[hand][1];
-    return Math.abs(over) <= settings.reach * this.limbs[hand].arm && (settings.above === undefined || over <= settings.above)
+    return Math.abs(over) <= settings.reach * this.limbs[hand]!.arm && (settings.above === undefined || over <= settings.above)
       && (settings.below === undefined || -over <= settings.below);
   }
 
-  /** Its blow begins: a steered one's learner runs through it alone. */
-  strike(): void {
+  /** `hand`'s blow begins: a steered one's learner runs through it alone. */
+  strike(hand: Side): void {
     this.state.fired = null;
-    if (this.settings.steered === true) start(this.state.learner);
+    if (this.hands[hand]!.settings.steered === true) start(this.state.learner);
   }
 
   /** Its blow is over, or never began: its learner asks nothing more. */
@@ -595,7 +586,7 @@ export class StraightTechnique {
   }
 
   /**
-   * Reads where each shoulder stands at contact from the head (`DriveMotion.shoulders`), with the legs
+   * Reads where the shoulder of each hand that throws it stands at contact from the head (`DriveMotion.shoulders`), with the legs
    * heading `heading` (the way the root faces where none is given).
    * It runs every step, with a drive under way or not.
    */
@@ -603,7 +594,6 @@ export class StraightTechnique {
     const state = this.state;
     const head = this.head;
     const shoulder = this.shoulder;
-    const hips = this.settings.hips;
     // The head from the centre of mass, across and forward of the way the legs head, and up from the pelvis.
     const r = view.root;
     const centre = view.legs.centre;
@@ -613,8 +603,10 @@ export class StraightTechnique {
     const dx = view.head.x - centre.x;
     const dz = view.head.z - centre.z;
     head.set(dx * c - dz * sn, view.head.y - r.position.y, dx * sn + dz * c);
-    for (const side of HANDS) {
+    for (const side of SIDES) {
       const limb = this.limbs[side];
+      if (!limb) continue;
+      const { hips } = this.hands[side]!.settings;
       const { trunkChain, trunkNames, trunkAngles } = limb;
       for (let j = 0; j < trunkChain.length; j++) {
         const names = trunkNames[j]!;
@@ -636,9 +628,9 @@ export class StraightTechnique {
 
   /** The guard with `hand`'s arm set on the line to the target, `chamber` m from the shoulder. Null with no chamber: the guard itself. */
   chamber(view: BodyView, hand: Side): Pose | null {
-    const settings = this.settings;
+    const { settings } = this.hands[hand]!;
     if (settings.chamber === 0) return null;
-    const limb = this.limbs[hand];
+    const limb = this.limbs[hand]!;
     const posture: Record<string, number> = { ...this.guard };
     this.solve(view, hand, { trunk: "standing", out: () => settings.chamber, elbow: this.guard[`elbow.${hand} flexion`] ?? null });
     for (const f of limb.free) posture[f.name] = limb.angles[f.joint]![f.k]!;
@@ -653,9 +645,9 @@ export class StraightTechnique {
    */
   drive(view: BodyView, hand: Side, since: number, pushes: MusclePush[]): Pose {
     const state = this.state;
-    const settings = this.settings;
-    const limb = this.limbs[hand];
-    const scheduled = this.scheduled[hand];
+    const { settings } = this.hands[hand]!;
+    const limb = this.limbs[hand]!;
+    const scheduled = this.scheduled[hand]!;
     const posture: Record<string, number> = { ...(this.chamber(view, hand) ?? this.guard) };
     const step = state.step;
     this.solve(view, hand, { trunk: "turned", out: (apart) => apart + settings.through, elbow: null });
@@ -667,7 +659,7 @@ export class StraightTechnique {
       if (!scheduled.has(channel) && Math.abs(error) > settings.brake) pushes.push({ channel, sense: error > 0 ? 1 : -1, level: part });
       posture[channel] = goal;
     };
-    if (settings.timed) timedPushes(settings.timed[hand], since, step, pushes);
+    if (settings.timed) timedPushes(settings.timed, since, step, pushes);
     for (const g of limb.goals) push(g.channel, g.angle, 1);
     if (settings.fire !== undefined && state.fired === null && since < settings.lead) {
       const fist = view.pointMotion[fistOn(this.body.built.spec, hand)!]!.knuckles!.position;
@@ -694,9 +686,9 @@ export class StraightTechnique {
    */
   steer(view: BodyView, hand: Side, since: number, pushes: MusclePush[]): void {
     const state = this.state;
-    const limb = this.limbs[hand];
+    const limb = this.limbs[hand]!;
     const learner = state.learner;
-    const outputs = act(learner, this.policy);
+    const outputs = act(learner, this.hands[hand]!.policy);
     if (ask(learner, state.step)) {
       // The shoulder where the trunk stands, against the target the solve left in the body frame.
       const { chain, angles, trunk } = limb;
@@ -721,7 +713,7 @@ export class StraightTechnique {
   reach(view: BodyView, hand: Side, { out, trunk }: {
     readonly out: (apart: number, along: number) => number; readonly trunk: TrunkAt;
   }): StrokeReach {
-    const limb = this.limbs[hand];
+    const limb = this.limbs[hand]!;
     this.solve(view, hand, { trunk, out, elbow: null });
     const goals = limb.goals.map((g) => ({ channel: g.channel, angle: g.angle }));
     const pose = limb.free.map((f) => ({ channel: f.name, angle: limb.angles[f.joint]![f.k]! }));
@@ -737,7 +729,7 @@ export class StraightTechnique {
   private solve(view: BodyView, hand: Side, { trunk, out, elbow }: {
     readonly trunk: TrunkAt; readonly out: (apart: number, along: number) => number; readonly elbow: number | null;
   }): void {
-    const limb = this.limbs[hand];
+    const limb = this.limbs[hand]!;
     const { chain, angles, free, goals } = limb;
     const state = this.state;
     const target = this.target;
@@ -796,7 +788,7 @@ const NONE: ReadonlySet<string> = new Set();
  * asks the legs to stand at its height, halted where its settings or its steer say, the hips
  * turned and the weight shifted as its steer asks (`legsAsks`, `keepsWalk`).
  */
-export const DRIVE_THROW: ThrowMaker = ({ technique, settings }) => {
+export const DRIVE_THROW: ThrowMaker = ({ technique, hands }) => {
   const motion = technique.state;
   return {
     state: {},
@@ -810,9 +802,13 @@ export const DRIVE_THROW: ThrowMaker = ({ technique, settings }) => {
     touches: () => true,
     waits: () => false,
     drive: (view, hand, since, _touched, pushes) => technique.drive(view, hand, since, pushes),
-    ending: (since, touched) => touched !== null && touched >= settings.follow || since >= settings.longest ? { kind: "completed" } : null,
+    ending(hand, since, touched) {
+      const { follow, longest } = hands[hand]!.settings;
+      return touched !== null && touched >= follow || since >= longest ? { kind: "completed" } : null;
+    },
     effectors: () => null,
     legs(view, hand, phase, lower, heading) {
+      const { settings } = hands[hand]!;
       const sense = technique.sense[hand];
       const shift: [number, number] = [0, 0];
       const turn = phase === "commit" ? legsAsks(technique.steeredChannels[hand], motion.learner.outputs, motion.face, sense, shift) : 0;
@@ -834,7 +830,7 @@ export const DRIVE_THROW: ThrowMaker = ({ technique, settings }) => {
 };
 
 /**
- * Whether `hand`'s straight drive at `at` (`technique`'s, with `settings`) can be thrown from where
+ * Whether `hand`'s straight drive at `at` (`technique`'s, with that hand's `settings`) can be thrown from where
  * the body stands, facing `heading`: blocked out of the arm's height band; else ready within its
  * window, its stand-off on the ground from the target, or the window to walk to; the window on the
  * body `on` names, where the target is on one, that body `foe` as it is sensed.
@@ -875,23 +871,22 @@ const comesIn = (seconds: number, view: BodyView, foe: BodySense): readonly [num
 /**
  * **A straight drive's executor**, the straight punch's and the sword thrust's: an instance owns
  * settling, its committed drive and its bounded guard return. Its skill gives it what it is
- * called, its steer's layout and the network that steers it, the faces its hands strike with,
- * and how it throws (`StraightDriveOptions`, `Throw`). With a carried face, from its chamber
+ * called, its steer's layout and how it throws (`StraightDriveOptions`, `Throw`), and what each hand that throws it
+ * strikes with: its settings, the network that steers it and its carried face (`DriveHands`). With a carried face, from its chamber
  * through its drive, the wrist turns the face onto the line from it to the target, facing first
  * (`faceAligner`), and the schedule's and the solve's pushes leave the wrist to it.
  */
-export function straightDriveExecutor(body: Body, guard: Pose, actions: readonly string[], settings: StraightDrive,
+export function straightDriveExecutor(body: Body, guard: Pose, actions: readonly string[], hands: DriveHands,
   resolve: TargetResolver, options: StraightDriveOptions): Executor {
-  const { label, faces } = options;
+  const { label } = options;
   const spec = body.built.spec;
-  if (!validStraightDrive(settings)) throw new Error(`invalid ${label} settings`);
-  const technique = new StraightTechnique(body, guard, settings, options);
+  for (const hand of SIDES) if (hands[hand] && !validStraightDrive(hands[hand].settings)) throw new Error(`invalid ${label} settings`);
+  const technique = new StraightTechnique(body, guard, hands, options);
   const motion = technique.state;
-  const throws = options.throws({ body, guard, technique, settings });
+  const throws = options.throws({ body, guard, technique, hands });
   technique.read(body.view);
-  const clear = (settings.inside ? trunksClear : bodiesClear)(spec);
-  const alignerOf = (hand: Side) => faces?.[hand] ? faceAligner(spec, hand, faces[hand]!) : null;
-  const aligners = { left: alignerOf("left"), right: alignerOf("right") };
+  const clear = eachHand(hands, ({ settings }) => (settings.inside ? trunksClear : bodiesClear)(spec));
+  const aligners = eachHand(hands, ({ face }, hand) => face ? faceAligner(spec, hand, face) : null);
   const aimed = new Vector3();
   const toward = new Float64Array(3);
   /** Whether `hand`'s drive at `at`, on `target`, can be thrown from where the body stands, facing `heading` (`driveReadiness`). */
@@ -900,11 +895,11 @@ export function straightDriveExecutor(body: Body, guard: Pose, actions: readonly
     return driveReadiness(
       view,
       technique,
-      settings,
+      hands[hand]!.settings,
       hand,
       at,
       heading,
-      clearAhead(view, at, heading, foe, clear),
+      clearAhead(view, at, heading, foe, clear[hand]!),
       foe,
       target.kind === "body" ? target.body : undefined,
     );
@@ -926,11 +921,11 @@ export function straightDriveExecutor(body: Body, guard: Pose, actions: readonly
   const thrown = () => throws.waits() ? "wait" : "swing";
   return strikeExecutor(handStroke<HandMotion>({
     label,
-    settle: settings.settle,
-    recover: settings.recover,
+    settle: (hand) => hands[hand]!.settings.settle,
+    recover: (hand) => hands[hand]!.settings.recover,
     state: { motion, throws: throws.state },
     holds: throws.holds,
-    strikesWith: (hand) => !faces || faces[hand] !== undefined,
+    strikesWith: (hand) => hands[hand] !== undefined,
     readiness(view, hand, { action, effector, target }, around) {
       const at = resolve(view, target, action, effector, fromWindow(view, hand, target, around.heading));
       return at ? readyAt(view, hand, target, at, around.heading) : { kind: "blocked", reason: "target has no aim" };
@@ -960,7 +955,7 @@ export function straightDriveExecutor(body: Body, guard: Pose, actions: readonly
       return throws.quiet(view);
     },
     strike(view, live) {
-      technique.strike();
+      technique.strike(live.motion.hand);
       throws.begin();
       live.stage = thrown();
       motion.face = facing(view);
@@ -968,17 +963,18 @@ export function straightDriveExecutor(body: Body, guard: Pose, actions: readonly
     touches: throws.touches,
     over(live, touched) {
       live.stage = thrown();
-      return throws.ending(live.time, touched);
+      return throws.ending(live.motion.hand, live.time, touched);
     },
     returns: () => technique.end(),
     end: () => technique.end(),
     command(view, live, around) {
       const { hand } = live.motion;
+      const { face } = hands[hand]!;
       const pushes: MusclePush[] = [];
       let posture = live.phase === "commit" ? throws.drive(view, hand, live.time, sinceTouch(view, live), pushes)
         : live.phase === "prepare" ? technique.chamber(view, hand) ?? guard : guard;
       const aligner = aligners[hand];
-      const at = faces?.[hand] && view.effectors[`hand.${hand}`]?.points[faces[hand]!.point];
+      const at = face && view.effectors[`hand.${hand}`]?.points[face.point];
       if (aligner && at && live.phase !== "release") {
         // The face's way to the target, from where it stands, body frame.
         intoFrameToRef(view.root, motion.target, aimed);
@@ -989,7 +985,7 @@ export function straightDriveExecutor(body: Body, guard: Pose, actions: readonly
         for (let k = pushes.length - 1; k >= 0; k--) if (aligner.channels.includes(pushes[k]!.channel)) pushes.splice(k, 1);
         aligner.ask(view, toward, posture as Record<string, number>, pushes);
       }
-      const closed = faces?.[hand] ? handConfiguration(spec, `hand.${hand}`, "grip")
+      const closed = face ? handConfiguration(spec, `hand.${hand}`, "grip")
         : closesToStrike(spec, hand) ? handConfiguration(spec, `hand.${hand}`, "fist") : null;
       const leaves = throws.leaves[hand];
       const effectors = throws.effectors(view, hand);

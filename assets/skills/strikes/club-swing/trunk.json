@@ -1,18 +1,17 @@
 {
   "man": {
-    "made": "The swing searched on the Strike drill's still rung (research/swing-drill.mjs: windup, schedule and stand-off, walked in from 1 and 1.4 m and scored at 120 and 480 Hz)",
-    "settings": {
-      "pace": 1.021,
-      "band": 0.15,
-      "aside": 0.15,
-      "follow": 0.02,
-      "longest": 0.5,
-      "recover": 0.376,
-      "reach": 0.48554877761411536,
-      "settle": 0.14513928502235637,
-      "wound": {
-        "left": {},
-        "right": {
+    "club": {
+      "made": "The swing searched on the Strike drill's still rung (research/swing-drill.mjs: windup, schedule and stand-off, walked in from 1 and 1.4 m and scored at 120 and 480 Hz)",
+      "settings": {
+        "pace": 1.021,
+        "band": 0.15,
+        "aside": 0.15,
+        "follow": 0.02,
+        "longest": 0.5,
+        "recover": 0.376,
+        "reach": 0.48554877761411536,
+        "settle": 0.14513928502235637,
+        "wound": {
           "thoracic rotation right": -0.10167318484391519,
           "lumbar rotation right": -0.06578069929898586,
           "thoracic flexion": 0.14306425729433586,
@@ -24,11 +23,8 @@
           "wrist.right flexion": -0.3073715681666247,
           "wrist.right radial deviation": -0.31541821423865257,
           "wrist.right pronation": -0.7673012999556903
-        }
-      },
-      "timed": {
-        "left": [],
-        "right": [
+        },
+        "timed": [
           {
             "channel": "thoracic rotation right",
             "level": 0.6200680801278398,

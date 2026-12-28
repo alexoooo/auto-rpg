@@ -10,7 +10,8 @@ import { carriedStrikePart, type CarriedStrikeRecords } from "../shared/carried-
 import { strike } from "../shared/strike.ts";
 import type { StrikeConfig, StrikeSettings } from "../shared/strike-skill.ts";
 import {
-  DRIVE_THROW, STRAIGHT_DRIVE_KEYS, straightDriveExecutor, straightDriveFits, timedChannelFault, validStraightDrive, validStraightDrivePart,
+  DRIVE_THROW, mirrorDrive, STRAIGHT_DRIVE_KEYS,
+  straightDriveExecutor, straightDriveFits, timedChannelFault, validStraightDrive, validStraightDrivePart,
   type StraightDrive,
 } from "../shared/straight-drive.ts";
 import { checkedLayout, type SteerLayout } from "../shared/steer.ts";
@@ -33,6 +34,7 @@ const SWORD_THRUST_SETTINGS: StrikeSettings<SwordThrust> = deepFreeze({
   validPart: validSwordThrustPart,
   valid: validSwordThrust,
   channelFault: timedChannelFault,
+  mirrored: mirrorDrive,
 });
 
 /**
@@ -68,18 +70,13 @@ const TRUNK_OPENING = handSet<ConfigFor<"aim">>({
 const SWORD_THRUST_PART = carriedStrikePart({
   // A sword, point up.
   icon: "M12 1l2 4.5V15h-4V5.5ZM6.5 15h11v2h-11ZM11 17h2v3h-2ZM12 20a1.2 1.2 0 1 1 0 2.4a1.2 1.2 0 0 1 0-2.4Z",
-  kind: "sword-thrust", label: "Sword thrust", item: "sword", mechanism: "point",
-  variations: { drive: { data: "sword-thrust/drive", bodies: meta.bodies, layout: SWORD_THRUST_LAYOUT } },
+  kind: "sword-thrust", label: "Sword thrust", weapon: "sword", mechanism: "point",
+  variations: { drive: { data: "sword-thrust/drive", tuned: meta.bodies, layout: SWORD_THRUST_LAYOUT } },
   settings: SWORD_THRUST_SETTINGS,
   fits: [fitsWhen(straightDriveFits, "needs both arms on the upper trunk and a thoracic joint")],
-  executor: ({ body, guard, actions, settings, resolve, faces, policy }) =>
-    straightDriveExecutor(body, guard, actions, settings, resolve, {
-      label: "sword thrust",
-      layout: SWORD_THRUST_LAYOUT,
-      throws: DRIVE_THROW,
-      faces,
-      ...(policy ? { policy } : {}),
-    }),
+  executor: ({ body, guard, actions, hands, resolve }) =>
+    straightDriveExecutor(body, guard, actions, hands, resolve,
+      { label: "sword thrust", layout: SWORD_THRUST_LAYOUT, throws: DRIVE_THROW }),
 });
 
 /** **The sword thrust**, with the hand that holds the sword, at the trunk's opening. */

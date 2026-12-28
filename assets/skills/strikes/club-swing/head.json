@@ -1,18 +1,17 @@
 {
   "man": {
-    "made": "The strongest well-formed bonk searched on the Strike drill's bonk rung at 120 and 480 Hz (research/skills/strikes/swing/swing-drill.mjs --blow bonk --protocol bonk --other empty --feasible --near --footing --rates 120,480 --gaps 1,1.2,1.4 --across 0,0.2: windup, schedule, stand-off and footing)",
-    "settings": {
-      "pace": 1.021,
-      "band": 0.15,
-      "aside": 0.15,
-      "follow": 0.02,
-      "longest": 0.5,
-      "recover": 0.376,
-      "reach": 0.8246880729470698,
-      "settle": 0.1411106375790009,
-      "wound": {
-        "left": {},
-        "right": {
+    "club": {
+      "made": "The strongest well-formed bonk searched on the Strike drill's bonk rung at 120 and 480 Hz (research/skills/strikes/swing/swing-drill.mjs --blow bonk --protocol bonk --other empty --feasible --near --footing --rates 120,480 --gaps 1,1.2,1.4 --across 0,0.2: windup, schedule, stand-off and footing)",
+      "settings": {
+        "pace": 1.021,
+        "band": 0.15,
+        "aside": 0.15,
+        "follow": 0.02,
+        "longest": 0.5,
+        "recover": 0.376,
+        "reach": 0.8246880729470698,
+        "settle": 0.1411106375790009,
+        "wound": {
           "thoracic rotation right": -0.19244133984796813,
           "lumbar rotation right": 0.006877051293613948,
           "thoracic flexion": 0.10618283639397619,
@@ -25,20 +24,8 @@
           "wrist.right flexion": -1.1076463948040656,
           "wrist.right radial deviation": 0.18088542936612917,
           "wrist.right pronation": -0.1973395446319839
-        }
-      },
-      "footing": {
-        "left": {
-          "left": [
-            0.993191212122683,
-            -0.021917519021002363
-          ],
-          "right": [
-            0.8812161142743229,
-            0.3043990126911773
-          ]
         },
-        "right": {
+        "footing": {
           "left": [
             0.8812161142743229,
             -0.3043990126911773
@@ -47,11 +34,8 @@
             0.993191212122683,
             0.021917519021002363
           ]
-        }
-      },
-      "timed": {
-        "left": [],
-        "right": [
+        },
+        "timed": [
           {
             "channel": "thoracic rotation right",
             "level": -0.34834919376513307,
