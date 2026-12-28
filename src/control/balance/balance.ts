@@ -238,9 +238,10 @@ function commandStep(s: Balance, muscles: MuscleReading, asked: BalanceGoal | nu
   work.dt = dt;
   bindChannels(s, muscles);
   askNothing(s);
-  // Following ahead (`BalanceTuning.ahead`), the stride keeps its own acceleration and the pace follows by both (`towardWalk`).
-  const follow = s.tuning.ahead ? Infinity : s.tuning.follow;
-  work.stepTuning = strideWithin(asked?.step ?? s.tuning.step, s.tuning.least, follow, s.tuning.launch);
+  // Following ahead or as it starts (`BalanceTuning.ahead`, `starts`), the stride keeps its own acceleration and the pace follows by both
+  // (`towardWalk`).
+  const follow = s.tuning.ahead || s.tuning.starts ? Infinity : s.tuning.follow;
+  work.stepTuning = strideWithin(asked?.step ?? s.tuning.step, s.tuning.least, follow, s.tuning.launch, s.tuning.starts);
   const { flies, heightAtPace } = work.stepTuning;
   const raised = flies && heightAtPace !== undefined ? heightAtPace * hypot(s.state.pace[0], s.state.pace[1]) : 0;
   work.height = asked ? asked.height + raised : 0;

@@ -35,6 +35,7 @@ interface BalanceConfig extends Varied {
  * and its hips turned to their heading in 0.1 s, not 0.15: at 0.05 s he wobbles and falls.
  * `stepsround` is `stepwise` with a swing going round the bearing foot by its time (`BalanceTuning.roundly`).
  * `halting` is `stepsround` with a walk asked to stand stopped at once (`BalanceTuning.halts`).
+ * `starting` is `halting` with a walk starting the way it is asked, whichever way it faces (`BalanceTuning.starts`).
  */
 const PUSH: BalanceTuning = {
   least: 0.225, follow: 0.75, ahead: true, sooner: true, quicker: true, landings: 3, launch: { peak: 0.4, rise: 1 },
@@ -46,6 +47,7 @@ export const BALANCE_VARIATIONS: Variations<BalanceTuning> = deepFreeze({
   striding: { ...PUSH, thrown: 0.1, stepwise: true, along: true, seconds: { ...BALANCE_SECONDS, turn: 0.1 } },
   stepsround: { ...PUSH, thrown: 0.1, stepwise: true, roundly: true },
   halting: { ...PUSH, thrown: 0.1, stepwise: true, roundly: true, halts: true },
+  starting: { ...PUSH, thrown: 0.1, stepwise: true, roundly: true, halts: true, starts: true },
 });
 
 /** The settings of a body of `spec`: its calibration's, its variation's, its config's and an experiment's, each over the last. */
@@ -70,8 +72,8 @@ export const BALANCE_PART = deepFreeze<BalancePart<BalanceConfig>>({
   defaults: { kind: "balance" },
   keys: { kind: true, variation: true, tuning: true },
   tuning: [
-    "seconds", "track", "recovery", "step", "least", "follow", "ahead", "along", "halts", "sooner", "quicker", "thrown", "landings",
-    "launch", "stepwise", "roundly",
+    "seconds", "track", "recovery", "step", "least", "follow", "ahead", "along", "starts", "halts", "sooner", "quicker", "thrown",
+    "landings", "launch", "stepwise", "roundly",
   ],
   reference: { fits: soleRefusal, read: standingHeight },
   fits: fitsAll(soleRefusal, variationFault("balance", "balance", BALANCE_VARIATIONS), unchosenFault("balance", "balance")),
@@ -88,6 +90,8 @@ export const BALANCE_PART = deepFreeze<BalancePart<BalanceConfig>>({
       ? ["balance's ahead is whether a walk's pace speeds up along its facing at its stride's own acceleration, true or false"]
     : config.tuning.along !== undefined && typeof config.tuning.along !== "boolean"
       ? ["balance's along is whether a walk's pace follows along its facing at its stride's own acceleration, true or false"]
+    : config.tuning.starts !== undefined && typeof config.tuning.starts !== "boolean"
+      ? ["balance's starts is whether a walk starts the way it is asked, true or false"]
     : config.tuning.halts !== undefined && typeof config.tuning.halts !== "boolean"
       ? ["balance's halts is whether a walk asked to stand stops at once, true or false"]
     : config.tuning.sooner !== undefined && typeof config.tuning.sooner !== "boolean"

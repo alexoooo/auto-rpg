@@ -489,14 +489,15 @@ function outside(s: StepPiece, velocity: Vector3, of: readonly FootState[]): num
  * walks. A body taken over moving, with no stride of its own, is not standing, and is caught as it
  * goes; one stood on a foot ahead of it, as a step back leaves it, would fall back off it.
  */
-function fallsToStart({ feet, centre, velocity, g, start, heading, tuning, last, begun, under }: WalkAsk): boolean {
+function fallsToStart(ask: WalkAsk): boolean {
+  const { feet, centre, velocity, g, start, tuning, last, under } = ask;
   if (!tuning.fallsToStart || last || under) return false;
   const w = pendulumRate(g, overSoles(feet, centre));
   const xi = centre.x + velocity.x / w;
   const zi = centre.z + velocity.z / w;
   const [hx, hz] = withinSupport(pressureRegions(feet), xi, zi, 0);
   if (hx !== xi || hz !== zi) return false;
-  const { front, heel } = feet.find((f) => f.side !== (begun ?? startingSide(feet, start, heading)))!.ends;
+  const { front, heel } = feet.find((f) => f.side !== firstSide(ask))!.ends;
   const along = (point: Vector3): number => (point.x - centre.x) * start[0] + (point.z - centre.z) * start[1];
   return Math.min(along(front.middle), along(heel.middle)) <= 0;
 }
@@ -861,12 +862,20 @@ function startingSide(feet: readonly FootState[], walk: readonly [number, number
   return across < -STRAIGHT * hypot(walk[0], walk[1]) ? "left" : "right";
 }
 
+/**
+ * The foot the walk of `ask` starts with from a stand: the one it had begun with, else `startingSide`'s, facing as its feet do where it
+ * turns by its steps.
+ */
+function firstSide({ feet, start, heading, begun, stepwise }: WalkAsk): Side {
+  return begun ?? startingSide(feet, start, stepwise ? plantedHeading(feet, heading) : heading);
+}
+
 /** The share of a walk's speed below which its part across the heading goes straight (`startingSide`). */
 const STRAIGHT = 1e-9;
 
 /**
  * A walk's next step at the velocity `walk`, world (x, z), m/s: the foot other than `last`'s steps,
- * or, starting, the one it had `begun` with, or `startingSide` gives for the walk it starts by (`start`).
+ * or, starting, `firstSide`'s for the walk it starts by (`start`).
  *
  * The capture point xi = c + v / w, the body falling about a point p of the bearing sole, runs to
  * e = p + (xi - p) exp(w T) by the swing's end T (Kajita et al. 2001). In a steady walk, each step
@@ -885,9 +894,8 @@ const STRAIGHT = 1e-9;
  * lands leaning from `hipPlan`, the height the plan holds them at (`landingLeanOf`).
  */
 function walkStep(ask: WalkAsk): Planned<WalkSwing> {
-  const { feet, centre, velocity, g, walk, heading, tuning, hip, hipPlan, bend, last, under, start, stepwise, reserve = 1 } = ask;
-  const side: Side = under ? named(feet, under.foot).side : last ? otherSide(last)
-    : ask.begun ?? startingSide(feet, start, stepwise ? plantedHeading(feet, heading) : heading);
+  const { feet, centre, velocity, g, walk, tuning, hip, hipPlan, bend, last, under, stepwise, reserve = 1 } = ask;
+  const side: Side = under ? named(feet, under.foot).side : last ? otherSide(last) : firstSide(ask);
   const foot = feet.find((f) => f.side === side)!;
   const bearer = feet.find((f) => f !== foot)!;
   const b = bearer.middle;
@@ -1443,6 +1451,7 @@ export function aimRecovery(s: StepPiece): void {
  * taken at the stride's own, started him 0.17 s sooner in his bouts and walked him into the first
  * blow: he landed it 0.087 ± 0.015 a bout less often, and scored 0.060 ± 0.020 lower. A stride that flies (`StepTuning.flies`)
  * goes at its own, its run's stop handed to its walk at 1.5 to 2 m/s: held to `follow`, it stood 0.45 s later.
+ * Following as it starts (`BalanceTuning.starts`), the way it speeds up is the walk's in place of the facing.
  * Following along (`BalanceTuning.along`), each part of a change goes at its own rate: along the facing, faster or slower while the pace
  * stays forward, at the stride's own; across it and backward, at `follow`. Asked 60 degrees to one side of his facing and the
  * other each half second, the Warrior fell in 28 of 36 trials following every change at 2 m/s², and in none following along.
@@ -1466,9 +1475,9 @@ function towardWalk(
     return [pace[0] + a * fx + b * fz, pace[1] + a * fz - b * fx];
   }
   let rate = accel;
-  if (s.tuning.ahead && s.work.stepTuning.flies !== true) {
-    const fx = sin(heading);
-    const fz = cos(heading);
+  if ((s.tuning.ahead || s.tuning.starts) && s.work.stepTuning.flies !== true) {
+    const asked = s.tuning.starts ? hypot(walk[0], walk[1]) : 0;
+    const [fx, fz] = asked > 0 ? [walk[0] / asked, walk[1] / asked] : [sin(heading), cos(heading)];
     const along = dx * fx + dz * fz;
     const follow = Math.min(accel, s.tuning.follow);
     const ahead = hypot(dx - along * fx, dz - along * fz) <= follow * seconds && along > 0 && pace[0] * fx + pace[1] * fz >= 0;

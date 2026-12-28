@@ -71,9 +71,9 @@ export const DEFAULT_BALANCE = "push";
 export const balanceOf = (spec: Pick<BodySpec, "skills">): string =>
   chosenVariation(spec, "balance", { kind: "balance" }) ?? DEFAULT_BALANCE;
 
-/** The balance variations not measured themselves that read another's measurements: each but turns, rounds a foot or stops its own way. */
+/** The balance variations not measured themselves that read another's: each but turns, rounds a foot, stops or starts its own way. */
 const MEASURED_AS: Readonly<Record<string, string>> = Object.freeze({ stepwise: "thrown", striding: "thrown", stepsround: "thrown",
-  halting: "thrown" });
+  halting: "thrown", starting: "thrown" });
 const measuredAs = (balance: string): string => MEASURED_AS[balance] ?? balance;
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>

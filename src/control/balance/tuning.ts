@@ -52,6 +52,14 @@ export interface BalanceTuning {
    */
   readonly along?: boolean;
   /**
+   * Whether a walk starts the way it is asked, whichever way it faces: falling that way before its first lift
+   * (`StepTuning.fallsToStart`), and speeding up along it at its stride's own acceleration, `follow` holding every other
+   * change; none, `ahead` says. Asked aside from a stand, the Warrior shifted his weight away from his way to lift the foot on
+   * that side, landed it where it stood, and had gone nowhere in 1.1 s: a place 1.2 m off took him 3.8 s, 2.4 with this, 2.7
+   * and 3.7 with either half alone.
+   */
+  readonly starts?: boolean;
+  /**
    * Whether a walk asked to stand stops at once, as a goal's `BalanceGoal.halt` asks; none, its pace comes down within
    * `follow`. Slowed so from 1.3 m/s, the Warrior went on 2.06 m in 7.2 steps, and stopped at once .91 m in 1.9.
    */
@@ -498,6 +506,7 @@ export interface ResolvedBalance {
   readonly follow: number;
   readonly ahead: boolean;
   readonly along: boolean;
+  readonly starts: boolean;
   readonly halts: boolean;
   readonly sooner: boolean;
   readonly quicker: boolean;
@@ -518,6 +527,7 @@ export function resolveBalance(tuning: BalanceTuning): ResolvedBalance {
     follow: tuning.follow ?? Infinity,
     ahead: tuning.ahead ?? false,
     along: tuning.along ?? false,
+    starts: tuning.starts ?? false,
     halts: tuning.halts ?? false,
     sooner: tuning.sooner ?? false,
     quicker: tuning.quicker ?? false,
@@ -543,17 +553,21 @@ const HELD = new WeakMap<StepTuning, Map<string, StepTuning>>();
 /**
  * `step` with its swing no quicker than `least`, s (`BalanceTuning.least`), and its pace following
  * the walk asked no faster than `follow`, m/s² (`BalanceTuning.follow`); `step` itself where it is
- * within both; and launched by `launch` (`BalanceTuning.launch`, `StepTuning.launch`).
+ * within both; launched by `launch` (`BalanceTuning.launch`, `StepTuning.launch`); and falling to start where it `starts`
+ * (`BalanceTuning.starts`), or of itself.
  */
-export function strideWithin(step: StepTuning, least: number, follow: number, launch: ResolvedBalance["launch"] = null): StepTuning {
-  if (step.seconds >= least && step.accel <= follow && launch === null) return step;
+export function strideWithin(
+  step: StepTuning, least: number, follow: number, launch: ResolvedBalance["launch"] = null, starts = false,
+): StepTuning {
+  if (step.seconds >= least && step.accel <= follow && launch === null && !starts) return step;
   let by = HELD.get(step);
   if (!by) HELD.set(step, by = new Map());
-  const key = `${least} ${follow} ${launch?.peak}`;
+  const key = `${least} ${follow} ${launch?.peak} ${starts}`;
   let held = by.get(key);
   if (!held) {
     const launched = launch === null ? {} : { launch: { peak: launch.peak } };
-    held = Object.freeze({ ...step, seconds: Math.max(step.seconds, least), accel: Math.min(step.accel, follow), ...launched });
+    held = Object.freeze({ ...step, seconds: Math.max(step.seconds, least), accel: Math.min(step.accel, follow), ...launched,
+      ...(starts ? { fallsToStart: true } : {}) });
     by.set(key, held);
   }
   return held;

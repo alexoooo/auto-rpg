@@ -113,6 +113,8 @@ measured**: without that table the Rogues stood two minutes without a strike.
 - **A swing going round the standing foot by its time** (`balance/stepsround`, his default): by its way, a foot owed a few centimetres early in its
   step was asked metres aside, and such recoveries fell 10.2 in 100 more. Level in the Crypt and in bouts. *Shown*, empty-handed.
 - **A walk told to stand stops at once** (`balance/halting`, a setting): from 1.3 m/s on by .9 m in 2 steps for 2.1 in 7, no falls in 32. *Shown on the drill.*
+- **A walk starts the way it is asked, whichever way it faces** (`balance/starting`, a setting): falling that way before its first lift and
+  speeding up along it at its stride's rate, he is 1.2 m aside in 2.4 s for 3.8; either alone gives 1.0 s and .1. Falls 2 in 160 for 0. *Shown on the drill.*
 
 **Does not work, and why**
 
