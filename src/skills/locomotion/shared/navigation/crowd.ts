@@ -2,7 +2,7 @@ import type { GaitLimits } from "../../../framework/locomotion-part.ts";
 import { stoppingWithin } from "../travel.ts";
 import { cos, hypot, sin } from "../../../../core/math/real.ts";
 import { gaitPace } from "../../../../control/balance/walk-envelope.ts";
-import { bodyClearance, sensedBounds } from "./sensed-bounds.ts";
+import { bodyClearance, sensedHeights } from "./sensed-bounds.ts";
 import type { GroundPoint } from "../../../framework/movement.ts";
 import type { SolidSense } from "../../../../core/bodies/object-senses.ts";
 import type { Senses } from "../../../../core/bodies/senses.ts";
@@ -66,33 +66,63 @@ interface CrowdWalk {
   readonly held: boolean;
 }
 
-/** Each sensed body's reach (`reachOf`) as it was last read, and the observation time it was read at: one reading for every walker. */
-const REACHES = new WeakMap<Senses["others"][number], { time: number; reach: number }>();
+type Other = Senses["others"][number];
 
 /**
- * How far a body's parts reach about its centre of mass across the ground, m: its trunk's
- * clearance, or farther where a part is. Read once for every walker while the body keeps its
- * observation time (`BodySense.time`); a body with none is read at every ask.
+ * `read` of a sensed body, kept while the body keeps its observation time (`BodySense.time`), so a mind that asks many times in a
+ * step reads it once. A body with no observation time is read at every ask.
  */
-function reachOf(other: Senses["others"][number]): number {
-  if (other.time === undefined) return reachAnew(other);
-  const kept = REACHES.get(other);
-  if (kept && kept.time === other.time) return kept.reach;
-  const reach = reachAnew(other);
-  if (kept) {
-    kept.time = other.time;
-    kept.reach = reach;
-  } else REACHES.set(other, { time: other.time, reach });
-  return reach;
+function onceSensed<T>(read: (other: Other) => T): (other: Other) => T {
+  const kept = new WeakMap<Other, { time: number; value: T }>();
+  return (other) => {
+    if (other.time === undefined) return read(other);
+    const found = kept.get(other);
+    if (found && found.time === other.time) return found.value;
+    const value = read(other);
+    if (found) {
+      found.time = other.time;
+      found.value = value;
+    } else kept.set(other, { time: other.time, value });
+    return value;
+  };
 }
 
-function reachAnew(other: Senses["others"][number]): number {
+/** How far a body's parts reach about its centre of mass across the ground, m: its trunk's clearance, or farther where a part is. */
+const reachOf = onceSensed((other) => {
   let most = bodyClearance(other.spec);
   for (const segment of other.segments.values()) {
     most = Math.max(most, hypot(segment.centre.x - other.centre.x, segment.centre.z - other.centre.z));
   }
   return most;
-}
+});
+
+/**
+ * The ground a fallen body lies on now, m: the box about its parts' centres, `CROWD.reach` wider, rounded out to `CROWD.grid`,
+ * spanning its sensed colliders' height; null for one with no part or no collider sensed.
+ */
+const footprintOf = onceSensed((other) => {
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minZ = Infinity;
+  let maxZ = -Infinity;
+  for (const segment of other.segments.values()) {
+    minX = Math.min(minX, segment.centre.x);
+    maxX = Math.max(maxX, segment.centre.x);
+    minZ = Math.min(minZ, segment.centre.z);
+    maxZ = Math.max(maxZ, segment.centre.z);
+  }
+  const { low, high } = sensedHeights(other);
+  if (!Number.isFinite(minX) || !Number.isFinite(low)) return null;
+  const g = CROWD.grid;
+  return {
+    x0: Math.floor((minX - CROWD.reach) / g) * g,
+    x1: Math.ceil((maxX + CROWD.reach) / g) * g,
+    y0: low,
+    y1: high,
+    z0: Math.floor((minZ - CROWD.reach) / g) * g,
+    z1: Math.ceil((maxZ + CROWD.reach) / g) * g,
+  };
+});
 
 /**
  * Where a walker keeps each fallen body lying (`fallenSolids`), by id: its
@@ -113,7 +143,7 @@ interface Lying {
 
 /**
  * The footprint of each fallen body of either side, down or out of the fight, as `senses` show it now, `was` being what was kept of
- * them: the box about its parts' centres, `CROWD.reach` wider, rounded out to `CROWD.grid`, spanning its sensed colliders' height.
+ * them (`footprintOf`).
  * It writes nothing of `was`: whoever steps keeps the answer for the next step, and whoever only asks lets it go.
  *
  * A footprint grows from the one kept to take in where the parts lie now, so a body twitching where it lies comes to one footprint
@@ -124,28 +154,9 @@ export function lyingNow(senses: Pick<Senses, "others">, was: FallenMemory): Fal
   let now: Map<string, Lying> | null = null;
   for (const other of senses.others) {
     if (!(other.down || other.out)) continue;
-    let minX = Infinity;
-    let maxX = -Infinity;
-    let minZ = Infinity;
-    let maxZ = -Infinity;
-    let y0 = Infinity;
-    let y1 = -Infinity;
-    for (const segment of other.segments.values()) {
-      minX = Math.min(minX, segment.centre.x);
-      maxX = Math.max(maxX, segment.centre.x);
-      minZ = Math.min(minZ, segment.centre.z);
-      maxZ = Math.max(maxZ, segment.centre.z);
-    }
-    for (const shape of sensedBounds(other)) if (shape.kind === "box") {
-      y0 = Math.min(y0, shape.centre[1] - shape.size[1] / 2);
-      y1 = Math.max(y1, shape.centre[1] + shape.size[1] / 2);
-    }
-    if (!Number.isFinite(minX) || !Number.isFinite(y0)) continue;
-    const g = CROWD.grid;
-    const x0 = Math.floor((minX - CROWD.reach) / g) * g;
-    const x1 = Math.ceil((maxX + CROWD.reach) / g) * g;
-    const z0 = Math.floor((minZ - CROWD.reach) / g) * g;
-    const z1 = Math.ceil((maxZ + CROWD.reach) / g) * g;
+    const lies = footprintOf(other);
+    if (!lies) continue;
+    const { x0, x1, y0, y1, z0, z1 } = lies;
     const kept = was.get(other.id);
     (now ??= new Map()).set(other.id, kept && hypot(other.centre.x - kept.x, other.centre.z - kept.z) <= CROWD.settled ? {
       x0: Math.min(kept.x0, x0),
