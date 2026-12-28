@@ -1,4 +1,5 @@
 import { Quaternion, Vector3 } from "./math/vector.ts";
+import type { Quantity } from "./quantity.ts";
 
 /**
  * **State**: what a step writes and a later step reads, as plain data that saves and loads whole.
@@ -77,12 +78,16 @@ export function saveState(root: object): Saved {
   return copy(root, "state");
 }
 
+/** What a `Quantity` keeps of how it was worked out: constant, read by no step, and as long as its working was. */
+const WORKED_OUT = "provenance" satisfies keyof Quantity;
+
 /**
  * **The shape of the state under `root`**, 16 hex digits: each record's keys, each container's
  * kind and length, each value's kind and where two slots hold one object; never a value. A state's
  * shape moves as it is stepped (a slot filled, a list grown), so two states are compared as built:
  * of one shape there, their code keeps the same memory, and a save of one fits the other. What
- * hangs on an object of `except` is left out.
+ * hangs on an object of `except` is left out, and where a quantity's number came from (`WORKED_OUT`): two measured
+ * tables of one kind are one shape, whichever of their cells a trial held in.
  */
 export function stateShape(root: object, except: readonly object[] = []): string {
   let a = 0x811c9dc5;
@@ -128,7 +133,7 @@ export function stateShape(root: object, except: readonly object[] = []): string
       put(`set${value.size}`);
       for (const key of value) put(String(key));
     } else {
-      const keys = Object.keys(value).sort();
+      const keys = Object.keys(value).filter((key) => key !== WORKED_OUT).sort();
       put(`{${keys.length}`);
       for (const key of keys) {
         put(key);
