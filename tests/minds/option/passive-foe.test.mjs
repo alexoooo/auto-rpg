@@ -40,7 +40,7 @@ test("a Mind that chooses without a search walks up to a foe that stands still a
 /** How long `mind`, thrown down along (x, z) at 4 m/s beside a foe that does nothing, lies before it has stood a second, s; null where it has not in 20. */
 async function liesFor(mind, x, z) {
   // The pose he is thrown from is one: from some, knee spring goes round between its stages and the reflex has no other way up.
-  const thrown = { ...fighter, skills: characterSkills("man", ["walk/staggered"]) };
+  const thrown = { ...fighter, skills: characterSkills("man", ["walk/staggered", "balance/stepwise"]) };
   const { world, duel, dispose } = await builtBout({ ...thrown, mind: "noop" }, { ...thrown, mind }, 5);
   try {
     const { segments } = duel.duelists.right.built, head = segments.get("head").pose.position;

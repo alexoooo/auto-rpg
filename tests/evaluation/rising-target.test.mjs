@@ -27,11 +27,11 @@ test("Warrior unproduced fall is excluded from recovery statistics", () => {
  * A Warrior club-and-buckler shove held once must produce a fall with escalating retries, so the
  * fixture holds no unproduced fall. Drills do not establish fixture coverage. The saved fixture's
  * was at 213.75 deg; since he rests in the staggered carriage, that one fells him at once and
- * 191.25 is held.
+ * 191.25 was held, and since his swings go round his standing foot by their time, 168.75 is.
  */
 test("held Warrior club-and-buckler shove escalates to an actual fall", async () => {
   const { MINDS } = await import("../../src/app/catalog.ts");
-  const built = await buildFall({model:"man", loadout:{left:"buckler",right:"club"}, seed:1, start:"shoved", degrees:191.25, steadiness:0, grit:0, gusts:false, target:true, mind:MINDS["option-standard"].config}, DEFAULT_ENGINE);
+  const built = await buildFall({model:"man", loadout:{left:"buckler",right:"club"}, seed:1, start:"shoved", degrees:168.75, steadiness:0, grit:0, gusts:false, target:true, mind:MINDS["option-standard"].config}, DEFAULT_ENGINE);
   assert.ok(!("refused" in built), "the observed missing-fall recipe must construct");
   try {
     while (built.state.check.takeover === null && !built.ended) { built.world.step(); built.afterStep(); }

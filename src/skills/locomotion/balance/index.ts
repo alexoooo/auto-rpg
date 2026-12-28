@@ -34,7 +34,7 @@ interface BalanceConfig extends Varied {
  * `striding` is `stepwise` with its pace along its facing following at its stride's own rate, a stop's too (`BalanceTuning.along`),
  * and its hips turned to their heading in 0.1 s, not 0.15: at 0.05 s he wobbles and falls.
  * `stepsround` is `stepwise` with a swing going round the bearing foot by its time (`BalanceTuning.roundly`).
- * `halting` is `stepwise` with a walk asked to stand stopped at once (`BalanceTuning.halts`).
+ * `halting` is `stepsround` with a walk asked to stand stopped at once (`BalanceTuning.halts`).
  */
 const PUSH: BalanceTuning = {
   least: 0.225, follow: 0.75, ahead: true, sooner: true, quicker: true, landings: 3, launch: { peak: 0.4, rise: 1 },
@@ -45,7 +45,7 @@ export const BALANCE_VARIATIONS: Variations<BalanceTuning> = deepFreeze({
   stepwise: { ...PUSH, thrown: 0.1, stepwise: true },
   striding: { ...PUSH, thrown: 0.1, stepwise: true, along: true, seconds: { ...BALANCE_SECONDS, turn: 0.1 } },
   stepsround: { ...PUSH, thrown: 0.1, stepwise: true, roundly: true },
-  halting: { ...PUSH, thrown: 0.1, stepwise: true, halts: true },
+  halting: { ...PUSH, thrown: 0.1, stepwise: true, roundly: true, halts: true },
 });
 
 /** The settings of a body of `spec`: its calibration's, its variation's, its config's and an experiment's, each over the last. */

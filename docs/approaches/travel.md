@@ -1,6 +1,6 @@
 # Travel
 
-**Where it stands.** The Warrior walks `upright` on `balance/stepwise`, rising out of his guard by his pace and sinking
+**Where it stands.** The Warrior walks `upright` on `balance/stepsround`, rising out of his guard by his pace and sinking
 into it as he stops, and holds no run by default; the Rogue and the
 Skeleton walk square on `balance/push` and run on the clip cycle `cycle-run` under one learned actor. That run
 reaches 4 m/s from rest and holds 4.73, but cannot start by itself, go under 2.75 m/s or stop quickly; `sprint`, the

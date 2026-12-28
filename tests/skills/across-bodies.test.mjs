@@ -29,7 +29,7 @@ test("a body lying across fallen ones, a foot on the floor, is not read as on it
     mind: { kind: "noop:mind" }, out: () => true,
   }));
   const man = enlist(world, {
-    ...given, id: "man", side: "man", name: "man", spec: { ...modelSpec("man"), skills: characterSkills("man", ["walk/staggered"]) }, at: [0, 0, 0], heading, out: () => false,
+    ...given, id: "man", side: "man", name: "man", spec: { ...modelSpec("man"), skills: characterSkills("man", ["walk/staggered", "balance/stepwise"]) }, at: [0, 0, 0], heading, out: () => false,
     mind: CONTEXT.defaultMind("man", { left: "empty", right: "empty" }),
   });
   try {
