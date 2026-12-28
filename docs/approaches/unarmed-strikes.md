@@ -119,6 +119,8 @@ bout for .45 and wins 84.3% for 90.0.
   it starts, and the pelvis then rolls away. Within .1 m outside a kick does .12 of a life, past .2 m .065. Not mended.
   *Counted.*
 - **`lean`, `ahead`, and a Mind made to carry every kick through** each cost the blow or the bouts. *Shown.*
+- **Driven .32 m past its target after a fold of .18 s, stepping in beside its foot and following it down**, it is the record's own now: over 432 Crypt starts
+  6.3 s sooner (13.3 sooner to .8 later), .18 fewer falls (.42 fewer to .06 more), nothing worse in bouts. *Shown* not to harm.
 
 **Not yet tried**
 

@@ -518,8 +518,8 @@ test("a kick set so brings the weight over its standing foot where that foot is 
       assert.equal(kick.state.live.stage, "transfer", "his weight is on its way");
       return kick.command(moved, 1, { lower: 0 }).legs.centre[0] - left.middle.x;
     };
-    const began = goes({});
-    assert.deepEqual([{ follows: 1 }, { lands: 1 }].map((set) => +(goes(set) - began).toFixed(6)), [.1, .1]);
+    const began = goes({ lands: 0 });
+    assert.deepEqual([{ follows: 1, lands: 0 }, { lands: 1 }].map((set) => +(goes(set) - began).toFixed(6)), [.1, .1]);
   } finally { hub.dispose(); body.dispose(); stand.dispose(); }
 });
 
