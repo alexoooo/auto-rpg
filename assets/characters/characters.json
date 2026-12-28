@@ -14,7 +14,7 @@
         "move/move",
         "walk/upright",
         "back-step/back-step",
-        "balance/stepsround",
+        "balance/halting",
         "flatten/flatten",
         "brace/brace",
         "kip-up/kip-up",

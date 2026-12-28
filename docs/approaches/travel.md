@@ -1,6 +1,6 @@
 # Travel
 
-**Where it stands.** The Warrior walks `upright` on `balance/stepsround`, rising out of his guard by his pace and sinking
+**Where it stands.** The Warrior walks `upright` on `balance/halting`, rising out of his guard by his pace and sinking
 into it as he stops, and holds no run by default; the Rogue and the
 Skeleton walk square on `balance/push` and run on the clip cycle `cycle-run` under one learned actor. That run
 reaches 4 m/s from rest and holds 4.73, but cannot start by itself, go under 2.75 m/s or stop quickly; `sprint`, the
@@ -110,9 +110,10 @@ measured**: without that table the Rogues stood two minutes without a strike.
 - **A walk turned by its steps, each as far round as the hips and his speed allow** (`balance/stepwise`): sent a quarter round he faces
   the way in .39 of the time, 2 falls in 576 turns for 7, and wins .583 of 1152 bouts against `thrown` (.554 to .611), 666 by kills for
   478, though he falls .280 times a bout for .234. Winning counts before not falling, so he turns so by default. *Shown*, empty-handed.
-- **A swing going round the standing foot by its time** (`balance/stepsround`, his default): by its way, a foot owed a few centimetres early in its
+- **A swing going round the standing foot by its time** (`balance/stepsround`): by its way, a foot owed a few centimetres early in its
   step was asked metres aside, and such recoveries fell 10.2 in 100 more. Level in the Crypt and in bouts. *Shown*, empty-handed.
-- **A walk told to stand stops at once** (`balance/halting`, a setting): from 1.3 m/s on by .9 m in 2 steps for 2.1 in 7, no falls in 32. *Shown on the drill.*
+- **A walk told to stand stops at once** (`balance/halting`, his default): from 1.3 m/s on by .9 m in 2 steps for 2.1 in 7, no falls in 32. In 144
+  crypts 7.1 s sooner (19.9 sooner to 5.8 later); in bouts he scores .484 for .524 ± .047, and may fall more, .43 for .30. *Shown on the drill.*
 - **A walk starts the way it is asked, whichever way it faces** (`balance/starting`, a setting): falling that way before its first lift and
   speeding up along it at its stride's rate, he is 1.2 m aside in 2.4 s for 3.8; either alone gives 1.0 s and .1. Falls 2 in 160 for 0. *Shown on the drill.*
 
