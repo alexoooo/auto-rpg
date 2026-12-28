@@ -303,8 +303,9 @@ export async function walk({ model, degrees, speed, balance, hz = 120, held = nu
  * along it and `side` m/s across it (`envelopePace`'s, the side way's fastest walk).
  *
  * The turn is asked as the body's legs ask it: at `rate`, or, of a balance that turns by its steps (`Body.stepwise`), whole at
- * once with the walk that way, as a fight tells it; `rate` is then only how soon it has to face there. Told to walk the way its steps
- * had it face as it turned, which nothing in play asks, 357 of 698 half turns from 1 s of walking at 1 m/s and up fell or went astray.
+ * once with the walk that way, as a fight's orders and a player's tell it; `rate` is then only how soon it has to face there. The lab's
+ * courses (`src/game/lab/locomotion-mode.ts`) tell it otherwise, to walk the way it faces while it turns, and this does not measure that:
+ * so told, 357 of 698 half turns from 1 s of walking at 1 m/s and up fell or went astray.
  */
 export async function turn({ model, speed, rate, sense, balance, hz = 120, after = 3, held = null, actuation, physique, legs = null, steadiness = null, onto = null, stride }) {
   if (!Number.isFinite(rate) || rate <= 0) throw new Error("a turn rate must be finite and positive");
