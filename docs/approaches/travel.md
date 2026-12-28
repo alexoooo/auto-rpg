@@ -1,10 +1,11 @@
 # Travel
 
-**Where it stands.** The Warrior walks staggered on `balance/stepwise` and holds no run by default; the Rogue and the
+**Where it stands.** The Warrior walks `upright` on `balance/stepwise`, rising out of his guard by his pace and sinking
+into it as he stops, and holds no run by default; the Rogue and the
 Skeleton walk square on `balance/push` and run on the clip cycle `cycle-run` under one learned actor. That run
 reaches 4 m/s from rest and holds 4.73, but cannot start by itself, go under 2.75 m/s or stop quickly; `sprint`, the
-authored flying run, does all three and is pickable. In bouts the walk is not a person's: it crouches with the trunk
-back, shuffles with the feet together and drags its swing foot.
+authored flying run, does all three and is pickable. In bouts the walk is not a person's yet: past about 1.3 m/s it
+crouches, his legs reaching the step no other way, and he sets off .25 to .5 s after he is told.
 
 ## The run
 

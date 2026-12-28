@@ -1,7 +1,7 @@
 import "../../harness/preload-data.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { characterNamed, modelCharacter } from "../../../src/core/bodies/models.ts";
+import { characterNamed, characterSkills, modelCharacter } from "../../../src/core/bodies/models.ts";
 import { defaultMind } from "../../../src/app/catalog.ts";
 import { Vector3 } from "../../../src/core/math/vector.ts";
 import { builtBout } from "../../../hub/bout.mjs";
@@ -39,7 +39,9 @@ test("a Mind that chooses without a search walks up to a foe that stands still a
 
 /** How long `mind`, thrown down along (x, z) at 4 m/s beside a foe that does nothing, lies before it has stood a second, s; null where it has not in 20. */
 async function liesFor(mind, x, z) {
-  const { world, duel, dispose } = await builtBout({ ...fighter, mind: "noop" }, { ...fighter, mind }, 5);
+  // The pose he is thrown from is one: from some, knee spring goes round between its stages and the reflex has no other way up.
+  const thrown = { ...fighter, skills: characterSkills("man", ["walk/staggered"]) };
+  const { world, duel, dispose } = await builtBout({ ...thrown, mind: "noop" }, { ...thrown, mind }, 5);
   try {
     const { segments } = duel.duelists.right.built, head = segments.get("head").pose.position;
     while (world.time < .5) world.step();

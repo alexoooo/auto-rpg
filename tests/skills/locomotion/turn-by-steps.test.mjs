@@ -14,10 +14,10 @@ const toward = (degrees) => ({ x: Math.sin(degrees * DEGREE), z: Math.cos(degree
 const around = (angle) => Math.atan2(Math.sin(angle), Math.cos(angle));
 const ordered = (degrees, pace, face) => ({ move: { kind: "direct", direction: toward(degrees) }, pace, face });
 
-/** The empty-handed Warrior on `balance/<variation>` under `script`, `each` told of every step until it returns false. */
+/** The empty-handed Warrior on `balance/<variation>` and a walk whose height is one, not reckoned from his pace, under `script`, `each` told of every step until it returns false. */
 async function walked(variation, script, seconds, each) {
   const built = await loneWorld(CONTEXT).build({ kind: "lone", engine: DEFAULT_ENGINE, lone: {
-    floorSize: 400, model: "man", skills: characterSkills("man", [`balance/${variation}`]), mind: CONTEXT.catalog.minds["option-tuned"].config, script,
+    floorSize: 400, model: "man", skills: characterSkills("man", [`balance/${variation}`, "walk/staggered"]), mind: CONTEXT.catalog.minds["option-tuned"].config, script,
   } });
   assert.equal(built.refused, undefined);
   try {

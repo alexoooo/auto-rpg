@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { CONTEXT } from "../../src/app/node/context.ts";
 import { rulebook } from "../../src/combat/rulebook.ts";
-import { modelSpec } from "../../src/core/bodies/models.ts";
+import { characterSkills, modelSpec } from "../../src/core/bodies/models.ts";
 import { massOf } from "../../src/core/bodies/read-motion.ts";
 import { Vector3 } from "../../src/core/math/vector.ts";
 import { createSenses } from "../../src/core/world/senses.ts";
@@ -29,7 +29,7 @@ test("a body lying across fallen ones, a foot on the floor, is not read as on it
     mind: { kind: "noop:mind" }, out: () => true,
   }));
   const man = enlist(world, {
-    ...given, id: "man", side: "man", name: "man", spec: modelSpec("man"), at: [0, 0, 0], heading, out: () => false,
+    ...given, id: "man", side: "man", name: "man", spec: { ...modelSpec("man"), skills: characterSkills("man", ["walk/staggered"]) }, at: [0, 0, 0], heading, out: () => false,
     mind: CONTEXT.defaultMind("man", { left: "empty", right: "empty" }),
   });
   try {

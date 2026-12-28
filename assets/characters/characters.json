@@ -12,7 +12,7 @@
         "cover-guard/cover-guard",
         "lowered/lowered",
         "move/move",
-        "walk/staggered",
+        "walk/upright",
         "back-step/back-step",
         "balance/stepwise",
         "flatten/flatten",
