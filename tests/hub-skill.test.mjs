@@ -54,7 +54,7 @@ test("a variation that has not landed waits for the reading before the one asked
 
 // The run's balance had its last change on its first day, was measured for a week and 18 machine hours more, and nothing asked whether to go on.
 test("a task stops at a run of changes none better", () => {
-  const facts = [{ type: "skill-task", at: "2026-01-02", by: "a", task: "t", hub: HUB, body: "man", variation: "run/balance", cell: "run", panel: ["f"] }];
+  const facts = [{ type: "skill-task", at: "2026-01-02", by: "a", task: "t", hub: HUB, body: "man", variation: "run/sprint", cell: "run", panel: ["f"] }];
   const state = () => skillTasks(facts).at(-1);
   const change = (k, judged) => facts.push({ type: "changed", at: `2026-01-03T00:${10 + k}`, by: "a", task: "t", commit: `c${k}`, note: `try ${k}` },
     { type: "judged", at: `2026-01-03T00:${10 + k}:30`, task: "t", commit: `c${k}`, ...judged });
@@ -79,7 +79,7 @@ test("a skill task opens with the hours it is to take, and once they are up the 
     const jobs = [], child = Object.assign(new EventEmitter(), { stdout: new EventEmitter(), stderr: new EventEmitter(), kill() {} });
     const facts = [{ type: "skill-task", at, by: "a", task: "t", hub: HUB, body: "man", variation: "walk/staggered", cell: "walk", panel: ["f"], due: "2026-01-02T06:00:00.000Z" }];
     const hub = skillWorkflow({ root, facts: () => facts, record: (e) => facts.push(e), commitRecord() {}, run: (job) => jobs.push(job), now: () => at, exported: () => ({}), node: () => child });
-    assert.match(hub.open({ by: "a", body: "man", variation: "run/balance", cell: "run" }).body.error, /^hours:/);
+    assert.match(hub.open({ by: "a", body: "man", variation: "run/sprint", cell: "run" }).body.error, /^hours:/);
     hub.get("t");
     const measuring = jobs.shift()();
     hub.overdue();

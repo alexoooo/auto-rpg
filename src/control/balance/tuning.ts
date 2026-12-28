@@ -47,11 +47,6 @@ export interface BalanceTuning {
    */
   readonly ahead?: boolean;
   /**
-   * Whether a walk's pace follows its part along its facing at its stride's own acceleration, speeding up and stopping, and its
-   * part across it, and any backward, within `follow` (`towardWalk`), in place of `ahead`; none, `ahead` says.
-   */
-  readonly along?: boolean;
-  /**
    * Whether a walk starts the way it is asked, whichever way it faces: falling that way before its first lift
    * (`StepTuning.fallsToStart`), its pace following ahead (`ahead`) only while the body keeps up (`PACE_LEADS`); none, he shifts
    * his weight onto a foot. Asked aside from a stand, the Warrior shifted away from his way to lift the foot on that side, landed it where
@@ -523,7 +518,6 @@ export interface ResolvedBalance {
   readonly least: number;
   readonly follow: number;
   readonly ahead: boolean;
-  readonly along: boolean;
   readonly starts: boolean;
   readonly halts: boolean;
   readonly swerves: boolean;
@@ -546,7 +540,6 @@ export function resolveBalance(tuning: BalanceTuning): ResolvedBalance {
     least: tuning.least ?? 0,
     follow: tuning.follow ?? Infinity,
     ahead: tuning.ahead ?? false,
-    along: tuning.along ?? false,
     starts: tuning.starts ?? false,
     halts: tuning.halts ?? false,
     swerves: tuning.swerves ?? false,

@@ -6,7 +6,7 @@ import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import { deepFreeze } from "../../../core/state.ts";
 import type { BalancePart } from "../../../control/balance-part.ts";
 import { balanceControl } from "../../../control/balance/balance.ts";
-import { BALANCE_SECONDS, validStepTuning, type BalanceTuning } from "../../../control/balance/tuning.ts";
+import { validStepTuning, type BalanceTuning } from "../../../control/balance/tuning.ts";
 import { soleRefusal, standingHeight } from "../../../control/support.ts";
 import { balanceCalibration } from "../shared/balance/calibration.ts";
 import { DEFAULT_BALANCE, walkEnvelope } from "../shared/measured.ts";
@@ -31,8 +31,6 @@ interface BalanceConfig extends Varied {
  * radian of heel rise (see docs/approaches.md, Where the feet go). `thrown` is the same but for a
  * walk's body out past what its feet hold, any way, by more than its walk, caught (`BalanceTuning.thrown`).
  * `stepwise` is `thrown` with a walk turned by its steps, each as far as the hips let it (`BalanceTuning.stepwise`).
- * `striding` is `stepwise` with its pace along its facing following at its stride's own rate, a stop's too (`BalanceTuning.along`),
- * and its hips turned to their heading in 0.1 s, not 0.15: at 0.05 s he wobbles and falls.
  * `stepsround` is `stepwise` with a swing going round the bearing foot by its time (`BalanceTuning.roundly`).
  * `halting` is `stepsround` with a walk asked to stand stopped at once (`BalanceTuning.halts`).
  * `starting` is `halting` with a walk starting the way it is asked, whichever way it faces (`BalanceTuning.starts`).
@@ -47,7 +45,6 @@ export const BALANCE_VARIATIONS: Variations<BalanceTuning> = deepFreeze({
   [DEFAULT_BALANCE]: PUSH,
   thrown: { ...PUSH, thrown: 0.1 },
   stepwise: { ...PUSH, thrown: 0.1, stepwise: true },
-  striding: { ...PUSH, thrown: 0.1, stepwise: true, along: true, seconds: { ...BALANCE_SECONDS, turn: 0.1 } },
   stepsround: { ...PUSH, thrown: 0.1, stepwise: true, roundly: true },
   halting: { ...PUSH, thrown: 0.1, stepwise: true, roundly: true, halts: true },
   starting: { ...PUSH, thrown: 0.1, stepwise: true, roundly: true, halts: true, starts: true },
@@ -77,7 +74,7 @@ export const BALANCE_PART = deepFreeze<BalancePart<BalanceConfig>>({
   defaults: { kind: "balance" },
   keys: { kind: true, variation: true, tuning: true },
   tuning: [
-    "seconds", "track", "recovery", "step", "least", "follow", "ahead", "along", "starts", "halts", "swerves", "sooner", "quicker",
+    "seconds", "track", "recovery", "step", "least", "follow", "ahead", "starts", "halts", "swerves", "sooner", "quicker",
     "thrown", "landings", "launch", "stepwise", "wheels", "roundly",
   ],
   reference: { fits: soleRefusal, read: standingHeight },
@@ -93,8 +90,6 @@ export const BALANCE_PART = deepFreeze<BalancePart<BalanceConfig>>({
       ? ["balance's follow is the most a walk's pace follows the walk asked at, m/s², above 0"]
     : config.tuning.ahead !== undefined && typeof config.tuning.ahead !== "boolean"
       ? ["balance's ahead is whether a walk's pace speeds up along its facing at its stride's own acceleration, true or false"]
-    : config.tuning.along !== undefined && typeof config.tuning.along !== "boolean"
-      ? ["balance's along is whether a walk's pace follows along its facing at its stride's own acceleration, true or false"]
     : config.tuning.starts !== undefined && typeof config.tuning.starts !== "boolean"
       ? ["balance's starts is whether a walk starts the way it is asked, true or false"]
     : config.tuning.halts !== undefined && typeof config.tuning.halts !== "boolean"

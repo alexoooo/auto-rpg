@@ -3,7 +3,8 @@
 **Where it stands.** The Warrior walks `turning` on `balance/swerving`, kept low in his guard: he stops, sets off and goes back the other way at once, turns on the spot
 by his steps, and faces the way he goes where that gets him there sooner (`walk-to`'s `turned`). He holds no run by default. Rising out of
 it by his pace and sinking into it as he stops, `walk/upright`, was his default for a day and lost him his bouts: 41% of 384 against
-himself kept low, give or take 2.6, and 44% and 42% against him on `balance/thrown`, upright and low; low on both balances, 49%. The Rogue and the
+himself kept low, give or take 2.6, and 44% and 42% against him on `balance/thrown`, upright and low; low on both balances, 49%. It is
+deleted. The Rogue and the
 Skeleton walk square on `balance/push` and run on the clip cycle `cycle-run` under one learned actor. That run
 reaches 4 m/s from rest and holds 4.73, but cannot start by itself, go under 2.75 m/s or stop quickly; `sprint`, the
 authored flying run, does all three and is pickable. In bouts the walk is not a person's yet: past about 1.3 m/s it
@@ -35,8 +36,9 @@ crouches, his legs reaching the step no other way, and he sets off .25 to .5 s a
 
 The clip run cannot start from a stand, go under 2.75 m/s or stop quickly, whatever scales it (`0c959c5a`), and
 balance's walk tops out at 1.47 to 1.69 m/s, its own plan's ceiling (`bc3303fd26b5`). What starts and stops is
-balance's own flying run (`flying`, `sprint`), with no recording under it: a spring-mass stance, a flight, a swing
-held to the spring's neutral point.
+balance's own flying run (`sprint`), with no recording under it: a spring-mass stance, a flight, a swing held to the
+spring's neutral point. Its earlier stages, `run/balance`, `run/stride` and `run/flying`, are deleted: the first two reach
+neither pace nor flight, the third 3 m/s .65 s later, falling as often.
 
 **Where it stands.** `sprint` (`ac807c3e6`): 3 m/s from a stand in 2.74 to 2.78 s, stopped in 1.37 to 1.39 s, and 1 to 5
 down of 160 plays of the dash where under 3 is asked. Half its falls are in the run, half in the stop.

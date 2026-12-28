@@ -7,7 +7,7 @@ import { locomotion, type CarriageName } from "./locomotion.ts";
 /**
  * What a walk on balance is given: how far a step of a turn on the spot turns, rad
  * (`WalkOptions.turnStep`; none, it does not turn standing), and how (`WalkOptions.turns`); the carriage it holds, by name
- * (`CARRIAGES`; the square balance where none), and whether it walks taller than that (`WalkOptions.upright`); what a stop sets
+ * (`CARRIAGES`; the square balance where none); what a stop sets
  * its feet about (`WalkOptions.stands`); and how it stops (`Locomotion.stops`; the balance's unmeasured stop
  * where none).
  */
@@ -15,7 +15,6 @@ interface WalkSettings {
   readonly turnStep?: number;
   readonly turns?: "stepping";
   readonly carriage?: CarriageName;
-  readonly upright?: boolean;
   readonly stands?: "feet";
   readonly stops?: readonly GaitStop[];
 }
@@ -31,7 +30,6 @@ export const balanceWalk = (body: Body, settings: WalkSettings, steps?: StepTuni
     turnStep: settings.turnStep,
     turns: settings.turns,
     carriage: settings.carriage,
-    upright: settings.upright,
     stands: settings.stands,
     builtFooting: standingFooting(body.built),
     stepwise: body.stepwise,

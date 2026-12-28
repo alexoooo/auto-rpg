@@ -134,7 +134,7 @@ const WALK_STOPS: readonly GaitStop[] = deepFreeze([
 
 /**
  * **A body's legs, under the balance**: both feet bearing, the centre of mass held at a height (its
- * carriage's `lower` under the height it stands at in the reference pose, where none is asked, or the square's walking `upright`), the
+ * carriage's `lower` under the height it stands at in the reference pose, where none is asked), the
  * pelvis facing a heading, and walking at a velocity or standing. What it remembers (`LegsMemory`)
  * it keeps in the state it is made with.
  */
@@ -164,14 +164,7 @@ interface LegsMemory {
   carriage: CarriageName;
 }
 
-/**
- * The pace at which a walk that rises (`WalkOptions.upright`) stands at the square balance's height, m/s, a slower one risen by
- * its share. Risen whole at any pace, the Warrior sent elsewhere as he walked fell in 7 of 84 trials, and in 7 of 288 walks from a
- * stand; whole at 1 to 2.2 m/s, in 5 of 210 and none of 720.
- */
-const RISEN_AT = 1.2;
-
-function balanceLegs(state: LegsMemory, feet: readonly BearingEnd[], upright: boolean): BalanceLegs {
+function balanceLegs(state: LegsMemory, feet: readonly BearingEnd[]): BalanceLegs {
   return {
     goal(view, heading, walk, asked, walkHeading = heading) {
       // The reference height is the body's (`BodyView.standing`), taken at the first view after a step.
@@ -180,8 +173,7 @@ function balanceLegs(state: LegsMemory, feet: readonly BearingEnd[], upright: bo
         state.reference = supportHeight(view);
       }
       const { lower } = CARRIAGES[state.carriage];
-      const risen = upright && walk ? (lower - BALANCE_LOWER) * Math.min(1, hypot(walk[0], walk[1]) / RISEN_AT) : 0;
-      let height = asked ?? state.reference - lower + risen;
+      let height = asked ?? state.reference - lower;
       const rising = state.rising;
       if (rising) {
         const u = (view.time - rising.at) / RISING_SECONDS;
@@ -225,11 +217,6 @@ interface WalkOptions {
   readonly turns?: "stepping";
   /** The carriage it holds where a legs goal asks none, by name (`CARRIAGES`); square where none. */
   readonly carriage?: CarriageName;
-  /**
-   * Whether it rises toward the square balance's height (`BALANCE_LOWER`) by how fast it walks (`RISEN_AT`), its carriage's kept
-   * for standing; none, it walks as low as it stands.
-   */
-  readonly upright?: boolean;
   /**
    * What a stop sets that carriage's footing about: `feet`, the middle of the soles, which sway never moves, feet each within a
    * quarter sole's length of their places staying; the centre of mass where none, whatever foot the weight is over.
@@ -351,7 +338,6 @@ export function locomotion(
     turnStep,
     turns,
     carriage: own = "square",
-    upright = false,
     stands,
     builtFooting,
     stepwise = false,
@@ -375,7 +361,7 @@ export function locomotion(
     unmet: { ...ALL_MET },
   };
   const names = Object.freeze(feet.map((foot) => foot.end.name));
-  const legs = balanceLegs(state, names, upright);
+  const legs = balanceLegs(state, names);
   /** The balance's foot on each side, by name (`Feet`). */
   const footOf = (side: Side) => feet.find((foot) => foot.side === side)!.end;
   const ends = { left: footOf("left").name, right: footOf("right").name };
