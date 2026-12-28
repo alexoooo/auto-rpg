@@ -71,10 +71,12 @@ export const DEFAULT_BALANCE = "push";
 export const balanceOf = (spec: Pick<BodySpec, "skills">): string =>
   chosenVariation(spec, "balance", { kind: "balance" }) ?? DEFAULT_BALANCE;
 
-/** The balance variations not measured themselves that read another's: each but turns, rounds a foot, stops or starts its own way. */
+/** The balance each reads the measurements of until its own are taken: each but turns, rounds a foot, stops or starts its own way. */
 const MEASURED_AS: Readonly<Record<string, string>> = Object.freeze({ stepwise: "thrown", striding: "thrown", stepsround: "thrown",
   halting: "thrown", starting: "thrown", swerving: "thrown" });
-const measuredAs = (balance: string): string => MEASURED_AS[balance] ?? balance;
+/** What `kept` holds of the balance variation `balance`: its own measurements, or those it reads until they are taken. */
+const measuredOn = <R>(kept: ReadonlyMap<string, R> | undefined, balance: string): R | undefined =>
+  kept?.get(balance) ?? kept?.get(MEASURED_AS[balance] ?? balance);
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -269,8 +271,7 @@ function envelopes(table: EnvelopeTable, source: SourceKey, what: string): (spec
     [walk, lookup(variations, `/walks/${walk.replaceAll("~", "~0").replaceAll("/", "~1")}`, `walking ${walk} `)]));
   return (spec, variation = balanceOf(spec)) => {
     const walk = walkOf(spec);
-    const as = measuredAs(variation);
-    const measured = (walk === undefined ? undefined : byWalk.get(walk)?.get(as)) ?? own.get(as);
+    const measured = (walk === undefined ? undefined : measuredOn(byWalk.get(walk), variation)) ?? measuredOn(own, variation);
     if (measured === undefined) return null;
     const found = nearest(measured.bodies, spec);
     return found ? envelopeIn(table, source, measured.root, found.key, found.row, spec, what) : null;
@@ -369,7 +370,7 @@ const stopOf = ({ lag, past, fell }: Curve): GaitStop => ({ below: Infinity, lag
  */
 export function measuredStops(spec: BodySpec, key: string): readonly GaitStop[] | null {
   const carried = carriedIn(spec, "right");
-  const one = carried === null ? undefined : nearest(STOPPED.get(measuredAs(balanceOf(spec))) ?? [], spec)?.row[carried]?.[key];
+  const one = carried === null ? undefined : nearest(measuredOn(STOPPED, balanceOf(spec)) ?? [], spec)?.row[carried]?.[key];
   return one ? deepFreeze([stopOf(one)]) : null;
 }
 
