@@ -69,6 +69,8 @@ export class RunPlayers {
   private readonly slots = new Map<string, Slot>();
   private readonly query: URLSearchParams;
   readonly battle: DungeonBattle | null;
+  /** Why each Mind the address carries that could not be read could not. */
+  readonly unread: string[] = [];
   private readonly holder: HTMLElement;
   private readonly buttons = document.createElement("div");
   private party: Slot[] = [];
@@ -118,8 +120,11 @@ export class RunPlayers {
     const prior = this.slots.get(id);
     if (prior) return prior;
     const party = PARTY.includes(id);
-    const linked = readFighter(this.query, id, { character, loadout: (name) => this.battle?.loadout ?? characterLoadout(name) });
-    const panel = playerPanel(label, offered, offered.includes(linked.character) ? linked.character : character);
+    // A character the slot does not offer is not read at all, its hands and Mind with it.
+    const query = offered.includes(linkedCharacter(this.query, id, character)) ? this.query : new URLSearchParams();
+    const linked = readFighter(query, id, { character, loadout: (name) => this.battle?.loadout ?? characterLoadout(name) });
+    if (linked.unread) this.unread.push(linked.unread);
+    const panel = playerPanel(label, offered, linked.character);
     // The hero already has a character picker above the roster.
     if (id === HERO_ID) panel.characterField.hidden = true;
     const player = new PlayerSetup(panel, linked, {

@@ -123,7 +123,8 @@ function dungeonSetup(context: ScreenContext): DungeonSetup {
     const leader = select.selectedOptions[0]?.textContent ?? "none";
     unknownCommanders.push(`No Commander ${JSON.stringify(kind)} leads the ${side}; ${leader} does.`);
   }
-  if (unknownCommanders.length > 0) Object.assign(need("setup-error"), { hidden: false, textContent: unknownCommanders.join(" ") });
+  const unread = [...players.unread, ...unknownCommanders];
+  if (unread.length > 0) Object.assign(need("setup-error"), { hidden: false, textContent: unread.join(" ") });
   // Keep a battle's edits when switching away and back, including a deliberate choice to lead it by hand.
   const drafts = new Map<typeof players.battle, { players: RunPlayers; party: string }>();
   scenario.addEventListener("change", () => {

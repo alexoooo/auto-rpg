@@ -3,8 +3,7 @@ import "./forge-ui.css";
 import { characterNamed, CHARACTERS } from "../../../core/bodies/models.ts";
 import { ARENA_START, namesBout, readMatchup, type Matchup } from "../../../game/arena/matchup.ts";
 import { loadoutKey } from "../../../core/bodies/items/carried.ts";
-import { fighterSearch, linkedLoadout, writeAppearance } from "../../../game/fighter-link.ts";
-import { writeSkills } from "../../../game/skill-link.ts";
+import { fighterSearch, linkedLoadout, pickCharacter } from "../../../game/fighter-link.ts";
 import { ARENA_SEATS, bySeat, type ArenaSeat } from "../../../game/arena/seat.ts";
 import { publicAssetUrl } from "../asset-url.ts";
 import { need } from "../dom.ts";
@@ -85,15 +84,15 @@ export function arenaContenders(context: ScreenContext, matchup: Matchup = readM
   context.signal.addEventListener("abort", () => {
     if (!ARENA_SEATS.some(side => contenders[side].changed)) return;
     const query = new URLSearchParams(context.address.search);
-    // Each hand keeps what it held, which a character the address did not name yet would otherwise change.
-    const loadouts = bySeat(side => linkedLoadout(query, side, ARENA_START));
     for (const side of ARENA_SEATS) {
       const character = contenders[side].player.select.value;
-      query.set(`${side}.character`, character);
-      query.set(`${side}.loadout`, loadoutKey(loadouts[side]));
-      if (!contenders[side].changed) continue;
-      writeSkills(query, side, undefined);
-      writeAppearance(query, side, characterNamed(character).model, "default");
+      if (contenders[side].changed) pickCharacter(query, side, character, ARENA_START);
+      else {
+        // Each hand keeps what it held, which a character the address did not name yet would otherwise change.
+        const loadout = linkedLoadout(query, side, ARENA_START);
+        query.set(`${side}.character`, character);
+        query.set(`${side}.loadout`, loadoutKey(loadout));
+      }
     }
     context.remember(fighterSearch(query));
   }, { once: true });

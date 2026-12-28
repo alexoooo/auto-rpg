@@ -10,13 +10,13 @@ import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import type { Vec3 } from "../../../core/quantity.ts";
 import { isRefused } from "../../../core/refusal.ts";
 import { appearanceFor, type Appearance } from "../../../game/appearance/appearance.ts";
-import { duelFighters, duelSpec, entryRules, SIDES, type DuelRecipe } from "../../../game/arena/duel.ts";
+import { duelBody, duelFighters, duelSpec, entryRules, SIDES, type DuelRecipe } from "../../../game/arena/duel.ts";
 import { endingText, endRuleOf, GAME_ENDS } from "../../../game/arena/end-rule.ts";
 import type { Verdict } from "../../../game/arena/fight.ts";
 import type { FighterReading } from "../../../game/arena/fighter-readout.ts";
 import { LEVELS, type ArenaLevel } from "../../../game/arena/levels.ts";
 import {
-  matchupModels, namesBout, readGap, readLevel, readMatchup, readYou, youSearch, type Matchup,
+  ARENA_START, matchupModels, namesBout, readGap, readLevel, readMatchup, readYou, youSearch, type Matchup,
 } from "../../../game/arena/matchup.ts";
 import { bySeat } from "../../../game/arena/seat.ts";
 import type { ArenaSeat as Side } from "../../../game/arena/seat.ts";
@@ -36,7 +36,7 @@ import { pickingCoordinates } from "../render/picking.ts";
 import { drawnReady, warmScene } from "../render/ready.ts";
 import { loadSkeletonArt } from "../render/skeleton-skin.ts";
 import { controllerLabel, readFighters, recipeOf } from "../setup.ts";
-import { fighterSearch, writeAppearance } from "../../../game/fighter-link.ts";
+import { fighterSearch, pickCharacter, writeAppearance } from "../../../game/fighter-link.ts";
 import { cameraControls } from "../ui/camera-controls.ts";
 import { choice, following, when, type Control } from "../ui/controls.ts";
 import { frameMeter } from "../ui/frame-meter.ts";
@@ -372,16 +372,15 @@ class ArenaPage {
   /** Builds each side's setup on its contender's card and panel, with what the address chose for it. */
   private sideSetups(contenders: Contenders): Record<Side, PlayerSetup> {
     const { context, reel } = this;
-    const linked = readFighters(context.address.search);
+    // Another character may have been picked while the page loaded.
+    const query = new URLSearchParams(context.address.search);
+    for (const side of SIDES) if (contenders[side].changed) pickCharacter(query, side, contenders[side].player.select.value, ARENA_START);
+    const linked = readFighters(fighterSearch(query));
     const entry = entryRules(reel?.trials[reel.at]!.world.recipe);
     const setup = (side: Side): PlayerSetup => {
       const card = contenders[side];
       const draw = contenderPortrait(card.portrait, context.signal, this.artMissed);
-      return new PlayerSetup(card.player, {
-        ...linked[side],
-        // Another character picked while the page loaded starts from its own looks and skills.
-        ...card.changed ? { appearance: "default" as const, skills: undefined } : {},
-      }, {
+      return new PlayerSetup(card.player, linked[side], {
         entry,
         base: {},
         leads: () => this.youPicker.value === side,
@@ -696,7 +695,7 @@ class ArenaPage {
     const reel = this.reel!;
     reel.at = k;
     const one = reel.trials[k]!;
-    void this.begin({ left: one.world.recipe.left, right: one.world.recipe.right }, one);
+    void this.begin(bySeat((side) => duelBody(one.world.recipe, side).character), one);
   }
 
   /**

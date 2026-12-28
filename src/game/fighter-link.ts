@@ -11,6 +11,7 @@ import { appearanceFor, type Appearance } from "./appearance/appearance.ts";
 import { readAttributes, writeAttributes } from "./attribute-link.ts";
 import type { GameContext } from "./context.ts";
 import { fighterBody, type Fighter } from "./fighter.ts";
+import { characterLoadout } from "./model-loadouts.ts";
 import { readSkills, writeSkills } from "./skill-link.ts";
 
 /**
@@ -57,6 +58,17 @@ export function writeAppearance(query: URLSearchParams, scope: string, model: Bo
   const shown = appearanceFor(model, appearance);
   if (shown === "default") query.delete(`${scope}.appearance`);
   else query.set(`${scope}.appearance`, shown);
+}
+
+/**
+ * Another character picked for `scope` in `query`: it starts from its own looks, skills and Mind, holding its own items where it
+ * has any and else what the hands held, with the attributes that were set.
+ */
+export function pickCharacter(query: URLSearchParams, scope: string, character: string, start: FighterStart): void {
+  const own = characterNamed(character).items === undefined ? linkedLoadout(query, scope, start) : characterLoadout(character);
+  for (const key of ["skills", "control", "mind", "appearance"]) query.delete(`${scope}.${key}`);
+  query.set(`${scope}.character`, character);
+  query.set(`${scope}.loadout`, loadoutKey(own));
 }
 
 /** A side's choice of mind (`MINDS`), by its preset's id. */
@@ -149,8 +161,13 @@ export function createFighterLinks(context: Pick<GameContext, "catalog" | "defau
     };
   }
 
-  /** **Writes a fighter's `choices` as `scope`'s keys**, dropping each that says nothing its character does not. */
-  function writeFighter(query: URLSearchParams, scope: string, choices: FighterChoices): void {
+  /**
+   * **Writes a fighter's `choices` as `scope`'s keys**, dropping each that says nothing its character does not. A null Mind is
+   * its preset's as it is, written by name alone, so a preset this build has no more may be named.
+   */
+  function writeFighter(
+    query: URLSearchParams, scope: string, choices: Omit<FighterChoices, "mind"> & { readonly mind: MindConfig | null },
+  ): void {
     const { character, attributes, skills, loadout, control, mind, appearance } = choices;
     query.set(`${scope}.character`, character);
     writeAttributes(query, scope, attributes);
@@ -158,8 +175,8 @@ export function createFighterLinks(context: Pick<GameContext, "catalog" | "defau
     query.set(`${scope}.loadout`, loadoutKey(loadout));
     if (control === null) query.delete(`${scope}.control`);
     else query.set(`${scope}.control`, control);
-    const text = writeMind(mind);
-    if (control !== null && text === writeMind(MINDS[control]!.config)) query.delete(`${scope}.mind`);
+    const text = mind && writeMind(mind);
+    if (text === null || control !== null && text === writeMind(MINDS[control]!.config)) query.delete(`${scope}.mind`);
     else query.set(`${scope}.mind`, text);
     writeAppearance(query, scope, characterNamed(character).model, appearance);
   }

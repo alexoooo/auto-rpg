@@ -481,7 +481,7 @@ export function boutSearch(left: Configuration, right: Configuration, gap: numbe
     writeFighter(query, side, {
       character: modelCharacter(c.body as BodyModel), attributes: c.attributes, skills: c.skills, appearance: "default",
       loadout: { left: c.loadout[0], right: c.loadout[1] } as Loadout, ...typeof c.mind === "string"
-        ? { control: c.mind, mind: MINDS[c.mind]!.config } : { control: null, mind: c.mind },
+        ? { control: c.mind, mind: null } : { control: null, mind: c.mind },
     });
   }
   return fighterSearch(query);

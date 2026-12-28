@@ -4,7 +4,7 @@ import { scripted, type Scripted } from "./scripted.ts";
 import type { ScriptConfig, ScriptStatus } from "./order-script.ts";
 import { solidSenses, type SolidSense } from "../../core/bodies/object-senses.ts";
 import type { AssistCeiling } from "../../core/bodies/assist.ts";
-import { modelCharacter, type BodyModel } from "../../core/bodies/models.ts";
+import { characterNamed, modelCharacter, type BodyModel } from "../../core/bodies/models.ts";
 import { isRefused } from "../../core/refusal.ts";
 import { admitFighter, fighterBody, fighterModel, type Fighter, type FighterBody, type MadeBody } from "../fighter.ts";
 import { characterLoadout } from "../model-loadouts.ts";
@@ -146,8 +146,13 @@ export const boutSeedOf = (recipe: Pick<DuelRecipe, "seed">): number => recipe.s
  */
 export const entryRules = (recipe?: Pick<DuelRecipe, "entry">): readonly EntryRule[] => recipe?.entry ?? FIGHT_ENTRY;
 
-/** The character `side` of a bout of `recipe` is: the one it names, else its model's own. */
-const characterIn = (recipe: DuelRecipe, side: Side): string => recipe.characters?.[side] ?? modelCharacter(recipe[side]);
+/** The character `side` of a bout of `recipe` is: the one it names, else its model's own. One on another body throws. */
+function characterIn(recipe: DuelRecipe, side: Side): string {
+  const model = recipe[side];
+  const character = recipe.characters?.[side] ?? modelCharacter(model);
+  if (characterNamed(character).model !== model) throw new Error(`the ${side} side's character ${character} is no ${model}`);
+  return character;
+}
 
 /**
  * `side`'s body in a bout of `recipe`: the recipe's steadiness, haste and attributes over its character's own, its skills where
