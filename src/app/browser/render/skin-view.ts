@@ -9,7 +9,8 @@ export interface Clothing {
 
 /** Inputs belonging to one dressed body, never to a cached asset. */
 export interface SkinOptions {
-  readonly clothing: Clothing;
+  /** What it wears where that is not what its body does (`wornBy`). */
+  readonly clothing?: Clothing | undefined;
   /** How far each empty hand is closed, each frame: 0 relaxed to 1 a fist (a body's own, `handsOf`). */
   readonly closure: (hand: Side) => number;
 }

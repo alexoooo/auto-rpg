@@ -29,8 +29,8 @@ import { modelLabel } from "../../../core/bodies/models.ts";
 import { cryptPlayers, type CryptRoster } from "../../crypt-roster.ts";
 import { GameHud, HudColumn, settingsRow } from "../ui/game-hud.ts";
 import { mindInspector } from "../ui/mind-inspector.ts";
-import { MODEL_DISPLAY } from "../../../game/appearance/models.ts";
-import type { Clothing, SkinView } from "../render/skin-view.ts";
+import { LOOKS } from "../../../game/appearance/models.ts";
+import type { SkinView } from "../render/skin-view.ts";
 import { loadSkeletonArt } from "../render/skeleton-skin.ts";
 import { drawBody, drawCarried, type BodyShapes } from "../render/body-shapes.ts";
 import { dresserFor, type Dresser } from "../render/dress.ts";
@@ -138,7 +138,6 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
 
     /** What the start panel chose for the run. */
     roster: CryptRoster | null;
-    clothing: Clothing;
     selectedScenario: DungeonScenario;
     selectedQuality: ReferenceQuality;
     /** Whether the scenario is drawn with the reference chamber's look. */
@@ -234,7 +233,6 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       signal: abort.signal,
       party: null,
       roster: null,
-      clothing: { boots: true, armour: true },
       selectedScenario: "generated",
       selectedQuality: "high",
       reference: false,
@@ -421,10 +419,10 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       const hands = handsOf(puppet.configurations.state);
       page.subjects.set(actor, cameraSubject(puppet, actor.centre));
       const dresser = dressers.get(`${actor.model}:${fielded.appearance(actor)}`)!;
-      const skin = dresser(puppet, { clothing: page.clothing, closure: hands.closure });
+      const skin = dresser(puppet, { closure: hands.closure });
       shade.add(puppet, skin.meshes);
       const carried = drawCarried(puppet, scene);
-      const shapes = drawBody(puppet, scene, Color3.FromHexString(MODEL_DISPLAY[actor.model].tint));
+      const shapes = drawBody(puppet, scene, Color3.FromHexString(LOOKS[actor.model].tint));
       bodies.push({ skin, shapes });
       skin.setEnabled(view.view === "world");
       for (const mesh of shapes.meshes) mesh.setEnabled(view.view === "tactical");

@@ -6,33 +6,29 @@ import type { HumanFigure } from "./figure.ts";
 import { humanJoints } from "./joints.ts";
 import { physiqueFigure, type Physique } from "./physique.ts";
 import { peakTorque } from "./muscle.ts";
-import { HUMAN_MODELS, type HumanModel } from "./rig.ts";
+import type { HumanModel } from "./rig.ts";
 import { humanSegments } from "./segments.ts";
-import { SKELETON_MODEL, skeletonFigure } from "./skeleton.ts";
+import { skeletonFigure } from "./skeleton.ts";
 import { jointSpeed } from "./speed.ts";
 import { toedFigure } from "./toes.ts";
 import { humanFigure } from "./rigged.ts";
 import { humanWounds } from "./wounds.ts";
+import type { BodyNumbers } from "../character-attributes.ts";
 import { SIDES, pairedSegment } from "../bilateral.ts";
 
-/** The core's bodies by model: the two humans and the skeleton. */
-export type HumanoidModel = HumanModel | typeof SKELETON_MODEL;
-export const HUMANOID_MODELS: readonly HumanoidModel[] = Object.freeze([...HUMAN_MODELS, SKELETON_MODEL]);
+/** The anatomies on the human plan: the two measured humans and the skeleton. */
+export type HumanoidAnatomy = HumanModel | "skeleton";
 
 /**
- * **A core body by model, whole**: its segments, the joints and muscle between them, its wounds and
- * its attributes, at x1, or with `physique` (`physique.ts`) and with `haste` per cent in place of
- * its character's; its feet with toes (`toes.ts`); its figure's last step taken (`HumanFigure.finish`).
+ * **A body of a humanoid `anatomy`, whole**, with the numbers its entry gives it (`BodyNumbers`): its segments, the joints and
+ * muscle between them, its wounds and its attributes, at x1, or with `physique` (`physique.ts`) and with `haste` per cent in
+ * place of its character's; its feet with toes (`toes.ts`); its figure's last step taken (`HumanFigure.finish`). A geometry
+ * the plan cannot take is refused.
  */
-export function humanoidSpec(model: HumanoidModel, physique?: Physique, haste?: number): BodySpec {
-  const spec = humanoidSpecChecked(model, physique, haste);
-  if (isRefused(spec)) throw new Error(spec.refused);
-  return spec;
-}
-
-/** A humanoid under supplied physique settings, returning unsupported geometry from its owner. */
-export function humanoidSpecChecked(model: HumanoidModel, physique?: Physique, haste?: number): BodySpec | Refused {
-  const figure = model === SKELETON_MODEL ? skeletonFigure() : humanFigure(model);
+export function humanoidSpecChecked(anatomy: HumanoidAnatomy, { model, hp, steadiness }: BodyNumbers,
+  physique?: Physique, haste?: number): BodySpec | Refused {
+  const figure: HumanFigure = { model, ...anatomy === "skeleton" ? skeletonFigure() : humanFigure(anatomy),
+    hp: sourced(hp, "HP", "hp-pool", `${model} ${hp}`), steadiness: sourced(steadiness, "%", "steadiness", `${model} ${steadiness}`) };
   // Its toes first (`toedFigure`), so that a physique's size scales them, then its physique and haste.
   const shaped = physiqueFigure(toedFigure(figure), physique);
   return isRefused(shaped) ? shaped : figureSpec(hastedFigure(shaped, haste));

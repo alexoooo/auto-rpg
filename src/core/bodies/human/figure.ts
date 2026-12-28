@@ -116,3 +116,6 @@ export interface LimbFigure extends LimbLandmarks {
   readonly handRight: Quantity<Vec3>;
   readonly little?: Quantity<Vec3>;
 }
+
+/** **What a figure is by its shape alone**, before a body's entry gives it a model, hit points and steadiness (`BodyNumbers`). */
+export type Anatomy = Omit<HumanFigure, "model" | "hp" | "steadiness">;

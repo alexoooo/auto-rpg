@@ -3,6 +3,7 @@ import { modelCharacter, modelLabel, type BodyModel } from "../../../core/bodies
 import type { Refused } from "../../../core/refusal.ts";
 import { appearanceFor } from "../../../game/appearance/appearance.ts";
 import { readAttributes } from "../../../game/attribute-link.ts";
+import { HEROES } from "../../../game/dungeon/actors.ts";
 import { ENCOUNTER_MODELS } from "../../../game/dungeon/encounters.ts";
 import type { DungeonBattle } from "../../../game/dungeon/map.ts";
 import { HERO_ID, MOST_COMPANIONS, partyIds } from "../../../game/dungeon/run.ts";
@@ -14,7 +15,6 @@ import { defaultControl, readMind, writeMind } from "../setup.ts";
 import { playerPanel, type PlayerPanel } from "../ui/player-panel.ts";
 import { PlayerSetup } from "../ui/player-setup.ts";
 
-export const HEROES: readonly BodyModel[] = ["man", "woman"];
 const PARTY = partyIds(MOST_COMPANIONS);
 
 interface Slot {

@@ -114,7 +114,7 @@ export class PlayerSetup {
     this.appearanceField.append(appearanceName, this.appearancePicker);
     picks.append(this.appearanceField);
 
-    this.attributePanel = attributeEditor({ model: this.model(), attributes: this.attributes }, {
+    this.attributePanel = attributeEditor({ model: this.model(), character: this.character, attributes: this.attributes }, {
       change: (draft, resolved) => {
         this.attributes = draft;
         if (resolved) {
@@ -222,7 +222,7 @@ export class PlayerSetup {
   show(character: string): void {
     this.panel.select.value = character;
     this.refresh();
-    this.attributePanel.set({ model: characterNamed(character).model, attributes: this.attributes });
+    this.attributePanel.set({ model: characterNamed(character).model, character, attributes: this.attributes });
     this.skillPanel.set(character, this.skills);
     if (this.attributePanel.read() !== null) void this.drawPreview();
   }
@@ -275,7 +275,7 @@ export class PlayerSetup {
     const kept = linked || choices.includes(previous) && (this.listedFor === body || previous === DUMMY);
     this.listedFor = body;
     this.dummy = choices.includes(DUMMY);
-    const control = kept ? previous : defaultControl(model, loadout);
+    const control = kept ? previous : defaultControl(model, loadout, this.character);
     this.controlPicker.replaceChildren(option(control, CONTROLS[control]!));
     this.showSettings(this.control !== previous ? MINDS[this.control]!.config : this.editor.config);
   }
@@ -332,7 +332,7 @@ export class PlayerSetup {
    * and, where its mind, skills or attributes are none of theirs, its own.
    */
   private offer(): void {
-    const fallback = defaultControl(this.model(), this.loadout());
+    const fallback = defaultControl(this.model(), this.loadout(), this.character);
     const mind = mindKey(this.editor.config);
     const key = (list: readonly string[]) => JSON.stringify([...list].sort());
     const offers = skillsFor(this.editorSpec());
@@ -381,7 +381,7 @@ export class PlayerSetup {
       this.skills = Object.freeze([...fighter.configuration.skills]);
       this.skillPanel.set(this.character, this.skills);
       this.attributes = { ...fighter.configuration.attributes };
-      this.attributePanel.set({ model: this.model(), attributes: this.attributes });
+      this.attributePanel.set({ model: this.model(), character: this.character, attributes: this.attributes });
     }
     const own = fighter && typeof fighter.configuration.mind !== "string" ? fighter.configuration.mind : null;
     this.showSettings(own ?? MINDS[this.control]!.config);
@@ -392,7 +392,7 @@ export class PlayerSetup {
   pickCharacter(character: string): void {
     this.panel.select.value = character;
     this.appearance = "default";
-    this.attributePanel.set({ model: this.model(), attributes: this.attributes });
+    this.attributePanel.set({ model: this.model(), character: this.character, attributes: this.attributes });
     this.skills = undefined;
     this.refresh();
     this.skillPanel.set(this.character, undefined);

@@ -1,14 +1,15 @@
-import type { BodyModel } from "../core/bodies/models.ts";
-import { EMPTY_LOADOUT, type Carried, type Loadout } from "../core/bodies/items/carried.ts";
+import characters from "../../assets/characters/characters.json" with { type: "json" };
+import { characterNamed, modelCharacter, type BodyModel } from "../core/bodies/models.ts";
+import { readLoadout, type Loadout } from "../core/bodies/items/carried.ts";
 
-/** Default equipment selected by the game's model roster. */
-const SWORD: Loadout = Object.freeze({ left: "empty", right: "sword" });
-const EQUIPMENT: Readonly<Record<BodyModel, Loadout>> = Object.freeze({
-  man: SWORD, woman: SWORD, skeleton: SWORD, reptile: EMPTY_LOADOUT, rat: EMPTY_LOADOUT,
-});
+/** What each body holds, as its entry says (`BODY_MODELS`): `loadoutKey`'s text, checked as the entries are read. */
+const HELD: Readonly<Record<BodyModel, { readonly items: string }>> = characters.bodies;
 
-/** The game's equipment choice where a setup supplies none. */
-export const modelInfo = (model: BodyModel): { readonly carried: Carried } => ({ carried: EQUIPMENT[model].right });
+/** **What a character holds where a setup says nothing**: its own items, else its body's. */
+export function characterLoadout(name: string): Loadout {
+  const { model, items } = characterNamed(name);
+  return readLoadout(items ?? HELD[model].items)!;
+}
 
-/** Both hands under the game's default equipment choice. */
-export const modelLoadout = (model: BodyModel): Loadout => EQUIPMENT[model];
+/** What `model`'s own character holds (`characterLoadout`). */
+export const modelLoadout = (model: BodyModel): Loadout => characterLoadout(modelCharacter(model));

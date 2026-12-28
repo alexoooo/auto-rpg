@@ -214,8 +214,8 @@ const SOURCES = Object.freeze(ownerQuoted({
   },
   "skeleton-placeholders": {
     kind: "tuned",
-    for: "Until the skeleton has numbers of its own it is a typical man in its shape (men's tables, 79 kg, "
-      + "6 HP), its fists held thumb up as its art's guard shows them.",
+    for: "Until the skeleton has numbers of its own it is a typical man in its shape (men's tables, 79 kg), "
+      + "its fists held thumb up as its art's guard shows them.",
   },
   "skeleton-limbs-clear": {
     kind: "tuned",
@@ -224,7 +224,7 @@ const SOURCES = Object.freeze(ownerQuoted({
   },
   "hp-pool": {
     kind: "tuned",
-    for: "Hit points: reptile 1, Rogue 4, Warrior 6.",
+    for: "Hit points: each body's own, in its entry (assets/characters/characters.json).",
   },
   "life": {
     kind: "tuned",
@@ -246,7 +246,7 @@ const SOURCES = Object.freeze(ownerQuoted({
   "steadiness": {
     kind: "tuned",
     for: "Steadiness, a character's attribute: the most force its assist gives, a per cent of its weight, "
-      + "with 0.0026 weight-metres of moment a per cent; every character's is 0.",
+      + "with 0.0026 weight-metres of moment a per cent; each body's own, in its entry (assets/characters/characters.json).",
   },
   "haste": {
     kind: "tuned",

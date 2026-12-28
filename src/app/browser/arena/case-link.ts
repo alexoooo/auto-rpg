@@ -85,7 +85,7 @@ export function caseSearch(recipe: DuelRecipe): string {
     const mind = recipe.minds?.[side];
     const loadout = recipe.loadouts?.[side];
     const preset = mind && Object.keys(MINDS).find((id) => recordingKey(MINDS[id]!.config) === recordingKey(mind));
-    return preset ?? defaultControl(recipe[side], loadout);
+    return preset ?? defaultControl(recipe[side], loadout, recipe.characters?.[side]);
   });
   query.set("control", controls.join(","));
   const characters = {

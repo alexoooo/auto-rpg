@@ -88,8 +88,8 @@ optimum or evidence of a real animal's locomotion.
 
 Each model's `CryptModel` (`cryptModel`, `src/game/dungeon/actors.ts`) gives its footprint's
 radius for placement and travel. Its Mind chooses fighting distance.
-A quadruped's radius is the furthest its colliders reach from its centre in the floor's plane,
-tail included. Only wounds put a fighter out. A fallen body can get up for as long as it lives.
+A body's radius is the furthest its colliders reach from its centre in the floor's plane, tail included, unless
+its entry gives another (`crypt.radius`): the Warrior's, the Rogue's and the Skeleton's do. Only wounds put a fighter out. A fallen body can get up for as long as it lives.
 
 Generated layouts alternate skeleton rooms and three-reptile packs (`ENCOUNTER_MODELS`,
 `populateEncounters`, `src/game/dungeon/encounters.ts`), the pack's spacing and door clearance

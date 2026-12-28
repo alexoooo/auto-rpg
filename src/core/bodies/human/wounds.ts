@@ -1,7 +1,6 @@
 import type { LimbSpec, WoundSpec } from "../spec/body.ts";
-import { sourced, type Quantity } from "../../quantity.ts";
+import { sourced } from "../../quantity.ts";
 import type { HumanFigure } from "./figure.ts";
-import type { HumanModel } from "./rig.ts";
 import { SIDES } from "../bilateral.ts";
 
 /** A limb (`life`): its segments, its bar's share of full life, and what its loss does. */
@@ -30,16 +29,4 @@ export function humanWounds(figure: HumanFigure): WoundSpec {
   const bareExtremities = SIDES.flatMap((side) => [`hand.${side}`, `foot.${side}`]);
   return { hp: figure.hp, vital: figure.wounds.vital, whole: figure.wounds.whole, limbs: figure.wounds.limbs,
     ...(figure.wounds.brain ? { brain: figure.wounds.brain } : {}), bareExtremities };
-}
-
-/** A human model's hit points: Warrior 6, Rogue 4. */
-export function humanHitPoints(model: HumanModel): Quantity<number> {
-  switch (model) {
-    case "man": return sourced(6, "HP", "hp-pool", "Warrior 6");
-    case "woman": return sourced(4, "HP", "hp-pool", "Rogue 4");
-    default: {
-      const never: never = model;
-      throw new Error(`no hit points for ${String(never)}`);
-    }
-  }
 }

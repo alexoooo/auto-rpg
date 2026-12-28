@@ -1,5 +1,6 @@
 import { characterNamed, modelCharacter, modelLabel, type BodyModel } from "../../../core/bodies/models.ts";
-import { HEROES, RunPlayers } from "./run-players.ts";
+import { RunPlayers } from "./run-players.ts";
+import { HEROES } from "../../../game/dungeon/actors.ts";
 import { COMMANDERS } from "../../registration/commanders.ts";
 import type { CommanderEntry } from "../../../minds/command/commander.ts";
 import { need as find } from "../dom.ts";

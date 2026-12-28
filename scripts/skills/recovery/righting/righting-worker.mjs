@@ -12,7 +12,7 @@ import { createMind } from "../../../../src/minds/seat/create-mind.ts";
 import { GAME, defaultMind } from "../../../../src/app/catalog.ts";
 import { optionsOf } from "../../../../src/minds/option/assembly/config.ts";
 import { quadrupedSpec } from "../../../../src/core/bodies/quadruped/spec.ts";
-import { modelSpec } from "../../../../src/core/bodies/models.ts";
+import { characterDefaults, modelCharacter, modelSpec } from "../../../../src/core/bodies/models.ts";
 import { STAND_ORDERS } from "../../../../src/minds/orders.ts";
 import { buildBout } from "../../../../src/app/node/evaluation.ts";
 import { loadWorld } from "../../../../src/core/world/world.ts";
@@ -89,7 +89,8 @@ export async function trial({ data, model, recipe, lying, heading = 0, forks, fo
   if (fork !== undefined) return fightTrial(model, recipe, forks, fork, seconds);
   const turn = new Quaternion(0, Math.sin(heading / 2), 0, Math.cos(heading / 2));
   // The body from `data`, holding its model's character's skills as a fight's does: a body holding none runs no way up.
-  const spec = { ...quadrupedSpec(data, model, `${model}-anatomy`), skills: modelSpec(model).skills };
+  const own = modelSpec(model), { hp, steadiness } = characterDefaults(modelCharacter(model));
+  const spec = { ...quadrupedSpec(data, { model, hp, steadiness }, `${model}-anatomy`), skills: own.skills };
   const stand = await coreStand(spec, { groundSize: 100, position: [0, .3, 0], rotation: turn.multiply(new Quaternion(...LYING[lying])).asArray() });
   try {
   const config = withRecipe(model, recipe);

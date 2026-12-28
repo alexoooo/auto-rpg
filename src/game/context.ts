@@ -26,7 +26,8 @@ export interface GameContext {
   readonly scripts: ScriptRegistry;
   readonly build: string;
   readonly techniques: Readonly<Record<string, TechniquePart>>;
-  defaultMind(model: BodyModel, loadout: Loadout): MindConfig;
+  /** The Mind `character`, `model`'s own unless given, plays holding `loadout` where nothing says otherwise. */
+  defaultMind(model: BodyModel, loadout: Loadout, character?: string): MindConfig;
   modelRefusal(body: BodyAsked, mind: MindConfig, entry: readonly EntryRule[]): string | null;
 }
 

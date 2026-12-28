@@ -1,4 +1,34 @@
 {
+  "bodies": {
+    "man": {
+      "anatomy": "man", "hp": 6, "steadiness": 0, "character": "warrior",
+      "items": "empty,sword", "mind": "option-standard", "minds": { "empty,empty": "option-tuned" },
+      "art": "man", "tint": "#8c99a8", "wears": { "boots": true, "armour": true },
+      "crypt": { "hero": true, "radius": 0.35 }
+    },
+    "woman": {
+      "anatomy": "woman", "hp": 4, "steadiness": 0, "character": "rogue",
+      "items": "empty,sword", "mind": "option-standard",
+      "art": "woman", "tint": "#809e8c", "wears": { "boots": true, "armour": true },
+      "crypt": { "hero": true, "radius": 0.35 }
+    },
+    "skeleton": {
+      "anatomy": "skeleton", "hp": 6, "steadiness": 0, "character": "skeleton",
+      "items": "empty,sword", "mind": "option-standard",
+      "art": "skeleton", "tint": "#b8ad94",
+      "crypt": { "radius": 0.35 }
+    },
+    "reptile": {
+      "anatomy": "reptile", "hp": 1, "steadiness": 0, "character": "reptile",
+      "items": "empty,empty", "mind": "option-standard",
+      "art": "reptile", "tint": "#78834d"
+    },
+    "rat": {
+      "anatomy": "rat", "hp": 1, "steadiness": 25, "character": "rat",
+      "items": "empty,empty", "mind": "option-aggressive",
+      "art": "rat", "tint": "#6e6258"
+    }
+  },
   "characters": {
     "warrior": {
       "model": "man", "label": "Warrior", "portrait": "/assets/menu/warrior.webp",
@@ -79,6 +109,5 @@
         "visibility-navigation/visibility-navigation"
       ]
     }
-  },
-  "models": { "man": "warrior", "woman": "rogue", "skeleton": "skeleton", "rat": "rat", "reptile": "reptile" }
+  }
 }

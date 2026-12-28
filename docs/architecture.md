@@ -57,12 +57,18 @@ its axis, range and muscle; effectors (a named point on a segment and the ancest
 chain moves it); bearing ends; wounds; the down rule (`DownSpec`); and anything held. Its `model`
 names a body for everything measured on it.
 
-- **Models** (`BODY_MODELS`, `modelSpec`, `src/core/bodies/models.ts`): the humans are built in
-  `src/core/bodies/human/spec.ts`, the quadrupeds in `src/core/bodies/quadruped/spec.ts`.
-- **A character** (`CharacterConfig`, `resolveCharacter`) is a model plus its attributes and its
-  skills: a list of each variation of a skill it has, `skill/variation`, several of one skill
-  if it likes. The characters are `assets/characters/characters.json`; each model has its own.
-  Each variation it has is a skill of its own to its mind.
+- **A body is one entry** of `assets/characters/characters.json` (`bodies`), and each layer reads its own part: the core its
+  anatomy, hit points, steadiness and own character (`BODY_MODELS`, `modelSpec`, `src/core/bodies/models.ts`); the game what it
+  holds, how it looks and what the Crypt asks of it; the app the Mind it plays. To add one on an anatomy there is (`ANATOMIES`:
+  the humans of `src/core/bodies/human/spec.ts`, the quadrupeds of `src/core/bodies/quadruped/spec.ts`), write its entry and its
+  character: the Arena then offers it, and the Crypt too where `crypt.hero` says so. A name in it that is no anatomy, item, art,
+  skill or Mind is refused as the file loads. It has the skills measured for it and no others: what was trained on another body
+  is not lent to it, so its strikes wait on its own training. A new anatomy is its own shapes and joints, and its row in
+  `ANATOMIES`; new art its row in `ARTS` (`src/app/browser/render/dress.ts`).
+- **A character** (`CharacterConfig`, `resolveCharacter`) is a body plus its skills: a list of each variation of a skill it has,
+  `skill/variation`, several of one skill if it likes, each a skill of its own to its mind. It can have attributes, items
+  and a Mind of its own, each its body's where it says nothing. The characters are in the same file (`characters`); each body
+  has its own. To add one: its entry there.
 - **An item is one definition** (`ItemSpec`): its shapes and mass, in a frame y along the grip or blade, x across, z out, and its
   `type` (`ItemType`: a club, a sword, a shield), stated and never worked out from its shape. `armedWith` and `withLoadout` arm a body.
   To add one: a file in `src/core/bodies/items/` and its row in `ITEMS` (`carried.ts`), which the loadouts, the pickers and the labs

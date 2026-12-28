@@ -4,8 +4,8 @@ import { scripted, type Scripted } from "./scripted.ts";
 import type { ScriptConfig, ScriptStatus } from "./order-script.ts";
 import { solidSenses, type SolidSense } from "../../core/bodies/object-senses.ts";
 import type { AssistCeiling } from "../../core/bodies/assist.ts";
-import { modelHolding, resolveCharacter, type BodyModel } from "../../core/bodies/models.ts";
-import { modelLoadout } from "../model-loadouts.ts";
+import { modelCharacter, modelHolding, resolveCharacter, type BodyModel } from "../../core/bodies/models.ts";
+import { characterLoadout } from "../model-loadouts.ts";
 import { FIGHT_ENTRY, type EntryRule } from "../../minds/catalog/catalog.ts";
 import type { Part } from "../../parts/parts.ts";
 import type { GameContext } from "../context.ts";
@@ -38,7 +38,7 @@ import { type ArenaSeat as Side, otherSeat as otherSide, ARENA_SEATS as SIDES, b
 /**
  * **A bout in the arena**: two bodies, each carrying what the recipe names (`DuelRecipe.loadouts`,
  * `loadoutIn`), each under a
- * mind made from its config (`createMind`; its model's, `modelInfo`, unless the recipe names
+ * mind made from its config (`createMind`; its model's, `defaultMind`, unless the recipe names
  * another), wounded by the core's blows under the arena's rulebook, and judged.
  *
  * - **They stand** the recipe's gap apart (the level's default unless it says) across the arena's
@@ -109,7 +109,7 @@ export interface DuelRecipe {
   readonly haste?: Readonly<Partial<Record<Side, number>>>;
   /** What a per cent of steadiness is, in place of the rulebook's (`Rulebook.steadiness`): a sweep's. */
   readonly steadinessPercent?: AssistCeiling;
-  /** Each side's mind, in place of its model's (`modelInfo`): an experiment's, or a table's row. */
+  /** Each side's mind, in place of its model's (`defaultMind`): an experiment's, or a table's row. */
   readonly minds?: Readonly<Record<Side, MindConfig>>;
   /** Seconds continuously down before a fall ends the bout; null continues until injury or the cap. Zero is the reference fall rule. */
   readonly recoverySeconds?: number | null;
@@ -150,11 +150,14 @@ export const entryRules = (recipe?: Pick<DuelRecipe, "entry">): readonly EntryRu
  * there, the recipe's loadout or its model's (`loadoutIn`, `defaultMind`).
  */
 export const duelMinds = (
-  recipe: Pick<DuelRecipe, "left" | "right" | "minds" | "loadouts">,
+  recipe: Pick<DuelRecipe, "left" | "right" | "minds" | "loadouts" | "characters">,
   defaultMind: GameContext["defaultMind"],
-): Readonly<Record<Side, MindConfig>> =>
-  ({ left: recipe.minds?.left ?? defaultMind(recipe.left, recipe.loadouts?.left ?? modelLoadout(recipe.left)),
-    right: recipe.minds?.right ?? defaultMind(recipe.right, recipe.loadouts?.right ?? modelLoadout(recipe.right)) });
+): Readonly<Record<Side, MindConfig>> => bySeat((side) => recipe.minds?.[side]
+  ?? defaultMind(recipe[side], recipe.loadouts?.[side] ?? characterLoadout(characterIn(recipe, side)), characterIn(recipe, side)));
+
+/** The character `side` of a bout of `recipe` is: the one it names, else its model's own. */
+const characterIn = (recipe: Pick<DuelRecipe, "left" | "right" | "characters">, side: Side): string =>
+  recipe.characters?.[side] ?? modelCharacter(recipe[side]);
 
 /**
  * `spec` with each segment `factors` names as stiff as its own surface times its factor, and each
@@ -249,11 +252,11 @@ interface OrdersRecording {
 
 /**
  * **What `side` carries in a bout of `recipe`**: the loadout the recipe names; else, where the recipe
- * names no mind for it either, its model's (`modelLoadout`), which its model's mind fights with;
+ * names no mind for it either, its character's (`characterLoadout`), which its character's mind fights with;
  * else empty hands.
  */
 const loadoutIn = (recipe: DuelRecipe, side: Side): Loadout =>
-  recipe.loadouts?.[side] ?? (recipe.minds?.[side] ? EMPTY_LOADOUT : modelLoadout(recipe[side]));
+  recipe.loadouts?.[side] ?? (recipe.minds?.[side] ? EMPTY_LOADOUT : characterLoadout(characterIn(recipe, side)));
 
 /** The protocol of a bout's save (`DuelSave`). */
 const SAVE_PROTOCOL = "arena-save/3";

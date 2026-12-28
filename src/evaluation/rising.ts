@@ -24,7 +24,7 @@ import { feetOf } from "../control/support.ts";
 import { motorAndGuardOf } from "../skills/assembly/filled.ts";
 import { isWayUp, type TechniqueName, type TechniquePart, type TechniqueRun } from "../skills/recovery/shared/technique.ts";
 import { declaredWaysUp, withWaysUp, withWayUpFirst } from "../minds/option/options/rise.ts";
-import { HUMANOID_MODELS, modelSpec, type HumanoidModel } from "../core/bodies/models.ts";
+import { HUMANOID_MODELS, modelSpec, type BodyModel } from "../core/bodies/models.ts";
 import { guardPosture } from "../skills/guard/shared/guard.ts";
 
 import { deepFreeze } from "../core/state.ts";
@@ -43,7 +43,7 @@ import { type GameContext, perContext } from "../game/context.ts";
  * `technique` that technique alone (`techniqueTrial`), `after` one before it. `id` orders the rows.
  */
 type RisingJob = Omit<FallCase, "mind" | "model" | "start"> & {
-  readonly model?: HumanoidModel;
+  readonly model?: BodyModel;
   readonly start?: FallCase["start"];
   readonly id?: number;
   readonly mind?: MindConfig;
@@ -94,7 +94,7 @@ type TechniqueResult = RisingJob & {
 /** What the bed plays: its starts, bodies, loadouts, seeds and riser, or a fixed suite (`target`, `obstacles`). */
 interface RisingOptions {
   readonly starts?: readonly FallCase["start"][];
-  readonly models?: readonly HumanoidModel[];
+  readonly models?: readonly BodyModel[];
   readonly held?: readonly Carried[];
   readonly seeds?: readonly number[];
   readonly techniques?: readonly TechniqueName[] | null;

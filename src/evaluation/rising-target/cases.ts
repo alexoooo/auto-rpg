@@ -11,7 +11,7 @@ import { isRefused } from "../../core/refusal.ts";
  */
 import type { Loadout } from "../../core/bodies/items/carried.ts";
 import { presetFitsModel } from "../../minds/catalog/controller.ts";
-import type { HumanoidModel } from "../../core/bodies/models.ts";
+import type { BodyModel } from "../../core/bodies/models.ts";
 import { FALL_AFTER, FALL_CAP, fallCases, type BuiltFall, type FallReading } from "../fall.ts";
 import type { Cases, Json } from "../evaluation.ts";
 import { FRESH_OFFSET, risingJobs } from "../rising.ts";
@@ -19,7 +19,7 @@ import { type GameContext, mindFaultsOf, perContext } from "../../game/context.t
 
 /** One of the target's falls. */
 export type TargetCondition = {
-  readonly model: HumanoidModel;
+  readonly model: BodyModel;
   readonly loadout: Loadout;
   readonly seed: number;
   readonly start: "shoved";

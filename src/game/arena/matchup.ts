@@ -2,7 +2,7 @@ import { isRefused } from "../../core/refusal.ts";
 import {
   characterNamed, modelCharacter, modelHolding, modelHoldingChecked, modelHolds, readCharacter, type BodyModel,
 } from "../../core/bodies/models.ts";
-import { modelLoadout } from "../model-loadouts.ts";
+import { characterLoadout } from "../model-loadouts.ts";
 import { FIGHT_ENTRY } from "../../minds/catalog/catalog.ts";
 import type { GameContext } from "../context.ts";
 import type { MindConfig } from "../../minds/catalog/config.ts";
@@ -113,12 +113,13 @@ export function youSearch(search: string, you: Side | null): string {
   return `?${query.toString().replace(/%2C/g, ",")}`;
 }
 
-/** The hands a link assigns, empty on a fresh setup and the models' own for a named matchup. */
+/** The hands a link assigns, empty on a fresh setup and the characters' own for a named matchup. */
 export function readLoadouts(search: string): Readonly<Record<Side, Loadout>> {
   const query = new URLSearchParams(search);
-  const models = matchupModels(readMatchup(search));
+  const matchup = readMatchup(search);
+  const models = matchupModels(matchup);
   const defaults = query.has(MATCHUP_PARAM)
-    ? { left: modelLoadout(models.left), right: modelLoadout(models.right) }
+    ? { left: characterLoadout(matchup.left), right: characterLoadout(matchup.right) }
     : { left: EMPTY_LOADOUT, right: EMPTY_LOADOUT };
   const loadouts = { ...defaults };
   for (const side of SIDES) {
@@ -181,14 +182,15 @@ export function createMatchup(context: GameContext) {
    */
   function readControls(search: string): Readonly<Record<Side, Control>> {
     const parts = (new URLSearchParams(search).get("control") ?? "").split(",");
-    const models = matchupModels(readMatchup(search));
+    const matchup = readMatchup(search);
+    const models = matchupModels(matchup);
     const loadouts = readLoadouts(search);
     const attributes = arenaAttributes(search);
     const read = (s: string | undefined, side: Side): Control => {
       const admitted = modelHoldingChecked(models[side], loadouts[side], attributes[side]);
       const choices = controlsFor(models[side], loadouts[side], isRefused(admitted) ? undefined : attributes[side]);
       // A preset the link names is its side's, offered or not: one the body cannot play is refused where it is built, never replaced.
-      const own = defaultMind(models[side], loadouts[side]);
+      const own = defaultMind(models[side], loadouts[side], matchup[side]);
       return s !== undefined && Object.hasOwn(MINDS, s) ? s : choices.find(c => MINDS[c]!.config === own) ?? choices[0]!;
     };
     return { left: read(parts[0], "left"), right: read(parts[1] ?? parts[0], "right") };
@@ -208,10 +210,10 @@ export function createMatchup(context: GameContext) {
       && modelRefusal({ model, loadout, attributes: controlCharacter(control, attributes) }, MINDS[control]!.config, FIGHT_ENTRY) === null);
   }
 
-  /** The choice a side starts on: its model's own mind (`defaultMind`) where it is offered, else the first offered. */
-  function defaultControl(model: BodyModel, loadout: Loadout = EMPTY_LOADOUT): Control {
+  /** The choice a side starts on: its character's own mind (`defaultMind`) where it is offered, else the first offered. */
+  function defaultControl(model: BodyModel, loadout: Loadout = EMPTY_LOADOUT, character?: string): Control {
     const choices = controlsFor(model, loadout);
-    const own = defaultMind(model, loadout);
+    const own = defaultMind(model, loadout, character);
     return choices.find((control) => MINDS[control]!.config === own) ?? choices[0]!;
   }
 

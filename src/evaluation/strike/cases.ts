@@ -38,7 +38,7 @@ import { presetFitsModel } from "../../minds/catalog/controller.ts";
 import { kitOf, kitOffers, type KitEntry } from "../../skills/framework/menu.ts";
 import type { BodySpec } from "../../core/bodies/spec/body.ts";
 import { type BodyModel, characterSkills, modelHolding, modelSpec } from "../../core/bodies/models.ts";
-import { EMPTY_LOADOUT, loadoutFaults, loadoutKey, type Loadout } from "../../core/bodies/items/carried.ts";
+import { carriedItem, EMPTY_LOADOUT, loadoutFaults, loadoutKey, type Loadout } from "../../core/bodies/items/carried.ts";
 import { deepFreeze } from "../../core/state.ts";
 import { seatBody, sideCharacters, type BoutTiming, type Cases, type Json, type Seat, type Subject } from "../evaluation.ts";
 import { DRILLED, effectorOf, handOf, readStrike, type Hand, type Limb, type Mark, type StrikeReading } from "./read.ts";
@@ -687,7 +687,7 @@ export const createStrikeCases = perContext((context: GameContext) => {
       conditions,
       seconds: protocol.seconds,
       faults: (value, condition, subject) => [...caseFaults(value, condition, subject),
-        ...protocol.motion && isStrikeSubject(value) && value.held?.[handOf(condition)!] !== "club"
+        ...protocol.motion && isStrikeSubject(value) && carriedItem(value.held?.[handOf(condition)!] ?? "empty")?.type !== "club"
           ? ["swing motion observes the hand holding a club"] : []],
       world: ([value], condition, engine, [seat]) => {
         const { model, gap, across, mark, target, start, approach, letGo } = condition as StillCondition;

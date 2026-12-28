@@ -1,5 +1,6 @@
 import { lowsOf } from "../../control/ground.ts";
-import { modelSpec, type BodyModel } from "../../core/bodies/models.ts";
+import characters from "../../../assets/characters/characters.json" with { type: "json" };
+import { BODY_MODELS, modelSpec, type BodyModel } from "../../core/bodies/models.ts";
 import { deepFreeze } from "../../core/state.ts";
 import { frameOf } from "../../core/bodies/spec/body.ts";
 import type { BodySpec } from "../../core/bodies/spec/body.ts";
@@ -11,16 +12,25 @@ interface CryptModel {
   readonly radius: number;
 }
 
-/** Every humanoid's footprint: `docs/reference/reptile.md#encounters`. */
-const HUMANOID: CryptModel = deepFreeze({ radius: .35 });
+/**
+ * What a body's entry says of the Crypt (`BODY_MODELS`): whether a party can be of it, and its radius where that is not its
+ * shape's (`reachOf`). The Warrior, the Rogue and the Skeleton give 0.35 m: by their shapes, arms out, it would be 0.67, 0.57 and
+ * 0.49 m, and every path and placement of theirs would move.
+ */
+const ENTRIES: Readonly<Record<BodyModel, {
+  readonly character: string;
+  readonly crypt?: { readonly hero?: boolean; readonly radius?: number };
+}>> = characters.bodies;
 
-/** A quadruped's collider footprint: `docs/reference/reptile.md#encounters`. */
-function readQuadruped(model: BodyModel): CryptModel {
-  const anatomy = modelSpec(model);
-  const radius = Math.max(...anatomy.segments.flatMap(s =>
-    lowsOf(s.shape, frameOf(s)).map(p => Math.sqrt(p.at[0] * p.at[0] + p.at[2] * p.at[2]) + p.radius)));
-  return deepFreeze({ radius });
-}
+/** **The bodies a party can be of**, in their file's order: whom the setup offers as the hero and the companions. */
+export const HEROES: readonly BodyModel[] = Object.freeze(BODY_MODELS.filter((model) => ENTRIES[model].crypt?.hero));
+
+/** How far `spec`'s colliders reach from its centre in the floor's plane, m: `docs/reference/reptile.md#encounters`. */
+const reachOf = (spec: BodySpec): number => Math.max(...spec.segments.flatMap(s =>
+  lowsOf(s.shape, frameOf(s)).map(p => Math.sqrt(p.at[0] * p.at[0] + p.at[2] * p.at[2]) + p.radius)));
+
+/** Each model's `CryptModel`, read when first asked. */
+const models = new Map<BodyModel, CryptModel>();
 
 /** What the crypt needs of `model` (`CryptModel`). */
 export function cryptModel(model: BodyModel, spec?: BodySpec): CryptModel {
@@ -35,16 +45,7 @@ export function cryptModel(model: BodyModel, spec?: BodySpec): CryptModel {
     }));
     return { radius: own.radius * (footprint(spec) / footprint(base)) };
   }
-  const read = Object.hasOwn(CRYPT_MODELS, model) ? CRYPT_MODELS[model] : undefined;
-  if (!read) throw new Error(`unknown model ${String(model)}`);
-  return read();
+  let read = models.get(model);
+  if (!read) models.set(model, read = deepFreeze({ radius: ENTRIES[model].crypt?.radius ?? reachOf(modelSpec(model)) }));
+  return read;
 }
-
-/** **What the crypt needs of each model**, read when first asked: the one list a body family is added to here. */
-const CRYPT_MODELS: Readonly<Record<BodyModel, () => CryptModel>> = Object.freeze({
-  man: () => HUMANOID, woman: () => HUMANOID, skeleton: () => HUMANOID,
-  reptile: () => quadrupeds.reptile ??= readQuadruped("reptile"), rat: () => quadrupeds.rat ??= readQuadruped("rat"),
-});
-
-/** Each quadruped's `CryptModel`, read when first asked. */
-const quadrupeds: { reptile?: CryptModel; rat?: CryptModel } = {};

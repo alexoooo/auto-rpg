@@ -1,7 +1,9 @@
 import { buttonInput as button } from "./inputs.ts";
 import { type AttributeName, type AttributeOverrides } from "../../../core/bodies/character-attributes.ts";
 import { CHARACTER_ATTRIBUTES } from "./character-attribute-info.ts";
-import { characterDefaults, resolveCharacterChecked, type CharacterConfig, type ResolvedCharacter } from "../../../core/bodies/models.ts";
+import {
+  characterDefaults, modelCharacter, resolveCharacterChecked, type CharacterConfig, type ResolvedCharacter,
+} from "../../../core/bodies/models.ts";
 import { isRefused } from "../../../core/refusal.ts";
 import type { Control } from "./controls.ts";
 
@@ -9,21 +11,22 @@ import type { Control } from "./controls.ts";
 export interface AttributeEditor extends Control {
   /** Validate and return a detached draft, or report its error before a page starts a new world. */
   read(): AttributeOverrides | null;
-  /** Show another model or setup; explicit overrides belong to the supplied configuration. */
+  /** Show another character or setup; explicit overrides belong to the supplied configuration. */
   set(character: CharacterConfig): void;
-  /** Show the draft over `base`, the attributes it inherits before the model's own (a mind's, `MindPreset.character`). */
+  /** Show the draft over `base`, the attributes it inherits before the character's own (a mind's, `MindPreset.character`). */
   setBase(base: AttributeOverrides): void;
 }
 
 /**
  * The same compact draft attribute editor for every character. Reset restores inheritance: the
- * base's value (`setBase`), else the model's.
+ * base's value (`setBase`), else the character's.
  */
 export function attributeEditor(character: CharacterConfig, options: {
   change?: (attributes: AttributeOverrides, resolved: ResolvedCharacter | null) => void;
   apply?: (attributes: AttributeOverrides) => void;
 } = {}): AttributeEditor {
-  let model = character.model;
+  const shownOf = ({ model, character: name = modelCharacter(model) }: CharacterConfig) => ({ model, character: name });
+  let shown = shownOf(character);
   let draft: AttributeOverrides = { ...character.attributes };
   let base: AttributeOverrides = {};
   const element = document.createElement("details");
@@ -39,7 +42,7 @@ export function attributeEditor(character: CharacterConfig, options: {
   const rows = new Map<AttributeName, { input: HTMLInputElement; reset: HTMLButtonElement }>();
   let apply: HTMLButtonElement | undefined;
   const validate = (): ResolvedCharacter | null => {
-    const resolved = resolveCharacterChecked({ model, attributes: { ...base, ...draft } });
+    const resolved = resolveCharacterChecked({ ...shown, attributes: { ...base, ...draft } });
     if (isRefused(resolved)) {
       error.textContent = resolved.refused;
       error.hidden = false;
@@ -52,7 +55,7 @@ export function attributeEditor(character: CharacterConfig, options: {
     return resolved;
   };
   const refresh = () => {
-    const defaults = characterDefaults(model);
+    const defaults = characterDefaults(shown.character);
     for (const [name, row] of rows) {
       const value = draft[name] ?? base[name] ?? defaults[name];
       if (document.activeElement !== row.input) row.input.value = Number.isFinite(value) ? String(value) : "";
@@ -85,7 +88,7 @@ export function attributeEditor(character: CharacterConfig, options: {
     const reset = button("Reset", () => update(name, undefined));
     reset.setAttribute("aria-label", `Reset ${info.label}`);
     label.append(text, input);
-    const value = () => draft[name] ?? base[name] ?? characterDefaults(model)[name];
+    const value = () => draft[name] ?? base[name] ?? characterDefaults(shown.character)[name];
     const increment = (sign: number) => update(name, Number((value() + sign * info.step).toPrecision(12)));
     row.append(label, button("−", () => increment(-1)), button("+", () => increment(1)), reset);
     rows.set(name, { input, reset });
@@ -113,9 +116,9 @@ export function attributeEditor(character: CharacterConfig, options: {
   for (const event of ["pointerdown", "pointermove"]) element.addEventListener(event, e => e.stopPropagation());
   refresh();
   return { element, read, refresh,
-    set(character) {
-      model = character.model;
-      draft = { ...character.attributes };
+    set(next) {
+      shown = shownOf(next);
+      draft = { ...next.attributes };
       refresh();
     },
     setBase(next) {

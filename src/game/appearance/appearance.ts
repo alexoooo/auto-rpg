@@ -1,5 +1,5 @@
 import { BODY_MODELS, type BodyModel } from "../../core/bodies/models.ts";
-import { MODEL_DISPLAY } from "./models.ts";
+import { LOOKS } from "./models.ts";
 
 /** Cosmetic choices; supported models are physical bodies, never aliases for these skins. */
 const APPEARANCES = Object.freeze([
@@ -22,5 +22,5 @@ export function appearanceFor(model: BodyModel, value: string | null | undefined
 
 /** Whether this appearance can display the human clothing controls. */
 export function wearsClothing(model: BodyModel, appearance: Appearance): boolean {
-  return MODEL_DISPLAY[model].clothing && APPEARANCES.find(row => row.id === appearanceFor(model, appearance))!.clothing;
+  return LOOKS[model].wears !== undefined && APPEARANCES.find(row => row.id === appearanceFor(model, appearance))!.clothing;
 }

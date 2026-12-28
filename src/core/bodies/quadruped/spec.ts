@@ -5,6 +5,7 @@ import type { SourceKey } from "../../sources.ts";
 import { deepFreeze } from "../../state.ts";
 import { vec3 } from "../spec/vec.ts";
 import { REACTION } from "../senses.ts";
+import type { BodyNumbers } from "../character-attributes.ts";
 import type authored from "../../../../assets/quadruped/authored-body.json";
 
 /** What a body file says losing a limb does (`LimbSpec.lost`); a thrown error for anything else. */
@@ -19,11 +20,11 @@ export type QuadrupedData = Omit<typeof authored, "wounds"> & {
 };
 
 /**
- * **A quadruped's segment tree** from its body file `data`, every number read from `source`
- * (authored estimates and their derivations: `docs/reference/reptile.md`); no other family's
+ * **A quadruped's segment tree** from its body file `data`, with what its entry gives it (`BodyNumbers`), every other number read
+ * from `source` (authored estimates and their derivations: `docs/reference/reptile.md`); no other family's
  * anatomical table participates.
  */
-export function quadrupedSpec(data: QuadrupedData, model: string, source: SourceKey): BodySpec {
+export function quadrupedSpec(data: QuadrupedData, { model, hp, steadiness }: BodyNumbers, source: SourceKey): BodySpec {
   const q = <V extends number | Vec3>(value: V, unit: Parameters<typeof sourced>[1], where: string): Quantity<V> =>
     sourced(value, unit, source, where);
   const mass = q(data.mass, "kg", "/mass");
@@ -135,7 +136,7 @@ export function quadrupedSpec(data: QuadrupedData, model: string, source: Source
       ? [{ kind: "paw" as const, name: e.segment, segment: e.segment, point: e.point, sole: e.support === "sole" }]
       : []),
     wounds: {
-      hp: sourced(1, "HP", "hp-pool", `${model} 1`),
+      hp: sourced(hp, "HP", "hp-pool", `${model} ${hp}`),
       vital: data.wounds.vital,
       whole: data.wounds.whole,
       brain: data.wounds.brain,
@@ -146,7 +147,8 @@ export function quadrupedSpec(data: QuadrupedData, model: string, source: Source
         lost: lostOf(limb.lost),
       })),
     },
-    attributes: { steadiness: q(data.steadiness, "%", "/steadiness"), haste: sourced(0, "%", "haste", `${model} 0`), reaction: REACTION },
+    attributes: { steadiness: sourced(steadiness, "%", "steadiness", `${model} ${steadiness}`),
+      haste: sourced(0, "%", "haste", `${model} 0`), reaction: REACTION },
     substance: "flesh",
     down: { kind: "low", root: data.down.root, height: q(data.down.height, "1", "/down/height"), up: q(data.down.up, "1", "/down/up") },
     marks: data.marks,

@@ -86,7 +86,7 @@ export class BoutCast {
       posePuppet(puppet, body.offset, still);
       bodyBetween(body.offset, still, body.centre);
       const hands = handsOf(puppet.configurations.state);
-      const skin = dress.get(side)!(puppet, { clothing: { boots: true, armour: true }, closure: hands.closure });
+      const skin = dress.get(side)!(puppet, { closure: hands.closure });
       this.shade.add(puppet, skin.meshes);
       const shapes = drawBody(puppet, this.scene, Color3.FromHexString(ARENA_SIDES[side].colour));
       const carried = drawCarried(puppet, this.scene);

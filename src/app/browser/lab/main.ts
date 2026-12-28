@@ -20,7 +20,7 @@ import { buildBody, type BuiltBody } from "../../../core/bodies/build/build-body
 import { rootSegment } from "../../../core/bodies/read-body.ts";
 import { poseAngles } from "../../../control/kinematics.ts";
 import { guardPosture } from "../../../skills/guard/shared/guard.ts";
-import { MODEL_DISPLAY } from "../../../game/appearance/models.ts";
+import { LOOKS } from "../../../game/appearance/models.ts";
 import { steadinessCeiling, steadinessPercent, rulebook } from "../../../combat/rulebook.ts";
 import { crippleLimb, cutOff } from "../../../combat/pool.ts";
 import { HUMAN_HASTE } from "../../../core/bodies/human/attributes.ts";
@@ -351,7 +351,7 @@ export async function bootLab(address: LabAddress & { readonly scenario: Scenari
     const pelvis = puppet.segments.get(rootSegment(built).spec.name)!.node;
     const rest = pelvis.rotationQuaternion!.clone();
     const follows = scope.own(followBody(puppet, built, world));
-    const view = scope.own(drawBody(puppet, scene, Color3.FromHexString(MODEL_DISPLAY[to.model].tint)));
+    const view = scope.own(drawBody(puppet, scene, Color3.FromHexString(LOOKS[to.model].tint)));
     const carriedView = scope.own(drawCarried(puppet, scene));
     const sounds = createSoundLog(world.dt, AIR_SECONDS);
     const logging = scope.own(logSounds(world, actor.body, sounds));

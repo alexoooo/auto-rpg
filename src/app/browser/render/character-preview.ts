@@ -132,7 +132,7 @@ async function showHeroLineup(canvas: HTMLCanvasElement,
     const revision = ++revisions[index];
     const model = chosen[index];
     await skins[index].replace(dresserFor(model, scene, { appearance: appearanceFor(model, appearance), ...shapes && { shapes } }),
-      { clothing: { boots: true, armour: true }, closure: handsOf(bodies[index]!.configurations.state).closure });
+      { closure: handsOf(bodies[index]!.configurations.state).closure });
     if (!ready || signal.aborted || revision !== revisions[index]) return;
     try { await warmScene(scene, signal); } catch (error) {
       if (signal.aborted) return;

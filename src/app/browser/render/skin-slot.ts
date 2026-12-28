@@ -10,7 +10,7 @@ export interface SkinSlot extends SkinView {
 /** The latest request owns the skin. Visibility and clothing also apply while assets are loading. */
 export function skinSlot(built: DrawnBody, changed: () => void = () => {}): SkinSlot {
   const state = { view: null as SkinView | null, revision: 0, disposed: false, enabled: true,
-    clothing: null as SkinOptions["clothing"] | null };
+    clothing: undefined as SkinOptions["clothing"] };
   return {
     get meshes() { return state.view?.meshes ?? []; },
     async replace(loading, options) {
