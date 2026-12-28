@@ -34,12 +34,6 @@ const LATE_DESCENT = 0.3;
 const LATE_MOST = 1;
 
 /**
- * How far under the floor a flying swing brought down at its rate (`StepTuning.sinks`) is aimed by its step's end at the
- * least, m, so that the leg is still led onto the ground as the step ends: flying's own aim lies some 12 cm under it.
- */
-const LANDING_LEAD = 0.05;
-
-/**
  * The turn `foot` lands with, world, into `out`: its reference-pose turn, turned about up by
  * `heading`, flat; and, with its leg leaning `lean` from the vertical as it lands (`SwingGoal.lean`,
  * ahead and out), turned from flat about its ankle's axes by what the ankle leaves short of flat
@@ -196,7 +190,6 @@ export function swingFoot(
     memory.left.copyFrom(sole);
     memory.leftTurn.copyFrom(foot.segment.pose.rotation);
     memory.drop = soleDrop(foot, memory.leftTurn, v);
-    underway.flew = state.plan.flew;
   }
   if (met) underway.met = true;
   // It lands facing the heading, on its heel stepping ahead (`landingTurnToRef`). (Held at the
@@ -205,30 +198,19 @@ export function swingFoot(
   underway.time += dt;
   const T = wholeSeconds(swing);
   const tau = Math.min(1, sinceLifted(swing, underway.time) / T);
-  // Landing on the body's way down (`StepTuning.sinks`), a flying swing's whole way, forward and up, is over by its
-  // bearer's take-off, as long before its own end as the body's last flight lasted as it lifted (`Swinging.flew`), no
-  // longer than its step plans: it runs `quick` times as fast, its sole placed and down by then. Before he has flown, as fast
-  // as it was; a flight ending under way changes the next swing, never this one.
-  const landing = fliesOn(swing) ? stepTuning.sinks : undefined;
-  const flight = landing && fliesOn(swing) ? Math.min(underway.flew, swing.flight ?? FLIGHT_SECONDS) : 0;
-  const placed = Math.max(T - flight, dt);
-  const quick = T / placed;
-  const lifting = landing ? Math.min(1, quick * tau) : tau;
   const from = memory.left;
   // Past its time, a foot that has not met the ground goes on down until it meets it.
   const late = underway.met ? 0 : Math.min(Math.max(underway.time - swing.seconds, 0), LATE_MOST * swing.seconds);
   // Along its path (`swingPathToRef`) by its progress (`swingWayToRef`: a launched swing's from where
   // its launch left it), bowed clear of the bearing sole (`swingBowToRef`).
-  swingWayToRef(swing, landing ? quick * sinceLifted(swing, underway.time) - sinceLifted(swing, 0) : underway.time, progress);
-  const eased = progress.x;
-  const ds = landing ? quick * progress.y : progress.y;
-  const dds = landing ? quick * quick * progress.z : progress.z;
+  swingWayToRef(swing, underway.time, progress);
+  const { x: eased, y: ds, z: dds } = progress;
   swingBowToRef(
     from, swing.to, bearer.middle, bearer.ends.front.middle, bearer.ends.heel.middle,
     clearAlong(bearer, foot, stepTuning.clearance), clearAcross(foot, stepTuning.clearance), outwardOf(foot, heading),
-    body.tuning.roundly ? swing : null, along, bow,
+    body.tuning.stepwise ? swing : null, along, bow,
   );
-  swingPathToRef(from, swing.to, swing.lift, bow, lifting, placed, eased, ds, dds, path, along, accel, progress);
+  swingPathToRef(from, swing.to, swing.lift, bow, tau, T, eased, ds, dds, path, along, accel, progress);
   path.y -= LATE_DESCENT * late;
   if (late > 0) along.y -= LATE_DESCENT;
   turnBetweenToRef(memory.leftTurn, level, eased, swingTurn);
@@ -285,21 +267,12 @@ export function swingFoot(
       + RUN_BRAKE.land * Math.max(speed - asked, 0);
     const lat = (path.x - c.x) * rx + (path.z - c.z) * rz + (cv.x * rx + cv.z * rz) * RUN_SPRING.seconds / 2;
     // At the reach under the centre, under the floor or not: the ground stops it, and the leg, led on down, is loaded.
-    // Landing on the body's way down (`StepTuning.sinks`), its aim comes down to there from where the sole was as it was held,
-    // at that rate, or as fast as it must to be `LANDING_LEAD` under the floor by its step's end. Held at the floor with no
-    // speed, the sole hovered over it, and the stance began late, low; brought down at the rate alone, a sole held high in the
-    // run's start, before any flight, landed late, and he sank.
     const hangs = c.y - Math.sqrt(Math.max(reach * reach - ahead * ahead - lat * lat, 0));
-    const was = underway.aim ?? sole.y;
-    const due = (was - (memory.floor + drop - LANDING_LEAD)) / Math.max(swing.seconds - underway.time, dt);
-    const sinks = landing ? Math.max(landing, due) : 0;
-    const aim = sinks ? Math.max(was - sinks * dt, hangs) : hangs;
-    if (sinks) underway.aim = aim;
     // Retracted (`StepTuning.retracts`): from the top of the flight, as long as the body has been coming down.
     const retracts = !slowing && underway.flown && cv.y < 0 ? stepTuning.retracts ?? 0 : 0;
     const back = retracts * -cv.y / gravityOf(body);
-    path.set(c.x + (ahead - back) * hx + lat * rx, aim - LATE_DESCENT * late, c.z + (ahead - back) * hz + lat * rz);
-    along.set(cv.x - retracts * hx, aim > hangs ? -sinks : cv.y, cv.z - retracts * hz);
+    path.set(c.x + (ahead - back) * hx + lat * rx, hangs - LATE_DESCENT * late, c.z + (ahead - back) * hz + lat * rz);
+    along.set(cv.x - retracts * hx, cv.y, cv.z - retracts * hz);
     accel.setAll(0);
   }
   memory.drop = drop;

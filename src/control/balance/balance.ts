@@ -146,7 +146,6 @@ export function balanceControl(built: ReadBody, tuning: BalanceTuning, assist: A
       state.plan.stood.stepped = false;
       state.plan.stood.held = false;
       state.plan.aloft = 0;
-      state.plan.flew = 0;
       state.pace[0] = 0;
       state.pace[1] = 0;
       step.underway = { phase: "stand", whose: null, swing: null };
@@ -179,7 +178,7 @@ export function balanceControl(built: ReadBody, tuning: BalanceTuning, assist: A
       // its heading against the turn a foot's level force, to the side of the centre, gives the body, as a walk's own step does,
       // no catch, whose turn goes on through its steps (`WholeBodyAsk.yaw`).
       s.ask.ankle = running;
-      const wheeling = s.tuning.wheels && ownOf(under) !== null && !recovering(under);
+      const wheeling = s.tuning.stepwise && ownOf(under) !== null && !recovering(under);
       s.ask.yaw = stepTuning.flies === true && under.phase === "swing" || wheeling ? TURN_YAW : 1;
       if (pitch.on) {
         pitch.axis.set(v.z / speed, 0, -v.x / speed);
@@ -216,7 +215,7 @@ const RUN_PITCH_WEIGHT = 10;
 
 /**
  * How much more a flying stride's step (`StepTuning.flies`), or a walk's whose turn goes on through its steps
- * (`BalanceTuning.wheels`), weighs a miss of the ground's moment about the vertical in its share (`WholeBodyAsk.yaw`). Numeric
+ * (`BalanceTuning.stepwise`), weighs a miss of the ground's moment about the vertical in its share (`WholeBodyAsk.yaw`). Numeric
  * settings: probed on the dash from 2 to 100 in every phase, 3 the fewest down, 30 and past it the share gave up the stance's push
  * and braking; asked in the running stance alone it kept 11 of 32 down, in the stand too the stop never came still. On a walk told a
  * new way each .3 to 1 s, 14 of 192 runs down at 1, 15 at 3 and 25 at 10; asked in his kicks and catches too, he fell .286 times in
@@ -235,7 +234,7 @@ function trailingSwing(s: Balance, under: Swinging): Swinging {
   const to: [number, number] = [sole.x + under.swing.to[0] - from.x, sole.z + under.swing.to[1] - from.z];
   const swing = { ...under.swing, foot: foot.name, to, seconds: wholeSeconds(under.swing), aloft: undefined };
   return { phase: "swing", whose: under.whose, swing, pivoted: false, lifted: false, time: 0, met: false, flown: true, bore: true,
-    launched: true, flew: 0, aim: null };
+    launched: true };
 }
 
 /** One command of balance (`BalanceControl.command`), its step under way left to be published. */
@@ -244,10 +243,10 @@ function commandStep(s: Balance, muscles: MuscleReading, asked: BalanceGoal | nu
   work.dt = dt;
   bindChannels(s, muscles);
   askNothing(s);
-  // Following ahead or as it starts (`BalanceTuning.ahead`, `starts`), the stride keeps its own acceleration and the pace follows by both
+  // Following ahead or as it starts (`BalanceTuning.ahead`, `stepwise`), the stride keeps its own acceleration and the pace follows by both
   // (`towardWalk`).
-  const follow = s.tuning.ahead || s.tuning.starts ? Infinity : s.tuning.follow;
-  work.stepTuning = strideWithin(asked?.step ?? s.tuning.step, s.tuning.least, follow, s.tuning.launch, s.tuning.starts);
+  const follow = s.tuning.ahead || s.tuning.stepwise ? Infinity : s.tuning.follow;
+  work.stepTuning = strideWithin(asked?.step ?? s.tuning.step, s.tuning.least, follow, s.tuning.launch, s.tuning.stepwise);
   const { flies, heightAtPace } = work.stepTuning;
   const raised = flies && heightAtPace !== undefined ? heightAtPace * hypot(s.state.pace[0], s.state.pace[1]) : 0;
   work.height = asked ? asked.height + raised : 0;
@@ -277,10 +276,7 @@ function commandStep(s: Balance, muscles: MuscleReading, asked: BalanceGoal | nu
   const flying = underway.phase === "swing" && underway.flown;
   const { plan } = s.state;
   if (flying) plan.aloft += dt;
-  else if (plan.aloft > 0) {
-    plan.flew = plan.aloft;
-    plan.aloft = 0;
-  }
+  else plan.aloft = 0;
   if (!asked || !goal || !carried && !flying) return;
   if (carried) shiftWeight(s, underway, carried.height, dt);
   const facing = facingOf(s, goal.heading);
@@ -290,7 +286,7 @@ function commandStep(s: Balance, muscles: MuscleReading, asked: BalanceGoal | nu
   else flightAims(s, facing, spin);
   // A step lands facing the heading as far as the bearing foot's hip lets the pelvis turn over it
   // (`landingHeading`): a turn past that is taken step by step. Where the turn goes on, it lands as far on as its own hip lets it
-  // from where the pelvis is (`BalanceTuning.wheels`).
+  // from where the pelvis is (`BalanceTuning.stepwise`).
   const swinging = s.state.step.underway;
   if (swinging.phase !== "swing") return;
   if (flying && fliesOn(swinging.swing)) {

@@ -778,6 +778,12 @@ const CROWD_CASES = [
 ];
 /** The cases in the order they print, the long ones first so that the lanes stay full. One marked `full` is played by the full run alone. */
 const CASES = [
+  ...[1, 2].map((seed) => ({ name: `crypt fight, seed ${seed}`, run: () => cryptFight(() => ({ seed, layout: faceToFace(seed, 4) })) })),
+  { name: "crypt, the Level-clearer in a battle", run: () => cryptFight(() => ({ seed: 1201, layout: referenceChamber(1201), party: { kind: "clearer" } }), { seconds: 20 }) },
+  { name: "crypt, the Level-clearer leading two out", run: () => cryptFight(() => ({ seed: 1, companions: ["woman"], party: { kind: "clearer" } }), { seconds: 24 }) },
+  { name: "crypt, the Level-clearer outnumbered", run: () => cryptFight(() => ({ seed: 2, layout: faceToFace(2, 4), party: { kind: "clearer" } }), { seconds: 24 }) },
+  { name: "crypt, two led by a person", run: () => cryptFight(() => ({ seed: 1, layout: faceToFace(1, 6), companions: ["woman"] }), { seconds: 20, told: TOLD }) },
+  { name: "crypt, two led by a person and the Level-clearer", run: () => cryptFight(() => ({ seed: 1, layout: faceToFace(1, 6), companions: ["woman"], party: { kind: "clearer" } }), { seconds: 20, told: TOLD }) },
   ...[["man", "woman"], ["skeleton", "man"], ["woman", "skeleton"]]
     .map(([left, right]) => ({ name: `arena ${left} v ${right}`, run: () => arena({ left, right }) })),
   // The sample plays each mind with one of its loadouts, the minds taking them in turn.
@@ -797,12 +803,6 @@ const CASES = [
   { name: "bare: seeded nonzero network", run: () => arena(seededBareRecipe()) },
   ...entrantRecipes().map(({ name, recipe }) => ({ name, run: () => arena(recipe) })),
   ...[...HUMANOID_MODELS, "reptile"].map((model) => ({ name: `stand ${model}`, run: () => stand(model) })),
-  ...[1, 2].map((seed) => ({ name: `crypt fight, seed ${seed}`, run: () => cryptFight(() => ({ seed, layout: faceToFace(seed, 4) })) })),
-  { name: "crypt, the Level-clearer in a battle", run: () => cryptFight(() => ({ seed: 1201, layout: referenceChamber(1201), party: { kind: "clearer" } }), { seconds: 20 }) },
-  { name: "crypt, the Level-clearer leading two out", run: () => cryptFight(() => ({ seed: 1, companions: ["woman"], party: { kind: "clearer" } }), { seconds: 24 }) },
-  { name: "crypt, the Level-clearer outnumbered", run: () => cryptFight(() => ({ seed: 2, layout: faceToFace(2, 4), party: { kind: "clearer" } }), { seconds: 24 }) },
-  { name: "crypt, two led by a person", run: () => cryptFight(() => ({ seed: 1, layout: faceToFace(1, 6), companions: ["woman"] }), { seconds: 20, told: TOLD }) },
-  { name: "crypt, two led by a person and the Level-clearer", run: () => cryptFight(() => ({ seed: 1, layout: faceToFace(1, 6), companions: ["woman"], party: { kind: "clearer" } }), { seconds: 20, told: TOLD }) },
   ...["man", "woman"].flatMap((model) => [
     { name: `lab run, circle, ${model}`, run: () => labRun(model) },
   ]),

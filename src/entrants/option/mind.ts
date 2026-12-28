@@ -58,7 +58,7 @@ const SHARED = deepFreeze({
 /**
  * Every Option on offer, in the order registered, each by its defaults but the walk, which slows into its site no further than the strike
  * it goes to may start at (`arrive` entering), and goes facing its way where that gets him there sooner (`turned` sooner). On the balance
- * that slows as it is told (`balance/swerving`) a walk that closes in a second stood him before his foe, and his punch had no weight.
+ * that slows as it is told (`balance/wheeling`) a walk that closes in a second stood him before his foe, and his punch had no weight.
  */
 const GOING: readonly ConfigFor<"option">[] = deepFreeze([
   ...[ORDERS_OPTION, STRAIGHT_PUNCH_OPTION, HEAD_PUNCH_OPTION, CLUB_BLOW_OPTION, SWORD_THRUST_OPTION, BONK_OPTION, LOW_SWING_OPTION,
