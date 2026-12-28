@@ -58,7 +58,7 @@ export const refusedHereAlone = (version, held, root = ROOT, list = VERSIONS) =>
  * **The text of the game's list of data versions** (`VERSIONS`) holding `stored`, each
  * `key@version`, in order; then `local`, the local versions' under `root` (`listLocal`).
  */
-export function versionsText(stored, local = [], root = ROOT) {
+function versionsText(stored, local = [], root = ROOT) {
   const loader = (one, url) => [`  "${one}": () =>`, `    dataAsset(new URL(${url})).then(unpackedTrees),`];
   const lines = [
     ...stored.flatMap((one) => {

@@ -81,7 +81,7 @@ export const lookDir = (body, variation, code) => join(LOOKS, body, variation.re
  * asked a skill's first training for a look that says `alone`, which a look says only of a skill
  * that holds an actor, so no skill without one could be given its first.
  */
-export const readAlone = (look, learned) => !learned || look.alone === true;
+const readAlone = (look, learned) => !learned || look.alone === true;
 
 /**
  * **The gate** ([the skill recipe](../docs/recipes/skill.md#2-look-at-it)): throws unless the look
@@ -156,7 +156,7 @@ export function installShares({ body, variation, tuning }) {
 }
 
 /** Why an install of `variation` with these pass `shares` is refused, or null: alone under `ALONE_AIM` of its actor's, its authored work not listed `open`. */
-export const shareFault = ({ alone, actor }, variation, open) => alone >= ALONE_AIM.value * actor || open ? null
+const shareFault = ({ alone, actor }, variation, open) => alone >= ALONE_AIM.value * actor || open ? null
   : `${variation} alone passes ${alone.toFixed(2)} of its drill, under two-thirds of its actor's ${actor.toFixed(2)}: author it further, or list \`${variation}\` under "Authored work open" in its plan with the ideas left`;
 
 /** The words a record's `made` carries of its install's shares (`installShares`). */

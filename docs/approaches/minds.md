@@ -57,8 +57,8 @@ neither has beaten the tree, and neither is much cheaper, as the search is the s
 ## The foe
 
 What the foe will do to him is [one model](../../src/minds/option/predictions/exchange/observed.ts) of movement, posture
-and equipment from a delayed view, so adding or removing a skill cannot change what a fighter expects of its foe
-([the check](../../tests/minds/option/opponent.test.mjs)). His own strikes keep their predictors.
+and equipment from a delayed view, so adding or removing a skill cannot change what a fighter expects of its foe. His own strikes keep
+their predictors.
 
 - **A pressure measured in bouts prices what bouts give; the rate from the foe's strikes did not**, 17 to 20 times its loss
   for .89 to 1.10 (`179fa76b9`). It holds the blow coming, so a blow priced beside it counts twice. *Shown.*

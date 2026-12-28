@@ -41,7 +41,7 @@ export function learnerOf(
 }
 
 /** Control steps between decisions at `dt` s a step: the interval rounded, one at least. */
-export const decisionSteps = (learner: Learner, dt: number): number => Math.max(1, Math.round(learner.interval / dt));
+const decisionSteps = (learner: Learner, dt: number): number => Math.max(1, Math.round(learner.interval / dt));
 
 /** Whether a request waits for its answer. */
 export const pending = (learner: Learner): boolean => learner.answered !== learner.decisions;

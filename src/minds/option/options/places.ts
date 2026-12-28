@@ -106,7 +106,7 @@ function soonest(at: Situation, spot: Spot, gait: GaitOf, walk: Walker, sooner: 
  * way has no length: it arrives moving, and has nothing to walk where the body is at its spot
  * already.
  */
-export function walkTerms(
+function walkTerms(
   at: Situation,
   spot: Spot,
   gait: GaitOf,

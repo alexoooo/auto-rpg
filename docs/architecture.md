@@ -95,7 +95,7 @@ torque ceiling each way; contacts with the solver's impulse; a joint that comes 
 whole-world save and in-place load, refused by a world built otherwise.
 
 - `engines.ts` lists the engines (`ENGINES`, the game's `DEFAULT_ENGINE`) and is the only module
-  that imports one. A new engine runs the core's tests by `CORE_ENGINE=<name> npm test`; how
+  that imports one. A new engine is read by `CORE_ENGINE=<name> node scripts/fingerprint.mjs`; how
   Rapier was chosen: [the bake-off's report](../research/physics-bakeoff/REPORT.md).
 - `rapier.ts` implements it ([vendored](../vendor/rapier/README.md)), its solver conditioning named
   `SOLVER`; `rapier-save.ts` holds a save's layout and what a load checks.

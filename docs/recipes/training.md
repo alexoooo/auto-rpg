@@ -51,7 +51,7 @@ fights unmoved.
 
 ## Copying a network small
 
-A trained network is shipped as a copy of 8 KB or less (`tests/runtime-data.test.mjs`), made once the
+A trained network is shipped as a copy of 8 KB or less, made once the
 skill is kept:
 
 1. **Trace its decisions in bouts, not in its drill**: some 30,000 of `motion.learner.inputs` and

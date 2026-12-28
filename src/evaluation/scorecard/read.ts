@@ -189,7 +189,7 @@ export type Decision = {
  *   its choices bring held without that selection is forked (`research/minds/fork-bank.mjs --pick`).
  * A choice whose window runs past a bout cut by the clock is not read.
  */
-export function pricesOf(
+function pricesOf(
   decisions: readonly Decision[],
   lifeAt: (side: 0 | 1, t: number) => number,
   end: number,

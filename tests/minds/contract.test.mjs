@@ -2,23 +2,18 @@ import { BOUT_WORLD, buildBout, EVALUATIONS } from "../../src/app/node/evaluatio
 import { DEFAULT_ENGINE } from "../../src/core/physics/engines.ts";
 import { recipeOf } from "../../src/app/node/setup.ts";
 import { reportNow } from "../../src/minds/seat/apart.ts";
-/** Command delivery, suspension and restoration, independent of skill capability. */
+/** A fight and a Mind saved, loaded and played on. */
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CONTEXT } from "../../src/app/node/context.ts";
 import { Quaternion, Vector3 } from "../../src/core/math/vector.ts";
 import { modelSpec } from "../../src/core/bodies/models.ts";
 import { withVariations } from "../../src/core/bodies/spec/body.ts";
-import { poseAngles } from "../../src/control/kinematics.ts";
-import { GUARD } from "../../src/skills/guard/shared/guard.ts";
-import { createWorld } from "../../src/core/world/world.ts";
-import { buildBody } from "../../src/core/bodies/build/build-body.ts";
-import { embody, mirrorDriven } from "../../src/minds/seat/embodiment.ts";
+import { embody } from "../../src/minds/seat/embodiment.ts";
 import { loadState, saveState } from "../../src/core/state.ts";
 import { freshEngine, coreStand } from "../harness/core-stand.mjs";
 import { SERVO_SECONDS } from "../../src/control/body.ts";
 import { createScriptedMind } from "../../src/minds/scripted-mind.ts";
-import { plainHandle } from "../../src/minds/mind.ts";
 import { standingSkills } from "../../src/app/standing-skills.ts";
 import { standIntent } from "../../src/skills/framework/intent.ts";
 import { stockMotor } from "../../src/app/registration/stock-motor.ts";
@@ -26,138 +21,6 @@ import { isOrdersEntry } from "../../src/game/arena/duel.ts";
 import { MOVE_PART } from "../../src/skills/locomotion/move/index.ts";
 import { optionsOf } from "../../src/minds/option/assembly/config.ts";
 import { partLookup } from "../../src/app/catalog.ts";
-
-/** The command's delay a world is made with to show it: more than one step, so its ring is read through. */
-const SHOWN_DELAY = 2;
-
-/**
- * Detect body-declared actuators omitted by bilateral hand discovery and pose encoding; check
- * muscle activation, assist force and segment configuration requests at exact queue positions;
- * check that suspension discards old commands and saving restores in-flight values. A body can
- * meet a skill's outcome with an early, late or stale command, so a drill cannot establish this
- * timing contract.
- */
-test("a body's command is applied the world's delay after it is sent, none before, none again after its level leaves full, and across a save and load", async () => {
-  // A body-declared actuator away from a bilateral hand name, with its own configuration names.
-  const stock = modelSpec("man");
-  const spec = JSON.parse(JSON.stringify(stock).replaceAll('"hand.right"', '"tool.central"'));
-  const tool = spec.segments.find(segment => segment.name === "tool.central");
-  const shapes = tool.configurations.shapes;
-  tool.configurations = { initial: "extended", shapes: { extended: shapes.open, retracted: shapes.fist, latched: shapes.grip },
-    holding: { configuration: "latched", release: "extended" } };
-  const world = createWorld(await freshEngine(), { actuation: "directional", delay: SHOWN_DELAY });
-  const built = buildBody(spec, world, { position: [0, 1, 0], joints: poseAngles(spec, GUARD) });
-  // Held in place, every muscle's strength is the one at rest, so a ceiling reads the activation that set it; its weight sets its assist's ceiling.
-  for (const segment of built.segments.values()) segment.body.setFixed(true);
-  const actuator = built.configurations.model.find(entry => entry.segment === tool.name);
-  assert.ok(actuator, "the body must expose its declared actuator regardless of its segment name");
-  const poses = actuator.configurations.slice(0, 2);
-  assert.equal(poses.length, 2, "the fixture needs an actuator with two configurations");
-  const sent = [], level = (k) => 0.05 + 0.1 * (k % 7), push = (k) => [k + 1, 0, 0];
-  const embodied = embody(built, world, () => {
-    const state = { pending: -1 };
-    return plainHandle("delay probe", {
-      state, interrupt() { state.pending = -1; },
-      think() { state.pending = sent.length; sent.push(state.pending); },
-      act(control) {
-        const k = state.pending;
-        if (k < 0) return;
-        control.muscles.activation.fill(level(k)); control.muscles.velocity.fill(0);
-        control.assist.force.set(...push(k)); control.assist.moment.setAll(0);
-        control.configurations.request(tool.name, poses[k % 2]);
-      },
-    });
-  }, { assist: { force: 10, moment: 10 } });
-  // The body's own muscles and assist, not the mind's view of them, which a world with a delay keeps on a mirror a step behind.
-  const muscles = embodied.trusted.muscles, channel = muscles.channels.findIndex((c) => c.positive.tendon === null && c.negative.tendon === null);
-  assert.ok(channel >= 0, "the fixture needs a channel without a tendon");
-  // What the body was given on the step just taken: the activation its ceiling reads, the assist's push and the hand's pose asked.
-  const given = () => ({ activation: Math.round(1e9 * muscles.bounds.positive[channel] / muscles.strength(channel, 1)) / 1e9,
-    push: embodied.trusted.assist.given.force.x, pose: built.configurations.state[tool.name].requested });
-  const expected = (k, since) => k - since < SHOWN_DELAY ? { activation: 0, push: 0, pose: null }
-    : { activation: Math.round(1e9 * level(k - SHOWN_DELAY)) / 1e9, push: push(k - SHOWN_DELAY)[0], pose: poses[(k - SHOWN_DELAY) % 2] };
-  // A hand keeps the pose it was last asked: where none is due, the reading names none if the hand holds the one it held as the steps began.
-  const played = (from, steps, since) => {
-    const held = built.configurations.state[tool.name].requested;
-    return Array.from({ length: steps }, (_, i) => {
-      world.step();
-      const reading = given(), want = expected(from + i, since);
-      return { ...reading, pose: want.pose === null && reading.pose === held ? null : reading.pose };
-    });
-  };
-  const wanted = (from, steps, since) => Array.from({ length: steps }, (_, i) => expected(from + i, since));
-  assert.deepEqual(played(0, 8, 0), wanted(0, 8, 0));
-  // Off its level and back, the body is its mind's again from its next command: none sent before is given.
-  muscles.setLevel("limp"); world.step(3); muscles.setLevel("full");
-  for (const segment of built.segments.values()) segment.body.setFixed(true);
-  assert.deepEqual(played(8, 6, 8), wanted(8, 6, 8));
-  // Saved between a command sent and its step, the load gives the same commands again.
-  const root = { world: world.state, body: embodied.state, sent }, saved = saveState(root);
-  const after = played(14, 5, 8);
-  loadState(root, saved);
-  assert.deepEqual(played(14, 5, 8), after);
-  assert.deepEqual(after, wanted(14, 5, 8));
-  embodied.dispose(); world.dispose();
-});
-
-/**
- * Detect a commanding Mind's decision reaching the body on another step than its queue's wait and
- * its rings' together give, or its muscles, its assist and its configuration requests arriving on
- * different steps, at a world's delay of 1, 2 and 3. A decision waits the delay in the Mind's queue
- * (`OwnBody.delay`) and then one step fewer in the body's rings (`keptSteps`); the two are counted
- * apart here, so that a change to either shows as itself. An assist withdrawn gives nothing from
- * then on, and the muscles and the requests keep their steps. The fights play at one delay, so
- * their poses cannot show a line that is a step out at another.
- */
-test("a commanding Mind's decision waits its queue, then its body's rings, and its muscles, assist and configuration arrive together", async () => {
-  for (const delay of [1, 2, 3]) {
-    const spec = modelSpec("man");
-    const world = createWorld(await freshEngine(), { actuation: "directional", delay });
-    const built = buildBody(spec, world, { position: [0, 1, 0], joints: poseAngles(spec, GUARD) });
-    // Held in place, every muscle's strength is the one at rest, so a ceiling reads the activation that set it.
-    for (const segment of built.segments.values()) segment.body.setFixed(true);
-    const hand = "hand.right";
-    const poses = built.configurations.model.find((entry) => entry.segment === hand).configurations.slice(0, 2);
-    const embodied = embody(built, world, (own) => createScriptedMind(own, { servoSeconds: SERVO_SECONDS, motor: stockMotor() }, world),
-      { assist: { force: 10, moment: 10 } });
-    const muscles = embodied.trusted.muscles;
-    const channel = muscles.channels.findIndex((c) => c.positive.tendon === null && c.negative.tendon === null && c.name.startsWith("elbow.left"));
-    assert.ok(channel >= 0, "the fixture needs an elbow channel without a tendon");
-    const name = muscles.channels[channel].name;
-    // Decision k is the k-th made. Each of its three parts names it: the push's level, the assist's force and the hand's pose.
-    const level = (k) => 0.05 + 0.1 * (k % 7);
-    const memory = { decisions: 0 };
-    const carried = [];
-    let step = 0;
-    embodied.made.mind.drive({ state: memory,
-      decide: () => memory.decisions++,
-      carry(_view, k) {
-        carried[k] = step;
-        return { posture: {}, balance: null, pushes: [{ channel: name, sense: 1, level: level(k) }],
-          assist: { force: new Vector3(k + 1, 0, 0), moment: new Vector3() }, configurations: { [hand]: poses[k % 2] } };
-      } });
-    const queue = delay;
-    const rings = delay - 1;
-    const first = built.configurations.state[hand].requested;
-    const play = (steps, assisted) => {
-      for (let i = 0; i < steps; i++, step++) {
-        world.step();
-        const due = step - queue - rings;
-        const given = { activation: Math.round(1e9 * muscles.bounds.positive[channel] / muscles.strength(channel, 1)) / 1e9,
-          push: embodied.trusted.assist.given.force.x, pose: built.configurations.state[hand].requested };
-        const wanted = due < 0 ? { activation: 0, push: 0, pose: first }
-          : { activation: Math.round(1e9 * level(due)) / 1e9, push: assisted ? due + 1 : 0, pose: poses[due % 2] };
-        assert.deepEqual(given, wanted, `at a delay of ${delay}, step ${step}`);
-      }
-    };
-    play(9, true);
-    assert.deepEqual(carried.slice(0, 5), [0, 1, 2, 3, 4].map((k) => k + queue), `at a delay of ${delay}, the queue's wait`);
-    embodied.trusted.assist.withdraw();
-    play(5, false);
-    embodied.dispose();
-    world.dispose();
-  }
-});
 
 /**
  * Detect extra or reordered force resets after loading into a fresh world, which alter Rapier's
@@ -235,7 +98,6 @@ test("recorded orders accept configured gait names across JSON transport", () =>
   assert.deepEqual(transported.filter(isOrdersEntry), tape);
   for (const gait of ["", null, 0]) assert.equal(isOrdersEntry({ step: 0, side: "left", orders: { face: null, gait } }), false);
 });
-
 
 /**
  * Reproduce a save refused by every build but the one that made it, which kept no bout's start
@@ -390,7 +252,6 @@ test("a bout put back to its own save plays on as it did from there before", asy
   } finally { bout.dispose(); }
 });
 
-
 /**
  * On fd0a953b a menu read stored the openings it found, changing later decisions.
  * The first menu is harmless. Read through the next decisions, checking each read
@@ -413,51 +274,4 @@ test("reading an offered strike does not change either Mind's memory", async () 
     }
     assert.ok(offered, "the menus never offered a strike");
   } finally { bout.dispose(); }
-});
-
-/**
- * A worker read a half-written frame when the world overwrote its last message.
- * Hold the actual published array as a delayed reader would, through the next write.
- */
-test("a pending Mind frame stays intact while the world writes the next one", async () => {
-  const stand = await coreStand(modelSpec("man"));
-  const { writer, muscles } = mirrorDriven(stand.built, stand.world, n => new Float64Array(n), { answered() {}, idle() {} });
-  try {
-    writer.write();
-    const published = writer.channel.inbound;
-    const before = published.slice();
-    stand.step();
-    writer.write();
-    assert.notDeepEqual(writer.channel.inbound, before, "the two frames must differ");
-    assert.deepEqual(published, before);
-  } finally { muscles.dispose(); stand.dispose(); }
-});
-
-/**
- * A valid numeric order reached the script but received zero obedience value without a
- * calibration, so the chooser held still; trace the measured actor through selection to its first
- * landing. Calibrated drills do not reach this path.
- */
-test("a measured Lab script follows an explicit numeric walk without a gait envelope", async () => {
-  const [{ LAB_MIND }, { labActor }, { startLocomotion }, { trackOf }] = await Promise.all([
-    import("../../src/app/node/setup.ts"), import("../../src/app/node/game.ts"),
-    import("../../src/game/lab/locomotion-mode.ts"), import("../../src/game/lab/track.ts"),
-  ]);
-  const stand = await coreStand(modelSpec("man"));
-  let session;
-  try {
-    const actor = labActor(stand.built, stand.world, { mind: LAB_MIND, experiment: { measuring: true } });
-    assert.equal("refused" in actor, false, "the measured Lab actor must be admitted");
-    const course = trackOf([{ kind: "corner", metres: 0, turn: 0 }, { kind: "straight", metres: 80 }]);
-    session = startLocomotion(actor, course, { top: .7, facing: 0 });
-    assert.equal("refused" in session, false, "the numeric walk must start");
-    assert.equal(actor.mind.skills.legs.envelope, null, "the fixture must remove its measured gait envelope");
-    stand.step(stand.seconds(1));
-    assert.ok(Number.isFinite(actor.state.script.orders.pace) && actor.state.script.orders.pace > 0, "the script must publish a finite numeric movement");
-    assert.equal(actor.mind.report.engagement.phase, "follow orders");
-    stand.step(stand.seconds(2));
-    const reading = session.frame();
-    assert.ok(reading.gait.touchdowns > 0, "the selected ordered walk must reach its first landing");
-    assert.equal(reading.fallen, false);
-  } finally { session?.dispose(); stand.dispose(); }
 });

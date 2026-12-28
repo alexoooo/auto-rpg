@@ -262,7 +262,7 @@ const stripOf = (of, condition) => Object.entries(of).every(([field, values]) =>
  * feet went are over every trial played, one of no value too: a back step no punch was thrown at has none, and stands or falls all the same.
  * `drawsOf` holds each of `trials`' plays, one a draw.
  */
-export function rungsOf(trials, drawsOf, ends) {
+function rungsOf(trials, drawsOf, ends) {
   const rungs = {};
   // A trial's readings over its draws: each one's mean over those that read it, null where none did.
   const meanOver = (some) => Object.fromEntries([...new Set(some.flatMap(Object.keys))].map((name) => {

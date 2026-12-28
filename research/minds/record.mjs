@@ -161,7 +161,7 @@ let gameFiles = null;
  * loads is none of them, nor a data version (`ofVersions`), which only a fighter that names it
  * plays. Read once a process.
  */
-export const gameFilesNow = () => gameFiles ??= new Set([...closureOf(BANK_RUNS, filesAt(ROOT)),
+const gameFilesNow = () => gameFiles ??= new Set([...closureOf(BANK_RUNS, filesAt(ROOT)),
   ...git("ls-files", "--", "vendor/rapier", "package.json", "package-lock.json").split("\n").filter(Boolean)].filter((file) => inGame(file) && !ofVersions(file)));
 
 /** The last commit that changed what the game computes (`gameFilesNow`) as of `at`, along the first parents, a merge as what it brought; none, the empty string. */

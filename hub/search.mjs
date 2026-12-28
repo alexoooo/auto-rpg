@@ -96,7 +96,7 @@ function normal(random) {
  * looks at another stretch of the frontier; the candidate whose parts sum the most, its worth less
  * its compute at that price. `candidates` are `{ parts }`; `random` a stream (`next()`). Its index.
  */
-export function thompsonPick(candidates, values, known, random) {
+function thompsonPick(candidates, values, known, random) {
   const price = random.next() * COMPUTE_PRICE;
   const byPart = new Map(values.map((value) => [value.part, value]));
   const drawn = new Map();
@@ -155,7 +155,7 @@ const idle = (setting, mind) => !!setting.tailRead && (mind.chooser?.leaf ?? "ta
  * Two configurations of one such id play every bout alike, so the search plays one, and draws the
  * changes of the two once.
  */
-export function playsAs(c) {
+function playsAs(c) {
   const mind = mindOf(c);
   if (mind?.kind !== "option") return fighterId(c);
   const read = SETTINGS.filter((setting) => idle(setting, mind)).reduce((one, { path }) => setAt(one, path, null), mind);

@@ -22,7 +22,7 @@ async function measurementWorld() {
 /**
  * `count` bodies of `model` with the club on a ground in a world of their own, on a square grid
  * 3 m apart, each under the command layers with an order to stand: what a step allocates is read
- * on them (`tests/core-step-cost.test.mjs`, `research/step-garbage.mjs`).
+ * on them (`tests/harness/step-allocation.mjs`, `research/step-garbage.mjs`).
  */
 export async function standBodies(count, model = "skeleton") {
   const spec = armed(modelSpec(model), "right", woodenClub());

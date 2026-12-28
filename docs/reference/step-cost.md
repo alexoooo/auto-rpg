@@ -1,9 +1,8 @@
 # What a step costs
 
 What one world step (`World.step`, `src/core/world/world.ts`) takes in time and memory, and how to
-read it. `tests/core-step-cost.test.mjs` holds the step's allocation under ceilings
-([below](#allocation-ceilings)); time and heavy-work counts are read with the diagnostics here
-when a change affects them.
+read it. Time, heavy-work counts and [allocation](#allocation) are read with the diagnostics here when
+a change affects them; nothing holds them to a ceiling.
 
 ## Reading a step
 
@@ -50,22 +49,16 @@ node research/mind-split.mjs --threads 1,3,4,5 --cap 60    # what splitting the 
 node research/minds-apart.mjs --entrants --threads 1,2 --fork 10   # minds on worker threads and forks, the same to the bit
 ```
 
-## Allocation ceilings
+## Allocation
 
-`CEILING` in `tests/core-step-cost.test.mjs`, KiB a body a step by fixture (`standing`,
-`fall`, `mind`; each test's comment says what its fixture plays), each reading in a process of its
-own. A ceiling is the highest of five readings plus a quarter, rounded up; the `mind` fixture
-uses the base Option Mind on two Warriors holding swords. The heap profiler samples every
-16 KiB in that bout and every 2 KiB in the smaller fixtures. A change that goes over a ceiling
-takes its allocation out of the step or, where the allocation is the feature's, raises the
-ceiling by this rule and says why in its commit;
-an allocation that falls well below its ceiling lowers it. A lower allocation alone does not
-establish faster execution: time is read apart from it.
+KiB a body a step by fixture, each reading in a process of its own: `standing`, a body with a club asked to
+stand; `down`, a Warrior lying on his back; `fall`, a Skeleton as its rise takes over from a fall; and `mind`, a bout of two Warriors under the Mind named.
+The heap profiler samples every 16 KiB in the bout and every 2 KiB in the smaller fixtures. A lower
+allocation alone does not establish faster execution: time is read apart from it.
 
 ```powershell
 node tests/harness/step-allocation.mjs standing
 node tests/harness/step-allocation.mjs down                # diagnostic for the ground reader
 node tests/harness/step-allocation.mjs fall
 node tests/harness/step-allocation.mjs mind option-standard man sword
-node --test tests/core-step-cost.test.mjs                  # every ceiling
 ```

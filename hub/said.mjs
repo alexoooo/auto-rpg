@@ -40,7 +40,7 @@ const strikeAt = (root) => root.lines.some((line) => Array.isArray(line) && line
  * at, and its line. A Mind picks its walk anew at most decisions, so a walk goes on through the
  * walks that follow it straight on, till a strike comes on offer, what it walks for, or something else runs.
  */
-export function* runsIn(row, side) {
+function* runsIn(row, side) {
   const roots = row.roots.filter((root) => root.side === side), begun = [], seen = new Set();
   for (const [k, root] of roots.entries()) {
     if (!Array.isArray(root.ran) || root.until == null) continue;

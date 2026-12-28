@@ -178,7 +178,7 @@ export function withColumns(column, more) {
 }
 
 /** **The values of `column` that `keep` marks** (1 a value kept), in their order, one column: no value made. */
-export function keptColumns(column, keep) {
+function keptColumns(column, keep) {
   const n = keep.reduce((sum, one) => sum + one, 0), absent = column.absent ? column.absent.filter((_, i) => keep[i]) : null;
   const { sort } = column;
   if (sort === "none") return { sort, n, absent };

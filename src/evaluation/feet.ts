@@ -85,7 +85,7 @@ export const CONE = PI / 3;
  * (`FastLanding`); a knee bent less than `STRAIGHT`, deg, as it lands, lands straight
  * (`FeetBrief.landStraight`).
  */
-export const FAST = 2.5;
+const FAST = 2.5;
 const STRAIGHT = 30;
 /** A walk asked slower than `ASKS`, m/s, is none. */
 const ASKS = 0.05;

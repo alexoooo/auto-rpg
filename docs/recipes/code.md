@@ -97,8 +97,7 @@ it lives, [the traps](../traps.md) what has bitten in Rapier, Babylon, a browser
 
 ## Speed
 
-- **The step's dear functions work in arrays made once**, under the step's allocation ceilings
-  (`tests/core-step-cost.test.mjs`). A speed rewrite does the same operations in the same order, moves no
+- **The step's dear functions work in arrays made once**. A speed rewrite does the same operations in the same order, moves no
   fingerprint, and reads its time before and after ([step cost](../reference/step-cost.md)).
 - **The fingerprint plays a sample**, a few minutes in all. `--full` plays every loadout, 25 ranges and every
   table reading, over half an hour: for a change to arithmetic every bout runs. `--trials <n>` plays that
