@@ -176,10 +176,11 @@ export function balanceControl(built: ReadBody, tuning: BalanceTuning, assist: A
       const pitch = s.ask.pitch;
       pitch.on = running && speed > 0.1;
       // And it is told what its bearing sole's ankle cannot give too (`WholeBodyAsk.ankle`); and a flying stride's step holds
-      // its heading against the turn a foot's level force, to the side of the centre, gives the body, as a walk's does whose turn
-      // goes on through its steps (`WholeBodyAsk.yaw`).
+      // its heading against the turn a foot's level force, to the side of the centre, gives the body, as a walk's own step does,
+      // no catch, whose turn goes on through its steps (`WholeBodyAsk.yaw`).
       s.ask.ankle = running;
-      s.ask.yaw = stepTuning.flies === true && under.phase === "swing" || s.tuning.wheels && under.phase !== "stand" ? TURN_YAW : 1;
+      const wheeling = s.tuning.wheels && ownOf(under) !== null && !recovering(under);
+      s.ask.yaw = stepTuning.flies === true && under.phase === "swing" || wheeling ? TURN_YAW : 1;
       if (pitch.on) {
         pitch.axis.set(v.z / speed, 0, -v.x / speed);
         pitch.centre.copyFrom(centre);
@@ -218,7 +219,8 @@ const RUN_PITCH_WEIGHT = 10;
  * (`BalanceTuning.wheels`), weighs a miss of the ground's moment about the vertical in its share (`WholeBodyAsk.yaw`). Numeric
  * settings: probed on the dash from 2 to 100 in every phase, 3 the fewest down, 30 and past it the share gave up the stance's push
  * and braking; asked in the running stance alone it kept 11 of 32 down, in the stand too the stop never came still. On a walk told a
- * new way each .3 to 1 s, 14 of 192 runs down at 1, 15 at 3 and 25 at 10.
+ * new way each .3 to 1 s, 14 of 192 runs down at 1, 15 at 3 and 25 at 10; asked in his kicks and catches too, he fell .286 times in
+ * 8 s of the Crypt, twice each from 430 moments, for .241.
  */
 const TURN_YAW = 3;
 
