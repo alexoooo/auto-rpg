@@ -307,6 +307,8 @@ export interface RecoveryTuning {
   readonly lift: number;
   /** The swing's time, s, of a catch whose landing the leg cannot reach in `seconds`; none, every catch swings over `seconds`. */
   readonly fast?: number;
+  /** The share of the hip's strength its swing takes, over `seconds` where its way asks longer; none, the walk's (`StepTuning.effort`). */
+  readonly effort?: number;
   /** How far past the capture point the foot lands, as a fraction of its distance from the bearing sole's middle. */
   readonly reach: number;
   /** The longest catch, from the bearing sole's middle, as a fraction of the leg; none, a walk's longest step (`StepTuning.longest`). */
@@ -406,7 +408,7 @@ export const BALANCE_ANKLE_SPARE = 0.01;
  * keeps a place held at the edge of that region from setting steps off as the capture point
  * wanders over it.
  */
-const BALANCE_RECOVERY: RecoveryTuning = { margin: 0.01, seconds: 0.3, lift: 0.05, reach: 0, assisted: 1, fast: 0.2, longest: 1.2 };
+export const BALANCE_RECOVERY: RecoveryTuning = { margin: 0.01, seconds: 0.3, lift: 0.05, reach: 0, assisted: 1, fast: 0.2, longest: 1.2 };
 
 /**
  * A walk's steps: each swings over `seconds`, or longer if its hip needs it within `effort` of its
