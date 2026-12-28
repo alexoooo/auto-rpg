@@ -117,8 +117,9 @@ export function developing(events: readonly HubEvent[]): Set<string> {
  * Each body and variation its character held in the era (`ERA`) and holds no more, its task never closed done:
  * added to by the commit that takes the variation off the character, as no record says what one held.
  */
-const ONCE_STOCK: ReadonlySet<string> = new Set(
-  ["man balance/push", "man balance/stepwise", "man balance/stepsround", "man balance/halting", "man walk/upright"]);
+const ONCE_STOCK: ReadonlySet<string> = new Set([
+  "man balance/push", "man balance/stepwise", "man balance/stepsround", "man balance/halting", "man balance/swerving", "man walk/upright",
+]);
 
 /** The variations `c` holds that have not landed: its body's own character never held them (`stock`), nor a fighter of a rated bout. */
 export function unlanded(events: readonly HubEvent[], c: Configuration): string[] {
