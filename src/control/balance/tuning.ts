@@ -65,10 +65,10 @@ export interface BalanceTuning {
    */
   readonly halts?: boolean;
   /**
-   * Whether a walk asked another way, or slower, stops at once what of its pace that does not ask, as `halts` stops all of it (`alongWay`),
-   * a step under way landing for the pace now (`ownStep`); none, that comes round within `follow`, from the next step. Told a new
-   * way each .3 to 1 s, the Warrior went twice as far the way asked with this and `starts`, falling as often a metre.
-   * Walking to a place 2 to 4 m aside or behind, faced till .5 m were left, he fell in 17 of 432 for 26 slowed within `follow`.
+   * Whether a walk told to go back against its pace stops that pace at once, as `halts` does for a stand, and a step under way lands
+   * for the pace now (`ownStep`); none, it comes round within `follow`, from the next step. Told a new way each .3 to 1 s, the
+   * Warrior went twice as far the way asked with this and `starts`, falling no more a metre. Stopping also what goes aside of the way,
+   * or faster than asked, he lost his speed to each small change of it, and punched skeletons with no weight behind him.
    */
   readonly swerves?: boolean;
   /**

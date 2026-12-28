@@ -120,14 +120,15 @@ measured**: without that table the Rogues stood two minutes without a strike.
 
 **Does not work, and why**
 
-- **Told another way, a walk goes that way at once** (`balance/swerving`, a setting on top of the start): what of its pace does not go the way asked is stopped, as a quick
-  stop does all of it, and a foot in the air lands for the way asked now. Before, the old way's pace came round at .75 m/s², and a foot in the air landed behind him for the
-  old way and sped him on along it. Alone at 1.3 m/s, facing his way, he is 2 m along the new way after 2.8 s a quarter round, 3.6 at 135 degrees and 3.8 right round, for 4.1, 5.3 and 5.8
-  on `balance/halting`, and stands after .9 s for 1.5. Told a new way each .3 to 1 s, 192 runs of 20 s, he goes 8.8% of the way asked for 4.0, with .18 falls a minute for .09; facing one
-  way throughout, 10.6% for 3.7, with .13 for none.
-  A pace past the one asked is dropped by the same rule. On a straight walk that changes nothing, his steps braking no sooner; but told to a place 2 to 4 m aside or behind him,
-  facing his way until .5 m are left and then as he began, he was not there and turned within the time in 66 of 432 for 137, and fell in 17 for 26. That is still the worst of his
-  walking: he goes past the place and turns there only as he stands. *Shown on the drill.*
+- **Told back against his pace, a walk stops it at once** (`balance/swerving`, a setting on top of the start), as a quick stop does, and a foot in the air lands for
+  the way asked now. Before, the old way's pace came round at .75 m/s², and a foot in the air landed behind him for the old way and sped him on along it. Alone at 1.3 m/s,
+  facing his way, he is 2 m along the new way after 2.2 s at 45 degrees, 3.6 a quarter round, 4.2 at 135 degrees and 4.1 right round, for 2.2, 4.1, 5.3 and 5.8 on
+  `balance/halting`. Told a new way each .3 to 1 s, 192 runs of 20 s, he goes 8.9% of the way asked for 4.0, with .16 falls a minute for .09; facing one way throughout, 10.3% for 3.7,
+  with .08 for none. *Shown on the drill.*
+- **Stopping also what of his pace goes aside of the way asked, or past the pace asked, costs him his punch.** It turned him a little sooner (3.1 s a quarter round, a stand in .9 s for
+  1.5), and the hub refused it: 16.4 s later in the Crypt, .56 more falls a run (`fix-my6wbrhc`). Each small change of his way took his speed, and he came to his strikes with no weight
+  behind them. In the Crypt's first 25 s, entering his strikes at speed, he took 1.21 of the foes' life so, 1.25 keeping the pace past the one asked alone, 1.38 losing just the part against
+  the way asked and 1.45 as it is now, for 1.43 on `balance/halting`; 96 starts each, give or take .06. *Shown for the first 25 s alone.*
 - **How fast his pace comes up decides the falls.** At his stride's 2 m/s² the start and the change of way each brought falls: .76 a minute together for .23, and in the
   Crypt .61 more a run (.22 to 1.00), no sooner (`fix-my6qeheg`, refused). At 1 m/s², .38; at the .75 of every other change, .18. Kept at 2 along his facing alone,
   .42; and at 2 there only while his pace is within .15 m/s of what his body does, .18 again, and 1.86 m ahead from a stand in 2 s for 1.32 at .75 and 1.53 on `balance/halting`. That is kept.

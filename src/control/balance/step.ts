@@ -1452,14 +1452,6 @@ const PACE_LEADS = 0.15;
 const leads = ({ state: { reading: { velocity: v } } }: StepPiece, pace: readonly [number, number], x: number, z: number): number =>
   (pace[0] - v.x) * x + (pace[1] - v.z) * z;
 
-/** The part of `pace` going the way `walk` does, no faster than it asks, none where it goes against it; whole where `walk` asks no way. */
-function alongWay(pace: readonly [number, number], walk: readonly [number, number]): readonly [number, number] {
-  const asked = hypot(walk[0], walk[1]);
-  if (asked === 0) return pace;
-  const along = Math.min(asked, Math.max(0, pace[0] * walk[0] + pace[1] * walk[1]) / asked);
-  return [walk[0] / asked * along, walk[1] / asked * along];
-}
-
 /**
  * `pace` gone toward `walk` over `seconds` at the step tuning's acceleration. Following ahead
  * (`BalanceTuning.ahead`), that is a change that speeds the pace up forward along `heading`'s
@@ -1476,13 +1468,14 @@ function alongWay(pace: readonly [number, number], walk: readonly [number, numbe
  * stays forward, at the stride's own; across it and backward, at `follow`. Asked 60 degrees to one side of his facing and the
  * other each half second, the Warrior fell in 28 of 36 trials following every change at 2 m/s², and in none following along.
  * Starting the way it is asked (`BalanceTuning.starts`), it speeds up so only while the body keeps up with it (`PACE_LEADS`).
- * Swerving (`BalanceTuning.swerves`), it goes on from the part of the pace already along the way asked (`alongWay`).
+ * Swerving (`BalanceTuning.swerves`), a pace that goes against the way asked starts again from a stand.
  */
 function towardWalk(
   s: StepPiece, went: readonly [number, number], walk: readonly [number, number], heading: number, seconds: number,
 ): [number, number] {
   const { accel } = s.work.stepTuning;
-  const pace = s.tuning.swerves && s.work.stepTuning.flies !== true ? alongWay(went, walk) : went;
+  const turnsBack = s.tuning.swerves && s.work.stepTuning.flies !== true && went[0] * walk[0] + went[1] * walk[1] < 0;
+  const pace = turnsBack ? [0, 0] as const : went;
   const dx = walk[0] - pace[0];
   const dz = walk[1] - pace[1];
   if (s.tuning.along && s.work.stepTuning.flies !== true) {

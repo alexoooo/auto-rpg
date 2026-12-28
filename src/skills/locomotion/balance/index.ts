@@ -36,8 +36,8 @@ interface BalanceConfig extends Varied {
  * `stepsround` is `stepwise` with a swing going round the bearing foot by its time (`BalanceTuning.roundly`).
  * `halting` is `stepsround` with a walk asked to stand stopped at once (`BalanceTuning.halts`).
  * `starting` is `halting` with a walk starting the way it is asked, whichever way it faces (`BalanceTuning.starts`).
- * `swerving` is `starting` with what of its pace goes another way than asked, or faster, stopped at
- * once, a step under way landing for that (`BalanceTuning.swerves`).
+ * `swerving` is `starting` with a pace it is told to go back against stopped at once, a step under
+ * way landing for that (`BalanceTuning.swerves`).
  */
 const PUSH: BalanceTuning = {
   least: 0.225, follow: 0.75, ahead: true, sooner: true, quicker: true, landings: 3, launch: { peak: 0.4, rise: 1 },
