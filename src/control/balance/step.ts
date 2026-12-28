@@ -244,8 +244,9 @@ function recoveryStep(s: StepPiece, { recovery: tuning, holding, under, facing }
   const hip = hipHeight(s) - walking.crouch;
   const own = walking.catch;
   const longest = own?.longest ?? tuning.longest;
+  const strength = own?.effort ?? tuning.effort;
   const stepping = {
-    ...walking, ...(longest === undefined ? {} : { longest }), ...(own?.effort === undefined ? {} : { effort: own.effort }),
+    ...walking, ...(longest === undefined ? {} : { longest }), ...(strength === undefined ? {} : { effort: strength }),
   };
   const past = own?.reach ?? tuning.reach;
   const { clearance, effort } = stepping;

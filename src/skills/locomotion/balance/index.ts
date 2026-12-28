@@ -6,7 +6,7 @@ import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import { deepFreeze } from "../../../core/state.ts";
 import type { BalancePart } from "../../../control/balance-part.ts";
 import { balanceControl } from "../../../control/balance/balance.ts";
-import { validStepTuning, type BalanceTuning } from "../../../control/balance/tuning.ts";
+import { BALANCE_RECOVERY, validStepTuning, type BalanceTuning } from "../../../control/balance/tuning.ts";
 import { soleRefusal, standingHeight } from "../../../control/support.ts";
 import { balanceCalibration } from "../shared/balance/calibration.ts";
 import { DEFAULT_BALANCE, walkEnvelope } from "../shared/measured.ts";
@@ -37,6 +37,8 @@ interface BalanceConfig extends Varied {
  * `swerving` is `starting` with a pace it is told to go back against stopped at once, a step under
  * way landing for that (`BalanceTuning.swerves`).
  * `wheeling` is `swerving` with a turn going on through its steps (`BalanceTuning.wheels`).
+ * `catching` is `wheeling` with a catch swung with the hip's whole strength (`RecoveryTuning.effort`): the sooner it lands, the less
+ * far the body has fallen on.
  */
 const PUSH: BalanceTuning = {
   least: 0.225, follow: 0.75, ahead: true, sooner: true, quicker: true, landings: 3, launch: { peak: 0.4, rise: 1 },
@@ -50,6 +52,10 @@ export const BALANCE_VARIATIONS: Variations<BalanceTuning> = deepFreeze({
   starting: { ...PUSH, thrown: 0.1, stepwise: true, roundly: true, halts: true, starts: true },
   swerving: { ...PUSH, thrown: 0.1, stepwise: true, roundly: true, halts: true, starts: true, swerves: true },
   wheeling: { ...PUSH, thrown: 0.1, stepwise: true, roundly: true, halts: true, starts: true, swerves: true, wheels: true },
+  catching: {
+    ...PUSH, thrown: 0.1, stepwise: true, roundly: true, halts: true, starts: true, swerves: true, wheels: true,
+    recovery: { ...BALANCE_RECOVERY, effort: 1 },
+  },
 });
 
 /** The settings of a body of `spec`: its calibration's, its variation's, its config's and an experiment's, each over the last. */
