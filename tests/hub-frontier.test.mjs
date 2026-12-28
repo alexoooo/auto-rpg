@@ -155,8 +155,8 @@ test("a fighter whose strength is guessed plays those rated nearest it beside th
 // B: a skill task left open at a measure on a variation the game's own character holds kept the Warrior as the game fields him, and every fighter one change from him, off the frontier: the search ended after one fighter.
 test("a variation the body's own character holds is not being developed, one it does not hold is", () => {
   const opened = (task, variation) => ({ type: "skill-task", task, body: "man", variation });
-  const events = [opened("upright", "walk/upright"), opened("sprint", "run/sprint")];
-  assert.ok(WARRIOR.skills.includes("walk/upright") && !WARRIOR.skills.includes("run/sprint"));
+  const events = [opened("staggered", "walk/staggered"), opened("sprint", "run/sprint")];
+  assert.ok(WARRIOR.skills.includes("walk/staggered") && !WARRIOR.skills.includes("run/sprint"));
   assert.deepEqual([...developing(events)], ["man run/sprint"]);
 });
 

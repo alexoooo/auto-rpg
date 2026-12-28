@@ -1,7 +1,8 @@
 # Travel
 
-**Where it stands.** The Warrior walks `upright` on `balance/halting`, rising out of his guard by his pace and sinking
-into it as he stops, and holds no run by default; the Rogue and the
+**Where it stands.** The Warrior walks `staggered` on `balance/halting`, kept low in his guard, and holds no run by default. Rising out of
+it by his pace and sinking into it as he stops, `walk/upright`, was his default for a day and lost him his bouts: 41% of 384 against
+himself kept low, give or take 2.6, and 44% and 42% against him on `balance/thrown`, upright and low; low on both balances, 49%. The Rogue and the
 Skeleton walk square on `balance/push` and run on the clip cycle `cycle-run` under one learned actor. That run
 reaches 4 m/s from rest and holds 4.73, but cannot start by itself, go under 2.75 m/s or stop quickly; `sprint`, the
 authored flying run, does all three and is pickable. In bouts the walk is not a person's yet: past about 1.3 m/s it

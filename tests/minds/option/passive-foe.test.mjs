@@ -10,16 +10,16 @@ const HANDS = { left: "empty", right: "empty" };
 const skills = characterNamed(modelCharacter("man")).skills;
 const fighter = { body: "man", physique: {}, attributes: {}, loadout: ["empty", "empty"], skills };
 
-/** `mind` against the foe that stands and gets up and never attacks, 3 m apart: it reaches the foe and hurts it in 12 s, and the foe strikes at nothing. */
-async function reaches(mind) {
+/** `mind` against the foe that stands and gets up and never attacks, 3 m apart: it reaches the foe and hurts it within `seconds`, and the foe strikes at nothing. */
+async function reaches(mind, seconds) {
   const { world, duel, dispose } = await builtBout({ ...fighter, mind }, { ...fighter, mind: "still" }, 3);
   try {
     let attacks = 0;
-    for (let step = 0; step < 120 * 12 && duel.life("right") === 1; step++) {
+    for (let step = 0; step < 120 * seconds && duel.life("right") === 1; step++) {
       world.step();
       attacks += duel.duelists.right.minded.report?.actions?.filter((action) => action.target.kind === "body").length ?? 0;
     }
-    assert.ok(duel.life("right") < 1, "it reached the foe and hurt it in 12 s");
+    assert.ok(duel.life("right") < 1, `it reached the foe and hurt it in ${seconds} s`);
     assert.equal(attacks, 0, "the still one never attacks");
   } finally {
     dispose();
@@ -30,12 +30,13 @@ async function reaches(mind) {
 // for was dropped, and it drew 22 of 22 bouts with a foe that does nothing (2026-12-20). Its rating did not
 // show it: the foes that came to it were fought.
 test("the reflex walks up to a foe that stands still and hurts it, and the still one never attacks", () =>
-  reaches("option-ranked"));
+  reaches("option-ranked", 12));
 
 // The chooser before it priced Options by name and knew none of the walks made since: it stood at its guard before a foe that waits,
 // 60 s unhurt on both sides (2026-12-24), and stayed on the game's list, its rating won on foes that came to it.
+// It draws what it does, and a walk that stops at once stops at each hold drawn: 5 to 13.5 s from 2 to 4 m, for 3 to 6.6 before.
 test("a Mind that chooses without a search walks up to a foe that stands still and hurts it", () =>
-  reaches({ ...defaultMind("man", HANDS), chooser: { kind: "unsearched" } }));
+  reaches({ ...defaultMind("man", HANDS), chooser: { kind: "unsearched" } }, 20));
 
 /** How long `mind`, thrown down along (x, z) at 4 m/s beside a foe that does nothing, lies before it has stood a second, s; null where it has not in 20. */
 async function liesFor(mind, x, z) {
