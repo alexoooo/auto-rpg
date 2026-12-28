@@ -555,6 +555,10 @@ export function landingHeading(bearer: FootState, heading: number): number {
   return lo > 0 ? heading + lo : hi < 0 ? heading + hi : heading;
 }
 
+/** The way `foot` can face nearest `on` past `heading`, its hip's `turns` held to under a pelvis facing `pelvis`. */
+export const footToward = ({ turns: [lo, hi] }: FootState, pelvis: number, heading: number, on: number): number =>
+  pelvis + Math.max(-hi, Math.min(-lo, wrap(heading - pelvis) + on));
+
 /**
  * The heading a pelvis turns to over a foot planted facing `facing`, as far toward `heading` as the hip's `turns` let it: round by
  * the side it goes on to `heading` from the nearest it can face to `from`, a heading it was turned to already, or where that is null,

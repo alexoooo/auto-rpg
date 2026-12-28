@@ -38,6 +38,7 @@ interface BalanceConfig extends Varied {
  * `starting` is `halting` with a walk starting the way it is asked, whichever way it faces (`BalanceTuning.starts`).
  * `swerving` is `starting` with a pace it is told to go back against stopped at once, a step under
  * way landing for that (`BalanceTuning.swerves`).
+ * `wheeling` is `swerving` with a turn going on through its steps (`BalanceTuning.wheels`).
  */
 const PUSH: BalanceTuning = {
   least: 0.225, follow: 0.75, ahead: true, sooner: true, quicker: true, landings: 3, launch: { peak: 0.4, rise: 1 },
@@ -51,6 +52,7 @@ export const BALANCE_VARIATIONS: Variations<BalanceTuning> = deepFreeze({
   halting: { ...PUSH, thrown: 0.1, stepwise: true, roundly: true, halts: true },
   starting: { ...PUSH, thrown: 0.1, stepwise: true, roundly: true, halts: true, starts: true },
   swerving: { ...PUSH, thrown: 0.1, stepwise: true, roundly: true, halts: true, starts: true, swerves: true },
+  wheeling: { ...PUSH, thrown: 0.1, stepwise: true, roundly: true, halts: true, starts: true, swerves: true, wheels: true },
 });
 
 /** The settings of a body of `spec`: its calibration's, its variation's, its config's and an experiment's, each over the last. */
@@ -76,7 +78,7 @@ export const BALANCE_PART = deepFreeze<BalancePart<BalanceConfig>>({
   keys: { kind: true, variation: true, tuning: true },
   tuning: [
     "seconds", "track", "recovery", "step", "least", "follow", "ahead", "along", "starts", "halts", "swerves", "sooner", "quicker",
-    "thrown", "landings", "launch", "stepwise", "roundly",
+    "thrown", "landings", "launch", "stepwise", "wheels", "roundly",
   ],
   reference: { fits: soleRefusal, read: standingHeight },
   fits: fitsAll(soleRefusal, variationFault("balance", "balance", BALANCE_VARIATIONS), unchosenFault("balance", "balance")),
@@ -114,6 +116,8 @@ export const BALANCE_PART = deepFreeze<BalancePart<BalanceConfig>>({
         "and the heel's most rise, rad, 0 to a right angle"].join(" ")]
     : config.tuning.stepwise !== undefined && typeof config.tuning.stepwise !== "boolean"
       ? ["balance's stepwise is whether a walk turns by its steps, true or false"]
+    : config.tuning.wheels !== undefined && typeof config.tuning.wheels !== "boolean"
+      ? ["balance's wheels is whether a turn by steps goes on through them, true or false"]
     : config.tuning.roundly !== undefined && typeof config.tuning.roundly !== "boolean"
       ? ["balance's roundly is whether a swing goes round the bearing foot by its time, true or false"]
     : config.tuning.quicker && config.tuning.least === undefined

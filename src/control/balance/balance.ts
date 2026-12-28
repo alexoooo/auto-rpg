@@ -3,14 +3,16 @@ import { channelName, type MuscleReading } from "../../core/bodies/muscle/driver
 import type { AssistReading } from "../../core/bodies/assist.ts";
 import type { ReadBody } from "../../core/bodies/read-body.ts";
 import type { WholeBodyAsk } from "../solve.ts";
-import { DOWN, landingHeading, soleHeight, soleMiddleToRef } from "../support.ts";
+import { DOWN, footToward, landingHeading, soleHeight, soleMiddleToRef } from "../support.ts";
 import { wholeSeconds } from "../swing-path.ts";
 import { Vector3 } from "../../core/math/vector.ts";
 import { hypot } from "../../core/math/real.ts";
 import { strideWithin, type BalanceTuning } from "./tuning.ts";
 import { makeBalance, ownOf, recovering, type Balance, type Swinging } from "./state.ts";
 import { sense, soleOnGround } from "./sense.ts";
-import { bearerOf, facingOf, fliesOn, headingOf, landStep, named, otherFoot, shiftWeight, standStill, takeStep } from "./step.ts";
+import {
+  bearerOf, facingOf, fliesOn, headingOf, landStep, named, otherFoot, shiftWeight, standStill, takeStep, turnsAt, turnsOn,
+} from "./step.ts";
 import { foldFoot, swingFoot } from "./swing.ts";
 import { aimLimb, carryAims, carryPlan, flightAims, holdPose, leverOf, RUN_MOMENTUM } from "./carry.ts";
 
@@ -174,9 +176,10 @@ export function balanceControl(built: ReadBody, tuning: BalanceTuning, assist: A
       const pitch = s.ask.pitch;
       pitch.on = running && speed > 0.1;
       // And it is told what its bearing sole's ankle cannot give too (`WholeBodyAsk.ankle`); and a flying stride's step holds
-      // its heading against the turn a foot's level force, to the side of the centre, gives the body (`WholeBodyAsk.yaw`).
+      // its heading against the turn a foot's level force, to the side of the centre, gives the body, as a walk's does whose turn
+      // goes on through its steps (`WholeBodyAsk.yaw`).
       s.ask.ankle = running;
-      s.ask.yaw = stepTuning.flies === true && under.phase === "swing" ? RUN_YAW : 1;
+      s.ask.yaw = stepTuning.flies === true && under.phase === "swing" || s.tuning.wheels && under.phase !== "stand" ? TURN_YAW : 1;
       if (pitch.on) {
         pitch.axis.set(v.z / speed, 0, -v.x / speed);
         pitch.centre.copyFrom(centre);
@@ -211,12 +214,13 @@ const RUN_TURN = 10;
 const RUN_PITCH_WEIGHT = 10;
 
 /**
- * How much more a flying stride's step (`StepTuning.flies`) weighs a miss of the ground's moment about the vertical in its
- * share (`WholeBodyAsk.yaw`). Numeric settings: probed on the dash from 2 to 100 in every phase, 3 the fewest down, 30 and
- * past it the share gave up the stance's push and braking; asked in the running stance alone it kept 11 of 32 down, in the
- * stand too the stop never came still.
+ * How much more a flying stride's step (`StepTuning.flies`), or a walk's whose turn goes on through its steps
+ * (`BalanceTuning.wheels`), weighs a miss of the ground's moment about the vertical in its share (`WholeBodyAsk.yaw`). Numeric
+ * settings: probed on the dash from 2 to 100 in every phase, 3 the fewest down, 30 and past it the share gave up the stance's push
+ * and braking; asked in the running stance alone it kept 11 of 32 down, in the stand too the stop never came still. On a walk told a
+ * new way each .3 to 1 s, 14 of 192 runs down at 1, 15 at 3 and 25 at 10.
  */
-const RUN_YAW = 3;
+const TURN_YAW = 3;
 
 /**
  * A flying step's trailing foot's swing as it takes off (`StepState.aloft`): its stride the one under way's, from where it
@@ -275,20 +279,25 @@ function commandStep(s: Balance, muscles: MuscleReading, asked: BalanceGoal | nu
     plan.flew = plan.aloft;
     plan.aloft = 0;
   }
-  if (!goal || !carried && !flying) return;
+  if (!asked || !goal || !carried && !flying) return;
   if (carried) shiftWeight(s, underway, carried.height, dt);
   const facing = facingOf(s, goal.heading);
-  if (carried) carryAims(s, facing, carried);
-  else flightAims(s, facing);
+  const turnOn = turnsOn(s, asked.heading);
+  const spin = turnsAt(s, turnOn);
+  if (carried) carryAims(s, facing, carried, spin);
+  else flightAims(s, facing, spin);
   // A step lands facing the heading as far as the bearing foot's hip lets the pelvis turn over it
-  // (`landingHeading`): a turn past that is taken step by step.
+  // (`landingHeading`): a turn past that is taken step by step. Where the turn goes on, it lands as far on as its own hip lets it
+  // from where the pelvis is (`BalanceTuning.wheels`).
   const swinging = s.state.step.underway;
   if (swinging.phase !== "swing") return;
   if (flying && fliesOn(swinging.swing)) {
     const aloft = s.state.step.aloft ??= trailingSwing(s, swinging);
     foldFoot(s, s.state, aloft, work, dt);
   }
-  const lands = landingHeading(otherFoot(feet, swinging.swing.foot), swinging.swing.facing ?? facing);
+  const to = swinging.swing.facing ?? facing;
+  const lands = turnOn === null ? landingHeading(otherFoot(feet, swinging.swing.foot), to)
+    : footToward(named(feet, swinging.swing.foot), s.state.reading.facing, to, turnOn);
   if (swingFoot(s, s.state, swinging, work, lands, dt)) {
     s.state.step.underway = { phase: "stand", whose: swinging.whose, swing: swinging.swing };
     landStep(s, swinging);

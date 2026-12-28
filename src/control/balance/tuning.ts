@@ -130,6 +130,15 @@ export interface BalanceTuning {
    */
   readonly stepwise?: boolean;
   /**
+   * Whether a turn by steps (`stepwise`) goes on through them: a foot lands as far toward the heading asked as its own hip lets it from
+   * where the pelvis is, the pelvis keeps turning past a step's heading while there is more to turn (`turnsOn`), and the ground's
+   * moment about up weighs more (`TURN_YAW`); none, a foot lands facing its step's heading, where the pelvis comes to rest. So he came
+   * right round at a walk with his hips stopped at each step, 60 degrees behind his feet, and his push off the new way turned them
+   * back. With this they came round in 1.59 s for 2.30, 72 turns, and told a new way each .3 to 1 s he fell in 6 of 288 runs for 16. A
+   * foot landed as far round from the step's heading, not from where the pelvis had come to, left the hips behind: 13 falls for 15.
+   */
+  readonly wheels?: boolean;
+  /**
    * Whether a swing goes round the bearing sole by its time (`swingBowToRef`, `timed`), and a recovery's time is reckoned on the way
    * it goes, round it and not straight (`askedWay`); none, it bends by its way and the straight way is reckoned on. A walk's
    * step keeps its time: its foot is already moving as it lifts, and the steps planned after it go by its beat.
@@ -522,6 +531,7 @@ export interface ResolvedBalance {
   readonly landings: number;
   readonly launch: Launch | null;
   readonly stepwise: boolean;
+  readonly wheels: boolean;
   readonly roundly: boolean;
 }
 
@@ -544,6 +554,7 @@ export function resolveBalance(tuning: BalanceTuning): ResolvedBalance {
     landings: tuning.landings ?? 0,
     launch: tuning.launch ?? null,
     stepwise: tuning.stepwise ?? false,
+    wheels: tuning.wheels ?? false,
     roundly: tuning.roundly ?? false,
   };
 }

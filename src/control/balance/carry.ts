@@ -99,10 +99,13 @@ export function carryPlan(s: CarryPiece, goal: BalanceGoal | null, bearing: read
   return { planned: advancePlan(s, goal, balance, underway, pendulum, dt), height, balance, lean };
 }
 
-/** The root's aims toward the plan `carried`, the pelvis facing `heading`, and its bearing feet held. */
-export function carryAims(s: CarryPiece, heading: number, carried: Carried): void {
+/**
+ * The root's aims toward the plan `carried`, the pelvis facing `heading` and turning on past it at `spin`, rad/s (`turnsAt`), and
+ * its bearing feet held.
+ */
+export function carryAims(s: CarryPiece, heading: number, carried: Carried, spin: number): void {
   const e = 1 / s.tuning.track;
-  aimRoot(s, heading, carried.planned, carried.height, e, carried.lean);
+  aimRoot(s, heading, carried.planned, carried.height, e, carried.lean, spin);
   holdBalance(s, carried.balance, e);
 }
 
@@ -595,9 +598,9 @@ function pushOf(s: CarryPiece, goal: BalanceGoal, balance: readonly FootState[])
 
 /**
  * The root's angular acceleration: toward upright at `heading`, critically damped at the turn's constant (`turnToRef`), or
- * running, its run's (`RUN_TURN_TIME`).
+ * running, its run's (`RUN_TURN_TIME`); and there turning on about up at `spin`, rad/s.
  */
-function turnRoot(s: CarryPiece, heading: number, lean = 0): void {
+function turnRoot(s: CarryPiece, heading: number, lean: number, spin: number): void {
   const { pelvis } = s;
   const { target, pelvisSpin } = s.scratch;
   const { velocity } = s.state.reading;
@@ -606,15 +609,16 @@ function turnRoot(s: CarryPiece, heading: number, lean = 0): void {
   turnAboutToRef(Vector3.UpReadOnly, heading, target).multiplyInPlace(pelvis.rest);
   // Leaning into the push: tipped forward about the heading's right (a turn about it by a positive angle tips the top forward).
   if (lean !== 0) target.copyFrom(turnAboutToRef(RIGHT.set(cos(heading), 0, -sin(heading)), lean, LEANED).multiplyInPlace(target));
-  turnToRef(pelvis.pose.rotation, target, seconds, pelvis.body.angularVelocityToRef(pelvisSpin), s.work.dt, s.work.aim.spin);
+  pelvis.body.angularVelocityToRef(pelvisSpin).y -= spin;
+  turnToRef(pelvis.pose.rotation, target, seconds, pelvisSpin, s.work.dt, s.work.aim.spin);
 }
 
 /**
  * The root's aims in flight (`Swinging.flown`): its turn (`turnRoot`), and its centre of mass falling
  * as gravity takes it, which no sole can change.
  */
-export function flightAims(s: CarryPiece, heading: number): void {
-  turnRoot(s, heading);
+export function flightAims(s: CarryPiece, heading: number, spin: number): void {
+  turnRoot(s, heading, 0, spin);
   s.work.aim.centre.set(0, -gravityOf(s), 0);
   s.work.aim.on = true;
 }
@@ -626,6 +630,7 @@ export function flightAims(s: CarryPiece, heading: number): void {
  */
 function aimRoot(
   s: CarryPiece, heading: number, planned: readonly [number, number, number], height: number, e: number, lean: number,
+  spin: number,
 ): void {
   const { plan, reading } = s.state;
   const { aim } = s.work;
@@ -635,7 +640,7 @@ function aimRoot(
   const vel = reading.velocity;
   const [ax, ay, az] = planned;
   const gain = damping(e, s.work.dt);
-  turnRoot(s, heading, PELVIS_LEAN * lean);
+  turnRoot(s, heading, PELVIS_LEAN * lean, spin);
   aim.centre.set(ax + gain.error * (r.x - c.x) + gain.rate * (u.x - vel.x), ay + gain.error * (r.y - height) + gain.rate * (u.y - vel.y),
     az + gain.error * (r.z - c.z) + gain.rate * (u.z - vel.z));
   aim.on = true;

@@ -71,12 +71,15 @@ export const DEFAULT_BALANCE = "push";
 export const balanceOf = (spec: Pick<BodySpec, "skills">): string =>
   chosenVariation(spec, "balance", { kind: "balance" }) ?? DEFAULT_BALANCE;
 
-/** The balance each reads the measurements of until its own are taken: each but turns, rounds a foot, stops or starts its own way. */
+/**
+ * The balance each reads the measurements of until its own are taken, or that one's: each but turns, rounds a
+ * foot, stops or starts its own way.
+ */
 const MEASURED_AS: Readonly<Record<string, string>> = Object.freeze({ stepwise: "thrown", striding: "thrown", stepsround: "thrown",
-  halting: "thrown", starting: "thrown", swerving: "thrown" });
+  halting: "thrown", starting: "thrown", swerving: "thrown", wheeling: "swerving" });
 /** What `kept` holds of the balance variation `balance`: its own measurements, or those it reads until they are taken. */
 const measuredOn = <R>(kept: ReadonlyMap<string, R> | undefined, balance: string): R | undefined =>
-  kept?.get(balance) ?? kept?.get(MEASURED_AS[balance] ?? balance);
+  kept?.get(balance) ?? (balance in MEASURED_AS ? measuredOn(kept, MEASURED_AS[balance]!) : undefined);
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null && !Array.isArray(value);

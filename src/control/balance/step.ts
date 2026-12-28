@@ -1811,6 +1811,24 @@ const turningTo = ({ underway }: StepPiece["state"]["step"]): number | undefined
   underway.phase === "stand" ? undefined : underway.swing.facing;
 
 /**
+ * How far the turn toward `heading`, the one asked, goes on past the step under way, rad, where it goes on through its steps
+ * (`BalanceTuning.wheels`); null with no step turning the body, or running (`StepState.running`).
+ */
+export function turnsOn({ tuning, state: { step } }: StepPiece, heading: number): number | null {
+  const to = turningTo(step);
+  return !tuning.wheels || step.running || to === undefined ? null : wrap(heading - to);
+}
+
+/** How far a step turns the pelvis on at the most (`turnsAt`), rad: about a man's hips' turn over one step. A numeric setting. */
+const TURN_ON = 0.6;
+
+/** How fast the pelvis turns on past the step under way for a turn going on by `on` (`turnsOn`), rad/s: up to `TURN_ON` in its time. */
+export function turnsAt({ state: { step: { underway } } }: StepPiece, on: number | null): number {
+  if (!on || underway.phase === "stand") return 0;
+  return Math.max(-TURN_ON, Math.min(TURN_ON, on)) / (underway.swing.seconds + (underway.swing.transfer ?? 0));
+}
+
+/**
  * The heading the body goes by now: `goal`'s, or where a walk turns by its steps (`BalanceTuning.stepwise`), the one its step under
  * way turns it to, and with none, the one it was last turned to.
  */
