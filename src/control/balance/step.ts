@@ -1462,7 +1462,6 @@ function alongWay(pace: readonly [number, number], walk: readonly [number, numbe
  * taken at the stride's own, started him 0.17 s sooner in his bouts and walked him into the first
  * blow: he landed it 0.087 ± 0.015 a bout less often, and scored 0.060 ± 0.020 lower. A stride that flies (`StepTuning.flies`)
  * goes at its own, its run's stop handed to its walk at 1.5 to 2 m/s: held to `follow`, it stood 0.45 s later.
- * Following as it starts (`BalanceTuning.starts`), the way it speeds up is the walk's in place of the facing.
  * Following along (`BalanceTuning.along`), each part of a change goes at its own rate: along the facing, faster or slower while the pace
  * stays forward, at the stride's own; across it and backward, at `follow`. Asked 60 degrees to one side of his facing and the
  * other each half second, the Warrior fell in 28 of 36 trials following every change at 2 m/s², and in none following along.
@@ -1489,11 +1488,12 @@ function towardWalk(
   }
   let rate = accel;
   if ((s.tuning.ahead || s.tuning.starts) && s.work.stepTuning.flies !== true) {
-    const asked = s.tuning.starts ? hypot(walk[0], walk[1]) : 0;
-    const [fx, fz] = asked > 0 ? [walk[0] / asked, walk[1] / asked] : [sin(heading), cos(heading)];
+    const fx = sin(heading);
+    const fz = cos(heading);
     const along = dx * fx + dz * fz;
     const follow = Math.min(accel, s.tuning.follow);
-    const ahead = hypot(dx - along * fx, dz - along * fz) <= follow * seconds && along > 0 && pace[0] * fx + pace[1] * fz >= 0;
+    const ahead = s.tuning.ahead && hypot(dx - along * fx, dz - along * fz) <= follow * seconds && along > 0
+      && pace[0] * fx + pace[1] * fz >= 0;
     if (!ahead) rate = follow;
   }
   const by = rate * seconds;
@@ -1682,7 +1682,9 @@ export function ownStep(s: StepPiece, { heading, facing, hip, halted, walk }: Ow
     // A walk's step under way lands where the body's capture point, measured, says it must: the
     // body lags its plan, and a landing fixed at lift carries the lag into the next step.
     const own = underway.swing;
-    // (`step.striding` is the pace the step was planned at.)
+    // (`step.striding` is the pace the step was planned at; swerving (`BalanceTuning.swerves`), the walk's now, so that a foot in
+    // the air as another way is asked lands for that one, not where it speeds the body up the old way.)
+    if (s.tuning.swerves && !step.running) step.striding = [pace[0], pace[1]];
     const striding = step.striding;
     // The plan's capture point as the foot lands moved by where its last landings landed past it (`StepState.landed`).
     const along = step.quick ? step.landed.quick : step.landed.beat;

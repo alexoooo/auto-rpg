@@ -53,10 +53,10 @@ export interface BalanceTuning {
   readonly along?: boolean;
   /**
    * Whether a walk starts the way it is asked, whichever way it faces: falling that way before its first lift
-   * (`StepTuning.fallsToStart`), and speeding up along it at its stride's own acceleration, `follow` holding every other
-   * change; none, `ahead` says. Asked aside from a stand, the Warrior shifted his weight away from his way to lift the foot on
-   * that side, landed it where it stood, and had gone nowhere in 1.1 s: a place 1.2 m off took him 3.8 s, 2.4 with this, 2.7
-   * and 3.7 with either half alone.
+   * (`StepTuning.fallsToStart`), its pace following within `follow` unless `ahead` says otherwise; none, he shifts his weight
+   * onto a foot. Asked aside from a stand, the Warrior shifted away from his way to lift the foot on that side, landed it where
+   * it stood, and had gone nowhere in 1.1 s: a place 1.2 m off took him 3.8 s, 2.7 with this. Speeding up his way at his
+   * stride's own 2 m/s² as well it took 2.4, and told a new way each .3 to 1 s he fell two to four times as often.
    */
   readonly starts?: boolean;
   /**
@@ -65,9 +65,9 @@ export interface BalanceTuning {
    */
   readonly halts?: boolean;
   /**
-   * Whether a walk asked another way stops at once what of its pace does not go that way, as `halts` stops all of it (`alongWay`);
-   * none, that comes round within `follow`. Told another way at 1.3 m/s, the Warrior was 2 m along it after 3.1 s a quarter round
-   * and 4.4 s right round, for 3.7 and 5.6 without this.
+   * Whether a walk asked another way stops at once what of its pace does not go that way, as `halts` stops all of it (`alongWay`),
+   * a step under way landing for the pace now (`ownStep`); none, that comes round within `follow`, from the next step. Told a new
+   * way each .3 to 1 s, the Warrior went twice as far the way asked with this and `starts`, falling as often a metre.
    */
   readonly swerves?: boolean;
   /**

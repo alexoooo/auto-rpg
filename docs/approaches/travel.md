@@ -114,16 +114,22 @@ measured**: without that table the Rogues stood two minutes without a strike.
   step was asked metres aside, and such recoveries fell 10.2 in 100 more. Level in the Crypt and in bouts. *Shown*, empty-handed.
 - **A walk told to stand stops at once** (`balance/halting`, his default): from 1.3 m/s on by .9 m in 2 steps for 2.1 in 7, no falls in 32. In 144
   crypts 7.1 s sooner (19.9 sooner to 5.8 later); in bouts he scores .484 for .524 ± .047, and may fall more, .43 for .30. *Shown on the drill.*
-- **A walk starts the way it is asked, whichever way it faces** (`balance/starting`, a setting): falling that way before its first lift and
-  speeding up along it at its stride's rate, he is 1.2 m aside in 2.4 s for 3.8; either alone gives 1.0 s and .1. Falls 2 in 160 for 0. *Shown on the drill.*
+- **A walk starts the way it is asked, whichever way it faces** (`balance/starting`, a setting): falling that way before its
+  first lift, he is 1.2 m aside in 2.7 s for 3.8. Speeding up along it at his stride's rate too took 2.4, and brought falls (below). *Shown on the drill.*
   From his guard, ahead or back, he starts with the foot behind and pushes off both to get over the one ahead: .72 m on in 1 s for .33.
 
 **Does not work, and why**
 
-- **Told another way, a walk stops at once what of its pace does not go that way** (`balance/swerving`, a setting on top of the start): it came round within .75 m/s², so
-  he faced the new way and went on drifting the old. Alone at 1.3 m/s, facing his way, he is 2 m along it after 3.1 s a quarter round and 4.4 right round, for 4.1 and 5.8 on
-  `balance/halting`. Told a new way each .3 to 1 s he falls more on either, .06 a minute on `halting`, .6 on `starting`, 1.0 on this: a catch lands early and short, and the
-  same foot is lifted again.
+- **Told another way, a walk goes that way at once** (`balance/swerving`, a setting on top of the start): what of its pace does not go the way asked is stopped, as a quick
+  stop does all of it, and a foot in the air lands for the way asked now. Before, the old way's pace came round at .75 m/s², and a foot in the air landed behind him for the
+  old way and sped him on along it. Alone at 1.3 m/s, facing his way, he is 2 m along the new way after 2.8 s a quarter round, 3.6 at 135 degrees and 3.8 right round, for 4.1, 5.3 and 5.8
+  on `balance/halting`, and stands after .9 s for 1.5. Told a new way each .3 to 1 s, 192 runs of 20 s, he goes 8.8% of the way asked for 4.0, with .18 falls a minute for .09; facing one
+  way throughout, 10.6% for 3.7, with .13 for none.
+- **How fast his pace comes up decides the falls.** At his stride's 2 m/s² the start and the change of way each brought falls: .76 a minute together for .23, and in the
+  Crypt .61 more a run (.22 to 1.00), no sooner (`fix-my6qeheg`, refused). At 1 m/s², .38; at the .75 of every other change, .18. Kept at 2 along his facing alone,
+  .42. He runs on past the pace asked before he falls: of orders given him over 1.2 m/s, one in six ends in a fall, and under .9 one in 200, whichever way he is sent.
+  *Not the cause:* how high a catch is lifted (5 to 20 cm, 38 to 45 falls of 192) and which foot takes the next one (42 to 45). A sample of 48 runs gave 13 falls for 4 by
+  luck: read 192.
 - **What the drill rewards, bouts often do not.** Better on the drill and lost or level in bouts: a step on the side the
   body has gone, a catch eased to its place, a stop braked or a start taken at the stride's rate, a swing paced to the
   walk. *Repeated.*
