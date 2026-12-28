@@ -131,6 +131,8 @@ measured**: without that table the Rogues stood two minutes without a strike.
 
 - **Told back, a pace begun again some way toward the new way, and not from a stand, brings falls and no time** (`balance/wheeling`): at .3, .6 and .9 m/s he fell in 14, 30 and 29 of 288 runs
   told a new way each .3 to 1 s, for 4, and 72 turns right round were level. *Shown on the drill.*
+- **The catch he brakes on landed further past his capture point is no quicker** (`balance/wheeling`): .15, .3 and .5 of its way from the standing foot further, he stopped .05 s sooner (level), .04 and .18
+  later, and fell in 7, 8 and 21 of those runs for 4. *Shown on the drill.*
 - **Stopping also what of his pace goes aside of the way asked, or past the pace asked, costs him his punch.** It turned him a little sooner (3.1 s a quarter round, a stand in .9 s for
   1.5), and the hub refused it: 16.4 s later in the Crypt, .56 more falls a run (`fix-my6wbrhc`). Each small change of his way took his speed, and he came to his strikes with no weight
   behind them. In the Crypt's first 25 s, entering his strikes at speed, he took 1.21 of the foes' life so, 1.25 keeping the pace past the one asked alone, 1.38 losing just the part against
