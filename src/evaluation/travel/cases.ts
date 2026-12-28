@@ -26,6 +26,8 @@ interface TravelChoice {
   readonly fight?: boolean;
   /** The dashes (`dashes`) in their place. */
   readonly dash?: boolean;
+  /** The turns at a walk (`turns`) in their place. */
+  readonly turn?: boolean;
   readonly twin?: boolean;
   readonly bar?: TravelBar;
 }
@@ -159,12 +161,32 @@ function dashes(twin: boolean): TravelCondition[] {
   }))));
 }
 
+/** The paces a walk is turned at, m/s, and how far it is turned, degrees. */
+const TURN_PACES: readonly number[] = [1, 1.5];
+const TURNS: readonly number[] = [45, 90, 135, 180];
+
+/**
+ * The turns: at a walk facing its way, told at once to go and face another way (`TURNS`), to each side, then a stop: how soon he goes the
+ * new way (`turnedAt`), what he lost against his orders and whether he fell. The corners and reversals are a run's, and the swerves keep
+ * his facing, so no drill turned a walk as a fight does. Held to the eased bar (`EASED`). Calm and in gusts, on 4 seeds, its twin on the
+ * next 4, headings between: 128 trials.
+ */
+function turns(twin: boolean): TravelCondition[] {
+  const seeds = [1, 2, 3, 4];
+  return REPRESENTATIVE.flatMap(loadout => [false, true].flatMap(gusts => (twin ? later(seeds) : seeds).flatMap((seed, k) =>
+    TURNS.flatMap(way => [-1, 1].flatMap(sense => TURN_PACES.map((pace): TravelCondition => ({
+      model: "man", loadout, gusts, seed, heading: k * Math.PI / 2 + (twin ? Math.PI / 4 : Math.PI / 8),
+      mode: "turn", way, sense: sense as 1 | -1, pace, bar: EASED, gait: "square",
+    })))))));
+}
+
 export const createTravelCases = perContext((context: GameContext) => {
   const admission = createLocomotionCases(context).LOCOMOTION_CASES.run!;
   const protocol = (choice: TravelChoice): Cases<TravelCondition, TravelReading, BuiltLone> => {
-    const { confirmation, twin = false, bar, swerve = false, paces: paced = false, ahead = false, fight = false, dash = false } = choice;
+    const { confirmation, twin = false, bar, swerve = false, paces: paced = false, ahead = false, fight = false, dash = false,
+      turn = false } = choice;
     const cases = swerve ? swerves(twin) : paced ? paces(twin) : ahead ? aheads(twin) : fight ? fights(twin) : dash ? dashes(twin)
-      : conditions({ confirmation, twin, bar });
+      : turn ? turns(twin) : conditions({ confirmation, twin, bar });
     return {
       arity: 1,
       engine: DEFAULT_ENGINE,
@@ -198,5 +220,7 @@ export const createTravelCases = perContext((context: GameContext) => {
     "fight-twin": protocol({ confirmation: true, twin: true, fight: true }),
     dash: { ...protocol({ confirmation: true, dash: true }), twin: "dash-twin" },
     "dash-twin": protocol({ confirmation: true, twin: true, dash: true }),
+    turn: { ...protocol({ confirmation: true, turn: true }), twin: "turn-twin" },
+    "turn-twin": protocol({ confirmation: true, twin: true, turn: true }),
   }) };
 });

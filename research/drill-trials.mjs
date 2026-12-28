@@ -154,6 +154,8 @@ const motionOf = (orders) => {
 };
 /** Whether a played case's body is told to travel: its script's orders move it, or it has no script and travels as it will. */
 export const toldToTravel = (built) => !built.state?.script || !!built.state.script.orders?.move;
+/** The way a played case's body is told to go, a unit (x, z); null where its script tells it none. */
+export const toldWay = (built) => { const way = built.state?.script?.orders?.move?.direction; return way ? [way.x, way.z] : null; };
 
 /**
  * The travel a played case's body is told, read as `shape` (a motion of `SHAPES`): a lone body's

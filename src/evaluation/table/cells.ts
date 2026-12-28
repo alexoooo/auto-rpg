@@ -66,7 +66,7 @@ export type Reading = {
  * a `stride`, one whole stride of the actor's, from the first landing of a foot past `after` s to
  * that foot's next, its `frames` spread over it, side on: what a looker reads a walk's stance by, of
  * the steps the feet reader reads; and beside each trial's strip, one through each of its `spans`,
- * the `seconds` s from its order to travel or to stop: a dash's fourteen frames over
+ * the `seconds` s from its order to travel, to stop, or to go another way: a dash's fourteen frames over
  * seventeen seconds drew its start and its stop in one or two frames each, so neither could be judged.
  */
 export type Strips = {
@@ -75,8 +75,11 @@ export type Strips = {
   readonly spans?: readonly Span[];
 };
 
-/** A span of a trial a strip is drawn through (`Strips.spans`): from its order to travel, or to stop, `seconds` s. */
-export type Span = { readonly from: "start" | "stop"; readonly seconds: number };
+/**
+ * A span of a trial a strip is drawn through (`Strips.spans`), `seconds` s: from its order to travel, to stop, or the first to go
+ * another way (`turn`), of those `after` s where given.
+ */
+export type Span = { readonly from: "start" | "stop" | "turn"; readonly seconds: number; readonly after?: number };
 
 /**
  * **A cell**: its body, loadout and skill, what its value is in words (`value`), its readings, and
@@ -214,8 +217,20 @@ export const createTableCells = perContext((context: GameContext) => {
       readings: () => [{ drill: "travel", protocol: "swerve", subject: TABLE_MIND, judge: "orders", byLoadout: true }],
       // Its falls are near 0.3 a trial: a look's 32 tell a halving at one error, all 128 at three.
       lookTrials: 128,
+      // Three swerves at a walk held: spread over the whole trial, twelve frames showed three looks at him none of them.
+      lookStrips: { spans: [{ from: "turn", after: 7, seconds: 1.5 }] },
       value: `${MOVE}: Warrior, the Travel drill's swerves: faced to his heading, a walk asked 60 degrees to one side of it and `
         + "then the other each half second, at 0.8 m/s, for 14 s, then a stop; calm and gusts, seeds 1 to 32",
+    },
+    {
+      name: "turn",
+      has: (body) => body === "man",
+      readings: () => [{ drill: "travel", protocol: "turn", subject: TABLE_MIND, judge: "orders", byLoadout: true }],
+      lookTrials: 128,
+      lookStrips: { of: { gusts: [false], way: [90, 180] }, spans: [{ from: "turn", seconds: 2 }] },
+      value: `${MOVE}: Warrior, the Travel drill's turns: at a walk facing its way at 1 or 1.5 m/s, told at once to go and face `
+        + "45, 90, 135 or 180 degrees to either side, then a stop, held to the eased bar (nine tenths of the pace, still within "
+        + "3 s of the stop); calm and gusts, seeds 1 to 4",
     },
     {
       name: "ahead",

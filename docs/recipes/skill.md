@@ -33,7 +33,7 @@ decides what to keep.
 ### 2. Look at it
 
 - `npm run look -- <body> <skill/variation>`, run by the hub, plays it on its drill and draws strips
-  at each change of stage. Someone who did not make the change reads them against how a person does
+  at each change of stage, each moment from the side and under it from above. Someone who did not make the change reads them against how a person does
   the motion.
 - **A look is for finding what to mend**, and for keeping hours of search and training from a motion that does not work at all. What
   measures better is kept whatever its look says, and a look's no keeps no skill from its fights, its bouts or the Crypt.

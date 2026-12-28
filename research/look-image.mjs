@@ -1,7 +1,8 @@
 /**
- * **Bodies drawn from the side**, for a look at a movement (`look.mjs`): each body's segments as
- * capsules seen across a heading, nearer ones over farther, a frame a panel, the panels in a row,
- * written as a PNG. No renderer and no browser: what is drawn is the simulation's own segments.
+ * **Bodies drawn from the side and from above**, for a look at a movement (`look.mjs`): each body's segments as
+ * capsules seen across a heading, nearer ones over farther, and under it the same moment from above, a frame a column,
+ * the columns in a row, written as a PNG. No renderer and no browser: what is drawn is the simulation's own segments.
+ * From the side alone, about the body and on a bare ground, no looker could tell a turn, a slide or his going at all.
  *
  *   const shape = bodyShape(built.spec);                    // once a body
  *   const drawn = drawBodies([{ built, shape, colour }], { origin, heading });
@@ -11,6 +12,18 @@ import { deflateSync } from "node:zlib";
 
 /** A panel's size, px, and its scale, px a metre; what it shows, m, from the origin along the heading and up from the ground. */
 const PANEL = Object.freeze({ width: 280, height: 260, scale: 105, behind: 1.3, ground: 18 });
+/**
+ * The panel's two views, each of a point `[along, up, across]`: how far above the panel's foot it is drawn, px, at `scale`, and how far
+ * from the eye it is, m, by which the nearer is drawn over the farther. What is far from the eye in the one is high in the other.
+ */
+const VIEWS = Object.freeze([
+  { floor: PANEL.ground, rise: (p, scale) => PANEL.ground + p[1] * scale, away: (p) => p[2] },
+  { floor: PANEL.height, rise: (p, scale) => PANEL.height / 2 + p[2] * scale, away: (p) => 0.1 - p[1] },
+]);
+/** Each body's feet, left and right, so a reader tells them apart: green and orange. */
+const FEET = { left: [40, 150, 70], right: [235, 140, 20] };
+/** A mark along the ground every so far, m, so a foot sliding is told from one planted; a line across it each `GRID` m; and how high a toe's mark stands, m. */
+const TICK = 0.1, GRID = 0.5, TOE = 0.04;
 /** The trunk's segments have no capsule of their own (a hull); drawn as one from end to end at this radius, m. */
 const TRUNK_RADIUS = 0.12;
 
@@ -20,16 +33,19 @@ const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 /**
  * **A body's drawing**: each segment's capsules, as rest points in the body frame and a radius: a
  * capsule's own, a hull's (the trunk) from its proximal to its distal end, a box's (a foot) along
- * its longest side.
+ * its longest side; each foot it stands on in its own colour (`FEET`, by its side), a mark
+ * standing up from its toe end, so which way it points shows.
  */
 export function bodyShape(spec) {
+  const feet = new Map((spec.ends ?? []).filter((end) => end.kind === "foot").map((end) => [end.segment, end.name.endsWith("left") ? FEET.left : FEET.right]));
   return spec.segments.map((segment) => {
     const shape = segment.shape, value = (q) => q.value;
     if (shape.kind === "capsule") return { name: segment.name, capsules: [{ a: value(shape.from), b: value(shape.to), r: value(shape.radius) }] };
     if (shape.kind === "box") {
       // Along its bottom, its thinnest side its height (a foot's): a sole on the ground is drawn on it.
       const c = value(shape.centre), size = [...value(shape.size)].sort((x, y) => x - y), half = size[2] / 2, r = size[0] / 3, y = c[1] - size[0] / 2 + r;
-      return { name: segment.name, capsules: [{ a: [c[0], y, c[2] - half], b: [c[0], y, c[2] + half], r }] };
+      const heel = [c[0], y, c[2] - half], toe = [c[0], y, c[2] + half], colour = feet.get(segment.name);
+      return { name: segment.name, capsules: colour ? [{ a: heel, b: toe, r, colour }, { a: toe, b: [toe[0], y + TOE, toe[2]], r: r / 2, colour }] : [{ a: heel, b: toe, r }] };
     }
     return { name: segment.name, capsules: [{ a: value(segment.proximal), b: value(segment.distal), r: TRUNK_RADIUS }] };
   });
@@ -45,32 +61,48 @@ function placed(segment, p) {
   return [t.x + l[0] + 2 * (q.w * c1[0] + c2[0]), t.y + l[1] + 2 * (q.w * c1[1] + c2[1]), t.z + l[2] + 2 * (q.w * c1[2] + c2[2])];
 }
 
-/**
- * **One panel's bodies**: each of `bodies` (`{ built, shape, colour }`, colour an RGB triple, a capsule's own where its shape gives one) as
- * it stands now, its capsules in the panel's plane: along `heading` (a unit (x, z)) from `origin`
- * (world (x, z)) and up, the depth across it kept to draw the nearer over the farther.
- */
-export function drawBodies(bodies, { origin, heading }) {
-  const across = [heading[1], -heading[0]];
-  return bodies.flatMap(({ built, shape, colour }) => shape.flatMap(({ name, capsules }) => capsules.map(({ a, b, r, colour: own }) => {
-    const segment = built.segments.get(name), pa = placed(segment, a), pb = placed(segment, b);
-    const plane = (p) => [(p[0] - origin[0]) * heading[0] + (p[2] - origin[1]) * heading[1], p[1], (p[0] - origin[0]) * across[0] + (p[2] - origin[1]) * across[1]];
-    return { a: plane(pa), b: plane(pb), r, colour: own ?? colour };
-  })));
+/** The ground's marks within `reach` m of `origin` (world (x, z)): a grid along `heading` and across it, every `GRID` m, marked each `TICK` along. */
+function ground(origin, heading, across, reach = 3) {
+  const on = (way) => origin[0] * way[0] + origin[1] * way[1];
+  const every = (step, at) => Array.from({ length: Math.round(2 * reach / step) + 1 }, (_, k) => (Math.ceil((at - reach) / step) + k) * step - at);
+  const line = (a, b, major) => ({ a: [a[0], -0.05, a[1]], b: [b[0], -0.03, b[1]], r: major ? 0.008 : 0.004, colour: major ? [255, 255, 255] : [190, 185, 170] });
+  const lanes = every(GRID, on(across));
+  return [...lanes.map((z) => line([-reach, z], [reach, z], true)), ...every(GRID, on(heading)).map((x) => line([x, -reach], [x, reach], true)),
+    ...lanes.flatMap((z) => every(TICK, on(heading)).map((x) => line([x, z - 0.02], [x, z + 0.02], false)))];
+}
+
+/** The way a body is told to go, `told` (a unit (x, z)), as an arrow on the ground ahead of `origin`. */
+function arrow(told, heading, across) {
+  const x = told[0] * heading[0] + told[1] * heading[1], z = told[0] * across[0] + told[1] * across[1], at = (l, s) => [l * x - s * z, -0.02, l * z + s * x];
+  return [[at(0.55, 0), at(1, 0)], [at(1, 0), at(0.87, 0.1)], [at(1, 0), at(0.87, -0.1)]].map(([a, b]) => ({ a, b, r: 0.02, colour: [240, 110, 250] }));
 }
 
 /**
- * A panel of `capsules` (`drawBodies`) into the strip's pixels `rgb` (`width` wide) at column `left`,
- * at `scale` px a metre: closer than the panel's own, it shows less about the same origin.
+ * **One panel's bodies**: each of `bodies` (`{ built, shape, colour }`, colour an RGB triple, a capsule's own where its shape gives one) as
+ * it stands now, its capsules in the panel's axes: along `heading` (a unit (x, z)) from `origin`
+ * (world (x, z)), up, and across it; on the marked ground, with an arrow the way `told` (a unit (x, z)), where told one.
  */
-function paint(rgb, width, left, capsules, scale) {
-  const { width: w, height: h, ground } = PANEL, behind = PANEL.behind * PANEL.scale / scale, depth = new Float32Array(w * h).fill(Infinity);
+export function drawBodies(bodies, { origin, heading, told = null }) {
+  const across = [heading[1], -heading[0]];
+  return [...ground(origin, heading, across), ...(told ? arrow(told, heading, across) : []), ...bodies.flatMap(({ built, shape, colour }) => shape.flatMap(({ name, capsules }) => capsules.map(({ a, b, r, colour: own }) => {
+    const segment = built.segments.get(name), pa = placed(segment, a), pb = placed(segment, b);
+    const plane = (p) => [(p[0] - origin[0]) * heading[0] + (p[2] - origin[1]) * heading[1], p[1], (p[0] - origin[0]) * across[0] + (p[2] - origin[1]) * across[1]];
+    return { a: plane(pa), b: plane(pb), r, colour: own ?? colour };
+  })))];
+}
+
+/**
+ * A panel of `capsules` (`drawBodies`) seen as `view` (`VIEWS`) into the strip's pixels `rgb` (`width` wide) at column `left` and
+ * row `top`, at `scale` px a metre: closer than the panel's own, it shows less about the same origin.
+ */
+function paint(rgb, width, left, top, view, capsules, scale) {
+  const { width: w, height: h } = PANEL, behind = PANEL.behind * PANEL.scale / scale, depth = new Float32Array(w * h).fill(Infinity);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const i = 3 * (y * width + left + x), floor = y >= h - ground;
+    const i = 3 * ((top + y) * width + left + x), floor = y >= h - view.floor;
     rgb[i] = floor ? 70 : 236; rgb[i + 1] = floor ? 66 : 236; rgb[i + 2] = floor ? 60 : 240;
   }
   for (const { a, b, r, colour } of capsules) {
-    const px = (p) => [(p[0] + behind) * scale, h - ground - p[1] * scale];
+    const px = (p) => [(p[0] + behind) * scale, h - view.rise(p, scale)], za = view.away(a), zb = view.away(b);
     const [ax, ay] = px(a), [bx, by] = px(b), rp = r * scale;
     const x0 = Math.max(0, Math.floor(Math.min(ax, bx) - rp)), x1 = Math.min(w - 1, Math.ceil(Math.max(ax, bx) + rp));
     const y0 = Math.max(0, Math.floor(Math.min(ay, by) - rp)), y1 = Math.min(h - 1, Math.ceil(Math.max(ay, by) + rp));
@@ -78,15 +110,15 @@ function paint(rgb, width, left, capsules, scale) {
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const s = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / length2)), ex = x - (ax + s * dx), ey = y - (ay + s * dy), d2 = ex * ex + ey * ey;
       if (d2 > rp * rp) continue;
-      // Depth across the heading, nearer smaller; the rim darker, so a limb over another shows its edge.
-      const z = a[2] + s * (b[2] - a[2]), k = y * w + x;
+      // The rim darker, so a limb over another shows its edge.
+      const z = za + s * (zb - za), k = y * w + x;
       if (z >= depth[k]) continue;
       depth[k] = z;
-      const shade = (0.55 + 0.45 * Math.max(0, Math.min(1, 0.5 - z))) * (d2 > 0.6 * rp * rp ? 0.7 : 1), i = 3 * (y * width + left + x);
+      const shade = (0.55 + 0.45 * Math.max(0, Math.min(1, 0.5 - z))) * (d2 > 0.6 * rp * rp ? 0.7 : 1), i = 3 * ((top + y) * width + left + x);
       rgb[i] = colour[0] * shade; rgb[i + 1] = colour[1] * shade; rgb[i + 2] = colour[2] * shade;
     }
   }
-  for (let y = 0; y < h; y++) { const i = 3 * (y * width + left + w - 1); rgb[i] = rgb[i + 1] = rgb[i + 2] = 120; }
+  for (let y = 0; y < h; y++) { const i = 3 * ((top + y) * width + left + w - 1); rgb[i] = rgb[i + 1] = rgb[i + 2] = 120; }
 }
 
 /** The CRC-32 a PNG chunk carries. */
@@ -99,12 +131,12 @@ function chunk(type, data) {
 }
 
 /**
- * **A strip**: `panels` (each `drawBodies`'s) side by side, left to right, as a PNG's bytes, at
+ * **A strip**: `panels` (each `drawBodies`'s) side by side, left to right, each from the side and under it from above, as a PNG's bytes, at
  * `scale` px a metre (the panel's own, a whole body, unless given: a closer one shows its feet).
  */
 export function stripPng(panels, scale = PANEL.scale) {
-  const width = PANEL.width * panels.length, height = PANEL.height, rgb = new Uint8Array(3 * width * height);
-  panels.forEach((capsules, k) => paint(rgb, width, k * PANEL.width, capsules, scale));
+  const width = PANEL.width * panels.length, height = PANEL.height * VIEWS.length, rgb = new Uint8Array(3 * width * height);
+  panels.forEach((capsules, k) => VIEWS.forEach((view, row) => paint(rgb, width, k * PANEL.width, row * PANEL.height, view, capsules, scale)));
   const raw = Buffer.alloc((3 * width + 1) * height);
   for (let y = 0; y < height; y++) Buffer.from(rgb.buffer, 3 * width * y, 3 * width).copy(raw, y * (3 * width + 1) + 1);
   const head = Buffer.alloc(13);

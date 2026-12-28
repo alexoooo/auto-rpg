@@ -45,7 +45,7 @@ export const barPace = (c: TravelCondition): number => c.pace * (c.bar?.share ??
 export const barStop = (c: TravelCondition): number => c.bar?.stop ?? TRAVEL.stop;
 
 export type TravelMode = "forward" | "heading" | "facing" | "circle" | "corner" | "reverse" | "walking" | "route" | "moved"
-  | "swerve" | "fight";
+  | "swerve" | "fight" | "turn";
 
 /**
  * **The walks a fight asks**, each its seconds, its pace, m/s, and its way from his facing, deg: the
@@ -126,7 +126,7 @@ function fightCues(c: TravelCondition, begin: number, stop: number): LoneCue[] {
   }
   return cues;
 }
-export const travelTurns = (mode: TravelMode): boolean => mode === "circle" || mode === "corner" || mode === "reverse";
+export const travelTurns = (mode: TravelMode): boolean => mode === "circle" || mode === "corner" || mode === "reverse" || mode === "turn";
 /** Whether `mode` orders a place (a route, a goal moved) rather than a way. */
 export const travelPlaced = (mode: TravelMode): boolean => mode === "route" || mode === "moved";
 
@@ -148,16 +148,18 @@ export function travelScript(c: TravelCondition) {
   const cue = begin + deadline + (circle ? 0 : TRAVEL.hold);
   const transition = circle
     ? Math.round(2 * Math.PI / TRAVEL.circleRate * TRAVEL.hz) / TRAVEL.hz
-    : c.mode === "corner" ? TRAVEL.corner : TRAVEL.reverse;
+    : c.mode === "corner" || c.mode === "turn" ? TRAVEL.corner : TRAVEL.reverse;
   const initial = turning || placed ? c.heading : c.heading + c.sense * c.way * Math.PI / 180;
   const aside = c.heading + c.sense * Math.PI / 2;
-  const turn = circle ? 2 * Math.PI : c.mode === "corner" ? Math.PI / 2 : Math.PI;
+  const turn = circle ? 2 * Math.PI : c.mode === "corner" ? Math.PI / 2 : c.mode === "turn" ? c.way * Math.PI / 180 : Math.PI;
   const final = placed ? aside : turning ? c.heading + c.sense * turn : initial;
   const holdFrom = turning ? cue + transition : begin + deadline;
   const course = c.mode === "route" ? TRAVEL.leg + TRAVEL.aside : TRAVEL.ahead + TRAVEL.aside;
   const stop = placed ? begin + deadline + course / c.pace : holdFrom + (circle ? TRAVEL.tangent : TRAVEL.hold);
   const facing = c.mode === "facing" || c.mode === "swerve";
-  const order = (angle: number, face: Orders["face"] = facing ? travelWay(c.heading) : null): Orders =>
+  // A walk turned is told to face the way it is told to go, as a fight tells it.
+  const faceOf = (angle: number): Orders["face"] => facing ? travelWay(c.heading) : c.mode === "turn" ? travelWay(angle) : null;
+  const order = (angle: number, face: Orders["face"] = faceOf(angle)): Orders =>
     ({ move: { kind: "direct", direction: travelWay(angle) }, pace: c.pace, gait: c.gait ?? "run", face });
   const place = (points: readonly GroundPoint[]): Orders =>
     ({ move: { kind: "place", points, near: TRAVEL.near }, pace: c.pace, gait: c.gait ?? "run", face: null });

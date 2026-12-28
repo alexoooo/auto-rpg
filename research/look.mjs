@@ -36,7 +36,7 @@ import "../tests/harness/preload-data.mjs";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { cellOf, drillTrials, endsOf, offered, playTrial, subjectOf, toldToTravel, trialPool, withTuning } from "./drill-trials.mjs";
+import { cellOf, drillTrials, endsOf, offered, playTrial, subjectOf, toldToTravel, toldWay, trialPool, withTuning } from "./drill-trials.mjs";
 import { bodyShape, drawBodies, stripPng } from "./look-image.mjs";
 import { belowNormal, defaultLanes } from "../scripts/lanes.mjs";
 import { hasActor, holdsNetwork, lookCode, lookDir } from "./look-gate.mjs";
@@ -136,7 +136,7 @@ async function strip(trial, value, names, hz, whole) {
         // A gait carries its body off: its frames follow it, across the facing it set off on.
         if (whole) { const c = me.body.commanded.view.balance.centre; view = { origin: [c.x, c.z], heading: view.heading }; }
         frames.push({ time: +time.toFixed(3), stage: acts || (me.body.commanded.view.down ? "down" : "standing"), key: changed || after,
-          drawn: drawBodies(shapes.map((s, k) => ({ ...s, colour: k === 0 ? [60, 110, 210] : [205, 70, 60] })), view) });
+          drawn: drawBodies(shapes.map((s, k) => ({ ...s, colour: k === 0 ? [60, 110, 210] : [205, 70, 60] })), { ...view, told: toldWay(built) }) });
         nextAt = time + EVERY;
       }
       seen = acts;
@@ -151,24 +151,26 @@ async function strip(trial, value, names, hz, whole) {
 
 /**
  * **A strip of `trial` through `span`** (`Strips.spans`): played with `value`, `PANELS` frames spread
- * evenly over the `seconds` s from its order to travel or from its order to stop (where its script
- * begins or stops telling it to travel), each drawn about where the body is then, across the facing it had as the
+ * evenly over the `seconds` s from its order to travel, from its order to stop (where its script
+ * begins or stops telling it to travel) or from its first order another way, past `after` s, each drawn about where the body is then, across the facing it had as the
  * span began. Its stage, a gait's whole strip's (`strip`). Cut where the trial ends first; none where it never stops.
  */
-async function spanStrip(trial, value, hz, action, { from, seconds }) {
+async function spanStrip(trial, value, hz, action, { from, seconds, after = 0 }) {
   const frames = [];
-  let shapes = null, began = null, travelled = false, heading = null;
+  let shapes = null, began = null, travelled = false, heading = null, way = null;
   await playTrial(trial, value, { hz,
     watch: (built) => {
       const me = castOf(built)[0], time = built.world.time, told = toldToTravel(built);
       shapes ??= [{ built: me.built, shape: bodyShape(me.built.spec) }];
-      if (began === null && (from === "start" ? told : travelled && !told)) began = time;
+      const now = toldWay(built), turned = way !== null && now !== null && way[0] * now[0] + way[1] * now[1] < 1 - 1e-6;
+      way = now;
+      if (began === null && time >= after && (from === "start" ? told : from === "stop" ? travelled && !told : turned)) began = time;
       travelled ||= told;
       if (began === null || frames.length === PANELS || time < began + frames.length * seconds / (PANELS - 1) - 1e-9) return;
       heading ??= facing(me);
       const c = me.body.commanded.view.balance.centre, down = me.body.commanded.view.down;
       frames.push({ time: +time.toFixed(3), stage: down ? "down" : `${action}:${told ? "travelling" : "told to stand"}`,
-        drawn: drawBodies(shapes.map((s) => ({ ...s, colour: [60, 110, 210] })), { origin: [c.x, c.z], heading }) });
+        drawn: drawBodies(shapes.map((s) => ({ ...s, colour: [60, 110, 210] })), { origin: [c.x, c.z], heading, told: toldWay(built) }) });
     },
   });
   return frames.length > 1 ? frames : [];
@@ -193,7 +195,7 @@ async function fallStrip(trial, value, hz) {
       fell = down;
       const actions = me.minded.skills?.report.actions ?? [];
       frames.push({ time: +time.toFixed(3), stage: down ? "down" : actions.map((a) => `${a.action}:${a.stage ?? a.phase}`).join(" ") || "standing",
-        drawn: drawBodies(shapes.map((s, k) => ({ ...s, colour: k === 0 ? [60, 110, 210] : [205, 70, 60] })), { origin: [c.x, c.z], heading }) });
+        drawn: drawBodies(shapes.map((s, k) => ({ ...s, colour: k === 0 ? [60, 110, 210] : [205, 70, 60] })), { origin: [c.x, c.z], heading, told: toldWay(built) }) });
       if (frames.length > PANELS) frames.shift();
     },
   });
@@ -230,7 +232,7 @@ async function strideStrip(trial, value, hz, { after, frames: count }) {
       if (time >= nextAt || done || time === began) {
         const c = view.balance.centre;
         frames.push({ time: +time.toFixed(3), stage: `${trial.drill}:travelling`,
-          drawn: drawBodies(shapes.map((s, k) => ({ ...s, colour: k === 0 ? [60, 110, 210] : [205, 70, 60] })), { origin: [c.x, c.z], heading }) });
+          drawn: drawBodies(shapes.map((s, k) => ({ ...s, colour: k === 0 ? [60, 110, 210] : [205, 70, 60] })), { origin: [c.x, c.z], heading, told: toldWay(built) }) });
         nextAt = time + STRIDE_EVERY;
       }
     },

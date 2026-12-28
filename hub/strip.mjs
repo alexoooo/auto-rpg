@@ -1,7 +1,7 @@
 /**
  * **A strip of a bout about a moment** (`hub/server.mjs` starts it, `POST /strips`): the bout of two
  * fighters `gap` m apart (`builtBout`: the one its link plays), played to `to` s and drawn from
- * the side every `every` s from `from` s (`research/look-image.mjs`), the left body blue and the
+ * the side, and under it from above, every `every` s from `from` s (`research/look-image.mjs`), the left body blue and the
  * right red, for whoever is asked what a moment of a bout looks like (a fall, a foe lying). Read
  * as JSON on stdin, `{ left, right, gap, about, from, to, every, scale, out }`: `left` and `right`
  * each a `Configuration`; `about`, what each panel is drawn about, `left` or `right` (that body's
@@ -13,7 +13,7 @@
  * It is drawn along the line from one body to the other as the first panel stood, so the two are
  * side by side in it and one walking round the other is seen to pass in front or behind; each
  * body's left foot green and its right orange, a mark standing up from each toe, and the ground
- * marked every `TICK` along the line, so a foot sliding shows beside one planted. It writes
+ * marked along the line and across it, so a foot sliding shows beside one planted. It writes
  * `strip.png` and `strip.json`: each panel's time, how far apart the two bodies' centres were, and
  * each side's being down, its speed over the ground (m/s), the way its pelvis faced (rad, as a
  * heading is counted), which of its feet the ground bore (`FootReading.touching`), how it carried
@@ -37,32 +37,14 @@ import { SIDES } from "../src/game/arena/duel.ts";
 import { CONTEXT } from "../src/app/node/context.ts";
 import { lifeTaken } from "../src/combat/blows.ts";
 import { bodyShape, drawBodies, stripPng } from "../research/look-image.mjs";
+import { toldWay } from "../research/drill-trials.mjs";
 import { builtBout } from "./bout.mjs";
 import { builtLone, loneTrial } from "./lone.mjs";
 
 /** The most panels a strip has: more are too small to read. */
 export const PANELS = 16;
 const COLOURS = [[60, 110, 210], [205, 70, 60]];
-/** Each body's feet, left and right, so a reader tells them apart: green and orange. */
-const FEET = { left: [40, 150, 70], right: [235, 140, 20] };
-/** A mark on the ground every so far along the strip's line, m, so a foot sliding is told from one planted; and how high a toe's mark stands, m. */
-const TICK = 0.1, TOE = 0.04;
 const r = (x) => +x.toFixed(4);
-/**
- * `shape` (`bodyShape`) of a body built to `spec` with each foot it stands on in its own colour
- * (`FEET`, by its side) and a mark standing up from its toe end, so which way it points shows.
- */
-const feetMarked = (shape, spec) => {
-  const feet = new Map((spec.ends ?? []).filter((end) => end.kind === "foot").map((end) => [end.segment, end.name.endsWith("left") ? FEET.left : FEET.right]));
-  return shape.map((one) => !feet.has(one.name) ? one : { ...one, capsules: one.capsules.flatMap((c) => [{ ...c, colour: feet.get(one.name) },
-    { a: c.b, b: [c.b[0], c.b[1] + TOE, c.b[2]], r: c.r / 2, colour: feet.get(one.name) }]) });
-};
-/** The ground's marks about `origin` along `heading` (`drawBodies`' panel plane), every `TICK` m within `reach` m of it, every fifth white and thicker, so a fast foot's slide is not taken for a tick's step. */
-const ticks = (origin, heading, reach = 3) => {
-  const at = origin[0] * heading[0] + origin[1] * heading[1], first = Math.ceil((at - reach) / TICK);
-  return Array.from({ length: Math.round(2 * reach / TICK) + 1 }, (_, k) => first + k).map((n) => ({ x: n * TICK - at, major: n % 5 === 0 }))
-    .map(({ x, major }) => ({ a: [x, -0.05, 0], b: [x, -0.01, 0], r: major ? 0.008 : 0.004, colour: major ? [255, 255, 255] : [190, 185, 170] }));
-};
 /** What a Mind weighed at its last decision, in brief (`Offer`); none for a Mind that says no offers. */
 const offersOf = (one) => (one.minded?.report?.engagement?.offers ?? []).map(({ name, worth, terms }) =>
   ({ name, worth: r(worth), ...(terms ? { seconds: r(terms.duration), dealt: r(terms.dealt), taken: r(terms.taken), range: r(terms.exit.range), down: r(terms.exit.down) } : {}) }));
@@ -97,7 +79,7 @@ const groundOf = one => {
 const factsOf = (one) => ({ down: one.body.commanded.view.down, ...carriageOf(one), ground: groundOf(one), doing: one.minded?.report?.engagement?.phase ?? null, offers: offersOf(one) });
 
 /** A body in its colour, as a panel draws it. */
-const drawnOf = (built, colour) => ({ built, shape: feetMarked(bodyShape(built.spec), built.spec), colour });
+const drawnOf = (built, colour) => ({ built, shape: bodyShape(built.spec), colour });
 
 /** A bout's scene: its two bodies, seen along the line between them as the first panel stands. */
 async function boutScene({ left, right, gap, about }) {
@@ -150,7 +132,7 @@ async function loneScene({ trial, along }) {
     step: () => built.world.step(),
     panel() {
       const { centre } = body.body.commanded.view.balance;
-      return { along: [Math.sin(way), Math.cos(way)], origin: [centre.x, centre.z], facts: { at: [r(centre.x), r(centre.z)], body: factsOf(body) } };
+      return { along: [Math.sin(way), Math.cos(way)], origin: [centre.x, centre.z], told: toldWay(built), facts: { at: [r(centre.x), r(centre.z)], body: factsOf(body) } };
     },
   };
 }
@@ -168,9 +150,9 @@ try {
   let heading = null;
   for (let k = 0; k < count && !scene.over(); k++) {
     while (!scene.over() && scene.clock() < from + k * every) scene.step();
-    const { along, origin, facts } = scene.panel();
+    const { along, origin, told, facts } = scene.panel();
     heading ??= along;
-    panels.push([...ticks(origin, heading), ...drawBodies(scene.shapes, { origin, heading })]);
+    panels.push(drawBodies(scene.shapes, { origin, heading, told }));
     frames.push({ time: +scene.clock().toFixed(2), ...facts });
   }
   mkdirSync(out, { recursive: true });
