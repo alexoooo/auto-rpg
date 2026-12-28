@@ -1442,6 +1442,16 @@ export function aimRecovery(s: StepPiece): void {
   underway.swing = { ...underway.swing, to: aimed.to };
 }
 
+/**
+ * How far ahead of the body a pace that starts its walk (`BalanceTuning.starts`) still speeds up at its stride's own rate, m/s.
+ * Told a new way each .3 to 1 s, 192 runs, he fell 11 times so, 17 at .3, and 25 at .5 or with no such bound; 14 at `follow` alone.
+ */
+const PACE_LEADS = 0.15;
+
+/** How much faster `pace` goes the way `x`, `z` than the body does, m/s. */
+const leads = ({ state: { reading: { velocity: v } } }: StepPiece, pace: readonly [number, number], x: number, z: number): number =>
+  (pace[0] - v.x) * x + (pace[1] - v.z) * z;
+
 /** The part of `pace` going the way `walk` does, no faster than it asks, none where it goes against it; whole where `walk` asks no way. */
 function alongWay(pace: readonly [number, number], walk: readonly [number, number]): readonly [number, number] {
   const asked = hypot(walk[0], walk[1]);
@@ -1465,6 +1475,7 @@ function alongWay(pace: readonly [number, number], walk: readonly [number, numbe
  * Following along (`BalanceTuning.along`), each part of a change goes at its own rate: along the facing, faster or slower while the pace
  * stays forward, at the stride's own; across it and backward, at `follow`. Asked 60 degrees to one side of his facing and the
  * other each half second, the Warrior fell in 28 of 36 trials following every change at 2 m/s², and in none following along.
+ * Starting the way it is asked (`BalanceTuning.starts`), it speeds up so only while the body keeps up with it (`PACE_LEADS`).
  * Swerving (`BalanceTuning.swerves`), it goes on from the part of the pace already along the way asked (`alongWay`).
  */
 function towardWalk(
@@ -1493,7 +1504,7 @@ function towardWalk(
     const along = dx * fx + dz * fz;
     const follow = Math.min(accel, s.tuning.follow);
     const ahead = s.tuning.ahead && hypot(dx - along * fx, dz - along * fz) <= follow * seconds && along > 0
-      && pace[0] * fx + pace[1] * fz >= 0;
+      && pace[0] * fx + pace[1] * fz >= 0 && (!s.tuning.starts || leads(s, pace, fx, fz) <= PACE_LEADS);
     if (!ahead) rate = follow;
   }
   const by = rate * seconds;

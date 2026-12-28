@@ -130,7 +130,8 @@ measured**: without that table the Rogues stood two minutes without a strike.
   walking: he goes past the place and turns there only as he stands. *Shown on the drill.*
 - **How fast his pace comes up decides the falls.** At his stride's 2 m/s² the start and the change of way each brought falls: .76 a minute together for .23, and in the
   Crypt .61 more a run (.22 to 1.00), no sooner (`fix-my6qeheg`, refused). At 1 m/s², .38; at the .75 of every other change, .18. Kept at 2 along his facing alone,
-  .42. He runs on past the pace asked before he falls: of orders given him over 1.2 m/s, one in six ends in a fall, and under .9 one in 200, whichever way he is sent.
+  .42; and at 2 there only while his pace is within .15 m/s of what his body does, .18 again, and 1.86 m ahead from a stand in 2 s for 1.32 at .75 and 1.53 on `balance/halting`. That is kept.
+  The same any way he is asked, .29. He runs on past the pace asked before he falls: of orders given him over 1.2 m/s, one in six ends in a fall, and under .9 one in 200, whichever way he is sent.
   *Not the cause:* how high a catch is lifted (5 to 20 cm, 38 to 45 falls of 192) and which foot takes the next one (42 to 45). A sample of 48 runs gave 13 falls for 4 by
   luck: read 192.
 - **What the drill rewards, bouts often do not.** Better on the drill and lost or level in bouts: a step on the side the

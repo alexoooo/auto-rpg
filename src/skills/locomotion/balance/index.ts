@@ -35,8 +35,8 @@ interface BalanceConfig extends Varied {
  * and its hips turned to their heading in 0.1 s, not 0.15: at 0.05 s he wobbles and falls.
  * `stepsround` is `stepwise` with a swing going round the bearing foot by its time (`BalanceTuning.roundly`).
  * `halting` is `stepsround` with a walk asked to stand stopped at once (`BalanceTuning.halts`).
- * `starting` is `halting` with a walk starting the way it is asked, whichever way it faces (`BalanceTuning.starts`), its pace
- * following alike every way. `swerving` is `starting` with what of its pace goes another way than asked, or faster, stopped at
+ * `starting` is `halting` with a walk starting the way it is asked, whichever way it faces (`BalanceTuning.starts`).
+ * `swerving` is `starting` with what of its pace goes another way than asked, or faster, stopped at
  * once, a step under way landing for that (`BalanceTuning.swerves`).
  */
 const PUSH: BalanceTuning = {
@@ -49,8 +49,8 @@ export const BALANCE_VARIATIONS: Variations<BalanceTuning> = deepFreeze({
   striding: { ...PUSH, thrown: 0.1, stepwise: true, along: true, seconds: { ...BALANCE_SECONDS, turn: 0.1 } },
   stepsround: { ...PUSH, thrown: 0.1, stepwise: true, roundly: true },
   halting: { ...PUSH, thrown: 0.1, stepwise: true, roundly: true, halts: true },
-  starting: { ...PUSH, ahead: false, thrown: 0.1, stepwise: true, roundly: true, halts: true, starts: true },
-  swerving: { ...PUSH, ahead: false, thrown: 0.1, stepwise: true, roundly: true, halts: true, starts: true, swerves: true },
+  starting: { ...PUSH, thrown: 0.1, stepwise: true, roundly: true, halts: true, starts: true },
+  swerving: { ...PUSH, thrown: 0.1, stepwise: true, roundly: true, halts: true, starts: true, swerves: true },
 });
 
 /** The settings of a body of `spec`: its calibration's, its variation's, its config's and an experiment's, each over the last. */

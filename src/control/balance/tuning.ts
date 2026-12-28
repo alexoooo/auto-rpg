@@ -53,9 +53,9 @@ export interface BalanceTuning {
   readonly along?: boolean;
   /**
    * Whether a walk starts the way it is asked, whichever way it faces: falling that way before its first lift
-   * (`StepTuning.fallsToStart`), its pace following within `follow` unless `ahead` says otherwise; none, he shifts his weight
-   * onto a foot. Asked aside from a stand, the Warrior shifted away from his way to lift the foot on that side, landed it where
-   * it stood, and had gone nowhere in 1.1 s: a place 1.2 m off took him 3.8 s, 2.7 with this. Speeding up his way at his
+   * (`StepTuning.fallsToStart`), its pace following ahead (`ahead`) only while the body keeps up (`PACE_LEADS`); none, he shifts
+   * his weight onto a foot. Asked aside from a stand, the Warrior shifted away from his way to lift the foot on that side, landed it where
+   * it stood, and had gone nowhere in 1.1 s: a place 1.2 m off took him 3.8 s, 2.7 with this. Speeding up any way at his
    * stride's own 2 m/s² as well it took 2.4, and told a new way each .3 to 1 s he fell two to four times as often.
    */
   readonly starts?: boolean;
