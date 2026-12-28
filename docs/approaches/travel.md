@@ -116,6 +116,7 @@ measured**: without that table the Rogues stood two minutes without a strike.
   crypts 7.1 s sooner (19.9 sooner to 5.8 later); in bouts he scores .484 for .524 ± .047, and may fall more, .43 for .30. *Shown on the drill.*
 - **A walk starts the way it is asked, whichever way it faces** (`balance/starting`, a setting): falling that way before its first lift and
   speeding up along it at its stride's rate, he is 1.2 m aside in 2.4 s for 3.8; either alone gives 1.0 s and .1. Falls 2 in 160 for 0. *Shown on the drill.*
+  From his guard, ahead or back, he starts with the foot behind and pushes off both to get over the one ahead: .72 m on in 1 s for .33.
 
 **Does not work, and why**
 

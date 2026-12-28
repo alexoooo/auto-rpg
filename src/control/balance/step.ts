@@ -484,22 +484,26 @@ function outside(s: StepPiece, velocity: Vector3, of: readonly FootState[]): num
 /**
  * **Whether a step planned from `ask` falls to start** (`StepTuning.fallsToStart`): its step tuning's
  * does, from a stand: no step before it (`last`) or under way, the body's capture point over its
- * feet, and its bearing sole (the foot it does not start with, `startingSide`) reaching back to
- * the centre or behind it the way it walks, so that falling about it the body falls the way it
+ * feet, and the shift, pushing off both soles for the swing's time (`grow`, how far the capture point runs from a pivot over
+ * it), bringing the capture point toward the step's `handover` as far as the back of its bearing sole (the foot it does not
+ * start with, `firstSide`) or past it the way it walks, so that falling about it the body falls the way it
  * walks. A body taken over moving, with no stride of its own, is not standing, and is caught as it
- * goes; one stood on a foot ahead of it, as a step back leaves it, would fall back off it.
+ * goes; one stood on a foot too far ahead of it to be pushed over, as a long step back leaves it, would fall back off it.
  */
-function fallsToStart(ask: WalkAsk): boolean {
+function fallsToStart(ask: WalkAsk, handover: readonly [number, number], grow: number): boolean {
   const { feet, centre, velocity, g, start, tuning, last, under } = ask;
   if (!tuning.fallsToStart || last || under) return false;
   const w = pendulumRate(g, overSoles(feet, centre));
   const xi = centre.x + velocity.x / w;
   const zi = centre.z + velocity.z / w;
-  const [hx, hz] = withinSupport(pressureRegions(feet), xi, zi, 0);
+  const regions = pressureRegions(feet);
+  const [hx, hz] = withinSupport(regions, xi, zi, 0);
   if (hx !== xi || hz !== zi) return false;
+  const [px, pz] = pivotWithin(regions, xi, zi, (handover[0] - xi * grow) / (1 - grow), (handover[1] - zi * grow) / (1 - grow), 0);
   const { front, heel } = feet.find((f) => f.side !== firstSide(ask))!.ends;
-  const along = (point: Vector3): number => (point.x - centre.x) * start[0] + (point.z - centre.z) * start[1];
-  return Math.min(along(front.middle), along(heel.middle)) <= 0;
+  const past = (point: Vector3): number =>
+    (px + (xi - px) * grow - point.x) * start[0] + (pz + (zi - pz) * grow - point.z) * start[1];
+  return Math.max(past(front.middle), past(heel.middle)) >= 0;
 }
 
 /** How far the balance's body's capture point, at `velocity`, is from `handover`, m. */
@@ -964,6 +968,7 @@ function walkStep(ask: WalkAsk): Planned<WalkSwing> {
   const [lx, lz] = at(tx - b.x, tz - b.z);
   const capture: [number, number] = steady ? [ex, ez] : [tx + nx, tz + nz];
   const mean: readonly [number, number] = steady ? [(b.x + lx - centre.x) / T, (b.z + lz - centre.z) / T] : walk;
+  const handover: [number, number] = [b.x + (capture[0] - b.x) / grow, b.z + (capture[1] - b.z) / grow];
   return {
     step: {
       foot: foot.name,
@@ -973,9 +978,7 @@ function walkStep(ask: WalkAsk): Planned<WalkSwing> {
       shift: !steady,
       capture,
       wanted,
-      ...(steady || !fallsToStart(ask) ? {} : {
-        handover: [b.x + (capture[0] - b.x) / grow, b.z + (capture[1] - b.z) / grow] as [number, number],
-      }),
+      ...(steady || !fallsToStart(ask, handover, grow) ? {} : { handover }),
       ...(stepwise ? { facing, carried: stepwise.carried ?? mean } : {}),
       lean: landingLeanOf(foot, tx - b.x, tz - b.z, lx, lz, rx, rz, sign, hipPlan),
     },

@@ -6,8 +6,8 @@ import { characterSkills } from "../../../src/core/bodies/models.ts";
 import { DEFAULT_ENGINE } from "../../../src/core/physics/engines.ts";
 import { loneWorld } from "../../../src/evaluation/lone.ts";
 
-/** How far the Warrior has gone to `side` (1 his right, -1 his left), m, on balance `variation`, 1.1 s after he is asked there from a stand. */
-async function started(variation, side) {
+/** How far the Warrior has gone the way `x`, `z` (his right, ahead), m, on balance `variation`, 1.1 s after he is asked there from a stand. */
+async function started(variation, x, z) {
   const face = { x: 0, z: 1 };
   const built = await loneWorld(CONTEXT).build({ kind: "lone", engine: DEFAULT_ENGINE, lone: {
     floorSize: 400,
@@ -16,18 +16,21 @@ async function started(variation, side) {
     mind: CONTEXT.catalog.minds["option-tuned"].config,
     script: [
       { at: 0, orders: { move: null, face } },
-      { at: 2, orders: { move: { kind: "direct", direction: { x: side, z: 0 } }, face, pace: 1.5 } },
+      { at: 2, orders: { move: { kind: "direct", direction: { x, z } }, face, pace: 1.5 } },
     ],
   } });
   assert.equal(built.refused, undefined);
   const { world, body: { body } } = built;
   try {
-    const x = () => body.commanded.view.legs.centre.x;
+    const gone = () => {
+      const { centre } = body.commanded.view.legs;
+      return centre.x * x + centre.z * z;
+    };
     world.step(2 * world.hz);
-    const from = x();
+    const from = gone();
     world.step(Math.round(1.1 * world.hz));
     assert.ok(!body.down);
-    return (x() - from) * side;
+    return gone() - from;
   } finally { built.dispose(); }
 }
 
@@ -37,8 +40,19 @@ async function started(variation, side) {
  */
 test("asked aside from a stand, he is on his way within a step", async () => {
   for (const side of [1, -1]) {
-    const slow = await started("halting", side), quick = await started("starting", side);
+    const slow = await started("halting", side, 0), quick = await started("starting", side, 0);
     assert.ok(slow < .1, `the case: he has gone ${slow} m`);
     assert.ok(quick > .2, `he has gone ${quick} m`);
+  }
+});
+
+/**
+ * Asked ahead or back from his guard he starts with the foot behind, the other standing ahead of him. That foot ahead was read as one he
+ * would fall back off, so he shifted onto it, set the first foot down beside it and slipped on the second.
+ */
+test("asked ahead or back from his guard, he pushes off both feet and his first step goes past the other", async () => {
+  for (const way of [1, -1]) {
+    const gone = await started("starting", 0, way);
+    assert.ok(gone > .45, `he has gone ${gone} m`);
   }
 });
