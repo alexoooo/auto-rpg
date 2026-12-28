@@ -301,27 +301,33 @@ export async function walk({ model, degrees, speed, balance, hz = 120, held = nu
  * start the walk is asked along the heading it ends on, a quarter round, and the heading turns a
  * quarter round onto it; the walk off the heading goes no faster than the ellipse through `speed`
  * along it and `side` m/s across it (`envelopePace`'s, the side way's fastest walk).
+ *
+ * The turn is asked as the body's legs ask it: at `rate`, or, of a balance that turns by its steps (`Body.stepwise`), whole at
+ * once, the walk along the heading its steps have; `rate` is then only how soon it has to face there.
  */
 export async function turn({ model, speed, rate, sense, balance, hz = 120, after = 3, held = null, actuation, physique, legs = null, steadiness = null, onto = null, stride }) {
   if (!Number.isFinite(rate) || rate <= 0) throw new Error("a turn rate must be finite and positive");
   const { stand, body: b, guard } = await body(model, balance, hz, held, actuation, physique, { steadiness });
   const skill = skillOf(legs, b, stride);
   const round = onto ? Math.PI / 2 : Math.PI;
-  let goal = null, heading = 0, turning = false, walking = false, turned = 0;
+  let goal = null, heading = 0, faced = 0, turning = false, walking = false, turned = 0;
   b.mind.drive((view, dt) => {
     if (turning && turned < round) {
       const d = Math.min(rate * dt, round - turned);
       turned += d;
       heading += sense * d;
     }
-    const posture = held === null ? {} : guard;
+    const posture = held === null ? {} : guard, { stepwise } = b.commanded;
+    const face = stepwise && turning ? sense * round : heading;
+    // As the legs have it, it heads as its last step was turned.
+    faced = stepwise ? view.balance.own?.facing ?? faced : heading;
     // The way walked, and how fast: along the heading at `speed`; onto a way, that way from the turn's start, within the ellipse.
-    const way = onto && turning ? sense * round : heading, f = Math.cos(way - heading), r = Math.sin(way - heading);
+    const way = onto && turning ? sense * round : faced, f = Math.cos(way - faced), r = Math.sin(way - faced);
     const across = onto ? (onto.side > 0 ? r / onto.side : r === 0 ? 0 : Infinity) : 0, pace = Math.min(speed, 1 / Math.sqrt((f / speed) ** 2 + across ** 2));
-    if (skill) return skillCommand(skill, view, walking ? [pace * f, pace * r] : null, heading, dt, posture, (next) => { goal = next ?? goal; return goal; });
+    if (skill) return skillCommand(skill, view, walking ? [pace * f, pace * r] : null, face, dt, posture, (next) => { goal = next ?? goal; return goal; });
     if (!goal && view.time > 0) goal = { feet: SIDES.map(side => footOn(b.built.spec, side)), centre: null, height: view.standing - 0.03 };
     const walk = walking ? [pace * Math.sin(way), pace * Math.cos(way)] : null;
-    return { posture, pushes: [], balance: goal && { ...goal, heading, walk } };
+    return { posture, pushes: [], balance: goal && { ...goal, heading: face, walk } };
   });
   try {
     let low = -Infinity, down = false;
