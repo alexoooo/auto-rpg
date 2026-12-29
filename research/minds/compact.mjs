@@ -18,7 +18,7 @@ export const BUDGET = 4096;
  * The most bytes of JSON a fitted asset with no trees holds (a table): a model
  * is a few KB (the owner), and a table grows with the record where nothing bounds it.
  */
-export const TABLE_BUDGET = 8192;
+const TABLE_BUDGET = 8192;
 
 /**
  * **How a fit's trees grow**: three levels, so a tree holds at most fifteen nodes; a rate high enough

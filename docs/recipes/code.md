@@ -86,9 +86,9 @@ it lives, [the traps](../traps.md) what has bitten in Rapier, Babylon, a browser
     such a slot is reached through `state` each time;
   - **caches**: a field or a module's map whose comment says what it is keyed by and why that never
     changes, so dropping one changes no result.
-- **`node scripts/fingerprint.mjs --relay 127` checks that** for what a Mind or a skill remembers: each arena
-  fight is taken over by a fresh bout from a save every 127 steps and must end on straight play's save.
-  It does not drop a module's map, and plays only the arena's fights.
+- **`node scripts/fingerprint.mjs --relay 127` checks that** for what a Mind, a skill or a crypt remembers: each arena
+  fight and each crypt is played again from its save every 127 steps by a fresh one, which must end each leg on straight
+  play's save. It does not drop a module's map.
 - **A "reshaped" case is a change to what a save holds**, and every kept bank of saves refuses it: a change
   that moves nothing keeps the old shape for every body it does not change. One that must reshape it
   costs the hub an hour or more to bank again.
@@ -97,8 +97,7 @@ it lives, [the traps](../traps.md) what has bitten in Rapier, Babylon, a browser
 
 ## Speed
 
-- **The step's dear functions work in arrays made once**, under the step's allocation ceilings
-  (`tests/core-step-cost.test.mjs`). A speed rewrite does the same operations in the same order, moves no
+- **The step's dear functions work in arrays made once**. A speed rewrite does the same operations in the same order, moves no
   fingerprint, and reads its time before and after ([step cost](../reference/step-cost.md)).
 - **The fingerprint plays a sample**, a few minutes in all. `--full` plays every loadout, 25 ranges and every
   table reading, over half an hour: for a change to arithmetic every bout runs. `--trials <n>` plays that

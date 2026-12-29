@@ -1,4 +1,5 @@
 import type { MusclePush } from "../../../control/motor.ts";
+import { mirrorSense, opposite } from "../../../core/bodies/mirror.ts";
 
 /**
  * **A push on a schedule**: `channel` driven flat out from `from` s into a stroke for `length` s,
@@ -12,6 +13,10 @@ export interface TimedPush {
   readonly from: number;
   readonly length: number
 }
+
+/** `schedule` for the other hand's stroke: the other side's channels, the trunk's turn and side bend the other way. */
+export const mirrorPushes = (schedule: readonly TimedPush[]): readonly TimedPush[] =>
+  schedule.map((push) => ({ ...push, channel: opposite(push.channel), level: mirrorSense(push.channel) * push.level }));
 
 /** Whether `push` is a timed push: a level from -1 to 1, its window finite and not negative. */
 export const validPush = (push: TimedPush): boolean => !!push && typeof push === "object" && typeof push.channel === "string"

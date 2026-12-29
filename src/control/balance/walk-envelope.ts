@@ -148,6 +148,41 @@ export function paceOfTurn(turn: number, radius: number): number {
 }
 
 /**
+ * `envelope` for the body's other side: what it held to the right, held to the left. Its turns are
+ * the least of both ways already.
+ */
+export function mirroredEnvelope(envelope: WalkEnvelope): WalkEnvelope {
+  const across = <T>({ right, left, ...rest }: { readonly [W in Way]: T }) => ({ ...rest, right: left, left: right });
+  const { ways, tried, turns } = envelope;
+  return { ways: across(ways), tried: tried && { ...tried, held: across(tried.held), went: across(tried.went) }, turns };
+}
+
+/**
+ * The slower of `a` and `b`, measured at the same speeds: each way, at each speed and at each turn, the lesser of the two, and no
+ * turn past the last speed either of them turned at.
+ */
+export function slowerEnvelope(a: WalkEnvelope, b: WalkEnvelope): WalkEnvelope {
+  const lesser = (one: Quantity<number>, other: Quantity<number>): Quantity<number> =>
+    derive(one.unit, "the lesser of the two measured", [one, other], (x, y) => Math.min(x, y));
+  const eachWay = <T>(make: (way: Way) => T) =>
+    ({ forward: make("forward"), right: make("right"), back: make("back"), left: make("left") });
+  const [first, second] = [a.tried, b.tried];
+  // Trials held are compared by their share, where the two walked a different number of them.
+  const held = (one: Quantity<number>, other: Quantity<number>): Quantity<number> => derive("1", "the lesser share of the two held",
+    [one, first!.trials, other, second!.trials], (x, n, y, m) => Math.min(x, y * n / m));
+  return {
+    ways: eachWay((way) => lesser(a.ways[way], b.ways[way])),
+    tried: first && second && {
+      speeds: first.speeds,
+      trials: first.trials,
+      held: eachWay((way) => first.held[way].map((one, i) => held(one, second.held[way][i]!))),
+      went: eachWay((way) => first.went[way].map((one, i) => lesser(one, second.went[way][i]!))),
+    },
+    turns: a.turns.slice(0, b.turns.length).map(({ speed, turn }, i) => ({ speed, turn: lesser(turn, b.turns[i]!.turn) })),
+  };
+}
+
+/**
  * `envelope` for a gait `quick` times as quick as the one it was measured on (a hasted body's,
  * `quickness`, `src/skills/locomotion/run/run/gait-scale.ts`): every speed and turn it holds, and every pace it
  * tried, that many times as fast; `envelope` itself at 1.

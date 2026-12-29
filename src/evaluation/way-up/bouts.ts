@@ -10,7 +10,7 @@
  * draws as many between them (`between`).
  */
 import { otherSide, SIDES, type Side } from "../../core/bodies/bilateral.ts";
-import type { HumanoidModel } from "../../core/bodies/models.ts";
+import type { BodyModel } from "../../core/bodies/models.ts";
 import type { Loadout } from "../../core/bodies/items/carried.ts";
 import { deepFreeze } from "../../core/state.ts";
 import { HUMANOID_MODELS } from "../../core/bodies/models.ts";
@@ -25,7 +25,7 @@ import type { EngineName } from "../../core/physics/engines.ts";
 
 /** One bout of the drill: a body holding a loadout against its copy, `gap` m apart, the right side `across` m off the line. */
 export type WayUpBoutCondition = {
-  readonly model: HumanoidModel;
+  readonly model: BodyModel;
   readonly loadout: Loadout;
   readonly start: "bout";
   readonly gap: number;

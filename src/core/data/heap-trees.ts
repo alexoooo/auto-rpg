@@ -68,7 +68,7 @@ const isHeap = (v: unknown): v is HeapTrees =>
   !!v && typeof v === "object" && Array.isArray((v as HeapTrees).heap) && Array.isArray((v as HeapTrees).cuts);
 
 /** **`model` read as `Trees`**: each tree's nodes from its root, a split going below where the feature is at most its cut. */
-export function heapTrees(model: HeapTrees): Trees {
+function heapTrees(model: HeapTrees): Trees {
   const splits = (1 << model.depth) - 1;
   const span = 2 * splits + splits + 1;
   const count = model.heap.length / span;

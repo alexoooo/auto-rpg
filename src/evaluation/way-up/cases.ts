@@ -11,7 +11,7 @@
  * loadout, is refused.
  */
 import type { Loadout } from "../../core/bodies/items/carried.ts";
-import type { HumanoidModel } from "../../core/bodies/models.ts";
+import type { BodyModel } from "../../core/bodies/models.ts";
 import { isRefused } from "../../core/refusal.ts";
 import type { GroundLevel } from "../../game/lab/ground-environment.ts";
 import { type GameContext, mindFaultsOf, perContext } from "../../game/context.ts";
@@ -26,7 +26,7 @@ import { BOUT_PLACES, BOUT_SECONDS, boutFallWorld, boutFalls, readBoutFall, TWIN
 
 /** One of the drill's falls: a body holding a loadout, shoved at `degrees` from +z on a level. */
 type WayUpCondition = {
-  readonly model: HumanoidModel;
+  readonly model: BodyModel;
   readonly loadout: Loadout;
   readonly seed: number;
   readonly start: "shoved";

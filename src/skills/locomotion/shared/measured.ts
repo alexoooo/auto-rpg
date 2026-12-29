@@ -1,10 +1,11 @@
 import carriagesMeasured from "../../../../assets/skills/locomotion/carriages.json" with { type: "json" };
-import { carriedIn } from "../../../core/bodies/items/carried.ts";
+import { carriedIn, type Carried } from "../../../core/bodies/items/carried.ts";
+import { SIDES, type Side } from "../../../core/bodies/bilateral.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import { derive, sourced, type Quantity } from "../../../core/quantity.ts";
 import type { SourceKey } from "../../../core/sources.ts";
 import { deepFreeze } from "../../../core/state.ts";
-import type { WalkEnvelope } from "../../../control/balance/walk-envelope.ts";
+import { mirroredEnvelope, slowerEnvelope, type WalkEnvelope } from "../../../control/balance/walk-envelope.ts";
 import type { GaitStop } from "../../framework/locomotion-part.ts";
 import { measuredBody, nearestBody, validBodies, type MeasuredBody } from "../../framework/profile/measured-body.ts";
 import { chosenVariation } from "../../framework/variations.ts";
@@ -21,8 +22,9 @@ const stopsMeasured = dataInCode(new URL("../../../../assets/skills/locomotion/s
  * (its envelope), how it stops at each rate of braking, and how a body stands in each carriage.
  * Each is read of the measured body nearest the body asking, by its numbers alone (`nearestBody`:
  * its stature and mass, however far), so a body made tomorrow reads what the bodies nearest it
- * measured. What it holds in its right hand picks within that body's readings (`carriedIn`), where
- * an asset measured it apart.
+ * measured. What its hands hold picks within that body's readings, where an asset measured it apart
+ * (`eachHeld`): each was measured in the right hand, is read mirrored for the left, and with both
+ * hands full the slower of the two holds.
  *
  * - **The balance's envelope** (`walkEnvelope`): `assets/skills/locomotion/balance/walk-envelope.bin`,
  *   which `research/skills/locomotion/walk/walk-envelope.mjs --write` writes from the gait battery
@@ -37,14 +39,14 @@ const stopsMeasured = dataInCode(new URL("../../../../assets/skills/locomotion/s
  *   than at it, so one turn for all speeds would make a run crawl round a bend. Measured on the
  *   body as a fight plays it, at the rate the asset names: in the guard, under its character's
  *   steadiness, with each thing a fight puts in its right hand. A body holding one of them reads
- *   that loadout's own envelope where the asset measured it, and the least of them where not.
+ *   that item's own envelope where the asset measured it, and the least of them where not.
  *   Another rate, or another thing carried, is a body the table did not see.
  * - **The run's envelope** (`runEnvelope`): the walk and run (`src/skills/locomotion/run/run/run.ts`)
  *   free to run, `assets/skills/locomotion/run/run-envelope.bin`, each way's walks by the rule
  *   (`research/skills/locomotion/walk/walk-envelope.mjs --legs run`), and its turns.
  * - **The stops** (`measuredStops`): `assets/skills/locomotion/stops.bin`,
- *   `research/skills/locomotion/walk/walk-stops.mjs`, each gait's at each rate, by what the right
- *   hand holds.
+ *   `research/skills/locomotion/walk/walk-stops.mjs`, each gait's at each rate, by what the
+ *   right hand holds.
  * - **The carriages** (`measuredCarriages`): `assets/skills/locomotion/carriages.json`, how a body
  *   walking in each carriage stands (`CarriageNumbers`), by the carriage's name (`CARRIAGES`): the
  *   mean over the trials of a Warrior sparring a Warrior, each walking square or staggered, 5,287
@@ -72,11 +74,11 @@ export const balanceOf = (spec: Pick<BodySpec, "skills">): string =>
   chosenVariation(spec, "balance", { kind: "balance" }) ?? DEFAULT_BALANCE;
 
 /**
- * The balance each reads the measurements of until its own are taken, or that one's: each but turns, rounds a
- * foot, stops or starts its own way.
+ * The balance each reads the measurements of where its own were not taken, or that one's: each but goes by its
+ * steps, catches, or stops and goes on, its own way. The stops kept as `wheeling` were taken on the balance before it, which differed only
+ * in how it turned.
  */
-const MEASURED_AS: Readonly<Record<string, string>> = Object.freeze({ stepwise: "thrown", stepsround: "thrown",
-  halting: "thrown", starting: "thrown", swerving: "thrown", wheeling: "swerving",
+const MEASURED_AS: Readonly<Record<string, string>> = Object.freeze({ wheeling: "thrown",
   catching: "wheeling", righting: "catching", easing: "righting", quickening: "easing" });
 /** What `kept` holds of the balance variation `balance`: its own measurements, or those it reads until they are taken. */
 const measuredOn = <R>(kept: ReadonlyMap<string, R> | undefined, balance: string): R | undefined =>
@@ -174,14 +176,35 @@ type EnvelopeVariations = Readonly<Record<string, { readonly bodies: Bodies; rea
 /** The ways `WalkEnvelope.ways` names, by their degrees to the right of forward. */
 const CARDINAL = { forward: 0, right: 90, back: 180, left: 270 } as const;
 
+/** What a hand holds, as the assets name it: an item, or null for one no loadout names. */
+interface Held {
+  readonly hand: Side;
+  readonly carried: Carried | null;
+}
+
+/** What each full hand of `spec` holds, or the right hand empty where neither holds anything. */
+function eachHeld(spec: BodySpec): readonly [Held, ...Held[]] {
+  const [first, ...rest] = SIDES.map((hand): Held => ({ hand, carried: carriedIn(spec, hand) }))
+    .filter(({ carried }) => carried !== "empty");
+  return first ? [first, ...rest] : [{ hand: "right", carried: "empty" }];
+}
+
 /**
- * The envelope of the model `key` in `table`, the asset `source` names, with what the right hand
- * of `spec` carries (`carriedIn`) where the asset measured that apart, and over everything it
- * measured carried where not: `what` walks, for an error.
+ * The envelope of the model `key` in `table`, the asset `source` names, with what `spec` holds (`eachHeld`): each item's own,
+ * the left hand's mirrored, and the slower of the two with both hands full. `what` walks, for an error.
  */
 function envelopeIn(table: EnvelopeTable, source: SourceKey, root: string, key: string, model: EnvelopeModel, spec: BodySpec,
   what: string): WalkEnvelope {
-  const carried = carriedIn(spec, "right");
+  const [first, ...rest] = eachHeld(spec).map(({ hand, carried }) => {
+    const own = envelopeHolding(table, source, root, key, model, carried, what);
+    return hand === "right" ? own : mirroredEnvelope(own);
+  });
+  return rest.reduce(slowerEnvelope, first!);
+}
+
+/** The envelope measured with `carried` in the right hand, or over everything carried where the asset did not measure that apart. */
+function envelopeHolding(table: EnvelopeTable, source: SourceKey, root: string, key: string, model: EnvelopeModel, carried: Carried | null,
+  what: string): WalkEnvelope {
   const own = carried === null ? undefined : model.holds?.[carried];
   const entry = own ?? model;
   const at = root + (own ? `/models/${key}/holds/${carried}` : `/models/${key}`);
@@ -368,14 +391,20 @@ const stopOf = ({ lag, past, fell }: Curve): GaitStop => ({ below: Infinity, lag
 
 /**
  * **How a body of `spec` stops walking by the legs `key` names** on its balance variation
- * (`balanceOf`), as measured on the body nearest it holding what its right hand carries
- * (`carriedIn`), at every speed. Null where that body, so armed, was not measured walking by them
- * on that variation.
+ * (`balanceOf`), as measured on the body nearest it holding what `spec` holds (`eachHeld`), at every
+ * speed: the later and longer stop of the two with both hands full. Null where that body, so armed,
+ * was not measured walking by them on that variation.
  */
 export function measuredStops(spec: BodySpec, key: string): readonly GaitStop[] | null {
-  const carried = carriedIn(spec, "right");
-  const one = carried === null ? undefined : nearest(measuredOn(STOPPED, balanceOf(spec)) ?? [], spec)?.row[carried]?.[key];
-  return one ? deepFreeze([stopOf(one)]) : null;
+  const row = nearest(measuredOn(STOPPED, balanceOf(spec)) ?? [], spec)?.row;
+  const stops: GaitStop[] = [];
+  for (const { carried } of eachHeld(spec)) {
+    const one = carried === null ? undefined : row?.[carried]?.[key];
+    if (!one) return null;
+    stops.push(stopOf(one));
+  }
+  return deepFreeze([stops.reduce((a, b) => ({ below: Infinity, lag: Math.max(a.lag, b.lag),
+    rates: a.rates.map(({ stopping, past }, i) => ({ stopping, past: Math.max(past, b.rates[i]!.past) })) }))]);
 }
 
 /** The carriages asset: each body it measured, as numbers, with how it stood in each carriage. */

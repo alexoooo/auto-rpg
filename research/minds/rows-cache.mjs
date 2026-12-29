@@ -21,7 +21,7 @@ const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 export const ROWS_KEPT = join(ROOT, ".cache/hub/features");
 
 /** The module that reads a matchup's rows (`matchupRows`), in a worker: what it loads is what the rows are read by. */
-export const ROWS_READ = "research/minds/rows-worker.mjs";
+const ROWS_READ = "research/minds/rows-worker.mjs";
 
 /**
  * **The code the fits read rows by**: each file `entry` loads (`closureOf`: the modules, data and

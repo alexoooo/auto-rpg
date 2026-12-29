@@ -4,11 +4,9 @@ import type { PhysicsEngine } from "../../core/physics/engine.ts";
 import { enlist, type Combatant } from "../combatant.ts";
 import { buildBody } from "../../core/bodies/build/build-body.ts";
 import { builtAngles, createMind, warmApart } from "../../minds/seat/create-mind.ts";
-import type { BodySpec, SkillChoices } from "../../core/bodies/spec/body.ts";
-import { withLoadoutChecked, type Loadout } from "../../core/bodies/items/carried.ts";
-import { modelLabel, resolveCharacterChecked, type BodyModel, type ResolvedCharacter } from "../../core/bodies/models.ts";
-import { modelLoadout } from "../model-loadouts.ts";
-import type { AttributeOverrides } from "../../core/bodies/character-attributes.ts";
+import type { BodySpec } from "../../core/bodies/spec/body.ts";
+import { modelCharacter, modelLabel, type BodyModel, type ResolvedCharacter } from "../../core/bodies/models.ts";
+import { admitFighter, plainFighter, type Fighter, type MadeBody } from "../fighter.ts";
 import { configuredSpawn } from "./attribute-placement.ts";
 import type { MindConfig } from "../../minds/catalog/config.ts";
 import { createSenses, type SensesHub } from "../../core/world/senses.ts";
@@ -21,7 +19,7 @@ import { cryptModel } from "./actors.ts";
 import { saveState } from "../../core/state.ts";
 import { createWorld, loadWorld, type World, type WorldSave } from "../../core/world/world.ts";
 import type { MindPlace } from "../../minds/seat/apart.ts";
-import { isBody } from "../../core/bodies/read-body.ts";
+import { contactLabels } from "../contact-labels.ts";
 import { atExit, canSee, clearSegment, distance, explorationGoal, findPath, knownExit, reveal, sightIndex, walkable,
   type DungeonMap, type Point, type SightIndex } from "./map.ts";
 import type { PlayerLead } from "../player-input.ts";
@@ -57,9 +55,8 @@ import type { GameContext } from "../context.ts";
  * mind, has the enemies look when the party looks, and gives each mind its team's orders.
  * The run keeps the map, who is built, each body's level, the doors that open, and its status.
  *
- * - **The hero** is the Warrior unless the page picks another, **the companions** whom the page names,
- *   **the enemies** the map's encounters; point-only maps supply skeletons. Model defaults
- *   provide each body's mind, and its equipment where the run gives no loadout.
+ * - **Who fights** are the run's fighters (`RunFighters`): the hero, the companions, and an enemy at each of the map's
+ *   spawns, whoever the run is given for each, else the map's own (`defaultFighters`).
  * - **The minds** choose how to engage the assigned foes, including movement and facing.
  * - **Wounds** are the core's blows (`watchBlows`) under the dungeon's rulebook. A fighter is out
  *   of the fight once its pool has ended; a fallen body stays in the fight while it gets up. An eliminated body goes limp:
@@ -81,13 +78,29 @@ export function runMap(options: Pick<DungeonRunOptions, "seed" | "layout">): Dun
   const generated = generateEncounterLevel(options.seed);
   return isRefused(generated) ? generated : generated.map;
 }
-const heroOf = (options: Pick<DungeonRunOptions, "hero">): BodyModel => options.hero ?? "man";
-const enemyAt = (map: DungeonMap, options: Pick<DungeonRunOptions, "enemy">, i: number): BodyModel =>
-  options.enemy?.(i) ?? map.encounters?.[i]?.model ?? map.battle?.enemy.model ?? "skeleton";
 
-function equipped(map: DungeonMap, options: Pick<DungeonRunOptions, "loadout">, participant: Participant): Loadout {
-  return options.loadout?.(participant) ?? map.battle?.loadout ?? modelLoadout(participant.model);
+/** The body that waits at `map`'s `i`th spawn: its encounter's, else its battle's, else a skeleton. */
+export const spawnModel = (map: DungeonMap, i: number): BodyModel =>
+  map.encounters?.[i]?.model ?? map.battle?.enemy.model ?? "skeleton";
+
+/** **Who a run fields**: the party, the hero first, and an enemy for each of its map's spawns, in their order. */
+export interface RunFighters {
+  readonly party: readonly Fighter[];
+  readonly enemies: readonly Fighter[];
 }
+
+/**
+ * Who a run on `map` fields where nobody says: the `party` of these characters, a Warrior alone unless given, and its spawns'
+ * own bodies, each as its character is (`plainFighter`); in a battle, holding the battle's loadout, its enemies with its attributes.
+ */
+export function defaultFighters(context: GameContext, map: DungeonMap, party: readonly string[] = ["warrior"]): RunFighters {
+  const plain = (character: string) => plainFighter(context, character, map.battle?.loadout);
+  return {
+    party: party.map(plain),
+    enemies: map.spawns.map((_, i) => ({ ...plain(modelCharacter(spawnModel(map, i))), attributes: map.battle?.enemy.attributes ?? {} })),
+  };
+}
+
 /** The hero's id among a run's participants. */
 export const HERO_ID = "hero";
 /** The most companions a hero takes into a run, as the setup offers them. */
@@ -97,25 +110,25 @@ const allyId = (i: number): string => `ally-${i}`;
 /** The party's ids with `companions` companions, as its participants carry them: the hero's, then each companion's in turn. */
 export const partyIds = (companions: number): string[] => [HERO_ID, ...Array.from({ length: companions }, (_, i) => allyId(i))];
 
-/**
- * Every body a run of `options` on `map` fields, as its mind is chosen (`DungeonRunOptions.mind`):
- * the hero, the companions, then the enemies.
- */
-export function runParticipants(map: DungeonMap, options: Pick<DungeonRunOptions, "hero" | "companions" | "enemy">): Participant[] {
-  const party = [heroOf(options), ...options.companions ?? []];
+/** A body of a run: its id, its side and its fighter. */
+export interface Participant extends Pick<DungeonActor, "id" | "side"> {
+  readonly fighter: Fighter;
+}
+
+/** Every body a run of `fighters` fields: the hero, the companions, then the enemies. */
+export function runParticipants({ party, enemies }: RunFighters): Participant[] {
   const ids = partyIds(party.length - 1);
-  return [...party.map((model, i): Participant => ({ id: ids[i]!, side: "party", model })),
-    ...map.spawns.map((_, i): Participant => ({ id: `enemy-${i}`, side: "enemy", model: enemyAt(map, options, i) }))];
+  return [...party.map((fighter, i): Participant => ({ id: ids[i]!, side: "party", fighter })),
+    ...enemies.map((fighter, i): Participant => ({ id: `enemy-${i}`, side: "enemy", fighter }))];
 }
 
 /** Who stands for each model in the party list and the target panel. */
 export const actorName = (model: BodyModel): string => modelLabel(model).toLowerCase();
 
-/** Who a body of the run is, by which its mind is chosen (`DungeonRunOptions.mind`): its id, its side and its model. */
-export type Participant = Pick<DungeonActor, "id" | "side" | "model">;
-
 export interface DungeonActor {
   readonly character: ResolvedCharacter;
+  /** The Mind it was fielded with. */
+  readonly mind: MindConfig;
   readonly id: string;
   readonly name: string;
   readonly model: BodyModel;
@@ -177,22 +190,12 @@ export type RunStatus = "playing" | "won" | "dead";
 
 export interface DungeonRunOptions {
   readonly prepared?: PreparedDungeonCharacters;
-  /** Resolved before placement, including for enemies that wake later. */
-  readonly attributes?: (participant: Participant) => AttributeOverrides | null;
-  /** Each participant's skills in place of its character's (`Character.skills`); its character's where this gives none. */
-  readonly skills?: (participant: Participant) => SkillChoices | null;
-  /** What each participant holds in each hand, otherwise the battle's equipment or the model's. */
-  readonly loadout?: (participant: Participant) => Loadout | null;
   /** The level's seed (`generateLevel`), unless `layout` is given. */
   readonly seed: number;
   readonly engine: PhysicsEngine;
   readonly layout?: DungeonMap;
-  readonly hero?: BodyModel;
-  readonly companions?: readonly BodyModel[];
-  /** Each spawn's model; the skeleton unless given. */
-  readonly enemy?: (i: number) => BodyModel;
-  /** Each participant's mind, the party's and the enemies' alike; its model's own (`defaultMind`) where this gives none. */
-  readonly mind?: (participant: Participant) => MindConfig | null;
+  /** Who fights; the map's own and a Warrior alone (`defaultFighters`) unless given. */
+  readonly fighters?: RunFighters;
   /** Hears each blow as it lands. */
   readonly onBlow?: (blow: LandedBlow) => void;
   /** The levels' rule; `LEVELS` unless given. */
@@ -205,65 +208,67 @@ export interface DungeonRunOptions {
   readonly minds?: MindPlace;
 }
 
-/** Resolve every actor and its placement before allocating a world or replacing a running scene. */
+/** Every fighter's body and its place, resolved before allocating a world or replacing a running scene. */
 export interface PreparedDungeonCharacters {
-  readonly characters: Map<string, ResolvedCharacter>;
-  /** Each participant's body: its character's, holding its loadout. */
-  readonly specs: Map<string, BodySpec>;
+  readonly participants: readonly Participant[];
+  /** Each participant's character and body, by its id. */
+  readonly bodies: ReadonlyMap<string, MadeBody>;
   readonly homes: Map<string, Point>;
 }
 
 export function prepareDungeonCharacters(
-  map: DungeonMap,
-  options: Pick<DungeonRunOptions, "hero" | "companions" | "enemy" | "attributes" | "skills" | "loadout">,
+  context: GameContext, map: DungeonMap, fighters: RunFighters,
 ): PreparedDungeonCharacters | Refused {
-  const characters = new Map<string, ResolvedCharacter>();
-  const specs = new Map<string, BodySpec>();
-  for (const participant of runParticipants(map, options)) {
-    const skills = options.skills?.(participant) ?? undefined;
-    const enemy = participant.side === "enemy" ? map.battle?.enemy : null;
-    const base = enemy?.model === participant.model ? enemy.attributes : {};
-    const character = resolveCharacterChecked({
-      model: participant.model,
-      attributes: { ...base, ...options.attributes?.(participant) },
-      ...(skills ? { skills } : {}),
-    });
-    if (isRefused(character)) return character;
-    const spec = withLoadoutChecked(character.spec, equipped(map, options, participant));
-    if (isRefused(spec)) return spec;
-    characters.set(participant.id, character);
-    specs.set(participant.id, spec);
+  const participants = runParticipants(fighters);
+  const { spawns } = map;
+  if (!fighters.party.length || fighters.enemies.length !== spawns.length) {
+    return { refused: `a run is a hero and ${spawns.length} enemies, not ${fighters.party.length} and ${fighters.enemies.length}` };
   }
-  const heroModel = heroOf(options);
-  const hero = cryptModel(heroModel, characters.get(HERO_ID)!.spec);
+  // Enemies that are one fighter share its body's spec.
+  const made = new Map<Fighter, MadeBody>();
+  const bodies = new Map<string, MadeBody>();
+  for (const { id, fighter } of participants) {
+    let body = made.get(fighter);
+    if (!body) {
+      const admitted = admitFighter(context, fighter, []);
+      if (isRefused(admitted)) return admitted;
+      made.set(fighter, body = admitted);
+    }
+    bodies.set(id, body);
+  }
+  const placed = (id: string) => {
+    const { character } = bodies.get(id)!;
+    return cryptModel(character.config.model, character.spec);
+  };
+  const hero = placed(HERO_ID);
   const geometryChanged = (id: string) => {
-    const a = characters.get(id)!.config.attributes;
+    const a = bodies.get(id)!.character.config.attributes;
     return a.size !== 1 || a.weight !== 1;
   };
   if (geometryChanged(HERO_ID) && (!walkable(map, map.start, hero.radius, true) || !findPath(map, map.start, map.exit, hero.radius).length))
     return { refused: "Configured hero does not fit the dungeon's start or route to the exit." };
   const homes = new Map<string, Point>();
   const occupied = [{ ...map.start, radius: hero.radius }];
-  const encounters = map.spawns.map((_, i) => cryptModel(enemyAt(map, options, i), characters.get(`enemy-${i}`)!.spec));
-  for (const [i, at] of map.spawns.entries()) {
+  const encounters = spawns.map((_, i) => placed(`enemy-${i}`));
+  for (const [i, at] of spawns.entries()) {
     const id = `enemy-${i}`;
     const info = encounters[i]!;
-    const remaining = map.spawns.slice(i + 1).map((point, k) => ({ ...point, radius: encounters[i + 1 + k]!.radius }));
+    const remaining = spawns.slice(i + 1).map((point, k) => ({ ...point, radius: encounters[i + 1 + k]!.radius }));
     const home = geometryChanged(id) ? configuredSpawn(map, at, info.radius, [...occupied, ...remaining]) : at;
     if (isRefused(home)) return home;
     homes.set(id, home);
     occupied.push({ ...home, radius: info.radius });
   }
   const partyTaken = [{ ...map.start, radius: hero.radius }];
-  for (const [i, model] of (options.companions ?? []).entries()) {
+  for (const i of fighters.party.slice(1).keys()) {
     const id = allyId(i);
-    const info = cryptModel(model, characters.get(id)!.spec);
+    const info = placed(id);
     const at = companionSpawn(map, partyTaken, info.radius);
     if (!at) return { refused: `No floor beside the start for companion ${i + 1}` };
     partyTaken.push({ ...at, radius: info.radius });
     homes.set(id, at);
   }
-  return { characters, specs, homes };
+  return { participants, bodies, homes };
 }
 
 /** A constructed run consumes placements that pure admission has accepted. */
@@ -273,15 +278,18 @@ type AdmittedDungeonRunOptions = DungeonRunOptions & { readonly layout: DungeonM
 export function createDungeonRun(options: DungeonRunOptions, context: GameContext): DungeonRun | Refused {
   const layout = runMap(options);
   if (isRefused(layout)) return layout;
-  const prepared = options.prepared ?? prepareDungeonCharacters(layout, options);
+  const prepared = options.prepared ?? prepareDungeonCharacters(context, layout, options.fighters ?? defaultFighters(context, layout));
   if (isRefused(prepared)) return prepared;
   return new DungeonRun({ ...options, layout, prepared }, context);
 }
 
-/** A run as a step left it (`DungeonRun.save`), plain data: whose bodies were built, in their order, and the ids of the doors open. */
+/**
+ * A run as a step left it (`DungeonRun.save`), plain data: with it what its world was given and what was taken from it since its
+ * level was built, in order: a body, by its actor's id, or a door opened, by its number. The physics names a collider by the place it
+ * was put in, and one made after a door is gone takes the door's.
+ */
 export interface DungeonSave extends WorldSave {
-  readonly built: readonly string[];
-  readonly opened: readonly number[];
+  readonly changes: readonly (string | number)[];
 }
 
 interface ActorMemory {
@@ -295,7 +303,7 @@ export class DungeonRun {
     map: null as DungeonMap | null, world: null as object | null, senses: null as object | null,
     team: null as object | null, foes: null as object | null, watch: null as object | null,
     actors: {} as Record<string, ActorMemory>, lead: { keys: null, walk: false } as PlayerLead,
-    blows: [] as LandedBlow[], explored: new Set<number>(), visible: new Set<number>(),
+    explored: new Set<number>(), visible: new Set<number>(),
     status: "playing" as RunStatus, nextPerception: 0, given: new Map<string, Orders>(),
   };
   get map(): DungeonMap { return this.state.map!; }
@@ -312,7 +320,7 @@ export class DungeonRun {
   readonly party: DungeonActor[] = [];
   readonly enemies: DungeonActor[] = [];
   /** Every blow and clash so far. */
-  get blows(): LandedBlow[] { return this.state.blows; }
+  get blows(): readonly LandedBlow[] { return this.watch.blows; }
   get explored(): Set<number> { return this.state.explored; }
   get visible(): Set<number> { return this.state.visible; }
   set visible(visible: Set<number>) { this.state.visible = visible; }
@@ -324,8 +332,11 @@ export class DungeonRun {
   private set nextPerception(time: number) { this.state.nextPerception = time; }
   /** The map's sight index, and how many of its doors were open when it was made: `sight` makes it again when another has opened. */
   private seeing: { index: SightIndex; opened: number } | null = null;
-  private watch: BlowWatch | null = null;
   private readonly rules = rulebook("dungeon");
+  /** The blows among everybody built so far: each joins it as it is built, the party first, so a touch is read from the party's side. */
+  private readonly watch: BlowWatch;
+  /** What each body's segments are called by a mind that touches them. */
+  private readonly labels = contactLabels();
   private readonly options: AdmittedDungeonRunOptions;
   private readonly senses: SensesHub;
   /** The party and the enemies, and the orders each last gave by member id: a body given none stands. */
@@ -336,8 +347,8 @@ export class DungeonRun {
   /** The levels' rule with its lines that let a fixed body go `AHEAD_METRES` farther: where an enemy is built (`wake`). */
   private readonly ahead: LevelRule;
 
-  /** Who has a body, by id, in the order they were built, which is the physics' own. */
-  private readonly built: string[] = [];
+  /** The bodies built and the doors opened so far, in order (`DungeonSave.changes`). */
+  private readonly changes: (string | number)[] = [];
 
   private readonly lifetime = constructionScope();
   private readonly context: GameContext;
@@ -348,14 +359,16 @@ export class DungeonRun {
     const rule = options.levels ?? LEVELS;
     this.ahead = { ...rule, wake: rule.wake + AHEAD_METRES, company: rule.company + AHEAD_METRES };
     this.state.map = options.layout;
-    const { characters, homes } = options.prepared;
+    const { participants, bodies, homes } = options.prepared;
     this.world = this.lifetime.own(createWorld(options.engine, options.minds ? { minds: options.minds } : {}));
     let completed = false;
     try {
     this.state.world = this.world.state;
     this.senses = this.lifetime.own(createSenses(this.world));
     this.state.senses = this.senses.state;
-    this.level = this.lifetime.own(dungeonSolids(this.map, this.world.physics));
+    this.watch = this.lifetime.own(watchBlows(this.world, [], this.rules, options.onBlow));
+    this.state.watch = this.watch.state;
+    this.level = this.lifetime.own(dungeonSolids(this.map, this.world.physics, (door) => { this.changes.push(door.id); }));
     this.groundLevel = this.ground((places) => { this.visible = this.sight(places); });
     const party = options.party ?? this.map.battle?.party ?? RUN_COMMANDERS.party;
     this.team = createTeam(this.groundLevel, createCommander(context.commanders, this.groundLevel, party));
@@ -367,8 +380,10 @@ export class DungeonRun {
     // As the step is prepared, before any body's own hooks, so each body's mind reads this step's orders.
     this.lifetime.own(this.world.prepare(() => this.plan()));
     const run = this;
-    const create = (id: string, model: BodyModel, at: Point, side: DungeonActor["side"]): DungeonActor => {
-      const character = characters.get(id)!;
+    const create = ({ id, side, fighter }: Participant): DungeonActor => {
+      const { character } = bodies.get(id)!;
+      const { model } = character.config;
+      const at = homes.get(id) ?? this.map.start;
       const info = cryptModel(model, character.spec);
       const memory: ActorMemory = { outAt: null, home: { ...at }, fighter: null };
       this.state.actors[id] = memory;
@@ -377,6 +392,7 @@ export class DungeonRun {
         name: actorName(model),
         model,
         character,
+        mind: fighter.mind,
         side,
         fighter: null,
         get outAt() { return memory.outAt; },
@@ -402,32 +418,24 @@ export class DungeonRun {
       this.actors.push(actor);
       return actor;
     };
-    this.hero = create(HERO_ID, heroOf(options), this.map.start, "party");
-    this.party.push(this.hero);
-    this.map.spawns.forEach((_, i) => {
-      this.enemies.push(create(`enemy-${i}`, enemyAt(this.map, options, i), homes.get(`enemy-${i}`)!, "enemy"));
-    });
-    for (const [i, model] of (options.companions ?? []).entries()) {
-      this.party.push(create(allyId(i), model, homes.get(allyId(i))!, "party"));
-    }
+    // The hero, the enemies and then the companions: each body's place among the actors staggers when it thinks (`phaseOf`).
+    const [hero, ...companions] = participants.filter(({ side }) => side === "party");
+    this.party.push(this.hero = create(hero!));
+    for (const one of participants) if (one.side === "enemy") this.enemies.push(create(one));
+    for (const one of companions) this.party.push(create(one));
     for (const member of this.party) this.build(member);
     this.warm(options.engine);
     this.wake(Infinity);
     this.visible = this.sight(this.party.map(member => member.home));
-    this.lifetime.own({ dispose: () => this.watch?.dispose() });
     completed = true;
-    } finally { if (!completed) {
-      this.watch?.dispose();
-      this.lifetime.dispose();
-    } }
+    } finally { if (!completed) this.lifetime.dispose(); }
   }
 
   /** Seconds since the run began: the world's clock. */
   get clock(): number { return this.world.time; }
 
   /**
-   * Build `actor`'s body where it waits, holding what its model holds, under its mind (the one the run
-   * was given for it, `DungeonRunOptions.mind`, else its model's) with
+   * Build `actor`'s body where it waits, under its mind, with
    * the assist its character's steadiness gives it, and watch its blows with everybody's. The mind
    * carries out the orders its team's Commander gives it, its target as the foe.
    * Facing remains independent of movement. It is asked only
@@ -438,20 +446,14 @@ export class DungeonRun {
       id: actor.id, side: actor.side, spec: this.specOf(actor), at: [actor.home.x, 0, actor.home.z],
       rules: this.rules, senses: this.senses, out: () => !actor.alive,
       solids: () => this.level.sensedSolids,
-      mind: this.mindOf(actor), catalog: this.context.catalog, name: `crypt ${actor.side}`, seed: seedOf(this.options.seed, actor.id),
+      mind: actor.mind, catalog: this.context.catalog, name: `crypt ${actor.side}`, seed: seedOf(this.options.seed, actor.id),
       phase: phaseOf(this.actors.indexOf(actor)),
-      contactIdentity: other => {
-        if (!other) return { kind: "world" };
-        for (const candidate of [...this.party, ...this.enemies]) for (const segment of candidate.fighter?.built.segments.values() ?? []) {
-          if (isBody(other, segment.body)) return { kind: "body", body: candidate.id, segment: segment.spec.name,
-            guard: candidate.fighter!.built.spec.marks.guards.includes(segment.spec.name) };
-        }
-        return null;
-      },
+      contactIdentity: this.labels.touched,
       orders: () => this.given.get(actor.id) ?? STAND_ORDERS,
     });
+    this.labels.add(actor.id, actor.fighter.built);
     this.lifetime.own(actor.fighter.body);
-    this.built.push(actor.id);
+    this.changes.push(actor.id);
     this.state.actors[actor.id]!.fighter = {
       body: actor.fighter.body.state,
       mind: actor.fighter.minded.state,
@@ -462,14 +464,7 @@ export class DungeonRun {
         configurations: actor.fighter.built.configurations.state,
       },
     };
-    this.watch?.dispose();
-    // The party first: a touch is read from the fighter given first (`watchBlows`), and the party's bodies are the fewer.
-    const fighters = [...this.party, ...this.enemies].flatMap((a) => a.fighter ? [a.fighter] : []);
-    this.watch = watchBlows(this.world, fighters, this.rules, (blow) => {
-      this.blows.push(blow);
-      this.options.onBlow?.(blow);
-    });
-    this.state.watch = this.watch.state;
+    this.watch.add(actor.fighter);
   }
 
   /**
@@ -493,14 +488,9 @@ export class DungeonRun {
       distance(actor.feet(), actor.home) < HOME_METRES;
   }
 
-  /** `actor`'s body: its character's, holding its loadout (`PreparedDungeonCharacters.specs`). */
+  /** `actor`'s body: its character's, holding its loadout (`PreparedDungeonCharacters.bodies`). */
   private specOf(actor: DungeonActor): BodySpec {
-    return this.options.prepared.specs.get(actor.id)!;
-  }
-
-  /** `actor`'s mind: the one the run was given for it, else its body's in the Crypt, holding its loadout. */
-  private mindOf(actor: DungeonActor): MindConfig {
-    return this.options.mind?.(actor) ?? this.context.defaultMind(actor.model, equipped(this.map, this.options, actor));
+    return this.options.prepared.bodies.get(actor.id)!.spec;
   }
 
   /**
@@ -516,7 +506,7 @@ export class DungeonRun {
     try {
       for (const enemy of this.enemies) {
         const spec = this.specOf(enemy);
-        const mind = this.mindOf(enemy);
+        const { mind } = enemy;
         let minds = made.get(spec);
         if (!minds) made.set(spec, minds = new Set());
         if (minds.has(mind)) continue;
@@ -693,8 +683,7 @@ export class DungeonRun {
   /** The run as the last step left it: what `load` puts back. */
   save(): DungeonSave {
     return {
-      built: [...this.built],
-      opened: this.map.doors.filter((door) => door.open).map((door) => door.id),
+      changes: [...this.changes],
       physics: this.world.physics.save(),
       state: saveState(this.state),
     };
@@ -703,12 +692,14 @@ export class DungeonRun {
   /**
    * Put the run where `saved` left one of its options, so that the next step is the step that followed
    * the save. It loads a run that has not stepped: the enemies built and the doors opened since the
-   * start are built and opened here first, as the physics is loaded into a world of the same bodies and colliders.
+   * start are built and opened here first, in their order, as the physics is loaded into a world of the same bodies and colliders.
    */
   load(saved: DungeonSave): void {
     if (this.clock > 0) throw new Error("a crypt run is loaded before its first step");
-    for (const id of saved.built.slice(this.built.length)) this.build(this.actors.find((actor) => actor.id === id)!);
-    this.level.opened(saved.opened);
+    for (const change of saved.changes.slice(this.changes.length)) {
+      if (typeof change === "number") this.level.opened([change]);
+      else this.build(this.actors.find((actor) => actor.id === change)!);
+    }
     loadWorld(this.world, saved, { root: this.state, senses: this.senses, kept: [] });
   }
 

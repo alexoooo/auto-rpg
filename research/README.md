@@ -37,5 +37,5 @@ README naming its files.
 
 Two data files say how a kept record was made: `skills/strikes/held-blow/club-unit.json`, the club blow
 that sets the damage unit, and `skills/strikes/sword-thrust/sword-thrust-search.json`, the schedule
-`assets/skills/strikes/sword-thrust/drive.json` names. The searches behind the thrust's, the club blow's
-and the bonk's records are in Git at `ffa9014d5`.
+`assets/skills/strikes/sword-thrust/drive.json` names. The searches behind the thrust's and the club
+swing's records are in Git at `ffa9014d5`.

@@ -49,8 +49,8 @@ with `commit`, `gaps` (comma-separated), `within` (seconds) and `minimum` (openi
 
 ## A plain fault mended
 
-1. Commit the mend on main as a setting, its default unmoved, with a test that fails without it.
-2. `POST /tasks { workflow: "fix", by, broken, commit, test, checks }`: `broken` in a sentence, and `checks: [{ play, ... }]` the plays
+1. Commit the mend on main as a setting, its default unmoved.
+2. `POST /tasks { workflow: "fix", by, broken, commit, checks }`: `broken` in a sentence, and `checks: [{ play, ... }]` the plays
    that decide it, `play` a route (`/lapses` with `beside`, `/tasks/rootbound` with `changes`), each at most once, and the rest what
    that route is asked. A mend met both in the Crypt and in ordinary bouts names both.
 3. The hub plays those checks before all else that waits, nothing in their place, and refuses the mend at the first that reads it surely

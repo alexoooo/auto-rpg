@@ -9,17 +9,19 @@ import { steerPushes, type SteerLayout } from "./steer.ts";
 import type { Pose } from "../../../core/bodies/spec/pose.ts";
 import { type BearingEnd, type BodySpec } from "../../../core/bodies/spec/body.ts";
 import { footOn } from "../../../control/support.ts";
-import type { ActionEnding, ActionRequest, Executor, LifecycleUpdate, TargetResolver } from "../../framework/action.ts";
+import type { Executor, TargetResolver } from "../../framework/action.ts";
 import { placedHeightFits } from "../../reach/arm-reach.ts";
-import type { StrikingFace } from "./carried-face.ts";
-import type { CarriedStrikeMaking } from "./carried-strike.ts";
+import type { CarriedHand, CarriedStrikeMaking } from "./carried-strike.ts";
 import type { StrikeSettings } from "./strike-skill.ts";
 import { faceSteering } from "./face-steering.ts";
 import { bodiesClear, clearAhead, quietToStrike, strikeWindow } from "./strike-window.ts";
 import { sensedActionTarget } from "../../framework/action-aim.ts";
-import { timedPushes, validPush, type TimedPush } from "./timed-push.ts";
+import { mirrorPushes, timedPushes, validPush, type TimedPush } from "./timed-push.ts";
+import { eachHand, trainedHands, type Hands } from "./hands.ts";
+import { mirrorPosture, opposite } from "../../../core/bodies/mirror.ts";
 import { otherSide, type Side, SIDES } from "../../../core/bodies/bilateral.ts";
-import { moveAim, PREPARE_LIMIT, strikingHand } from "./striking-hand.ts";
+import { handMotion, handStroke, handTouches, moveAim, type HandMotion } from "./hand-stroke.ts";
+import { strikeExecutor } from "./strike-executor.ts";
 
 /**
  * **A swing's settings.** It is admitted with the body moving no faster than `pace` m/s, facing
@@ -33,6 +35,7 @@ import { moveAim, PREPARE_LIMIT, strikingHand } from "./striking-hand.ts";
  * stood wound `settle` s, each such channel at its angle or still (`WOUND_WITHIN`), `timed` pushes
  * each channel it names flat out over its own window of the swing (`TimedPush`), the rest held
  * wound.
+ * What is one hand's own (`wound`, `timed`, `footing`) is the right's; the left's is its mirror (`mirrorSwing`).
  * The swing ends `follow` s after the hand begins to touch something, or `longest` s after it
  * began; the arm comes back to the guard over `recover` s. With `halts`, it stops a walk at once.
  * With `steered`, a swing whose kind has a steer's layout adds its steer to the pushes through the
@@ -47,9 +50,9 @@ export interface Swing {
   readonly halts?: boolean;
   readonly steered?: boolean;
   readonly settle: number;
-  readonly wound: { readonly left: Readonly<Record<string, number>>; readonly right: Readonly<Record<string, number>> };
-  readonly timed: { readonly left: readonly TimedPush[]; readonly right: readonly TimedPush[] };
-  readonly footing?: { readonly left: SwingFooting; readonly right: SwingFooting };
+  readonly wound: Readonly<Record<string, number>>;
+  readonly timed: readonly TimedPush[];
+  readonly footing?: SwingFooting;
   readonly follow: number;
   readonly longest: number;
   readonly recover: number;
@@ -57,8 +60,6 @@ export interface Swing {
 
 /** Where each foot stands for a swing: m behind the target along the way the body faces it, and to that way's right. */
 type SwingFooting = Readonly<Record<Side, readonly [behind: number, right: number]>>;
-
-const HANDS: readonly Side[] = SIDES;
 
 /** The settings every swing names; the rest are its options. */
 const REQUIRED = ["pace", "reach", "band", "aside", "settle", "follow", "longest", "recover"] as const;
@@ -77,14 +78,13 @@ function validSwingPart(settings: Partial<Swing>): boolean {
   return REQUIRED.every((key) => settings[key] === undefined || Number.isFinite(settings[key]) && settings[key] >= 0)
     && (["pace", "reach", "band", "aside", "longest"] as const).every((key) => settings[key] === undefined || settings[key] > 0)
     && flag(settings.poised) && flag(settings.halts) && flag(settings.steered)
-    && (settings.wound === undefined || HANDS.every((hand) => typeof settings.wound![hand] === "object" && settings.wound![hand] !== null
-      && Object.values(settings.wound![hand]).every(Number.isFinite)))
-    && (settings.timed === undefined
-      || HANDS.every((hand) => Array.isArray(settings.timed![hand]) && settings.timed![hand].every(validPush)))
-    && (settings.footing === undefined || HANDS.every((hand) => SIDES.every((foot) => {
-      const place = settings.footing![hand]?.[foot];
+    && (settings.wound === undefined || typeof settings.wound === "object" && settings.wound !== null
+      && Object.values(settings.wound).every(Number.isFinite))
+    && (settings.timed === undefined || Array.isArray(settings.timed) && settings.timed.every(validPush))
+    && (settings.footing === undefined || SIDES.every((foot) => {
+      const place = settings.footing![foot];
       return Array.isArray(place) && place.length === 2 && place.every(Number.isFinite);
-    })));
+    }));
 }
 
 /**
@@ -99,10 +99,17 @@ export function validSwing(settings: Partial<Swing>): settings is Swing {
 /** Why a body of `spec` cannot take `settings`' windup and pushes, or null: a channel they name that it lacks. */
 function swingChannelFault(spec: BodySpec, settings: Partial<Swing>): string | null {
   const channels = new Set(spec.joints.flatMap((joint) => joint.dofs.map((dof) => `${joint.name} ${dof.positive}`)));
-  const named = HANDS.flatMap((hand) =>
-    [...Object.keys(settings.wound?.[hand] ?? {}), ...(settings.timed?.[hand] ?? []).map((push) => push.channel)]);
-  const missing = [...new Set(named.filter((channel) => !channels.has(channel)))];
+  const named = [...Object.keys(settings.wound ?? {}), ...(settings.timed ?? []).map((push) => push.channel)];
+  const missing = [...new Set([...named, ...named.map(opposite)].filter((channel) => !channels.has(channel)))];
   return missing.length ? `has no ${missing.join(", ")} to swing` : null;
+}
+
+/** A swing's settings for the other hand: its windup and its pushes the other side's, and its feet's places changed over. */
+function mirrorSwing(settings: Swing): Swing {
+  const { wound, timed, footing } = settings;
+  const across = ([behind, right]: SwingFooting[Side]): SwingFooting[Side] => [behind, -right];
+  return { ...settings, wound: mirrorPosture(wound), timed: mirrorPushes(timed),
+    ...(footing ? { footing: { left: across(footing.right), right: across(footing.left) } } : {}) };
 }
 
 /** **The swings' settings** (`StrikeSettings`). */
@@ -111,11 +118,12 @@ export const SWING_SETTINGS: StrikeSettings<Swing> = Object.freeze({
   validPart: validSwingPart,
   valid: validSwing,
   channelFault: swingChannelFault,
+  mirrored: mirrorSwing,
 });
 
 /** **A swing's executor as a held strike makes it** (`swingExecutor`). */
 export const swingStrike = (making: CarriedStrikeMaking<Swing>): Executor =>
-  swingExecutor(making.body, making.guard, making.actions, making.settings, making.resolve, making.faces, making);
+  swingExecutor(making.body, making.guard, making.actions, making.hands, making.resolve, making.layout);
 
 /**
  * When a wound channel has reached its windup: within `WOUND_WITHIN` rad of its angle, or turning
@@ -124,9 +132,29 @@ export const swingStrike = (making: CarriedStrikeMaking<Swing>): Executor =>
 const WOUND_WITHIN = 0.1;
 const WOUND_STILL = 0.5;
 
+/** What a swing keeps through one stroke. */
+interface SwingMotion extends HandMotion {
+  /** The way it faces, rad: at its target until its blow begins. */
+  face: number;
+  /**
+   * Where each foot is placed, world (x, z), m, by its end, from the footing and the target and
+   * facing at the admission; null with none.
+   */
+  readonly footing: Record<BearingEnd, [number, number]> | null;
+  /** The way the balance faces with a footing, rad: the head's to the target at the admission. */
+  readonly heading: number;
+  /** Each wound channel's angle last step, rad, by name: how fast it still turns toward its windup. */
+  readonly last: Record<string, number>;
+  /** Where the target is sensed, world, and how fast it moved over the last step, m/s (`moveAim`): what a steer reads. */
+  readonly sensed: [number, number, number];
+  readonly aimed: [number, number, number];
+  /** Whether a steered swing has read itself before its swing (its one decision over the windup). */
+  opened: boolean;
+}
+
 /**
  * **A swing**: a carried item's blow thrown on an arc that meets the target with the item's face
- * first (`StrikingFace`: the club's head). Admitted where its window says
+ * first (`StrikingFace`: a club's head). Admitted where its window says
  * (`strikeWindow`), it winds the trunk and the striking arm up to its record's angles and, each
  * there or still (`WOUND_WITHIN`), stands quiet there `settle` s; then its schedule pushes each
  * channel it names flat out over its window (`timedPushes`), the arc's speed coming from the windup's range, the face meeting the target
@@ -141,84 +169,36 @@ const WOUND_STILL = 0.5;
  * target, the arm's straight length from the shoulder to the face), and adds the steer,
  * `policy`'s or its trainer's, to its pushes (`steerPushes`).
  */
-export function swingExecutor(body: Body, guard: Pose, actions: readonly string[], settings: Swing, resolve: TargetResolver,
-  faces: Partial<Record<Side, StrikingFace>>, { layout, policy }: { readonly layout?: SteerLayout;
-    readonly policy?: (inputs: readonly number[]) => readonly number[] } = {}): Executor {
+export function swingExecutor(body: Body, guard: Pose, actions: readonly string[], hands: Hands<CarriedHand<Swing>>,
+  resolve: TargetResolver, layout?: SteerLayout): Executor {
   const spec = body.built.spec;
   const clear = bodiesClear(spec);
-  const steering = layout ? faceSteering(body, faces, layout) : null;
-  const sides = {
-    left: [segmentResource("hand.left"), TRUNK_RESOURCE, LEG_RESOURCE],
-    right: [segmentResource("hand.right"), TRUNK_RESOURCE, LEG_RESOURCE],
-  } as const;
-  const sideOf = (effector: string): Side => strikingHand(effector, "a swing");
+  const steering = layout ? faceSteering(body, eachHand(hands, ({ face }) => face), layout) : null;
   const state = {
-    live: null as null | {
-      request: ActionRequest;
-      hand: Side;
-      phase: "prepare" | "commit" | "release";
-      stage: "admitting" | "set" | "settle" | "swing" | "return";
-      time: number;
-      step: number;
-      quiet: number;
-      lower: number;
-      withdrawn: boolean;
-      ending: ActionEnding;
-      /** Where it aims, world; the way it faces; when its hand began to touch something and whether it touched last step. */
-      target: [number, number, number];
-      face: number;
-      touched: number | null;
-      touching: boolean;
-      /**
-       * Where each foot is placed, world (x, z), m, by its end, from the footing and the target and
-       * facing at the admission; null with none.
-       */
-      footing: Record<BearingEnd, [number, number]> | null;
-      /** The way the balance faces with a footing, rad: the head's to the target at the admission. */
-      heading: number;
-      /** Each wound channel's angle last step, rad, by name: how fast it still turns toward its windup. */
-      last: Record<string, number>;
-      /** Where the target is sensed, world, and how fast it moved over the last step, m/s (`moveAim`): what a steer reads. */
-      sensed: [number, number, number];
-      aimed: [number, number, number];
-      /** Whether a steered swing has read itself before its swing (its one decision over the windup). */
-      opened: boolean;
-    },
     /**
      * With a layout, its learner (`Learner`), running through a steered swing alone, waiting on a
      * trainer only so steered with no network; null without.
      */
     learner: layout
-      ? learnerOf(layout.inputs.length, layout.interval, { running: false, trained: settings.steered !== true || policy !== undefined })
+      ? learnerOf(layout.inputs.length, layout.interval, { running: false, trained: trainedHands(hands) })
       : null,
   };
   const halt = () => { if (state.learner) stop(state.learner); };
-  const release = (ending: ActionEnding) => {
-    const live = state.live!;
-    live.phase = "release";
-    live.stage = "return";
-    live.time = 0;
-    live.ending = ending;
-    halt();
-  };
-  /** The guard with the striking hand's windup over it, the other hand's channels left to the guard. */
-  const wound = (hand: Side): Pose => {
-    const posture: Record<string, number> = {};
-    for (const [channel, angle] of Object.entries(guard)) if (!channel.includes(`.${otherSide(hand)} `)) posture[channel] = angle;
-    return Object.assign(posture, settings.wound[hand]);
-  };
+  /** The guard but the other hand's channels, which are left to whatever moves it. */
   const guarded = (hand: Side): Pose =>
     Object.fromEntries(Object.entries(guard).filter(([channel]) => !channel.includes(`.${otherSide(hand)} `)));
-  return {
+  return strikeExecutor(handStroke<SwingMotion>({
+    label: "a swing",
+    settle: (hand) => hands[hand]!.settings.settle,
+    recover: (hand) => hands[hand]!.settings.recover,
     state,
-    needs(_action, effector) { return sides[sideOf(effector)]; },
-    readiness(view, action, effector, target, around) {
-      if (!actions.includes(action)) return { kind: "blocked", reason: "unknown action" };
-      if (effector !== "hand.left" && effector !== "hand.right") return { kind: "blocked", reason: "unsupported effector" };
-      if (view.down) return { kind: "blocked", reason: "body is down" };
-      const hand = sideOf(effector);
-      const face = faces[hand];
-      if (!face) return { kind: "blocked", reason: "the hand holds nothing it strikes with" };
+    holds: {
+      left: [segmentResource("hand.left"), TRUNK_RESOURCE, LEG_RESOURCE],
+      right: [segmentResource("hand.right"), TRUNK_RESOURCE, LEG_RESOURCE],
+    },
+    strikesWith: (hand) => hands[hand] !== undefined,
+    readiness(view, hand, { action, effector, target }, around) {
+      const { settings, face } = hands[hand]!;
       const at = resolve(view, target, action, effector);
       if (!at) return { kind: "blocked", reason: "target has no aim" };
       if (!placedHeightFits(spec, hand, at[1] - view.head.y, face.point)) {
@@ -235,21 +215,12 @@ export function swingExecutor(body: Body, guard: Pose, actions: readonly string[
         ...(target.kind === "body" ? { on: target.body } : {}),
       });
     },
-    resume() {
-      state.live = null;
-      halt();
-    },
-    interrupt(_view, id) { if (state.live?.request.id === id) {
-      state.live = null;
-      halt();
-    } },
-    start(view, request, around) {
-      if (state.live) throw new Error("a swing already owns an instance");
-      const hand = sideOf(request.effector);
+    begin(view, hand, request) {
+      const { settings } = hands[hand]!;
       const at = resolve(view, request.target, request.action, request.effector);
       if (!at) throw new Error("a swing's target has no aim");
       const face = atan2(at[0] - view.head.x, at[2] - view.head.z);
-      const places = settings.footing?.[hand];
+      const places = settings.footing;
       // Behind is against the facing (sin, cos) over the ground; right is (cos, -sin).
       const placed = (foot: Side): [number, number] => {
         const [behind, right] = places![foot];
@@ -257,119 +228,72 @@ export function swingExecutor(body: Body, guard: Pose, actions: readonly string[
         const along = cos(face);
         return [at[0] - behind * ahead + right * along, at[2] - behind * along - right * ahead];
       };
-      state.live = {
-        request: { ...request },
-        hand,
-        phase: "prepare",
-        stage: "admitting",
-        time: 0,
-        step: 0,
-        quiet: 0,
-        lower: around.lower,
-        withdrawn: false,
-        ending: { kind: "completed" },
-        target: [at[0], at[1], at[2]],
+      if (settings.steered && state.learner) start(state.learner);
+      return { aim: [at[0], at[1], at[2]], motion: {
+        ...handMotion(hand),
         face,
-        touched: null,
-        touching: false,
         footing: places ? { [footOn(spec, "left")]: placed("left"), [footOn(spec, "right")]: placed("right") } : null,
         heading: face,
         last: {},
         sensed: [at[0], at[1], at[2]],
         aimed: [0, 0, 0],
         opened: false,
-      };
-      if (settings.steered && state.learner) start(state.learner);
+      } };
     },
-    update(view, continued, around, dt) {
-      const live = state.live;
-      if (!live) return [];
-      if (view.down) {
-        state.live = null;
-        halt();
-        return [{ id: live.request.id, ending: { kind: "interrupted", reason: "body is down" } }];
-      }
-      const request = continued.find((one) => one.id === live.request.id);
-      if (!request) live.withdrawn = true;
-      // Its stroke's end is its exit: let go in its return, it hands the arm to the guard at once.
-      if (live.phase === "release" && live.withdrawn) {
-        state.live = null;
-        halt();
-        return [{ id: live.request.id, ending: live.ending }];
-      }
-      const source = request ?? live.request;
-      const at = resolve(view, source.target, source.action, source.effector);
-      if (live.phase === "prepare" && (live.withdrawn || !at)) {
-        release(!at ? { kind: "lost", reason: "target is no longer sensed" } : { kind: "cancelled" });
-      }
-      if (at && live.phase === "prepare") {
-        live.target[0] = at[0];
-        live.target[1] = at[1];
-        live.target[2] = at[2];
-        live.face = atan2(at[0] - view.head.x, at[2] - view.head.z);
-      }
-      if (at) moveAim(live.sensed, live.aimed, at, dt);
-      live.time += dt;
-      live.step = dt;
+    target: (view, _live, { target, action, effector }) => resolve(view, target, action, effector),
+    follow(view, live, at) {
       if (live.phase === "prepare") {
-        // The feet are placed before the balance settles; the legs say so a step after they were asked.
-        const set = live.footing === null || live.stage !== "admitting" && (live.stage === "settle" || around.placed === true);
-        live.stage = set ? "settle" : "set";
-        let reached = true;
-        for (const [channel, angle] of Object.entries(settings.wound[live.hand])) {
-          const now = view.angles[channel] ?? 0;
-          const was = live.last[channel];
-          if (Math.abs(now - angle) > WOUND_WITHIN && (was === undefined || Math.abs(now - was) > WOUND_STILL * dt)) reached = false;
-          live.last[channel] = now;
-        }
-        live.quiet = set && quietToStrike(view) && reached ? live.quiet + dt : 0;
-        if (live.time >= PREPARE_LIMIT) release({ kind: "stalled", reason: "settling deadline" });
-        else if (live.quiet >= settings.settle) {
-          live.phase = "commit";
-          live.stage = "swing";
-          live.time = 0;
-          live.touched = null;
-          live.touching = (view.effectors[live.request.effector]?.feedback?.impulse ?? 0) > 0;
-          if (state.learner?.running) restart(state.learner);
-        }
-      } else if (live.phase === "commit") {
-        const touching = (view.effectors[live.request.effector]?.feedback?.impulse ?? 0) > 0;
-        if (touching && !live.touching && live.touched === null) live.touched = view.time;
-        live.touching = touching;
-        if (live.touched !== null && view.time - live.touched >= settings.follow || live.time >= settings.longest) {
-          release({ kind: "completed" });
-        }
-      } else if (live.time >= settings.recover) {
-        const ending = live.ending;
-        state.live = null;
-        halt();
-        return [{ id: live.request.id, ending }];
+        live.aim = [at[0], at[1], at[2]];
+        live.motion.face = atan2(at[0] - view.head.x, at[2] - view.head.z);
       }
-      const updates: LifecycleUpdate[] = [
-        { id: live.request.id, phase: live.phase, stage: live.stage, holds: sides[live.hand], aim: live.target },
-      ];
-      return updates;
+      moveAim(live.motion.sensed, live.motion.aimed, at, live.step);
     },
-    command(view, id) {
-      const live = state.live;
-      if (!live || live.request.id !== id) throw new Error(`a swing has no instance ${id}`);
+    prepares(view, live, around) {
+      const { motion } = live;
+      // The feet are placed before the balance settles; the legs say so a step after they were asked.
+      const set = motion.footing === null || live.stage !== "admitting" && (live.stage === "settle" || around.placed === true);
+      live.stage = set ? "settle" : "set";
+      let reached = true;
+      for (const [channel, angle] of Object.entries(hands[motion.hand]!.settings.wound)) {
+        const now = view.angles[channel] ?? 0;
+        const was = motion.last[channel];
+        if (Math.abs(now - angle) > WOUND_WITHIN && (was === undefined || Math.abs(now - was) > WOUND_STILL * live.step)) reached = false;
+        motion.last[channel] = now;
+      }
+      return set && quietToStrike(view) && reached;
+    },
+    strike() { if (state.learner?.running) restart(state.learner); },
+    touches: () => true,
+    over({ motion, time }, touched) {
+      const { follow, longest } = hands[motion.hand]!.settings;
+      return touched !== null && touched >= follow || time >= longest ? { kind: "completed" } : null;
+    },
+    returns: halt,
+    end: halt,
+    command(view, live) {
+      const { motion } = live;
+      const { hand } = motion;
+      const { settings, policy } = hands[hand]!;
       const pushes: MusclePush[] = [];
-      if (live.phase === "commit") timedPushes(settings.timed[live.hand], live.time, live.step, pushes);
-      const posture = live.phase === "release" ? guarded(live.hand) : wound(live.hand);
-      const learner = state.learner;
+      if (live.phase === "commit") timedPushes(settings.timed, live.time, live.step, pushes);
+      const { learner } = state;
       if (steering && learner?.running && live.phase !== "release") {
         const steer = act(learner, policy);
-        if ((live.phase === "commit" || !live.opened) && ask(learner, live.step)) {
-          live.opened = true;
-          steering.read(view, live.hand, { since: live.time, sensed: live.sensed, aimed: live.aimed,
-            touching: (view.effectors[live.request.effector]?.feedback?.impulse ?? 0) > 0 }, learner.inputs);
+        if ((live.phase === "commit" || !motion.opened) && ask(learner, live.step)) {
+          motion.opened = true;
+          steering.read(view, hand, { since: live.time, sensed: motion.sensed, aimed: motion.aimed, touching: handTouches(view, live) },
+            learner.inputs);
         }
-        if (live.phase === "commit") steerPushes(pushes, steering.channels[live.hand], steer);
+        if (live.phase === "commit") steerPushes(pushes, steering.channels[hand], steer);
       }
-      const configuration = handConfiguration(body.built.spec, `hand.${live.hand}`, "grip");
-      return { posture, pushes, ...(configuration ? { configurations: { [`hand.${live.hand}`]: configuration } } : {}),
-        legs: { walk: null, face: live.face, ...(settings.halts ? { halt: true } : {}), height: supportHeight(view) - live.lower,
-          ...(live.phase !== "release" && live.footing ? { footing: live.footing, heading: live.heading } : {}) } };
+      const configuration = handConfiguration(spec, `hand.${hand}`, "grip");
+      return {
+        posture: live.phase === "release" ? guarded(hand) : { ...guarded(hand), ...settings.wound },
+        pushes,
+        ...(configuration ? { configurations: { [`hand.${hand}`]: configuration } } : {}),
+        legs: { walk: null, face: motion.face, ...(settings.halts ? { halt: true } : {}), height: supportHeight(view) - live.lower,
+          ...(live.phase !== "release" && motion.footing ? { footing: motion.footing, heading: motion.heading } : {}) },
+      };
     },
-  };
+  }), actions);
 }

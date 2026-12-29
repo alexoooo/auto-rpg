@@ -84,7 +84,7 @@ const busy = (error) => error.code === "EEXIST" || error.code === "ENOENT" || er
  * ended lane at once may both take it, a lane over the count until one frees it. A run that waits
  * only reads: a file made and removed at each look fails where another program has it open.
  */
-export function lanePool({ folder, lanes }) {
+function lanePool({ folder, lanes }) {
   mkdirSync(folder, { recursive: true });
   /** Whether `change` to the folder's files was made, not refused for another process's at that moment. */
   const made = (change) => {

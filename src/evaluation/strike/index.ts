@@ -8,7 +8,7 @@ import { isRefused } from "../../core/refusal.ts";
  * fights, `fights`; and starts drawn at random at a foe fighting back, `sparring-bite` and
  * `sparring-laid`), its trials laid out by body, mark, hand, offset and range. The subject is a
  * mind and one of its skills (`option-standard/straight-punch`), and what its striker holds where it
- * names a loadout (`option-standard/bonk@buckler,club`, its left hand first); a drill script
+ * names a loadout (`option-standard/club-swing@buckler,club`, its left hand first); a drill script
  * (`DrillConfig`) orders the skill, so the skill, its executor's settings and the body's
  * other parts are the mind's.
  */
@@ -162,7 +162,7 @@ export const createStrikeIndex = perContext((context: GameContext) => {
     /**
      * A learning environment's terms: `value`, the trial's value as its cell reads it (`JUDGES`,
      * a fall at `FALL_PRICE`), graded as research scores it (`graded`), null where the trial does not
-     * count; the human-reference comparison score, a bonk's as its swing lets go (`releasedScore`),
+     * count; the human-reference comparison score, an overhead blow's as its swing lets go (`releasedScore`),
      * whether the completed action landed physically, and, where the limb met nothing on the mark,
      * how far short of its aim it stayed at its nearest, m, to 0.5.
      */

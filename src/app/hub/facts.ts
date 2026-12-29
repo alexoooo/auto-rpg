@@ -46,14 +46,12 @@ import type { Subject } from "../../evaluation/evaluation.ts";
 import type { FeetMean, FeetMeasure } from "../../evaluation/feet.ts";
 import { characterNamed, modelCharacter, modelHolding, NO_VARIATION, type BodyModel } from "../../core/bodies/models.ts";
 import type { Loadout } from "../../core/bodies/items/carried.ts";
-import { FIGHT_ENTRY, GAME, isKind, MINDS, modelRefusal, partLookup, partOf, skillsFor } from "../catalog.ts";
+import { defaultMind, FIGHT_ENTRY, GAME, isKind, MINDS, modelRefusal, partLookup, partOf, skillsFor } from "../catalog.ts";
 import type { MindConfig } from "../../minds/catalog/config.ts";
 import { isOptionMind, optionsOf } from "../../minds/option/assembly/config.ts";
-import { mindLinks } from "../../minds/catalog/config-link.ts";
 import { renamedMind } from "../../minds/catalog/renamed.ts";
-import { matchupSearch } from "../../game/arena/matchup.ts";
-import { writeAttributes } from "../../game/attribute-link.ts";
-import { skillsToday, writeSkills } from "../../game/skill-link.ts";
+import { createFighterLinks, fighterSearch } from "../../game/fighter-link.ts";
+import { skillsToday } from "../../game/skill-link.ts";
 
 /**
  * What a fighter is made of: its mind a preset's id (`MINDS`) or the Mind's config itself, as the
@@ -447,7 +445,7 @@ export interface Drilled {
 }
 
 /** A mind as an Arena link carries it whole. */
-const { writeMind } = mindLinks(GAME);
+const { writeFighter } = createFighterLinks({ catalog: GAME, defaultMind, modelRefusal });
 
 /** Why no hub bout takes `mind`, or null: it holds a research `tuning`, and a link carries none, so its bouts could not be played again. */
 export const tuningRefusal = (mind: MindConfig): string | null =>
@@ -470,26 +468,23 @@ export function boutRefusal(c: Configuration): string | null {
 
 /**
  * **A bout of two fighters as an Arena link**: `left` and `right`, `gap` m apart, each its body's
- * character under its mind, holding its loadout, with its attributes and skills. A preset is named
- * (`control`); a mind of its own is carried whole (`<side>.mind`, `writeMind`), the side's control
- * left to its body's default, as the Arena writes a mind changed in its editor. The hub plays the
+ * character under its mind, holding its loadout, with its attributes and skills (`writeFighter`). A preset is named;
+ * a mind of its own is carried whole, its side's control left to its body's default. The hub plays the
  * recipe the Arena reads from it (`recipeOf`, `hub/play.mjs`), so the link plays the bout the hub played.
  * Throws for a mind it would not carry whole (`tuningRefusal`), which would play as another.
  */
 export function boutSearch(left: Configuration, right: Configuration, gap: number): string {
-  for (const c of [left, right]) {
+  const query = new URLSearchParams({ play: "arena", gap: String(gap) });
+  for (const [side, c] of [["left", left], ["right", right]] as const) {
     const refused = typeof c.mind === "string" ? null : tuningRefusal(c.mind);
     if (refused) throw new Error(refused);
+    writeFighter(query, side, {
+      character: modelCharacter(c.body as BodyModel), attributes: c.attributes, skills: c.skills, appearance: "default",
+      loadout: { left: c.loadout[0], right: c.loadout[1] } as Loadout, ...typeof c.mind === "string"
+        ? { control: c.mind, mind: null } : { control: null, mind: c.mind },
+    });
   }
-  const control = (c: Configuration) => typeof c.mind === "string" ? c.mind : "";
-  const query = new URLSearchParams({ play: "arena", gap: String(gap), control: `${control(left)},${control(right)}` });
-  for (const [side, c] of [["left", left], ["right", right]] as const) {
-    query.set(`${side}.loadout`, c.loadout.join(","));
-    if (typeof c.mind !== "string") query.set(`${side}.mind`, writeMind(c.mind));
-    writeAttributes(query, side, c.attributes);
-    writeSkills(query, side, c.skills);
-  }
-  return matchupSearch(`?${query}`, { left: modelCharacter(left.body as BodyModel), right: modelCharacter(right.body as BodyModel) });
+  return fighterSearch(query);
 }
 
 /**

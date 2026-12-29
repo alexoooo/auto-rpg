@@ -24,7 +24,7 @@ export const createCrowdIndex = perContext((context: GameContext) => {
     protocols: CROWD_CASES,
     defaultProtocol: "standard",
     analysis: {},
-    /** The minds named, by id or kind or given whole. None names the members' own (`modelInfo`). */
+    /** The minds named, by id or kind or given whole. None names the members' own (`defaultMind`). */
     subjects(choice) {
       return (choice.length > 0 ? choice : ["own"]).map((one) => {
         if (typeof one !== "string") return mindSubject(one.id, one.label, one.value, one);

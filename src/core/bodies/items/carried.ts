@@ -7,9 +7,14 @@ import { buckler } from "./buckler.ts";
 import { shortSword } from "./sword.ts";
 import { pairedSegment, type Side, SIDES } from "../bilateral.ts";
 
-/** Every one-handed item the shared loadout catalog offers, and an empty hand. */
-export const CARRIED = ["empty", "club", "buckler", "sword"] as const;
-export type Carried = (typeof CARRIED)[number];
+/** **Every item a hand can hold**, by the name a loadout gives it: a new one is its definition (`ItemSpec`) and a row here. */
+const ITEMS = deepFreeze({ club: woodenClub(), buckler: buckler(), sword: shortSword() });
+
+/** What a hand holds: an item, by its name among `ITEMS`, or nothing. */
+export type Carried = "empty" | keyof typeof ITEMS;
+
+/** Everything a hand can hold, nothing first: what the loadouts, the pickers and the labs offer. */
+export const CARRIED: readonly Carried[] = Object.freeze(["empty", ...Object.keys(ITEMS) as (keyof typeof ITEMS)[]]);
 
 /** What each hand carries; hand names are independent of a fighter's side in a bout. */
 export type Loadout = Readonly<Record<Side, Carried>>;
@@ -43,18 +48,7 @@ export function loadoutFaults(loadout: Loadout): readonly string[] {
 export const carriedName = (carried: Carried): string => carriedItem(carried)?.name ?? "Empty";
 
 /** The item `carried` names; null for an empty hand. */
-export function carriedItem(carried: Carried): ItemSpec | null {
-  switch (carried) {
-    case "empty": return null;
-    case "club": return woodenClub();
-    case "buckler": return buckler();
-    case "sword": return shortSword();
-    default: {
-      const never: never = carried;
-      throw new Error(`a hand holds nothing called ${String(never)}`);
-    }
-  }
-}
+export const carriedItem = (carried: Carried): ItemSpec | null => carried === "empty" ? null : ITEMS[carried];
 
 /** The segments of `spec` holding an item with a covering face (`ItemSpec.coverNormal`), which a guard wards with. */
 export const facedHands = (spec: BodySpec): readonly string[] =>
@@ -66,7 +60,7 @@ export function carriedIn(spec: BodySpec, hand: Side): Carried | null {
   return item ? CARRIED.find((carried) => carriedItem(carried)?.name === item.name) ?? null : "empty";
 }
 
-/** Whether the `hand` of `spec` can hold `carried`: anything can hold nothing, and only a hand that closes on a haft (`canHold`) a club. */
+/** Whether the `hand` of `spec` can hold `carried`: any can hold nothing, and only one that closes on a grip (`canHold`) an item. */
 const canHoldIn = (spec: BodySpec, hand: Side, carried: Carried): boolean => carried === "empty" || canHold(spec, hand);
 
 /**

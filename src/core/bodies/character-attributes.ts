@@ -11,6 +11,16 @@ export interface CharacterAttributes {
   readonly reaction: number;
 }
 
+/**
+ * What a body's entry gives its anatomy (`BODY_MODELS`): the model it is built as, its hit points,
+ * and its steadiness, per cent of its weight.
+ */
+export interface BodyNumbers {
+  readonly model: string;
+  readonly hp: number;
+  readonly steadiness: number;
+}
+
 export type AttributeOverrides = Readonly<Partial<CharacterAttributes>>;
 export type AttributeName = keyof CharacterAttributes;
 /** The physical attribute keys, in declaration order. */

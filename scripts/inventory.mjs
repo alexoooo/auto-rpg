@@ -380,7 +380,7 @@ export async function inventory({ bodies = null, foes = null, mind = null } = {}
  * Each is a row with whom it fails for. A failing row not on the list is wrong, a row on the list
  * that no longer fails is wrong, and so is a row that fails for others than the list says.
  */
-export function inventoryFaults(fails, known) {
+function inventoryFaults(fails, known) {
   const faults = [];
   for (const [line, rows] of Object.entries(fails)) {
     const listed = known[line];

@@ -7,7 +7,7 @@ What each approach has done and has not, and why, by area:
 | [travel](approaches/travel.md) | the run, the walk, where the feet go |
 | [standing up](approaches/standing-up.md) | the ways up from the ground |
 | [unarmed strikes](approaches/unarmed-strikes.md) | the punches, the low kick, how a strike is measured |
-| [weapon strikes](approaches/weapon-strikes.md) | the bonk, the thrust, the cut |
+| [weapon strikes](approaches/weapon-strikes.md) | the club swing, the thrust, the cut |
 | [guarding](approaches/guarding.md) | the ward, the cover, the back step |
 | [the Crypt](approaches/crypt.md) | what made the empty-handed Warrior clear it sooner, what did not, how a change is read there |
 | [minds](approaches/minds.md) | what a Mind is after, how it prices and searches, how one is measured |

@@ -16,7 +16,7 @@ import { loadoutFaults, type Carried, type Loadout } from "../core/bodies/items/
 import type { MindConfig } from "../minds/catalog/config.ts";
 import type { Experiment } from "../control/body.ts";
 import type { AttributeOverrides } from "../core/bodies/character-attributes.ts";
-import { modelHoldingChecked, type BodyModel, type HumanoidModel } from "../core/bodies/models.ts";
+import { modelHoldingChecked, type BodyModel } from "../core/bodies/models.ts";
 import { isCommandedBody } from "../minds/seat/hosted-body.ts";
 import { soleRefusal } from "../control/support.ts";
 import { enlist, type Combatant } from "../game/combatant.ts";
@@ -288,7 +288,7 @@ export const createFall = perContext((context: GameContext) => {
     const steadiness = fall.steadiness ?? 0;
     const address: LabAddress = {
       ...defaults,
-      model: fall.model as HumanoidModel,
+      model: fall.model as BodyModel,
       ...(fall.character ? { attributes: characterOf(fall) } : {}),
       ...(fall.skills ? { skills: fall.skills } : {}),
       right: fall.loadout?.right ?? fall.held ?? "empty",

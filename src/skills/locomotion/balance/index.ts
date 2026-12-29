@@ -30,47 +30,25 @@ interface BalanceConfig extends Varied {
  * the next placement. The launch peaks 40% through double support and swing, with up to one
  * radian of heel rise (see docs/approaches.md, Where the feet go). `thrown` is the same but for a
  * walk's body out past what its feet hold, any way, by more than its walk, caught (`BalanceTuning.thrown`).
- * `stepwise` is `thrown` with a walk turned by its steps, each as far as the hips let it (`BalanceTuning.stepwise`).
- * `stepsround` is `stepwise` with a swing going round the bearing foot by its time (`BalanceTuning.roundly`).
- * `halting` is `stepsround` with a walk asked to stand stopped at once (`BalanceTuning.halts`).
- * `starting` is `halting` with a walk starting the way it is asked, whichever way it faces (`BalanceTuning.starts`).
- * `swerving` is `starting` with a pace it is told to go back against stopped at once, a step under
- * way landing for that (`BalanceTuning.swerves`).
- * `wheeling` is `swerving` with a turn going on through its steps (`BalanceTuning.wheels`).
+ * `wheeling` is `thrown` with a walk that goes by its steps (`BalanceTuning.stepwise`).
  * `catching` is `wheeling` with a catch swung with the hip's whole strength (`RecoveryTuning.effort`): the sooner it lands, the less
  * far the body has fallen on.
  * `righting` is `catching` with a step it is asked, a stance's, a catch once the body is pushed past it (`RecoveryTuning.asked`).
- * `easing` is `righting` with a walk asked to stand slowed at its pace's own rate, not stopped at once: `halts` alone taken out.
+ * `easing` is `righting` with a walk asked to stand slowed at its pace's own rate, not stopped at once (`BalanceTuning.halts`).
  * `quickening` is `easing` with a pace that speeds up at once whichever way it is asked (`BalanceTuning.quickens`).
  */
 const PUSH: BalanceTuning = {
   least: 0.225, follow: 0.75, ahead: true, sooner: true, quicker: true, landings: 3, launch: { peak: 0.4, rise: 1 },
 };
+const RIGHTING: BalanceTuning = { ...PUSH, thrown: 0.1, stepwise: true, recovery: { ...BALANCE_RECOVERY, effort: 1, asked: true } };
 export const BALANCE_VARIATIONS: Variations<BalanceTuning> = deepFreeze({
   [DEFAULT_BALANCE]: PUSH,
   thrown: { ...PUSH, thrown: 0.1 },
-  stepwise: { ...PUSH, thrown: 0.1, stepwise: true },
-  stepsround: { ...PUSH, thrown: 0.1, stepwise: true, roundly: true },
-  halting: { ...PUSH, thrown: 0.1, stepwise: true, roundly: true, halts: true },
-  starting: { ...PUSH, thrown: 0.1, stepwise: true, roundly: true, halts: true, starts: true },
-  swerving: { ...PUSH, thrown: 0.1, stepwise: true, roundly: true, halts: true, starts: true, swerves: true },
-  wheeling: { ...PUSH, thrown: 0.1, stepwise: true, roundly: true, halts: true, starts: true, swerves: true, wheels: true },
-  catching: {
-    ...PUSH, thrown: 0.1, stepwise: true, roundly: true, halts: true, starts: true, swerves: true, wheels: true,
-    recovery: { ...BALANCE_RECOVERY, effort: 1 },
-  },
-  righting: {
-    ...PUSH, thrown: 0.1, stepwise: true, roundly: true, halts: true, starts: true, swerves: true, wheels: true,
-    recovery: { ...BALANCE_RECOVERY, effort: 1, asked: true },
-  },
-  easing: {
-    ...PUSH, thrown: 0.1, stepwise: true, roundly: true, starts: true, swerves: true, wheels: true,
-    recovery: { ...BALANCE_RECOVERY, effort: 1, asked: true },
-  },
-  quickening: {
-    ...PUSH, thrown: 0.1, stepwise: true, roundly: true, starts: true, quickens: true, swerves: true, wheels: true,
-    recovery: { ...BALANCE_RECOVERY, effort: 1, asked: true },
-  },
+  wheeling: { ...PUSH, thrown: 0.1, stepwise: true },
+  catching: { ...PUSH, thrown: 0.1, stepwise: true, recovery: { ...BALANCE_RECOVERY, effort: 1 } },
+  righting: RIGHTING,
+  easing: { ...RIGHTING, halts: false },
+  quickening: { ...RIGHTING, halts: false, quickens: true },
 });
 
 /** The settings of a body of `spec`: its calibration's, its variation's, its config's and an experiment's, each over the last. */
@@ -95,8 +73,8 @@ export const BALANCE_PART = deepFreeze<BalancePart<BalanceConfig>>({
   defaults: { kind: "balance" },
   keys: { kind: true, variation: true, tuning: true },
   tuning: [
-    "seconds", "track", "recovery", "step", "least", "follow", "ahead", "starts", "quickens", "halts", "swerves", "sooner", "quicker",
-    "thrown", "landings", "launch", "stepwise", "wheels", "roundly",
+    "seconds", "track", "recovery", "step", "least", "follow", "ahead", "quickens", "halts",
+    "sooner", "quicker", "thrown", "landings", "launch", "stepwise",
   ],
   reference: { fits: soleRefusal, read: standingHeight },
   fits: fitsAll(soleRefusal, variationFault("balance", "balance", BALANCE_VARIATIONS), unchosenFault("balance", "balance")),
@@ -111,14 +89,10 @@ export const BALANCE_PART = deepFreeze<BalancePart<BalanceConfig>>({
       ? ["balance's follow is the most a walk's pace follows the walk asked at, m/s², above 0"]
     : config.tuning.ahead !== undefined && typeof config.tuning.ahead !== "boolean"
       ? ["balance's ahead is whether a walk's pace speeds up along its facing at its stride's own acceleration, true or false"]
-    : config.tuning.starts !== undefined && typeof config.tuning.starts !== "boolean"
-      ? ["balance's starts is whether a walk starts the way it is asked, true or false"]
     : config.tuning.quickens !== undefined && typeof config.tuning.quickens !== "boolean"
       ? ["balance's quickens is whether a walk's pace speeds up at once whichever way it is asked, true or false"]
     : config.tuning.halts !== undefined && typeof config.tuning.halts !== "boolean"
       ? ["balance's halts is whether a walk asked to stand stops at once, true or false"]
-    : config.tuning.swerves !== undefined && typeof config.tuning.swerves !== "boolean"
-      ? ["balance's swerves is whether a walk asked another way stops at once what of its pace does not go that way, true or false"]
     : config.tuning.sooner !== undefined && typeof config.tuning.sooner !== "boolean"
       ? ["balance's sooner is whether a step its leg does not reach lands sooner, true or false"]
     : config.tuning.quicker !== undefined && typeof config.tuning.quicker !== "boolean"
@@ -133,11 +107,7 @@ export const BALANCE_PART = deepFreeze<BalancePart<BalanceConfig>>({
       ? [["balance's launch is the share of the double support and the swing its way peaks at, 0 to 1,",
         "and the heel's most rise, rad, 0 to a right angle"].join(" ")]
     : config.tuning.stepwise !== undefined && typeof config.tuning.stepwise !== "boolean"
-      ? ["balance's stepwise is whether a walk turns by its steps, true or false"]
-    : config.tuning.wheels !== undefined && typeof config.tuning.wheels !== "boolean"
-      ? ["balance's wheels is whether a turn by steps goes on through them, true or false"]
-    : config.tuning.roundly !== undefined && typeof config.tuning.roundly !== "boolean"
-      ? ["balance's roundly is whether a swing goes round the bearing foot by its time, true or false"]
+      ? ["balance's stepwise is whether a walk goes by its steps, true or false"]
     : config.tuning.quicker && config.tuning.least === undefined
       ? ["balance's quicker takes a step down to its least swing time, so it needs least"] : [],
   make: (config) => (built, tuning, assist) => balanceControl(built, settled(built.spec, config, tuning), assist),

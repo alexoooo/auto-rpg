@@ -24,16 +24,22 @@ export const PRELOAD = "tests/harness/preload-data.mjs";
 /** Every module of the checkout's a run loads. */
 export const LOADS = [PRELOAD, ...GAME];
 
-/** The game as the checkout asked for has it, loaded by the workers alone, so one reading reads any commit's play. */
+/** The game as the checkout asked for has it, loaded by the workers alone, so one reading reads any commit's play that takes `fielding`'s fighters. */
 const load = async paths => Object.assign({}, ...await Promise.all(paths.map(path => import(new URL(path, workerData.tree)))));
 if (!isMainThread) await load([PRELOAD]);
 export const game = isMainThread ? {} : await load(GAME);
 const {
-  createDungeonRun, DEFAULT_ENGINE, loadEngine, referenceChamber, clearSegment, clearanceExit, footprints, windowMiss,
+  createDungeonRun, defaultFighters, DEFAULT_ENGINE, loadEngine, referenceChamber, clearSegment, clearanceExit, footprints, windowMiss,
   fallenSolids, bodyClearance, navigationPath, UP, footStatesOf, readSupport, clearAcross, clearAlong, swingBowToRef, makeSwingBow, BALANCE_STEP,
 } = game;
 
 const TARGET = { kind: "clearer" };
+/** Who a run on `layout` fields: the map's own, the hero with this mind and these skills where they are given. */
+export function fielding(layout, { mind, skills }) {
+  if (!defaultFighters) throw new Error("this commit's Crypt was not yet given its fighters as a list, which this code asks it to play");
+  const { party: [hero, ...others], enemies } = defaultFighters(layout);
+  return { party: [{ ...hero, ...mind && { mind }, ...skills && { skills } }, ...others], enemies };
+}
 /** How long a start of the Crypt is watched, s. */
 export const WATCHED = 180;
 export const seconds = t => +t.toFixed(4);
@@ -427,9 +433,7 @@ export async function dungeon({ seed, cover, single, mind, skills, party, fakes,
     layout.spawns = [{ x: 12.8, z: 7.55 }];
   }
   const fake = fakes && faked(fakes, () => run);
-  const run = createDungeonRun({ engine: await loadEngine(DEFAULT_ENGINE), layout, seed,
-    ...mind && { mind: actor => actor.id === "hero" ? mind : null },
-    ...skills && { skills: actor => actor.id === "hero" ? skills : null },
+  const run = createDungeonRun({ engine: await loadEngine(DEFAULT_ENGINE), layout, seed, fighters: fielding(layout, { mind, skills }),
     ...cover && { enemies: null, party: TARGET }, ...party && { party }, ...fake && { onBlow: fake.blow } });
   if (run.refused) throw new Error(run.refused);
   try {

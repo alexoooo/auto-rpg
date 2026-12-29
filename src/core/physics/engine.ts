@@ -6,7 +6,7 @@ import type { Vec3 } from "../quantity.ts";
  * bodies (`src/core/bodies/build/build-body.ts`) and steps them (`src/core/world/world.ts`) through these
  * interfaces alone; an engine is one module beside this one that implements them (`rapier.ts`) and
  * is named in `engines.ts`, so a candidate runs under the core's tests by writing that module
- * (`CORE_ENGINE=<name> npm test`).
+ * (`CORE_ENGINE=<name> node scripts/fingerprint.mjs`).
  *
  * The contract, which an engine meets or converts to:
  * - **The step is fixed.** `PhysicsWorld.step` takes the world's step and nothing else, and after it

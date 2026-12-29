@@ -9,7 +9,7 @@
  * body it fits.
  */
 import { isWayUp, type TechniqueName } from "../../skills/recovery/shared/technique.ts";
-import { HUMANOID_MODELS, type HumanoidModel } from "../../core/bodies/models.ts";
+import { HUMANOID_MODELS, type BodyModel } from "../../core/bodies/models.ts";
 import type { Loadout } from "../../core/bodies/items/carried.ts";
 import { REPRESENTATIVE } from "../loadouts.ts";
 import type { Carried } from "../../core/bodies/items/carried.ts";
@@ -25,7 +25,7 @@ type Posture = (typeof GROUND_POSTURES)[number];
 
 /** A placed trial: the body, what its right hand holds and its left (empty where it names none), its start's posture and seed. */
 type PlacedCondition = {
-  readonly model: HumanoidModel;
+  readonly model: BodyModel;
   readonly held: Carried;
   readonly left?: Carried;
   readonly posture: Posture;
@@ -33,18 +33,18 @@ type PlacedCondition = {
 };
 
 /** A trial after a fall: the body, what its hands hold, and the seed that picks the way it is shoved. */
-type MovingCondition = { readonly model: HumanoidModel; readonly held: Carried; readonly left?: Carried; readonly seed: number };
+type MovingCondition = { readonly model: BodyModel; readonly held: Carried; readonly left?: Carried; readonly seed: number };
 
 export type RiseCondition = PlacedCondition | MovingCondition;
 
 /** A body and what its hands hold: its right's, and its left's where that is not empty. */
-type Carrier = { readonly model: HumanoidModel; readonly held: Carried; readonly left?: Carried };
+type Carrier = { readonly model: BodyModel; readonly held: Carried; readonly left?: Carried };
 
 /** What a rung's own protocol plays: the Warrior with nothing in its hands, and with the buckler in the left and the club in the right. */
 const OWN: readonly Carrier[] = [{ model: "man", held: "empty" }, { model: "man", held: "club", left: "buckler" }];
 
 /** `model` holding `loadout`, as a carrier. */
-const carrierOf = (model: HumanoidModel, loadout: Loadout): Carrier =>
+const carrierOf = (model: BodyModel, loadout: Loadout): Carrier =>
   ({ model, held: loadout.right, ...(loadout.left === "empty" ? {} : { left: loadout.left }) });
 
 const same = (a: Carrier, b: Carrier): boolean => a.model === b.model && a.held === b.held && (a.left ?? "empty") === (b.left ?? "empty");

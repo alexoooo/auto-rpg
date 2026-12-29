@@ -1,17 +1,16 @@
 import type { Hook } from "../../core/bodies/step-host.ts";
 import { constructionScope } from "../../core/construction.ts";
 import { solidSenses, type SolidSense } from "../../core/bodies/object-senses.ts";
-import { modelHolding, resolveCharacter, type BodyModel } from "../../core/bodies/models.ts";
+import { isRefused, type Refused } from "../../core/refusal.ts";
 import { FIGHT_ENTRY } from "../../minds/catalog/catalog.ts";
 import type { GameContext } from "../context.ts";
-import { withLoadout, type Loadout } from "../../core/bodies/items/carried.ts";
-import type { MindConfig } from "../../minds/catalog/config.ts";
+import type { Carried } from "../../core/bodies/items/carried.ts";
+import { admitFighter, plainFighter, type Fighter, type MadeBody } from "../fighter.ts";
 import { createSenses, type SensesHub } from "../../core/world/senses.ts";
 import { watchBlows, type BlowWatch, type LandedBlow } from "../../combat/blows.ts";
 import { seedOf } from "../../core/math/random.ts";
 import { phaseOf } from "../../minds/seat/host.ts";
 import { rulebook, type Rulebook } from "../../combat/rulebook.ts";
-import { type BodySpec } from "../../core/bodies/spec/body.ts";
 import type { Vec3 } from "../../core/quantity.ts";
 import type { BuiltBody } from "../../core/bodies/build/build-body.ts";
 import type { World } from "../../core/world/world.ts";
@@ -21,12 +20,11 @@ import { levelDefinition, levelSpawn, spawnClearanceFaults, type ArenaLevel } fr
 import type { EndRuleConfig } from "./end-rule.ts";
 import { SIDES } from "./duel.ts";
 import { Fight, type FightMember, type FightState, type Verdict } from "./fight.ts";
-import type { ArenaSeat as Side } from "./seat.ts";
+import { bySeat, type ArenaSeat as Side } from "./seat.ts";
 
 /**
- * **A team bout in the arena**: a team a side, each body under the mind its side names (its
- * model's unless the recipe names another), wounded by the core's blows under the arena's
- * rulebook, and judged as a duel is, by its fight (`Fight`), a side at a time.
+ * **A team bout in the arena**: a team of fighters a side, each body under its fighter's mind, wounded by the core's blows
+ * under the arena's rulebook, and judged as a duel is, by its fight (`Fight`), a side at a time.
  *
  * - **They stand** in two lines the recipe's gap apart across the arena's centre, each line
  *   `TEAM_SPACING` between bodies, all facing +z as every body is built.
@@ -50,19 +48,11 @@ const TEAM_SPACING = 1.5;
 /** The most bodies a side fields: the lines stay inside the open stage's walls. */
 const TEAM_MOST = 8;
 
-/** One side of a team bout: how many bodies, their model, what each carries and the mind each plays. */
-export interface TeamSide {
-  readonly model: BodyModel;
-  readonly count: number;
-  readonly loadout: Loadout;
-  /** Each body's mind, in place of its model's (`defaultMind`). */
-  readonly mind?: MindConfig;
-}
-
 /** **What a team bout is, as plain data**: enough to build the same bout again in another world. */
 export interface TeamRecipe {
-  readonly left: TeamSide;
-  readonly right: TeamSide;
+  /** Each side's fighters, in their line's order. */
+  readonly left: readonly Fighter[];
+  readonly right: readonly Fighter[];
   /** The open stage unless given. */
   readonly level?: ArenaLevel;
   /** How far apart the two lines stand, m; the level's default unless given. */
@@ -86,24 +76,27 @@ interface TeamHooks {
 /** The id of `side`'s body at `index` in its line. */
 const memberId = (side: Side, index: number): string => `${side}-${index}`;
 
-/** The body each of `side`'s members is: its model's, with no attributes of its own, carrying the side's loadout. */
-export function teamSpec({ model, loadout }: TeamSide): BodySpec {
-  const character = resolveCharacter({ model, attributes: {} });
-  modelHolding(model, loadout, character.config.attributes);
-  return withLoadout(character.spec, loadout);
-}
-
-/** Why `recipe` cannot be played, each a sentence; none where it can. */
-function teamFaults(context: GameContext, recipe: TeamRecipe): readonly string[] {
-  const { defaultMind, modelRefusal } = context;
-  return SIDES.flatMap((side) => {
-    const { count, model, loadout, mind } = recipe[side];
-    if (!Number.isInteger(count) || count < 1 || count > TEAM_MOST) {
-      return [`the ${side} side fields 1 to ${TEAM_MOST} bodies, not ${count}`];
+/**
+ * Each fighter of `recipe` admitted, by its side and its place in its line, those that are one
+ * fighter sharing one body's spec; or why it cannot be played.
+ */
+function admitTeams(context: GameContext, recipe: TeamRecipe): Readonly<Record<Side, readonly MadeBody[]>> | Refused {
+  const made = new Map<Fighter, MadeBody>();
+  const refusals: string[] = [];
+  const teams = bySeat((side) => recipe[side].flatMap((fighter) => {
+    const admitted = made.get(fighter) ?? admitFighter(context, fighter, FIGHT_ENTRY);
+    if (isRefused(admitted)) {
+      refusals.push(`the ${side} side cannot fight: ${admitted.refused}`);
+      return [];
     }
-    const refused = modelRefusal({ model, loadout }, mind ?? defaultMind(model, loadout), FIGHT_ENTRY);
-    return refused === null ? [] : [`the ${side} mind cannot play ${model} carrying ${loadout.left},${loadout.right}: ${refused}`];
-  });
+    made.set(fighter, admitted);
+    return [admitted];
+  }));
+  for (const side of SIDES) {
+    const { length } = recipe[side];
+    if (length < 1 || length > TEAM_MOST) refusals.push(`the ${side} side fields 1 to ${TEAM_MOST} bodies, not ${length}`);
+  }
+  return refusals.length ? { refused: [...new Set(refusals)].join("; ") } : teams;
 }
 
 /** **What a team bout remembers**: its fight's slots, the world's, the senses' and the blow watch's memory, and each body's by its id. */
@@ -126,9 +119,9 @@ export class TeamBout {
   private readonly judging: Hook;
 
   constructor(world: World, recipe: TeamRecipe, context: GameContext, hooks: TeamHooks = {}) {
-    const { catalog: GAME, defaultMind } = context;
-    const faults = teamFaults(context, recipe);
-    if (faults.length) throw new Error(faults.join("; "));
+    const { catalog: GAME } = context;
+    const teams = admitTeams(context, recipe);
+    if (isRefused(teams)) throw new Error(teams.refused);
     this.world = world;
     this.recipe = recipe;
     const level = recipe.level ?? "open";
@@ -141,18 +134,17 @@ export class TeamBout {
     this.senses = lifetime.own(createSenses(world, this.fight.span));
     let order = 0;
     for (const side of SIDES) {
-      const { model, count, mind, loadout } = recipe[side];
-      const config = mind ?? defaultMind(model, loadout);
-      const spec = teamSpec(recipe[side]);
       const spawn = levelSpawn(level, side, gap);
-      for (let index = 0; index < count; index++) {
+      const line = recipe[side];
+      for (const [index, { mind }] of line.entries()) {
+        const { spec, character: { config: { model } } } = teams[side][index]!;
         const id = memberId(side, index);
-        const across = (index - (count - 1) / 2) * TEAM_SPACING;
+        const across = (index - (line.length - 1) / 2) * TEAM_SPACING;
         const at: Vec3 = [spawn.position[0], spawn.position[1], spawn.position[2] + across];
         const member = this.fight.enlist({
           id, side, model, spec, at, heading: spawn.heading, rules: this.rules, seed: seedOf(recipe.seed ?? 0, id), phase: phaseOf(order++),
           senses: this.senses, solids,
-          mind: config, catalog: GAME, name: `team ${id}`,
+          mind, catalog: GAME, name: `team ${id}`,
           orders: () => null,
         });
         lifetime.own(member.built);
@@ -216,9 +208,7 @@ export class TeamBout {
  */
 export function crowdFight(context: GameContext, seed = 0): TeamRecipe {
   const mind = context.catalog.minds["option-standard"]!.config;
-  return {
-    left: { model: "man", count: 5, loadout: { left: "empty", right: "sword" }, mind },
-    right: { model: "man", count: 5, loadout: { left: "empty", right: "club" }, mind },
-    seed,
-  };
+  const five = (right: Carried): readonly Fighter[] =>
+    Array<Fighter>(5).fill({ ...plainFighter(context, "warrior", { left: "empty", right }), mind });
+  return { left: five("sword"), right: five("club"), seed };
 }

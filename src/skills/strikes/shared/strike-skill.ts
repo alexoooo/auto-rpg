@@ -6,7 +6,7 @@
  */
 import { SUPPORT_REFERENCE } from "../../../control/support-reference.ts";
 import type { Mechanism } from "../../../combat/rulebook.ts";
-import type { BodySpec } from "../../../core/bodies/spec/body.ts";
+import type { BodySpec, ItemType } from "../../../core/bodies/spec/body.ts";
 import type { DataKey } from "../../../core/data/store.ts";
 import type { ExecutorPart } from "../../framework/executor-part.ts";
 import type { PartField } from "../../../parts/fields.ts";
@@ -24,6 +24,8 @@ export interface StrikeSettings<S> {
   validPart(settings: Partial<S>): boolean;
   valid(settings: Partial<S>): settings is S;
   channelFault(spec: BodySpec, settings: Partial<S>): string | null;
+  /** `settings`, the right hand's, as the left hand throws them. */
+  mirrored(settings: S): S;
 }
 
 /**
@@ -62,6 +64,8 @@ export interface Strike<K extends string, S, C extends StrikeConfig<K, S> = Stri
   readonly effectors: readonly string[];
   /** What its blow meets a target with, as the rules read the contact (`ExecutorPart.meets`). */
   readonly meets: Mechanism;
+  /** The type of item it is thrown with (`ExecutorPart.weapon`); absent, the body itself. */
+  readonly weapon?: ItemType;
   /** Whether it strikes with `effector` of `spec`, as the body holds what it holds (`ExecutorPart.strikesWith`). */
   strikesWith(spec: BodySpec, config: C, effector: string): boolean;
 }
@@ -93,7 +97,8 @@ export function strikeSkill<K extends string, S, C extends StrikeConfig<K, S> = 
     ...varied({ skill: kind, label: named, variations: makersOf(variations), of: executorOf, fits }),
     faults: (config) => config.tuning === undefined || settings.validPart(config.tuning) ? [] : [`invalid ${named} tuning`],
     reads: (config) => [...records(config), ...strike.reads?.(config) ?? []],
-    effectors: strike.effectors, aims: true, meets: strike.meets, strikesWith: strike.strikesWith,
+    effectors: strike.effectors, aims: true, meets: strike.meets, ...(strike.weapon ? { weapon: strike.weapon } : {}),
+    strikesWith: strike.strikesWith,
     asSkill: { group: "Strikes", ends: ["standing"] },
   };
 }

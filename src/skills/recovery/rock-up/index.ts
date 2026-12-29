@@ -2,7 +2,7 @@ import { MOTOR_BALANCE } from "../../../control/motor-part.ts";
 import { SUPPORT_REFERENCE } from "../../../control/support-reference.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import { fitsAll } from "../../../parts/parts.ts";
-import { recordFault } from "../../framework/records.ts";
+import { recordFault, tunedOn } from "../../framework/records.ts";
 import { variationFault, type Varied } from "../../framework/variations.ts";
 import { techniquePart } from "../shared/bilateral.ts";
 import { SIT_BACK_BODIES, STEP_UP_BODIES, stepUpTuning, validStepUp, type StepUpTuning } from "../shared/staged/records.ts";
@@ -22,8 +22,8 @@ declare module "../shared/technique.ts" {
   }
 }
 
-const fitsStepUp = recordFault<never>("step up", STEP_UP_BODIES, () => false);
-const fitsSitBack = recordFault<never>("sit-back", SIT_BACK_BODIES, () => false);
+const fitsStepUp = recordFault<never>("step up", tunedOn(STEP_UP_BODIES), () => false);
+const fitsSitBack = recordFault<never>("sit-back", tunedOn(SIT_BACK_BODIES), () => false);
 
 /** A body has it where it has a step-up and a sit-back record, or the config's tuning, whose stages its joints take. */
 function fitsRecipe(spec: BodySpec, config: RockUpConfig): string | null {

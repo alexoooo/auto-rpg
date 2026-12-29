@@ -142,7 +142,7 @@ import { commitOf } from "../../scripts/build-identity.mjs";
 import { rolloutPool } from "../rollout-pool.mjs";
 import { MEASURE, nudgesOf } from "../rollouts.mjs";
 import { firstRunOf, firstRunsOf, landedOf, passesOf, SPAN } from "../skills/fight-runs.mjs";
-import { recordsOf } from "../skills/skill-records.mjs";
+import { recordOf } from "../skills/skill-records.mjs";
 import { entrantsOf } from "./entrants.mjs";
 import { bankFor, gameChanged, gameCommit, gameOf, jsonLinesOf } from "./record.mjs";
 
@@ -160,6 +160,8 @@ await import("../../tests/harness/preload-data.mjs");
 const { EVALUATIONS } = await import("../../src/app/node/evaluation.ts");
 const { DEFAULT_ENGINE } = await import("../../src/core/physics/engines.ts");
 const { modelSpec } = await import("../../src/core/bodies/models.ts");
+const { loadoutKey } = await import("../../src/core/bodies/items/carried.ts");
+const { modelLoadout } = await import("../../src/game/model-loadouts.ts");
 const { SIDES } = await import("../../src/game/arena/duel.ts");
 const { partLookup } = await import("../../src/app/catalog.ts");
 const { optionsOf } = await import("../../src/minds/option/assembly/config.ts");
@@ -230,15 +232,15 @@ if (moments === null) console.log(`forks of the bank made at ${commit}, on the g
  * A tuning naming no network is given its record's on `model` (`steerOf`): a research tuning's
  * own is the only one read (`tunedNetwork`), and a point moves settings, not the steer.
  */
-function mindWith(mind, point, model) {
+function mindWith(mind, point, model, loadout) {
   const [kind, variation] = added.split("/"), options = optionsOf(mind, partLookup), ofSkill = options.filter((option) => option.skill?.kind === kind);
   const named = ofSkill.filter((option) => option.skill.variation === variation), chosen = named.length ? named : ofSkill.filter((option) => option.skill.variation === undefined);
   if (chosen.length !== 1) throw new Error(`the Mind has ${chosen.length} Options of ${added}, not one`);
-  const steer = steerOf(model), tuned = (set) => set.tuning && !("network" in set.tuning) && steer ? { ...set, tuning: { ...set.tuning, network: steer } } : set;
+  const steer = steerOf(model, loadout), tuned = (set) => set.tuning && !("network" in set.tuning) && steer ? { ...set, tuning: { ...set.tuning, network: steer } } : set;
   return { ...mind, options: options.map((option) => option === chosen[0] ? { ...option, ...Object.fromEntries(Object.entries(point).map(([part, set]) => [part, { ...option[part], ...(part === "skill" ? tuned(set) : set) }])) } : option) };
 }
-/** The network the skill added's record steers `model`'s body by, or none: read once a body. */
-const steers = new Map(), steerOf = (model) => { const body = modelSpec(model).model; return steers.get(body) ?? steers.set(body, recordsOf(added)[body]?.network ?? null).get(body); };
+/** The network the skill added's record steers `model`'s body by, holding `loadout`, or none: read once a body and a loadout. */
+const steers = new Map(), steerOf = (model, loadout) => { const body = modelSpec(model).model, key = `${body} ${loadoutKey(loadout)}`; return steers.get(key) ?? steers.set(key, recordOf(added, body, loadout)?.network ?? null).get(key); };
 
 /** The recipe `state`'s side plays under in its forks: the save's, its character also holding the skill added where one is, its Mind's Option of it set by `point` where one is given (`mindWith`). */
 function recipeOf(save, state, point = null) {
@@ -248,7 +250,7 @@ function recipeOf(save, state, point = null) {
   const recipe = { ...save.recipe, skills: { ...save.recipe.skills, [state.side]: withVariations(own, [added, ...keep]) } };
   if (point === null) return recipe;
   if (!recipe.minds?.[state.side]) throw new Error("--points sets an Option of the Mind the save's recipe names: this one names none");
-  return { ...recipe, minds: { ...recipe.minds, [state.side]: mindWith(recipe.minds[state.side], point, recipe[state.side]) } };
+  return { ...recipe, minds: { ...recipe.minds, [state.side]: mindWith(recipe.minds[state.side], point, recipe[state.side], recipe.loadouts?.[state.side] ?? modelLoadout(recipe[state.side])) } };
 }
 
 /**

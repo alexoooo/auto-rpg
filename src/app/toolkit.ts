@@ -16,12 +16,11 @@ import { catalogOf, type Catalog, type CatalogLists } from "../minds/catalog/cat
 import type { RoleConfigs } from "../parts/lookup.ts";
 import type { Part } from "../parts/parts.ts";
 import { REPTILE_PARTS } from "./registration/quadruped-parts.ts";
-import { STRIKE_DATA } from "./data/registration.ts";
+import { STRIKE_DATA } from "../skills/strikes/index.ts";
 import { RUN_DATA } from "../skills/locomotion/run/data/registration.ts";
 import { STAGED_DATA } from "../skills/recovery/shared/staged/data/registration.ts";
 import { RECOVERY_DATA } from "../skills/recovery/data/registration.ts";
 import { RIGHTING_DATA } from "../skills/recovery/righting-recipe/data/registration.ts";
-import { BITE_DATA } from "../skills/strikes/bite/data/registration.ts";
 import { STEP_PREDICTORS_DATA } from "../skills/locomotion/back-step/data/registration.ts";
 import {
   STATE_VALUE_DATA, PRESSURE_DATA, CHOICE_DATA, STRIKE_OUTCOME_DATA, WALK_ARRIVAL_TIME_DATA,
@@ -62,7 +61,7 @@ export function toolkitLists(): CatalogLists {
     parts: [below],
     entrants: [],
     data: [
-      STRIKE_DATA, RUN_DATA, STAGED_DATA, RECOVERY_DATA, RIGHTING_DATA, BITE_DATA, STEP_PREDICTORS_DATA, PRESSURE_DATA,
+      STRIKE_DATA, RUN_DATA, STAGED_DATA, RECOVERY_DATA, RIGHTING_DATA, STEP_PREDICTORS_DATA, PRESSURE_DATA,
       STATE_VALUE_DATA, WALK_ARRIVAL_TIME_DATA, CHOICE_DATA, STRIKE_OUTCOME_DATA, VERSION_DATA,
     ],
   };

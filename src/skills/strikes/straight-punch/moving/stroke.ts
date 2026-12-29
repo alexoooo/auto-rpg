@@ -1,10 +1,11 @@
 import type { Body, BodyView } from "../../../../control/body.ts";
 import type { MusclePush } from "../../../../control/motor.ts";
 import type { Pose } from "../../../../core/bodies/spec/pose.ts";
-import type { Side } from "../../../../core/bodies/bilateral.ts";
+import { otherSide, pairedSegment, type Side } from "../../../../core/bodies/bilateral.ts";
 import { chainTo } from "../../../../control/kinematics.ts";
 import { channelName } from "../../../../core/bodies/muscle/driver.ts";
-import { segmentResource, TRUNK_RESOURCE } from "../../../framework/action.ts";
+import { segmentResource, TRUNK_RESOURCE, type Resource } from "../../../framework/action.ts";
+import { eachHand } from "../../shared/hands.ts";
 import type { Goal, StrokeReach, ThrowMaker, TrunkAt } from "../../shared/straight-drive.ts";
 import { guardRestOf } from "../../../guard/shared/guard.ts";
 
@@ -63,28 +64,29 @@ const borneOf = (body: Body, hands: readonly Side[]): ReadonlySet<string> => new
  * the other hand too, in every phase, at the guard's own place for it before the head
  * (`guardRestOf`), so neither the trunk's turn nor its lean takes it from the face.
  */
-export const MOVING_THROW: ThrowMaker = ({ body, guard, technique, settings }) => {
-  const guarded = settings.guarded === true;
-  const sides = { left: [segmentResource("hand.left"), TRUNK_RESOURCE, ...(guarded ? [segmentResource("hand.right")] : [])],
-    right: [segmentResource("hand.right"), TRUNK_RESOURCE, ...(guarded ? [segmentResource("hand.left")] : [])] };
-  // An arm the stroke holds is not left to the body's bearing: with `guarded`, neither hand's.
-  const borne = {
-    left: borneOf(body, guarded ? ["left", "right"] : ["left"]),
-    right: borneOf(body, guarded ? ["left", "right"] : ["right"]),
+export const MOVING_THROW: ThrowMaker = ({ body, guard, technique, hands }) => {
+  const held = (hand: Side): readonly Side[] => hands[hand]?.settings.guarded === true ? [hand, otherSide(hand)] : [hand];
+  const holding = (hand: Side): readonly Resource[] => {
+    const [own, ...other] = held(hand).map((side) => segmentResource(pairedSegment("hand", side)));
+    return [own!, TRUNK_RESOURCE, ...other];
   };
+  // An arm the stroke holds is not left to the body's bearing: with `guarded`, neither hand's.
+  const borne = { left: borneOf(body, held("left")), right: borneOf(body, held("right")) };
   // The other hand's guard, where it holds it: where the guard's posture puts it before the head.
-  const rests = guarded ? { left: guardRestOf(body.built.spec, "hand.right"), right: guardRestOf(body.built.spec, "hand.left") } : null;
+  const rests = eachHand(hands, ({ settings }, hand) => settings.guarded === true
+    ? guardRestOf(body.built.spec, pairedSegment("hand", otherSide(hand))) : null);
+  const strokes = eachHand(hands, ({ settings }) => strokeOf(settings));
   const state: StrokeAt["kept"] = { near: null, thrown: null, turn: null, out: null, sped: false, slowed: null };
-  const stroke = strokeOf(settings);
   const waits = (): boolean => !state.near && state.thrown === null;
-  // The stroke's own time `since` s after the fire: where the trunk's turn throws the arm, that is `turning` whenever it comes.
-  const time = (since: number): number => {
+  // `hand`'s stroke's own time `since` s after the fire: where the trunk's turn throws the arm, that is `turning` whenever it comes.
+  const time = (hand: Side, since: number): number => {
+    const stroke = strokes[hand]!;
     if (state.near || stroke.turned === null) return since;
     return state.thrown === null ? Math.min(since, stroke.turning) : stroke.turning + since - state.thrown;
   };
   return {
     state,
-    holds: sides,
+    holds: { left: holding("left"), right: holding("right") },
     leaves: borne,
     quiet: () => true,
     begin() {
@@ -97,29 +99,34 @@ export const MOVING_THROW: ThrowMaker = ({ body, guard, technique, settings }) =
     },
     touches: (met) => !(met?.kind === "body" && met.guard),
     drive(view, hand, since, touched, pushes) {
+      const { settings } = hands[hand]!;
       const posture = drive({
         view,
         since,
-        time,
+        time: (after) => time(hand, after),
         touched,
         guard,
         kept: state,
         through: settings.through,
         elbow: settings.elbow,
-        stroke,
+        stroke: strokes[hand]!,
         reach: (out, trunk) => technique.reach(view, hand, { out, trunk }),
       }, pushes);
-      if (settings.steered) technique.steer(view, hand, time(since), pushes);
+      if (settings.steered) technique.steer(view, hand, time(hand, since), pushes);
       return posture;
     },
     waits,
-    ending(since, touched) {
+    ending(hand, since, touched) {
+      const { settings } = hands[hand]!;
       const met = touched ?? (state.slowed === null ? null : since - state.slowed);
-      if (met !== null && met >= settings.follow || touched === null && time(since) >= settings.longest) return { kind: "completed" };
+      if (met !== null && met >= settings.follow || touched === null && time(hand, since) >= settings.longest) return { kind: "completed" };
       if (!waits() || since < WAIT_LIMIT) return null;
       return { kind: "stalled", reason: "its trunk did not turn" };
     },
-    effectors: (view, hand) => rests ? { [hand === "left" ? "hand.right" : "hand.left"]: rests[hand](view) } : null,
+    effectors(view, hand) {
+      const rest = rests[hand];
+      return rest ? { [pairedSegment("hand", otherSide(hand))]: rest(view) } : null;
+    },
     legs: () => null,
   };
 };

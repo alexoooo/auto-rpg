@@ -1,4 +1,4 @@
-import { Duel, duelMinds, SIDES, type DuelRecipe } from "../game/arena/duel.ts";
+import { Duel, duelFighters, SIDES, type DuelRecipe } from "../game/arena/duel.ts";
 import { TeamBout, type TeamRecipe } from "../game/arena/team-bout.ts";
 import { validBoutTiming, type CaseWorld, type WorldKind } from "./evaluation.ts";
 import { addArenaSolids, arenaSolids } from "../game/arena/solids.ts";
@@ -41,10 +41,10 @@ interface BuiltTeamBout {
 }
 
 export const createBout = perContext((context: GameContext) => {
-  /** The keys of the mind data a bout of `recipe`'s minds load (`duelMinds`, `treeData`). */
+  /** The keys of the mind data a bout of `recipe`'s minds load (`duelFighters`, `treeData`). */
   const duelKeys = (recipe: DuelRecipe) => {
-    const minds = duelMinds(recipe, context.defaultMind);
-    return SIDES.flatMap((side) => context.catalog.treeData(minds[side]));
+    const fighters = duelFighters(recipe, context.defaultMind);
+    return SIDES.flatMap((side) => context.catalog.treeData(fighters[side].mind));
   };
 
   /** A world with the arena's solids and `recipe`'s bout in it. */

@@ -8,7 +8,7 @@ import type { Hand, StrikeReading } from "./read.ts";
 const unit = (value: number): number => Math.max(0, Math.min(1, value));
 
 /**
- * A bonk's score (`Overhead`, `Bar.overhead`), its elbow `bend` from straight, rad: landed, 9 and
+ * An overhead blow's score (`Overhead`, `Bar.overhead`), its elbow `bend` from straight, rad: landed, 9 and
  * up to 3 more as its energy goes from the bar to 1.5 times it, its descent from the bar's to
  * straight down and its elbow from the bar's bend to straight; else up to 8 by how near it came to
  * each test, none past it, its energy counted twice: the club hand from 0.3 m under the crown to
@@ -34,7 +34,7 @@ function overheadScore(reading: StrikeReading, o: Overhead, bend: number, releas
 }
 
 /**
- * **A bonk's score as its swing lets go** (`overheadScore`): what a steer that stops at the
+ * **An overhead blow's score as its swing lets go** (`overheadScore`): what a steer that stops at the
  * release is trained on, the hand's return and the action's end counted as met; a fall till then
  * -3, nothing on the mark -1, as `barScore`. The trial played to its end is read by `barScore`.
  */
@@ -59,7 +59,7 @@ export function releasedScore(reading: StrikeReading): number {
  * with what it strikes with and 4 where not. A carried item's blow,
  * which the bar tests by its energy, a point's by its closing speed, and its face (`Bar.held`,
  * `StrikeHit.held`, `StrikeHit.faced`), scores a landed action as 8 plus its share of the
- * bar, capped at 2; else up to 8, half by its share of the bar and half for meeting with its face. A bonk's scores
+ * bar, capped at 2; else up to 8, half by its share of the bar and half for meeting with its face. An overhead blow's scores
  * by its own tests (`overheadScore`). The bar is the reading's, its striker's
  * (`StrikeReading.bar`).
  */

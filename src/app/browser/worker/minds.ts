@@ -145,7 +145,7 @@ function connectMind(worker: Worker): ThreadLink {
 }
 
 /** A world with its own workers releases both its channels and the workers when it ends. */
-export async function browserMindWorkers(threads: number): Promise<MindPlace> {
+async function browserMindWorkers(threads: number): Promise<MindPlace> {
   const workers = await startMindWorkers(threads);
   try {
     const place = workers.open();

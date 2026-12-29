@@ -1,8 +1,8 @@
 import { readViewSettings, viewSearch, type ViewSettings } from "../appearance/view.ts";
 import { appearanceFor, type Appearance } from "../appearance/appearance.ts";
 import { playHref } from "../route.ts";
-import { CHARACTERS } from "../appearance/characters.ts";
-import { HUMANOID_MODELS, modelLabel, modelSpec, type HumanoidModel } from "../../core/bodies/models.ts";
+import { wornBy } from "../appearance/models.ts";
+import { HUMANOID_MODELS, modelLabel, modelSpec, type BodyModel } from "../../core/bodies/models.ts";
 import { CARRIED, type Loadout } from "../../core/bodies/items/carried.ts";
 import type { GameContext } from "../context.ts";
 import { offered, presetFitsModel, type MindPreset } from "../../minds/catalog/controller.ts";
@@ -60,21 +60,11 @@ export const SCENARIOS: readonly ScenarioInfo[] = [
 ];
 const infoOf = (scenario: ScenarioId | null): ScenarioInfo | undefined => SCENARIOS.find((s) => s.id === scenario);
 
-export const MODELS: readonly { readonly id: HumanoidModel; readonly name: string }[] =
+export const MODELS: readonly { readonly id: BodyModel; readonly name: string }[] =
   HUMANOID_MODELS.map((id) => ({ id, name: modelLabel(id) }));
 /** The hands that hold, and the clothing worn or not, as the loadout names them. */
 export const LAB_HANDS = ["right", "left"] as const;
 export const LAB_WORN = ["boots", "armour"] as const;
-
-/**
- * What each body wears unless the address says: the Character Lab's own default loadout for
- * the humans, the Warrior armoured and the Rogue not; the skeleton wears nothing.
- */
-const WORN: Readonly<Record<HumanoidModel, { readonly boots: boolean; readonly armour: boolean }>> = {
-  man: CHARACTERS.man.defaults,
-  woman: CHARACTERS.woman.defaults,
-  skeleton: { boots: false, armour: false },
-};
 
 /**
  * **A loadout**: the body, what each hand holds, and what it wears. The body and the hands are
@@ -83,7 +73,7 @@ const WORN: Readonly<Record<HumanoidModel, { readonly boots: boolean; readonly a
  */
 /** A loadout: the model, what each hand holds, and the clothing worn. */
 export type LabLoadout = {
-  readonly model: HumanoidModel;
+  readonly model: BodyModel;
   readonly attributes?: AttributeOverrides;
   /** Its character's skills in place of its own (`Character.skills`), an evaluation's fall's; none for its own. */
   readonly skills?: SkillChoices;
@@ -257,7 +247,7 @@ export function createLabScenarios(context: GameContext) {
     const query = new URLSearchParams(search);
     const attributes = readAttributes(query, "body");
     const model = MODELS.find((m) => m.id === query.get("model"))?.id ?? MODELS[0].id;
-    const worn = WORN[model];
+    const worn = wornBy(model);
     const bounded = (key: string, lo: number, hi: number, fallback: number): number => {
       const text = query.get(key);
       const value = text === null || text.trim() === "" ? NaN : Number(text);

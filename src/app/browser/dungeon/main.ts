@@ -21,24 +21,22 @@ import { Engine } from "@babylonjs/core/Engines/engine.js";
 import { Scene } from "@babylonjs/core/scene.js";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera.js";
 import { Vector3, Matrix } from "@babylonjs/core/Maths/math.vector.js";
-import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import { movementRoutes, type MovementRoutes } from "../render/movement-routes.ts";
 import { Plane } from "@babylonjs/core/Maths/math.plane.js";
 import "@babylonjs/core/Culling/ray.js";
 import { modelLabel } from "../../../core/bodies/models.ts";
-import { cryptPlayers, type CryptRoster } from "../../crypt-roster.ts";
+import { CONTEXT } from "../context.ts";
+import { rosterOn, type CryptRoster } from "./run-players.ts";
+import { fighterModel } from "../../../game/fighter.ts";
 import { GameHud, HudColumn, settingsRow } from "../ui/game-hud.ts";
 import { mindInspector } from "../ui/mind-inspector.ts";
-import { MODEL_DISPLAY } from "../../../game/appearance/models.ts";
-import type { Clothing, SkinView } from "../render/skin-view.ts";
 import { loadSkeletonArt } from "../render/skeleton-skin.ts";
-import { drawBody, drawCarried, type BodyShapes } from "../render/body-shapes.ts";
+import type { DrawnFighter } from "../render/drawn-fighter.ts";
 import { dresserFor, type Dresser } from "../render/dress.ts";
-import { handsOf } from "../render/strike-hands.ts";
 import { GameAudio } from "../audio/game-audio.ts";
 import { EnemyHover } from "./hover.ts";
 import {
-  prepareDungeonCharacters, runMap, runParticipants,
+  prepareDungeonCharacters, runMap,
 } from "../../../game/dungeon/run.ts";
 import { RunView, TEAM_COLOURS, type ViewActor } from "./run-view.ts";
 import { openWorld, readPlayback } from "../worker/client.ts";
@@ -95,13 +93,10 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
   let geometryVersion = "";
   let geometryMaskVersion = "";
   let geometryMask = new Uint8Array(0);
-  const bodies: { skin: SkinView; shapes: BodyShapes }[] = [];
+  const bodies: DrawnFighter[] = [];
   const applyView = () => {
     profile?.setView(view.view);
-    for (const { skin, shapes } of bodies) {
-      skin.setEnabled(view.view === "world");
-      for (const mesh of shapes.meshes) mesh.setEnabled(view.view === "tactical");
-    }
+    for (const body of bodies) body.show(view.view);
   };
   let pitch = CAMERA_PITCH;
   let azimuth = CAMERA_AZIMUTH;
@@ -138,7 +133,6 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
 
     /** What the start panel chose for the run. */
     roster: CryptRoster | null;
-    clothing: Clothing;
     selectedScenario: DungeonScenario;
     selectedQuality: ReferenceQuality;
     /** Whether the scenario is drawn with the reference chamber's look. */
@@ -234,7 +228,6 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       signal: abort.signal,
       party: null,
       roster: null,
-      clothing: { boots: true, armour: true },
       selectedScenario: "generated",
       selectedQuality: "high",
       reference: false,
@@ -371,15 +364,10 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     const seed = nextSeed >>> 0;
     const cryptPlan = page.selectedScenario === "random-crypt" ? generateCryptDungeon(seed) : undefined;
     if (cryptPlan && isRefused(cryptPlan)) return cryptPlan;
-    const roster = page.roster!;
-    const fielded = {
-      seed,
-      layout: cryptPlan?.map ?? (reference ? referenceChamber(seed) : undefined),
-      ...cryptPlayers(roster),
-    };
-    const layout = runMap(fielded);
+    const layout = runMap({ seed, layout: cryptPlan?.map ?? (reference ? referenceChamber(seed) : undefined) });
     if (isRefused(layout)) return layout;
-    const prepared = prepareDungeonCharacters(layout, fielded);
+    const { fighters, looks } = rosterOn(layout, page.roster!);
+    const prepared = prepareDungeonCharacters(CONTEXT, layout, fighters);
     if (isRefused(prepared)) return prepared;
     audio.reset();
     page.soundTorches = [];
@@ -406,30 +394,20 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     toward = cameraToward(azimuth);
     // Load each distinct skin once, even when two party members of one model dress differently.
     const dressers = new Map<string, Dresser>();
-    const looks = new Map(runParticipants(layout, fielded).map(actor => {
-      const appearance = fielded.appearance(actor);
-      return [`${actor.model}:${appearance}`, { model: actor.model, appearance }];
-    }));
-    await Promise.all([...looks].map(async ([key, { model, appearance }]) => {
+    const lookOf = (id: string) => `${fighterModel(prepared.participants.find((one) => one.id === id)!.fighter)}:${looks.get(id)!}`;
+    const wanted = new Map(prepared.participants.map(({ id, fighter }) =>
+      [lookOf(id), { model: fighterModel(fighter), appearance: looks.get(id)! }]));
+    await Promise.all([...wanted].map(async ([key, { model, appearance }]) => {
       dressers.set(key, await dresserFor(model, scene, { appearance, skeletonArt: () => page.skeletonArt }));
     }));
     stillShown();
     const shade = new ContactShade(scene);
     page.drawn.push(shade);
-    const dress = (actor: ViewActor) => {
-      const puppet = actor.puppet!;
-      const hands = handsOf(puppet.configurations.state);
-      page.subjects.set(actor, cameraSubject(puppet, actor.centre));
-      const dresser = dressers.get(`${actor.model}:${fielded.appearance(actor)}`)!;
-      const skin = dresser(puppet, { clothing: page.clothing, closure: hands.closure });
-      shade.add(puppet, skin.meshes);
-      const carried = drawCarried(puppet, scene);
-      const shapes = drawBody(puppet, scene, Color3.FromHexString(MODEL_DISPLAY[actor.model].tint));
-      bodies.push({ skin, shapes });
-      skin.setEnabled(view.view === "world");
-      for (const mesh of shapes.meshes) mesh.setEnabled(view.view === "tactical");
-      page.drawn.push(hands, skin, carried, shapes);
-      actor.meshes.push(...skin.meshes, ...carried.meshes, ...shapes.meshes);
+    const built = (actor: ViewActor) => {
+      const drawn = actor.drawn!;
+      page.subjects.set(actor, cameraSubject(drawn.puppet, drawn.centre));
+      bodies.push(drawn);
+      drawn.show(view.view);
     };
     await paint();
     stillShown();
@@ -440,7 +418,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       start: {
         seed,
         layout,
-        roster,
+        fighters,
         party: page.commanders.party,
         enemies: page.commanders.enemies,
         lead,
@@ -453,11 +431,12 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       made = new RunView(scene, link, {
         map: layout,
         visuals: { ...dungeonStone(scene, stone.floor, stone.wall, browserTextures(art)), masonry: reference ? false : stone.masonry },
-        specs: prepared.specs,
-        mind: fielded.mind,
+        prepared,
+        shade,
+        dresser: ({ id }) => dressers.get(lookOf(id))!,
         lead,
         toward,
-        built: dress,
+        built,
         heard: (cue) => audio.cue(cue),
       });
     } catch (error) {

@@ -1,19 +1,24 @@
 import { carriedAt } from "../../../core/bodies/spec/body.ts";
 import { recoveryNetwork } from "../../../core/math/learning/recovery-network.ts";
+import { dataAsset } from "../../../core/data/asset.ts";
 import { dataOf } from "../../../core/data/store.ts";
 import { deepFreeze } from "../../../core/state.ts";
 import { optionalChoice } from "../../../parts/fields.ts";
 import { strikesWithOneOf, fitsWhen } from "../../../parts/parts.ts";
 import { aimedPoint, type ExecutorMaking } from "../../framework/executor-part.ts";
 import type { ActionConfig } from "../../config.ts";
-import { STRAIGHT_DRIVE_KEYS, timedChannelFault, straightDriveExecutor, straightDriveFits, validStraightDrive, validStraightDrivePart,
+import { mirrorDrive, STRAIGHT_DRIVE_KEYS,
+  timedChannelFault, straightDriveExecutor, straightDriveFits, validStraightDrive, validStraightDrivePart,
   type StraightDrive, type StraightDriveOptions } from "../shared/straight-drive.ts";
 import { checkedLayout, type SteerLayout } from "../shared/steer.ts";
+import { handed } from "../shared/hands.ts";
+import type { Side } from "../../../core/bodies/bilateral.ts";
+import { strike, type StrikeThrow } from "../shared/strike.ts";
 import { strikeSkill, type StrikeConfig, type StrikeMaker } from "../shared/strike-skill.ts";
 import movingLayoutFile from "../../../../assets/skills/strikes/straight-punch/moving.layout.json" with { type: "json" };
 import { handConfigurationRefusal } from "../../reach/hand.ts";
-import { tunedNetwork, tunedSettings } from "../../framework/records.ts";
-import { HEAD_BODIES, MOVING_BODIES, type PunchRecordKey } from "./data/records.ts";
+import { steeredRecords, tunedNetwork, tunedOn, tunedSettings } from "../../framework/records.ts";
+import { HEAD_BODIES, MOVING_BODIES, type PunchRecordKey } from "./records.ts";
 import { MOVING_THROW } from "./moving/stroke.ts";
 import type { RecordedVariation, Variations } from "../../framework/variations.ts";
 
@@ -76,16 +81,18 @@ type How = Pick<StraightDriveOptions, "throws" | "layout">;
  * `key` has it (its variation's, `dataOf`), thrown as `how` says (`How`).
  */
 function punch(key: PunchRecordKey, { body, guard, aim }: ExecutorMaking, config: Config, actions: readonly ActionConfig[], how: How) {
-  const records = dataOf(key);
+  const record = dataOf(key)[body.built.spec.model];
   const settings = {
-    ...tunedSettings(records, body.built.spec, config),
+    ...tunedSettings(record, config),
     ...config.throws === undefined ? {} : TRIGGERS[config.throws],
     ...config.from === undefined ? {} : WINDOWS[config.from],
     ...config.ends === undefined ? {} : ENDS[config.ends],
   };
-  const network = tunedNetwork(records[body.built.spec.model], config);
-  return straightDriveExecutor(body, guard, actions.map(a => a.name), settings, aimedPoint(aim),
-    { label: "straight punch", ...how, ...(network ? { policy: recoveryNetwork(network) } : {}) });
+  const network = tunedNetwork(record, config);
+  const steer = network ? { policy: recoveryNetwork(network) } : {};
+  const striking = (hand: Side) => ({ settings: handed(settings, hand, mirrorDrive), ...steer });
+  return straightDriveExecutor(body, guard, actions.map(a => a.name), { left: striking("left"), right: striking("right") }, aimedPoint(aim),
+    { label: "straight punch", ...how });
 }
 
 /**
@@ -93,7 +100,7 @@ function punch(key: PunchRecordKey, { body, guard, aim }: ExecutorMaking, config
  * (`Recorded`), thrown as `how` says (`How`).
  */
 const variation = (key: PunchRecordKey, bodies: readonly string[], how: How): RecordedVariation<Maker> =>
-  ({ reads: [key], bodies, make: (making, config, actions) => punch(key, making, config, actions, how) });
+  ({ reads: [key], untuned: tunedOn(bodies), make: (making, config, actions) => punch(key, making, config, actions, how) });
 
 /**
  * The straight punch's variations, each by its own record: on the move (`MOVING_THROW`), thrown by
@@ -110,7 +117,7 @@ const VARIATIONS: Variations<RecordedVariation<Maker>> = {
  * on the upper trunk, each hand a fist; its settings are its body's record of its variation, its
  * variation its character's.
  */
-export const PUNCH_PART = strikeSkill({
+const PUNCH_PART = strikeSkill({
   kind: "straight-punch",
   label: "Straight punch",
   // A fist, knuckles up, the thumb across it.
@@ -130,7 +137,8 @@ export const PUNCH_PART = strikeSkill({
       ["slowed", "Once its fist has slowed"],
     ]),
   ],
-  settings: { keys: STRAIGHT_DRIVE_KEYS, validPart: validStraightDrivePart, valid: validStraightDrive, channelFault: timedChannelFault },
+  settings: { keys: STRAIGHT_DRIVE_KEYS, validPart: validStraightDrivePart, valid: validStraightDrive, channelFault: timedChannelFault,
+    mirrored: mirrorDrive },
   steered: true,
   fits: [
     strikesWithOneOf("hand.left", "hand.right"),
@@ -142,6 +150,32 @@ export const PUNCH_PART = strikeSkill({
   meets: "blunt",
   // A punch is thrown by a hand that holds nothing: one holding an item would drive the item's end along the punch's line.
   strikesWith: (spec, _config, effector) => carriedAt(spec, effector) === undefined,
+});
+
+/** How either punch is thrown: at the part of the foe a blow tells most on, its throw timed to meet him and ended once the hand slows. */
+const THROWN = { limbs: "either-hand", regions: [{ kind: "mark", mark: "any" }], aim: { kind: "telling" } } as const;
+const TIMING = { from: "meeting", ends: "slowed" } as const satisfies StrikeThrow<Config>["runs"];
+
+/**
+ * **The straight punch**, thrown on the move, and at the head by the variation trained there, which only a body having it is offered.
+ */
+export const STRAIGHT_PUNCH = strike({
+  part: PUNCH_PART,
+  data: {
+    "straight-punch/moving": steeredRecords(
+      () => dataAsset(new URL("../../../../assets/skills/strikes/straight-punch/moving.json", import.meta.url)),
+      () => dataAsset(new URL("../../../../assets/skills/strikes/straight-punch/moving.bin", import.meta.url))),
+    "straight-punch/head": steeredRecords(
+      () => dataAsset(new URL("../../../../assets/skills/strikes/straight-punch/head.json", import.meta.url)),
+      () => dataAsset(new URL("../../../../assets/skills/strikes/straight-punch/head.bin", import.meta.url))),
+  },
+  whole: validStraightDrive,
+  throws: {
+    "straight-punch": {
+      label: "Straight punch", runs: TIMING, ...THROWN, drill: { cell: "punch", rungs: ["still", "walk"], hit: "fist" }, opponent: "punch",
+    },
+    "head-punch": { label: "Head punch", runs: { variation: "head", ...TIMING }, ...THROWN },
+  },
 });
 
 declare module "../../config.ts" {

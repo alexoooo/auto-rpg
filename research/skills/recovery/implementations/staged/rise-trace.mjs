@@ -31,9 +31,9 @@ async function traceFall(job) {
   const { DEFAULT_ENGINE } = await import("../../../../../src/core/physics/engines.ts");
   const { stepUpRecipe, stepUpTuning } = await import("../../../../../src/skills/recovery/shared/staged/records.ts");
   const { ROCK_UP } = await import("../../../../../src/skills/recovery/shared/staged/stages.ts");
-  const { humanoidSpec } = await import("../../../../../src/core/bodies/human/spec.ts");
+  const { modelSpec } = await import("../../../../../src/core/bodies/models.ts");
   /** Rock up's rise stage names, in their order. */
-  const names = stepUpRecipe(stepUpTuning(humanoidSpec(job.fall.model)), ROCK_UP).rise.map((one) => one.name);
+  const names = stepUpRecipe(stepUpTuning(modelSpec(job.fall.model)), ROCK_UP).rise.map((one) => one.name);
   /** The run's state of the ground skill running action `id` (`groundSkills`); none where no ground skill runs it. */
   const runOf = (mind, id) => mind?.skills?.actions?.executors?.find((one) => one?.live?.id === id)?.run ?? null;
   /** Where the ground Option asking action `id` began its try (`attempt`); null where none keeps one. */

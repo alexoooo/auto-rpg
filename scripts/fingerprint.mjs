@@ -1,4 +1,4 @@
-import { workerJobs } from "../research/worker-jobs.mjs";
+import { workerJobPool } from "../research/worker-jobs.mjs";
 import { isRefused } from "../src/core/refusal.ts";
 import { rulebook } from "../src/combat/rulebook.ts";
 /**
@@ -40,14 +40,14 @@ import { rulebook } from "../src/combat/rulebook.ts";
  * that runs one of them move and fails on any other that moves, so a change to one variation is
  * shown to move only the cases that run it. The engine is `CORE_ENGINE`'s (`tests/harness/core-stand.mjs`).
  *
- * `--relay` plays each arena fight a second time as a relay (`relayed`): every that many steps the
- * bout is saved and a fresh bout of its recipe, with new Minds, loads the save and plays on. A
- * relay must end on the save straight play ends on, and the command fails naming each fight whose
- * does not and where the two saves first differ. So what a Mind remembers from step to step is in
- * its saved state: a fresh bout drops whatever it keeps elsewhere. It does not drop what a module
- * keeps in a map of its own, it plays only the fights `arena` builds, it compares only the saves
- * the two end on, and it loads only into a bout that has not played. A count no decision period
- * divides (127) hands over at every phase of a Mind's decisions; 120 always at the same one.
+ * `--relay` plays each arena fight and each crypt again in legs of that many steps (`playLegs`): each leg is
+ * played by a fresh one made alike, with new Minds, from the save straight play left at the leg's start, and
+ * must end on the save straight play left at its end; so a relay of them ends where straight play does. The
+ * command fails naming each fight with a leg that does not, the leg's first step and where the two saves first
+ * differ. So what a Mind, and a crypt, remembers from step to step is in its saved state: a fresh one drops
+ * whatever it keeps elsewhere. It does not drop what a module keeps in a map of its own, it plays only the
+ * fights `arena` and `cryptFight` build, and it loads only into one that has not played. A count no decision
+ * period divides (127) hands over at every phase of a Mind's decisions; 120 always at the same one.
  *
  * `--character` prints instead what the Character Lab's checks measure on its two models: the
  * lines a change to `scripts/character-lab/validation.mjs` or `contact.mjs` must leave as they were.
@@ -61,6 +61,7 @@ import { rulebook } from "../src/combat/rulebook.ts";
 import { createHash } from "node:crypto";
 import { mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { isDeepStrictEqual, parseArgs } from "node:util";
+import { deserialize, serialize } from "node:v8";
 import { isMainThread, parentPort } from "node:worker_threads";
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine.js";
 import { LoadAssetContainerAsync } from "@babylonjs/core/Loading/sceneLoader.js";
@@ -70,8 +71,8 @@ import { Logger } from "@babylonjs/core/Misc/logger.js";
 import { Scene } from "@babylonjs/core/scene.js";
 import "@babylonjs/loaders/glTF/index.js";
 import { SIDES } from "../src/game/arena/duel.ts";
-import { CHARACTERS, WEAPONS, clipFor } from "../src/game/appearance/characters.ts";
-import { controlCharacter, controlsFor, defaultControl, readControls, readMinds, LAB_MIND } from "../src/app/node/setup.ts";
+import { CHARACTERS, WEAPONS, clipFor, shownGroups } from "../src/game/appearance/characters.ts";
+import { controlsFor, defaultControl, recipeOf, LAB_MIND } from "../src/app/node/setup.ts";
 import { SERVO_SECONDS, commandsBody } from "../src/control/body.ts";
 import { stockBody } from "../src/app/stock-body.ts";
 import { loadoutKey } from "../src/core/bodies/items/carried.ts";
@@ -83,7 +84,8 @@ import { saveState } from "../src/core/state.ts";
 import { STAND_ORDERS } from "../src/minds/orders.ts";
 import { drillTrials, meanValue, playTrial, subjectOf } from "../research/drill-trials.mjs";
 import { readFought } from "../src/evaluation/strike/fought.ts";
-import { BODY_MODELS, HUMANOID_MODELS, modelSpec } from "../src/core/bodies/models.ts";
+import { BODY_MODELS, HUMANOID_MODELS, modelCharacter, modelSpec } from "../src/core/bodies/models.ts";
+import { runMap } from "../src/game/dungeon/run.ts";
 import { createMind } from "../src/minds/seat/create-mind.ts";
 import { generateCryptDungeon } from "../src/game/dungeon/crypt-dungeon.ts";
 import { CryptWeathering } from "../src/app/browser/dungeon/crypt-weathering.ts";
@@ -91,7 +93,7 @@ import { generateLevel } from "../src/game/dungeon/level.ts";
 import { referenceChamber } from "../src/game/dungeon/reference.ts";
 import { clearSegment, distance, findPath, reveal, walkable } from "../src/game/dungeon/map.ts";
 import { cutawayShader, REFERENCE_LOOK } from "../src/app/browser/dungeon/reference-look.ts";
-import { createDungeonRun, crowdFight, labActor } from "../src/app/node/game.ts";
+import { createDungeonRun, crowdFight, defaultFighters, labActor } from "../src/app/node/game.ts";
 import { revealScenery } from "../src/app/browser/dungeon/scenery-visibility.ts";
 import { startLocomotion } from "../src/game/lab/locomotion-mode.ts";
 import { TRACKS, trackOf } from "../src/game/lab/track.ts";
@@ -116,7 +118,7 @@ const { values: ASKED } = parseArgs({ options: {
   full: { type: "boolean" }, fresh: { type: "boolean" }, workers: { type: "string" }, character: { type: "boolean" }, only: { type: "string" }, json: { type: "string" }, compare: { type: "string" },
   trials: { type: "string" }, variation: { type: "string", multiple: true }, relay: { type: "string" },
 } });
-/** How many steps a relay's bout plays before a fresh one takes over (`--relay`); null where no relay is asked. */
+/** How many steps a relay's leg plays (`--relay`); null where no relay is asked. */
 const RELAY = ASKED.relay === undefined ? null : Number(ASKED.relay);
 if (RELAY !== null && !(Number.isInteger(RELAY) && RELAY > 0)) throw new Error(`--relay takes a whole number of steps, not ${ASKED.relay}`);
 
@@ -195,26 +197,37 @@ function downMeter(body, hz) {
   };
 }
 
+/** How many legs of a relay one lane plays at a time: each makes its fight afresh, about a third of a leg's time in the Crypt. */
+const LEGS_AT_ONCE = 3;
+
+/** The legs the worker is to play now in place of its case (`playLegs`): each its first step, and the saves it goes from and to; null to play the case. */
+let LEGS = null;
+
+/** What straight play leaves for its legs: `take` before each step and once at the end, a save every `RELAY` steps and the last (`saves`). */
+function legKeeper(save) {
+  const saves = [];
+  let step = 0;
+  return {
+    take() { if (RELAY !== null && step++ % RELAY === 0) saves.push(serialize(save())); },
+    saves() { return RELAY === null ? {} : { saves: [...saves, serialize(save())], steps: step }; },
+  };
+}
+
 /**
- * **The save a relay of `recipe` ends on** after `steps` steps: every `every` steps the bout is
- * saved, a fresh bout of the recipe loads the save, and play goes on in the fresh one. Its Minds
- * are new, so they hold only what the save holds; a Mind the load starts fresh is a defect here.
+ * **Where the first of `LEGS` to end elsewhere than straight play did differs from it**, null where none does. `make` makes the
+ * fight afresh for each: `load` puts a save in it, `step` plays its step of that number, `save` saves it.
  */
-async function relayed(recipe, every, steps) {
-  let bout = await buildBout(recipe, { engine: BOUT_ENGINE });
-  try {
-    for (let done = 0; done < steps; done++) {
-      if (done > 0 && done % every === 0) {
-        const saved = bout.duel.save();
-        bout.dispose();
-        bout = await buildBout(recipe, { engine: BOUT_ENGINE });
-        const fresh = bout.duel.load(saved);
-        if (fresh.length > 0) throw new Error(`a relay's load at step ${done} started fresh the mind of ${fresh.join(" and ")}`);
-      }
-      bout.world.step();
-    }
-    return bout.duel.save();
-  } finally { bout.dispose(); }
+async function playLegs(make) {
+  for (const { first, last, from, to } of LEGS) {
+    const fight = await make();
+    try {
+      fight.load(deserialize(from));
+      for (let step = first; step < last; step++) fight.step(step);
+      const where = saveDifference(deserialize(to), deserialize(serialize(fight.save())));
+      if (where) return `from step ${first} to ${last}, ${where}`;
+    } finally { fight.dispose(); }
+  }
+  return null;
 }
 
 /** **Where two saves first differ**, a path from `at` and the two values there; null where they are deeply equal (`isDeepStrictEqual`). */
@@ -247,16 +260,22 @@ const saveDifference = (straight, relay) => difference(straight.state, relay.sta
  * goes on moving, and so does the balance under it. Its record has the pose, the bout's state and the
  * physics' bytes at the verdict and 2 s on, the verdict and the blows; with `watch`, also how long that
  * side was down and which minds had its body (`downMeter`), over the whole case. Under `--relay` it
- * is told with `relay`: where the save a relay of it ends on differs from its own (`relayed`,
- * `saveDifference`), null where nowhere.
+ * is told with its legs' saves (`legKeeper`).
  */
 async function arena(asked, { watch } = {}) {
   const recipe = { ...asked, capSeconds: FIGHT_SECONDS };
+  if (LEGS) return playLegs(async () => {
+    const { world, duel, dispose } = await buildBout(recipe, { engine: BOUT_ENGINE });
+    return { step: () => world.step(), save: () => duel.save(), dispose, load(saved) {
+      const fresh = duel.load(saved);
+      if (fresh.length > 0) throw new Error(`a relay's load started fresh the mind of ${fresh.join(" and ")}`);
+    } };
+  });
   const { world, duel, dispose } = await buildBout(recipe, { engine: BOUT_ENGINE });
   try {
     const trace = traceOf(SIDES.map((side) => duel.duelists[side].built));
-    const meter = watch ? downMeter(duel.duelists[watch].body, world.hz) : null;
-    const step = () => { world.step(); trace.take(); meter?.take(); };
+    const meter = watch ? downMeter(duel.duelists[watch].body, world.hz) : null, legs = legKeeper(() => duel.save());
+    const step = () => { legs.take(); world.step(); trace.take(); meter?.take(); };
     const taken = () => {
       const { physics, state } = duel.save();
       return { pose: trace.digest(), state: stateDigest(state), physics: digestOf(createHash("sha256").update(physics)) };
@@ -270,9 +289,8 @@ async function arena(asked, { watch } = {}) {
     const later = taken();
     const down = meter ? { down: `${watch} ${meter.reading()}` } : {};
     const variations = variationsOf(SIDES.map((side) => duel.duelists[side]));
-    const relay = RELAY === null ? {} : { relay: saveDifference(duel.save(), await relayed(recipe, RELAY, world.steps)) };
     return {
-      ...relay,
+      ...legs.saves(),
       line: `${verdict}, blows ${blows}, ${down.down ? `${down.down}, ` : ""}pose ${then.pose}, 2 s on ${later.pose}`,
       record: { pose: `${then.pose} ${later.pose}`, state: `${then.state} ${later.state}`, physics: `${then.physics} ${later.physics}`, verdict, blows, ...down, variations },
     };
@@ -407,25 +425,44 @@ function faceToFace(seed, gap) {
   throw new Error(`seed ${seed}: no open floor ${gap} m from the first spawn`);
 }
 
-/** `seconds` of the crypt `options` make, each of `told` (a second, and what a person does to the run then) done as its second comes: every body built so far, each step. */
+/** Do to `run` what a person does to it as its step `i` comes: those of `told`, each a second and what is done then. */
+function tell(run, told, i) {
+  for (const [second, act] of told) if (Math.ceil(second * run.world.hz) === i) act(run);
+}
+
+/**
+ * `seconds` of the crypt `options` makes, its map made with it, since its doors open, each of `told` (a second, and what a person
+ * does to the run then) done as its second comes: every body built so far, each step. Under `--relay` it is told with its legs'
+ * saves (`legKeeper`), and with how many bodies joined it part way.
+ */
 async function cryptFight(options, { seconds = 12, told = [] } = {}) {
-  const run = admitted(createDungeonRun({ ...options, engine: await freshEngine() }));
+  const make = async () => admitted(createDungeonRun({ ...options(), engine: await freshEngine() }));
+  if (LEGS) return playLegs(async () => {
+    const run = await make();
+    return { load: (saved) => run.load(saved), step(i) { tell(run, told, i); run.step(); }, save: () => run.save(), dispose: () => run.dispose() };
+  });
+  const run = await make();
   try {
     const trace = traceOf({ *[Symbol.iterator]() { for (const actor of run.actors) if (actor.fighter) yield actor.fighter.built; } });
-    let next = 0;
+    const first = run.actors.filter((actor) => actor.fighter).length, legs = legKeeper(() => run.save());
     for (let i = 0; i < seconds * run.world.hz && run.status === "playing"; i++) {
-      for (; next < told.length && told[next][0] * run.world.hz <= i; next++) told[next][1](run);
+      legs.take();
+      tell(run, told, i);
       run.step();
       trace.take();
     }
     const fighters = run.actors.flatMap((actor) => actor.fighter ? [actor.fighter] : []), pose = trace.digest();
-    return { line: `${run.status} at step ${run.world.steps}, bodies ${fighters.length}, blows ${run.blows.length}, pose ${pose}`,
+    return { ...legs.saves(), joined: fighters.length - first,
+      line: `${run.status} at step ${run.world.steps}, bodies ${fighters.length}, blows ${run.blows.length}, pose ${pose}`,
       record: { pose, blows: run.blows.length, variations: variationsOf(fighters) } };
   } finally { run.dispose(); }
 }
 
 /** A point `x`, `z` m from where the run's party starts. */
 const fromStart = (run, x, z) => ({ x: run.map.start.x + x, z: run.map.start.z + z });
+
+/** Seed 1's run on `layout` with a Rogue following the Warrior. */
+const ledTwo = (layout) => ({ seed: 1, layout, fighters: defaultFighters(layout, ["warrior", "rogue"]) });
 
 /** What a person tells a party of two, one after another: every command there is, to both, to one and by the keys. */
 const TOLD = [
@@ -538,7 +575,7 @@ async function character(id) {
             forearmExpansion(regions[side], points, elbow, wrist),
           ]));
         }
-        for (const held of WEAPONS[weapon].groups) {
+        for (const held of shownGroups(weapon)) {
           const grip = surface(mesh(`${held}__grip`));
           for (const pad of PADS) {
             const patch = regions[GRIP_HAND[held]][pad].map((i) => points[i]), distances = gripDistances(patch, grip);
@@ -598,16 +635,13 @@ function sight(seed) {
 
 const range = (n) => Array.from({ length: n }, (_, i) => i);
 const loadoutName = (loadout) => loadout.left === "empty" ? loadout.right : loadoutKey(loadout);
-/** A recipe's attributes where a side's preset names its character (`controlCharacter`), as the Arena builds it; else none. */
-const characters = (left, right) => {
-  const sides = { left: controlCharacter(left), right: controlCharacter(right) };
-  return Object.keys(sides.left).length + Object.keys(sides.right).length > 0 ? { attributes: sides } : {};
-};
 /** An arena bout of `left` and `right` under the controllers and per-hand loadouts a link names, each side as the link reads it. */
 const controlled = (left, right, controls, loadouts) => {
-  const search = `?matchup=${left},${right}&control=${controls}&left.loadout=${loadoutKey(loadouts.left)}&right.loadout=${loadoutKey(loadouts.right)}`;
+  const [leftControl, rightControl] = controls.split(",");
+  const side = (scope, model, control) => `${scope}.character=${modelCharacter(model)}&${scope}.control=${control}&${scope}.loadout=${loadoutKey(loadouts[scope])}`;
+  const search = `?${side("left", left, leftControl)}&${side("right", right, rightControl)}`;
   return { name: `arena ${left} v ${right}, ${controls}, ${loadoutKey(loadouts.left) === loadoutKey(loadouts.right) ? loadoutName(loadouts.left) : `${loadoutName(loadouts.left)} v ${loadoutName(loadouts.right)}`}`,
-    run: () => { const read = readControls(search); return arena({ left, right, loadouts, minds: readMinds(search), ...characters(read.left, read.right) }); } };
+    run: () => arena(recipeOf(search, "open")) };
 };
 const rightHand = (right) => ({ left: "empty", right });
 const both = (held) => ({ left: rightHand(held), right: rightHand(held) });
@@ -714,11 +748,12 @@ const TABLE_CASES = firstOfEach(tableCells().flatMap((cell) => cell.readings.map
  */
 const RUNG_CASES = [
   ["straight-punch", "empty", "letgo", "fist"], ["straight-punch", "empty", "letgo-punched", "fist"], ["straight-punch", "empty", "fight", "fist"],
-  ["low-kick", "empty", "low-lying", "foot"], ["club-blow", "club", "swing-motion", "energy"],
+  ["low-kick", "empty", "low-lying", "foot"], ["club-swing/trunk", "club", "swing-motion", "energy"],
 ].map(([action, held, protocol, hit]) => {
-  const loadout = rightHand(held), subject = `option-ranked/${action}${held === "empty" ? "" : `@${loadoutKey(loadout)}`}`;
+  const loadout = rightHand(held), [skill, variation] = action.split("/");
+  const subject = `option-ranked/${skill}${held === "empty" ? "" : `@${loadoutKey(loadout)}`}${variation === undefined ? "" : `+${action}`}`;
   return { name: `rung man ${action} ${loadoutKey(loadout)}, strike/${protocol}`, full: true,
-    run: () => readingPlayed({ body: "man", loadout, skill: action }, { drill: "strike", protocol, subject, judge: "strike", hit }) };
+    run: () => readingPlayed({ body: "man", loadout, skill }, { drill: "strike", protocol, subject, judge: "strike", hit }) };
 });
 const DATA_CASES = [
   { name: "data: straight-punch", run: () => {
@@ -735,7 +770,7 @@ const DATA_CASES = [
  */
 const crowdOf = (left, right, rest) => {
   const recipe = crowdFight(0);
-  return { ...recipe, left: { ...recipe.left, count: left }, right: { ...recipe.right, count: right }, ...rest };
+  return { ...recipe, left: recipe.left.slice(0, left), right: recipe.right.slice(0, right), ...rest };
 };
 const CROWD_CASES = [
   { name: "crowd man 2 v 2, sword v club, drained",
@@ -745,6 +780,12 @@ const CROWD_CASES = [
 ];
 /** The cases in the order they print, the long ones first so that the lanes stay full. One marked `full` is played by the full run alone. */
 const CASES = [
+  ...[1, 2].map((seed) => ({ name: `crypt fight, seed ${seed}`, run: () => cryptFight(() => ({ seed, layout: faceToFace(seed, 4) })) })),
+  { name: "crypt, the Level-clearer in a battle", run: () => cryptFight(() => ({ seed: 1201, layout: referenceChamber(1201), party: { kind: "clearer" } }), { seconds: 20 }) },
+  { name: "crypt, the Level-clearer leading two out", run: () => cryptFight(() => ({ ...ledTwo(admitted(runMap({ seed: 1 }))), party: { kind: "clearer" } }), { seconds: 24 }) },
+  { name: "crypt, the Level-clearer outnumbered", run: () => cryptFight(() => ({ seed: 2, layout: faceToFace(2, 4), party: { kind: "clearer" } }), { seconds: 24 }) },
+  { name: "crypt, two led by a person", run: () => cryptFight(() => ledTwo(faceToFace(1, 6)), { seconds: 20, told: TOLD }) },
+  { name: "crypt, two led by a person and the Level-clearer", run: () => cryptFight(() => ({ ...ledTwo(faceToFace(1, 6)), party: { kind: "clearer" } }), { seconds: 20, told: TOLD }) },
   ...[["man", "woman"], ["skeleton", "man"], ["woman", "skeleton"]]
     .map(([left, right]) => ({ name: `arena ${left} v ${right}`, run: () => arena({ left, right }) })),
   // The sample plays each mind with one of its loadouts, the minds taking them in turn.
@@ -764,12 +805,6 @@ const CASES = [
   { name: "bare: seeded nonzero network", run: () => arena(seededBareRecipe()) },
   ...entrantRecipes().map(({ name, recipe }) => ({ name, run: () => arena(recipe) })),
   ...[...HUMANOID_MODELS, "reptile"].map((model) => ({ name: `stand ${model}`, run: () => stand(model) })),
-  ...[1, 2].map((seed) => ({ name: `crypt fight, seed ${seed}`, run: () => cryptFight({ seed, layout: faceToFace(seed, 4) }) })),
-  { name: "crypt, the Level-clearer in a battle", run: () => cryptFight({ seed: 1201, layout: referenceChamber(1201), party: { kind: "clearer" } }, { seconds: 20 }) },
-  { name: "crypt, the Level-clearer leading two out", run: () => cryptFight({ seed: 1, companions: ["woman"], party: { kind: "clearer" } }, { seconds: 24 }) },
-  { name: "crypt, the Level-clearer outnumbered", run: () => cryptFight({ seed: 2, layout: faceToFace(2, 4), party: { kind: "clearer" } }, { seconds: 24 }) },
-  { name: "crypt, two led by a person", run: () => cryptFight({ seed: 1, layout: faceToFace(1, 6), companions: ["woman"] }, { seconds: 20, told: TOLD }) },
-  { name: "crypt, two led by a person and the Level-clearer", run: () => cryptFight({ seed: 1, layout: faceToFace(1, 6), companions: ["woman"], party: { kind: "clearer" } }, { seconds: 20, told: TOLD }) },
   ...["man", "woman"].flatMap((model) => [
     { name: `lab run, circle, ${model}`, run: () => labRun(model) },
   ]),
@@ -795,9 +830,18 @@ if (isMainThread) {
   const lanes = Number(ASKED.workers ?? defaultLanes()), from = Date.now();
   const lines = new Array(CASES.length);
   for (const id of chosen) lines[id] = kept[CASES[id].name];
-  await workerJobs(played, { lanes,
-    create: (signal) => simulationWorker(new URL(import.meta.url), { argv: process.argv.slice(2), signal }),
-    result: ({ told }, id) => { lines[id] = told; return told; } });
+  const pool = workerJobPool({ lanes, result: ({ told }) => told,
+    create: (signal) => simulationWorker(new URL(import.meta.url), { argv: process.argv.slice(2), signal }) });
+  /** Case `id` played, and then the legs of its relay, where it was told with their saves. */
+  const play = async (id) => {
+    const [{ saves, steps, ...told }] = await pool.run([{ id }]);
+    lines[id] = told;
+    if (!saves) return;
+    const legs = saves.slice(1).map((to, i) => ({ first: i * RELAY, last: Math.min(steps, (i + 1) * RELAY), from: saves[i], to }));
+    const parts = Array.from({ length: Math.ceil(legs.length / LEGS_AT_ONCE) }, (_, i) => legs.slice(i * LEGS_AT_ONCE, (i + 1) * LEGS_AT_ONCE));
+    lines[id].relay = (await pool.run(parts.map((some) => ({ id, legs: some })))).find((where) => where !== null) ?? null;
+  };
+  try { await Promise.all(played.map(play)); } finally { await pool.close(); }
   for (const id of chosen) console.log(`${CASES[id].name}: ${lines[id].line}`);
   console.log(`played ${played.length} cases in ${((Date.now() - from) / 1000).toFixed(0)} s`);
   if (played.length && file) await keep(file, { ...stored, ...Object.fromEntries(played.map((id) => [CASES[id].name, { line: lines[id].line, record: lines[id].record }])) });
@@ -831,15 +875,18 @@ if (isMainThread) {
   if (RELAY !== null) {
     const fights = chosen.filter((id) => lines[id].relay !== undefined), apart = fights.filter((id) => lines[id].relay !== null);
     for (const id of apart) console.log(`RELAY DIFFERS: ${CASES[id].name}: ${lines[id].relay}`);
-    console.log(`a relay every ${RELAY} steps: ${apart.length ? `${apart.length} of ${fights.length} fights end on another save than straight play's` : fights.length ? `each of ${fights.length} fights ends on straight play's save` : "none of the cases asked for is an arena fight, so nothing was relayed"}`);
+    console.log(`a relay every ${RELAY} steps: ${apart.length ? `${apart.length} of ${fights.length} fights have a leg that ends on another save than straight play's` : fights.length ? `each leg of ${fights.length} fights ends on straight play's save` : "none of the cases asked for is an arena fight or a crypt, so nothing was relayed"}`);
+    const joined = fights.filter((id) => lines[id].joined);
+    if (joined.length) console.log(`bodies joined part way in ${joined.map((id) => CASES[id].name).join("; ")}`);
     if (apart.length || !fights.length) process.exitCode = 1;
   }
 } else {
   // One case at a time: each is answered only when it is done. A case answers its line, or its line and record; a line alone is its pose.
-  parentPort.on("message", async (id) => {
+  parentPort.on("message", async ({ id, legs = null }) => {
     try {
+      LEGS = legs;
       const told = await CASES[id].run();
-      parentPort.postMessage({ told: typeof told === "string" ? { line: told, record: { pose: told } } : told });
+      parentPort.postMessage({ told: typeof told === "string" && !legs ? { line: told, record: { pose: told } } : told });
     }
     catch (error) { parentPort.postMessage({ error: String(error?.stack ?? error) }); }
   });

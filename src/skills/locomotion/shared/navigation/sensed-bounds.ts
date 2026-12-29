@@ -205,6 +205,46 @@ export function ownShapesOf(spec: BodySpec): readonly OwnSegment[] {
   return own;
 }
 
+/**
+ * **The least and most height of `foe`'s colliders where it is sensed**, m, what it holds among them: `sensedBounds`' own, to the
+ * last digit, with nothing made for any collider. Infinite where it has none.
+ */
+export function sensedHeights(foe: BodySense): { readonly low: number; readonly high: number } {
+  const locals = localsOf(foe.spec);
+  const poses = POSES.get(foe.spec);
+  let low = Infinity;
+  let high = -Infinity;
+  for (const [name, shapes] of locals) {
+    const sensed = foe.segments.get(name);
+    if (!sensed) continue;
+    const { x: qx, y: qy, z: qz, w: qw } = sensed.rotation;
+    const at = sensed.position.y;
+    for (let i = 0; i < shapes.length; i++) {
+      const { points, radius } = i === 0 ? poses?.get(name)?.[sensed.configuration ?? ""] ?? shapes[0]! : shapes[i]!;
+      let least = Infinity;
+      let most = -Infinity;
+      for (let n = 0; n < points.length; n++) {
+        const p = points[n]!;
+        const vx = p[0];
+        const vy = p[1];
+        const vz = p[2];
+        // The height of the point as `Vector3.applyRotationQuaternionToRef` turns it.
+        const y = vy + qw * (2 * (qz * vx - qx * vz)) + qz * (2 * (qy * vz - qz * vy)) - qx * (2 * (qx * vy - qy * vx)) + at;
+        if (y < least) least = y;
+        if (y > most) most = y;
+      }
+      least -= radius;
+      most += radius;
+      // By way of the box's centre and size, as `boundsOf` states it, so that the two round alike.
+      const centre = (least + most) / 2;
+      const half = (most - least) / 2;
+      low = Math.min(low, centre - half);
+      high = Math.max(high, centre + half);
+    }
+  }
+  return { low, high };
+}
+
 /** Detached current world bounds for body and held colliders; no visual geometry or engine handles. */
 export function sensedBounds(foe: BodySense): readonly SolidSense[] {
   return worldShapes(foe).map(boundsOf);

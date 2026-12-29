@@ -1,6 +1,6 @@
 /**
  * **The core's Node stand**: one body built from a spec, on a ground, in a world of its own on the
- * engine `CORE_ENGINE` names (the game's, `DEFAULT_ENGINE`, unless named: `CORE_ENGINE=<name> npm test`).
+ * engine `CORE_ENGINE` names (the game's, `DEFAULT_ENGINE`, unless named).
  *
  * The core's world (`createWorld`, `src/core/world/world.ts`) steps the engine, as the page does. The body is built through `buildBody`
  * and nothing else, so what the stand reads is what the spec states. Bodies never sleep: the

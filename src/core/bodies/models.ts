@@ -1,4 +1,4 @@
-import { HUMANOID_MODELS, humanoidSpec, humanoidSpecChecked, type HumanoidModel } from "./human/spec.ts";
+import { humanoidSpecChecked, type HumanoidAnatomy } from "./human/spec.ts";
 import { PHYSIQUE_ATTRIBUTES, type Physique } from "./human/physique.ts";
 import { BOUT_HASTE } from "./human/attributes.ts";
 import { withVariations, type BodySpec, type SkillChoices } from "./spec/body.ts";
@@ -7,8 +7,8 @@ import { quadrupedSpec, type QuadrupedData } from "./quadruped/spec.ts";
 import { deepFreeze } from "../state.ts";
 import { isRefused, type Refused } from "../refusal.ts";
 import { canHold } from "./human/grip.ts";
-import { loadoutFaults, withLoadout, withLoadoutChecked, type Loadout } from "./items/carried.ts";
-import { attributesError, type AttributeOverrides, type CharacterAttributes } from "./character-attributes.ts";
+import { loadoutFaults, readLoadout, withLoadout, withLoadoutChecked, type Loadout } from "./items/carried.ts";
+import { attributesError, type AttributeOverrides, type BodyNumbers, type CharacterAttributes } from "./character-attributes.ts";
 import { sourced } from "../quantity.ts";
 import { quantityAdmission } from "./spec/admission.ts";
 import { bodyIntersections } from "./spec/clearance.ts";
@@ -18,15 +18,19 @@ import { dataInCode } from "../../core/data/asset.ts";
 const reptileBody = dataInCode(new URL("../../../assets/reptile/body.bin", import.meta.url)) as QuadrupedData;
 const ratBody = dataInCode(new URL("../../../assets/rat/body.bin", import.meta.url)) as QuadrupedData;
 
-/** Models available to game builders, independent of a family's anatomical constructor. */
-export type BodyModel = HumanoidModel | "reptile" | "rat";
-export const BODY_MODELS: readonly BodyModel[] = Object.freeze([...HUMANOID_MODELS, "reptile", "rat"]);
+/**
+ * **Every body**, by its entry in `assets/characters/characters.json` (`bodies`), in the file's order. An entry is the whole of a
+ * body on an anatomy the core has (`ANATOMIES`), each layer reading its own part of it: its anatomy, hit points, steadiness and
+ * own character here; what it holds (`src/game/model-loadouts.ts`); what the Crypt asks of it (`src/game/dungeon/actors.ts`);
+ * how it looks (`src/game/appearance/models.ts`); and the Mind it plays (`src/app/catalog.ts`).
+ */
+export type BodyModel = keyof typeof characters.bodies;
+export const BODY_MODELS: readonly BodyModel[] = Object.freeze(Object.keys(characters.bodies) as BodyModel[]);
 /** Whether `model` is a body model (`BODY_MODELS`): a body's spec may name a model that is none of them. */
 export const isBodyModel = (model: string): model is BodyModel => (BODY_MODELS as readonly string[]).includes(model);
-export { HUMANOID_MODELS, type HumanoidModel };
 
 /**
- * A model with explicit attribute overrides, omitted fields inheriting that model's defaults; the
+ * A model with explicit attribute overrides, omitted fields inheriting its character's own; the
  * character it is (`CHARACTERS`), its model's own where it names none; and the skills it has
  * chosen (`SkillChoices`), its character's where it names none.
  */
@@ -48,39 +52,37 @@ export interface ResolvedCharacter {
   readonly spec: BodySpec;
 }
 
-/** **A body family's entry** (`FAMILIES`): its unmodified anatomy, and that anatomy under a physique and haste. */
-interface Family {
-  spec(model: BodyModel): BodySpec;
-  physique(model: BodyModel, original: BodySpec, physique: Physique, haste: number): BodySpec | Refused;
+/** **An anatomy** (`ANATOMIES`): the body it makes with an entry's numbers, and that body under a physique and haste. */
+interface Anatomy {
+  readonly humanoid: boolean;
+  spec(body: BodyNumbers): BodySpec;
+  physique(body: BodyNumbers, original: BodySpec, physique: Physique, haste: number): BodySpec | Refused;
 }
 
-const HUMANOID: Family = deepFreeze({
-  spec: (model: BodyModel) => humanoidSpec(model as HumanoidModel),
-  physique: (model: BodyModel, _original: BodySpec, physique: Physique, haste: number) =>
-    humanoidSpecChecked(model as HumanoidModel, physique, haste),
+const humanoid = (anatomy: HumanoidAnatomy): Anatomy => deepFreeze({
+  humanoid: true,
+  spec(body: BodyNumbers) {
+    const spec = humanoidSpecChecked(anatomy, body);
+    if (isRefused(spec)) throw new Error(spec.refused);
+    return spec;
+  },
+  physique: (body: BodyNumbers, _original: BodySpec, physique: Physique, haste: number) =>
+    humanoidSpecChecked(anatomy, body, physique, haste),
 });
-/** A quadruped's family over its body file: the reptile's sprawl, or the rat's legs under its trunk. */
-const quadruped = (data: Parameters<typeof quadrupedSpec>[0], source: Parameters<typeof quadrupedSpec>[2]): Family => deepFreeze({
-  spec: (model: BodyModel) => quadrupedSpec(data, model, source),
-  physique: (_model: BodyModel, original: BodySpec, physique: Physique, haste: number) => quadrupedPhysique(original, physique, haste) });
-const REPTILE = quadruped(reptileBody, "reptile-anatomy");
-const RAT = quadruped(ratBody, "rat-anatomy");
+/** A quadruped's anatomy over its body file: the reptile's sprawl, or the rat's legs under its trunk. */
+const quadruped = (data: Parameters<typeof quadrupedSpec>[0], source: Parameters<typeof quadrupedSpec>[2]): Anatomy => deepFreeze({
+  humanoid: false,
+  spec: (body: BodyNumbers) => quadrupedSpec(data, body, source),
+  physique: (_body: BodyNumbers, original: BodySpec, physique: Physique, haste: number) => quadrupedPhysique(original, physique, haste) });
 
-/** **Every model's family**: the one list a body family is added to in the core. */
-const FAMILIES: Readonly<Record<BodyModel, Family>> = Object.freeze({
-  man: HUMANOID,
-  woman: HUMANOID,
-  skeleton: HUMANOID,
-  reptile: REPTILE,
-  rat: RAT,
+/** **Every anatomy a body can be built on**, by the name its entry gives: the one list a new one is added to in the core. */
+const ANATOMIES: Readonly<Record<string, Anatomy>> = Object.freeze({
+  man: humanoid("man"),
+  woman: humanoid("woman"),
+  skeleton: humanoid("skeleton"),
+  reptile: quadruped(reptileBody, "reptile-anatomy"),
+  rat: quadruped(ratBody, "rat-anatomy"),
 });
-
-/** The family of a trusted model from `BODY_MODELS`. */
-function familyOf(model: BodyModel): Family {
-  const family = Object.hasOwn(FAMILIES, model) ? FAMILIES[model] : undefined;
-  if (!family) throw new Error(`unknown model ${String(model)}`);
-  return family;
-}
 
 /** **A character** (`CHARACTERS`): the body it is built on, its label, and the skills it holds unless it is given others. */
 export interface Character {
@@ -88,49 +90,86 @@ export interface Character {
   readonly label: string;
   readonly portrait?: string;
   readonly skills: SkillChoices;
+  /** Its attributes over its body's; absent, its body's. */
+  readonly attributes?: AttributeOverrides;
+  /** What it holds, as `loadoutKey` writes it, and the Mind it plays, each where it is not its body's. */
+  readonly items?: string;
+  readonly mind?: string;
+}
+
+/** What the core reads of a body's entry (`BODY_MODELS`): its anatomy, its numbers, its own character and what it holds. */
+interface BodyEntry extends Omit<BodyNumbers, "model"> {
+  readonly anatomy: string;
+  readonly character: string;
+  readonly items: string;
 }
 
 /**
- * **The characters and each model's own** (`assets/characters/characters.json`): as many characters
- * on a model as it likes, one of them the model's.
+ * **The bodies and the characters** (`assets/characters/characters.json`): as many characters
+ * on a body as it likes, one of them the body's own.
  */
 interface CharacterRegistry {
+  readonly bodies: Readonly<Record<BodyModel, BodyEntry>>;
   readonly characters: Readonly<Record<string, Character>>;
-  readonly models: Readonly<Record<BodyModel, string>>;
 }
 
-/** The characters' file as it is read, before `checkRegistry` admits it. */
+/** The file as it is read, before `checkRegistry` admits it. */
 interface RegistryFile {
-  readonly characters: Readonly<Record<string, {
-    readonly model: string;
-    readonly label: string;
-    readonly portrait?: string;
-    readonly skills: unknown;
-  }>>;
-  readonly models: Readonly<Record<string, string>>;
+  readonly bodies: Readonly<Record<string, BodyEntry>>;
+  readonly characters: Readonly<Record<string, Omit<Character, "model" | "skills"> & { readonly model: string; readonly skills: unknown }>>;
+}
+
+/** What a body's entry says, all but the last three of it always, and what a character's may: a misspelt word would be read by nobody. */
+const BODY_WORDS = ["anatomy", "hp", "steadiness", "character", "items", "mind", "art", "tint", "minds", "wears", "crypt"];
+const BODY_MAY = 3;
+const CHARACTER_WORDS = ["model", "label", "portrait", "skills", "attributes", "items", "mind"];
+
+/** The first word of `entry` that is none of `words`, or null. */
+function strayWord(entry: object, words: readonly string[]): string | null {
+  const stray = Object.keys(entry).find((word) => !words.includes(word));
+  return stray === undefined ? null : `nothing reads ${stray}`;
+}
+
+/** Why `items` name no item for each hand, or null. */
+const itemsError = (items: unknown): string | null =>
+  typeof items === "string" && readLoadout(items) ? null : `${String(items)} names no item for each hand`;
+
+/** Why `registry` has no such body, or null: an anatomy the core has, numbers a character can have, items there are, a character on it. */
+function bodyError(registry: RegistryFile, model: string): string | null {
+  const entry = registry.bodies[model]!;
+  const { anatomy, hp, steadiness, character, items } = entry;
+  const missing = BODY_WORDS.slice(0, -BODY_MAY).find((word) => !Object.hasOwn(entry, word));
+  const worded = missing === undefined ? strayWord(entry, BODY_WORDS) : `no ${missing}`;
+  if (worded) return `body ${model}: ${worded}`;
+  if (!Object.hasOwn(ANATOMIES, anatomy)) return `body ${model}: no anatomy called ${String(anatomy)}`;
+  const numbers = attributesError({ hp, steadiness });
+  if (numbers) return `body ${model}: ${numbers}`;
+  const held = itemsError(items);
+  if (held) return `body ${model}: ${held}`;
+  return Object.hasOwn(registry.characters, character) && registry.characters[character]!.model === model ? null
+    : `body ${model}'s character ${String(character)} is no character on it`;
 }
 
 /**
- * Why `registry` is no registry of characters, or null: each character on a known model holding
- * skills (`skillsError`), each model's own one of its characters.
+ * Why `registry` is no registry of bodies and characters, or null: each body one (`bodyError`), and each character on a known
+ * body, holding skills (`skillsError`).
  */
 function registryError(registry: RegistryFile): string | null {
+  for (const model of Object.keys(registry.bodies)) {
+    const fault = bodyError(registry, model);
+    if (fault) return fault;
+  }
   for (const [name, character] of Object.entries(registry.characters)) {
     if (!/^[a-z][a-z-]*$/.test(name)) return `character ${name}: a name of lower-case words`;
-    if (!Object.hasOwn(FAMILIES, character.model)) return `character ${name}: unknown model ${String(character.model)}`;
+    if (!Object.hasOwn(registry.bodies, character.model)) return `character ${name}: unknown model ${String(character.model)}`;
     if (typeof character.label !== "string" || !character.label) return `character ${name}: no label`;
     if (character.portrait !== undefined && (typeof character.portrait !== "string" || !character.portrait)) {
       return `character ${name}: invalid portrait`;
     }
-    const skills = skillsError(character.skills);
-    if (skills) return `character ${name}: ${skills}`;
-  }
-  for (const model of BODY_MODELS) {
-    const name = Object.hasOwn(registry.models, model) ? registry.models[model] : undefined;
-    if (name === undefined) return `model ${model} has no character`;
-    if (!Object.hasOwn(registry.characters, name) || registry.characters[name]!.model !== model) {
-      return `model ${model}'s character ${name} is no character on it`;
-    }
+    const { attributes, items } = character;
+    const fault = strayWord(character, CHARACTER_WORDS) ?? skillsError(character.skills)
+      ?? (attributes === undefined ? null : attributesError(attributes)) ?? (items === undefined ? null : itemsError(items));
+    if (fault) return `character ${name}: ${fault}`;
   }
   return null;
 }
@@ -145,6 +184,18 @@ const FILE: RegistryFile = deepFreeze(characters);
 checkRegistry(FILE);
 const REGISTRY: CharacterRegistry = FILE;
 
+/** The entry of a trusted model from `BODY_MODELS`. */
+function bodyOf(model: BodyModel): BodyEntry {
+  const body = Object.hasOwn(REGISTRY.bodies, model) ? REGISTRY.bodies[model] : undefined;
+  if (!body) throw new Error(`unknown model ${String(model)}`);
+  return body;
+}
+const anatomyOf = (model: BodyModel): Anatomy => ANATOMIES[bodyOf(model).anatomy]!;
+const numbersOf = (model: BodyModel): BodyNumbers => ({ model, hp: bodyOf(model).hp, steadiness: bodyOf(model).steadiness });
+
+/** The bodies on the human plan. */
+export const HUMANOID_MODELS: readonly BodyModel[] = Object.freeze(BODY_MODELS.filter((model) => anatomyOf(model).humanoid));
+
 /** **Every character's name** (`CHARACTERS`), in its registry's order. */
 export const CHARACTERS: readonly string[] = Object.freeze(Object.keys(REGISTRY.characters));
 
@@ -156,11 +207,7 @@ export function characterNamed(name: string): Character {
 }
 
 /** `model`'s own character's name: the one a model alone stands for. */
-export function modelCharacter(model: BodyModel): string {
-  const name = Object.hasOwn(REGISTRY.models, model) ? REGISTRY.models[model] : undefined;
-  if (name === undefined) throw new Error(`model ${String(model)} has no character`);
-  return name;
-}
+export const modelCharacter = (model: BodyModel): string => bodyOf(model).character;
 
 /** In a character override, `skill/-` replaces all of that skill's variations with none. */
 export const NO_VARIATION = "-";
@@ -180,7 +227,7 @@ export function characterSkills(model: BodyModel, variations: SkillChoices | und
 export function readCharacter(text: string | undefined): string | undefined {
   if (text === undefined) return undefined;
   if (Object.hasOwn(REGISTRY.characters, text)) return text;
-  return Object.hasOwn(REGISTRY.models, text) ? REGISTRY.models[text as BodyModel] : undefined;
+  return isBodyModel(text) ? modelCharacter(text) : undefined;
 }
 
 /** **`model`'s label**: its own character's. */
@@ -198,11 +245,17 @@ function skillsError(skills: unknown): string | null {
   return null;
 }
 
-/** Model defaults, including its own hit points and assistance capabilities. */
-export function characterDefaults(model: BodyModel): CharacterAttributes {
-  const spec = specOf(model);
+/** `model`'s anatomy as it is built, before any character's attributes. */
+function anatomyDefaults(model: BodyModel): CharacterAttributes {
+  const spec = plainSpec(model);
   return Object.freeze({ size: 1, weight: 1, strength: 1, speed: 1, hp: spec.wounds.hp.value,
     steadiness: spec.attributes.steadiness.value, haste: spec.attributes.haste.value, reaction: spec.attributes.reaction.value });
+}
+
+/** The attributes of the character `name` where nothing overrides them: its own, over its body's. */
+export function characterDefaults(name: string): CharacterAttributes {
+  const { model, attributes } = characterNamed(name);
+  return Object.freeze({ ...anatomyDefaults(model), ...attributes });
 }
 
 /** Geometry validation depends only on geometric modifiers; each model retains its most recent valid configurations. */
@@ -221,7 +274,7 @@ function scalingRefusal(model: BodyModel, physique: Physique, haste: number, def
     // An adjacent representable factor keeps a modifier active without changing the body's geometry materially.
     const active = 1 + Number.EPSILON;
     const neutral = Object.fromEntries(keys.map((name) => [name, active]));
-    const made = familyOf(model).physique(model, specOf(model), neutral,
+    const made = anatomyOf(model).physique(numbersOf(model), plainSpec(model), neutral,
       haste === defaultHaste ? defaultHaste : Number.EPSILON);
     if (isRefused(made)) throw new Error(`a model's neutral scaling rules do not build: ${made.refused}`);
     templates.set(key, template = deepFreeze(made));
@@ -248,15 +301,15 @@ function scalingRefusal(model: BodyModel, physique: Physique, haste: number, def
 export function resolveCharacterChecked(character: CharacterConfig): ResolvedCharacter | Refused {
   const { model } = character;
   const overrides = character.attributes ?? {};
-  if (!Object.hasOwn(FAMILIES, model)) return { refused: `unknown model ${String(model)}` };
+  if (!isBodyModel(model)) return { refused: `unknown model ${String(model)}` };
   const name = character.character ?? modelCharacter(model);
   if (!Object.hasOwn(REGISTRY.characters, name)) return { refused: `unknown character ${String(name)}` };
   if (REGISTRY.characters[name]!.model !== model) return { refused: `character ${name} is no ${model}` };
   const invalid = attributesError(overrides) ?? (character.skills === undefined ? null : skillsError(character.skills));
   if (invalid) return { refused: invalid };
   const skills = character.skills === undefined ? REGISTRY.characters[name]!.skills : deepFreeze([...character.skills]);
-  const defaults = characterDefaults(model);
-  const attributes = Object.freeze({ ...defaults,
+  const defaults = anatomyDefaults(model);
+  const attributes = Object.freeze({ ...characterDefaults(name),
     ...Object.fromEntries(Object.entries(overrides).filter(([, value]) => value !== undefined)) }) as CharacterAttributes;
   const physique = Object.fromEntries(PHYSIQUE_ATTRIBUTES.filter(key => attributes[key] !== 1).map(key => [key, attributes[key]]));
   const changed = Object.keys(physique).length > 0 || attributes.haste !== defaults.haste;
@@ -264,7 +317,7 @@ export function resolveCharacterChecked(character: CharacterConfig): ResolvedCha
     const invalid = scalingRefusal(model, physique, attributes.haste, defaults.haste);
     if (invalid) return invalid;
   }
-  let spec = !changed ? specOf(model) : familyOf(model).physique(model, specOf(model), physique, attributes.haste);
+  let spec = !changed ? plainSpec(model) : anatomyOf(model).physique(numbersOf(model), plainSpec(model), physique, attributes.haste);
   if (isRefused(spec)) return spec;
   if (attributes.hp !== defaults.hp) {
     const hp = sourced(attributes.hp, "HP", "hp-pool", "a character's configured hit points");
@@ -307,11 +360,25 @@ export function modelSpec(model: BodyModel, physique?: Physique, attributes: { r
   return resolveCharacter({ model, attributes: { ...physique, ...attributes } }).spec;
 }
 
-/** Each model's spec, read once, for what its body can do. */
+const plain = new Map<BodyModel, BodySpec>();
+/**
+ * `model`'s anatomy as it was authored, whatever attributes its own character has, read once: what a body's attributes are
+ * applied to, and what a skin fitted to that anatomy is stretched from (`skinReference`).
+ */
+export function plainSpec(model: BodyModel): BodySpec {
+  let spec = plain.get(model);
+  if (!spec) {
+    spec = deepFreeze({ ...anatomyOf(model).spec(numbersOf(model)), skills: characterNamed(modelCharacter(model)).skills });
+    plain.set(model, spec);
+  }
+  return spec;
+}
+
+/** Each model's own character's spec, read once, for what its body can do. */
 const specs = new Map<BodyModel, BodySpec>();
 function specOf(model: BodyModel): BodySpec {
   let spec = specs.get(model);
-  if (!spec) specs.set(model, spec = deepFreeze({ ...familyOf(model).spec(model), skills: characterNamed(modelCharacter(model)).skills }));
+  if (!spec) specs.set(model, spec = resolveCharacter({ model }).spec);
   return spec;
 }
 

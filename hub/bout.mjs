@@ -8,7 +8,6 @@
 import { buildBout } from "../src/app/node/evaluation.ts";
 import { boutSearch } from "../src/app/hub/facts.ts";
 import { recipeOf } from "../src/app/node/setup.ts";
-import { arenaAttributes } from "../src/game/arena/matchup.ts";
 import { BOUT_ENGINE } from "../research/bout.mjs";
 
 /** How far apart the two start, m: the empty-hand league's gaps. */
@@ -20,6 +19,5 @@ export const gapsOf = (starts = null) => !starts ? GAPS
 
 /** The bout's `{ world, duel, dispose }`. */
 export function builtBout(a, b, gap) {
-  const search = boutSearch(a, b, gap);
-  return buildBout(recipeOf(search, arenaAttributes(search), "open"), { engine: BOUT_ENGINE });
+  return buildBout(recipeOf(boutSearch(a, b, gap), "open"), { engine: BOUT_ENGINE });
 }

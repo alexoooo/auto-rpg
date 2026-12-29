@@ -16,7 +16,8 @@ import { mean, medianOf, pairBootstrap } from "../stats.ts";
 import { BAR, strikeOffered, strikeTrade, type StrikeReading } from "../strike/read.ts";
 import type { WayUpReading } from "../way-up/cases.ts";
 import { ATTEMPT_CAP, attemptsValue, wayUpAttempts } from "../way-up/read.ts";
-import type { Cell, HitFigure, Judge, Reading } from "./cells.ts";
+import type { HitFigure } from "../../skills/strikes/shared/strike.ts";
+import type { Cell, Judge, Reading } from "./cells.ts";
 
 /**
  * **What a fall costs** a trial of any skill but a way up's that ends down, s: the reference time

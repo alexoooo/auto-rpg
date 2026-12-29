@@ -37,18 +37,6 @@ export function hasteOver(spec: BodySpec): number {
   return 1 + spec.attributes.haste.value / 100;
 }
 
-/** A human model's steadiness, per cent of its weight: 0, no assist. */
-export function humanSteadiness(model: HumanModel): Quantity<number> {
-  switch (model) {
-    case "man": return sourced(0, "%", "steadiness", "Warrior 0");
-    case "woman": return sourced(0, "%", "steadiness", "Rogue 0");
-    default: {
-      const never: never = model;
-      throw new Error(`no steadiness for ${String(never)}`);
-    }
-  }
-}
-
 /** A model's factors on named exertions (`HUMAN_EXERTIONS`). */
 type ExertionFactors = Readonly<Partial<Record<Exertion, Quantity<number>>>>;
 

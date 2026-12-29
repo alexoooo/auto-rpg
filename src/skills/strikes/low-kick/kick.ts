@@ -13,10 +13,11 @@ import { cos, exp, hypot, sin } from "../../../core/math/real.ts";
 import type { Vec3 } from "../../../core/quantity.ts";
 import { segmentOf, type BearingEnd, type BodySpec } from "../../../core/bodies/spec/body.ts";
 import type { Pose } from "../../../core/bodies/spec/pose.ts";
-import type { ActionAround, ActionEnding, ActionRequest, Executor, LifecycleUpdate, TargetResolver } from "../../framework/action.ts";
+import type { ActionAround, ActionEnding, Executor, TargetResolver } from "../../framework/action.ts";
 import type { LegsGoal } from "../../framework/skill.ts";
 import { pendulumRate } from "../../../control/balance/step.ts";
 import { SIDES, type Side, otherSide } from "../../../core/bodies/bilateral.ts";
+import { enter, strikeExecutor, type Stroke } from "../shared/strike-executor.ts";
 import { legSwing } from "./leg-swing.ts";
 import { weightRoom } from "../../locomotion/shared/navigation/clear-step.ts";
 
@@ -193,8 +194,45 @@ interface Footing {
   rotation: readonly [number, number, number, number];
 }
 
+/** A kick's stages, in the order it goes through them (`KICK_STAGES`). */
+type KickStage = "gather" | "transfer" | "chamber" | "extend" | "retract" | "set" | "recenter";
+
+/** What a kick keeps through one stroke. */
+interface KickMotion {
+  readonly foot: Side;
+  /** How long its stage's end has held, s. */
+  held: number;
+  readonly heading: number;
+  readonly height: number;
+  bearing: Footing;
+  posture: Pose;
+  /** Whether `aim` is a predicted crossing. */
+  readonly intercept: boolean;
+  aim: Vec3;
+  /** When in its drive the foot met the body it was thrown at, s; null before. */
+  touched: number | null;
+  /** When in its stage the kicking leg was first where the stage asked it, s; null before. */
+  reached: number | null;
+  /**
+   * Where the standing foot steps in to first (`GATHER`), world x and z, m, and whether it has
+   * lifted; null where the feet stand no wider than the body's own balance.
+   */
+  readonly gather: { readonly to: readonly [number, number]; lifted: boolean } | null;
+  /** Where the kicking foot stood as it left the ground, world x and z, m, and whether its step back there has lifted; null with none. */
+  home: { readonly to: readonly [number, number]; lifted: boolean } | null;
+  /**
+   * Each freedom's goal in its stage; where each path of its stage began,
+   * angle and rate; the paths of the last step.
+   */
+  goals: Record<string, number>;
+  from: Record<string, readonly [number, number]>;
+  paths: Record<string, FreedomPath>;
+}
+type Kick = Stroke<KickMotion>;
+
 /**
- * The swing carries a fixed stroke through any exposed surface.
+ * **The low kick**: a leg's stroke through any exposed surface, stage by stage (`KICK_STAGES`). It
+ * is not let go before both feet are down: a foot in the air bears nothing.
  */
 export function lowKickExecutor(
   body: Body,
@@ -269,15 +307,16 @@ export function lowKickExecutor(
   const sampled: [number, number, number] = [0, 0, 0];
   /**
    * The paths this step, `live` in one of its stages: each freedom of the stage's
-   * goals (`Motion.goals`) from where the stage found it (`live.from`) toward its goal over the
+   * goals (`KickMotion.goals`) from where the stage found it (`KickMotion.from`) toward its goal over the
    * stage's seconds, the extension's firm (`FreedomPath.firm`).
    */
-  const authored = (live: Motion): Record<string, FreedomPath> => {
+  const authored = (live: Kick): Record<string, FreedomPath> => {
+    const { motion } = live;
     const extend = live.stage === "extend";
     const seconds = live.stage === "chamber" ? path.chamberSeconds : extend ? path.extendSeconds : path.retractSeconds;
     const paths: Record<string, FreedomPath> = {};
-    for (const [channel, goal] of Object.entries(live.goals)) {
-      const from = live.from[channel] ?? [goal, 0];
+    for (const [channel, goal] of Object.entries(motion.goals)) {
+      const from = motion.from[channel] ?? [goal, 0];
       scalarPathToRef(from[0], from[1], goal, live.time, seconds, sampled);
       paths[channel] = {
         angle: sampled[0],
@@ -287,37 +326,37 @@ export function lowKickExecutor(
         ...(extend ? { firm: true } : {}),
       };
     }
-    live.paths = paths;
+    motion.paths = paths;
     return paths;
   };
   /** Aim an interception at where the swing, `gone` s of it over, is forecast to cross from the sole that carries it, if it still does. */
-  const reaim = (view: BodyView, around: ActionAround, gone: number): void => {
-    const live = state.live!;
-    if (!live.intercept) return;
-    const shot = swings[live.foot].readiness({ view, around, target: live.request.target,
-      approach: live.aim, bearing: view.legs.ends[nameOf(otherSide(live.foot))]!.middle, gone });
-    if (shot.kind === "ready" && shot.window) live.aim = shot.window.at;
+  const reaim = (view: BodyView, live: Kick, around: ActionAround, gone: number): void => {
+    const { motion } = live;
+    if (!motion.intercept) return;
+    const shot = swings[motion.foot].readiness({ view, around, target: live.request.target,
+      approach: motion.aim, bearing: view.legs.ends[nameOf(otherSide(motion.foot))]!.middle, gone });
+    if (shot.kind === "ready" && shot.window) motion.aim = shot.window.at;
   };
   /** Carry the last path’s rate into the next stage. Only a predicted interception redirects the extension. */
-  const nextPaths = (view: BodyView, next: "chamber" | "extend" | "retract") => {
-    const live = state.live!;
-    const foot = live.foot;
+  const nextPaths = (view: BodyView, live: Kick, next: "chamber" | "extend" | "retract", phase = live.phase) => {
+    const { motion } = live;
+    const { foot } = motion;
     const leg = legs[foot];
     const hipFlexion = `hip.${foot} flexion`;
     const lumbar = "lumbar flexion";
     const goals: Record<string, number> = {};
-    if (live.intercept && next === "extend") {
-      solveThrough(view, foot, live.aim, path.through);
+    if (motion.intercept && next === "extend") {
+      solveThrough(view, foot, motion.aim, path.through);
       for (const f of leg.free) goals[f.name] = leg.angles[f.joint]![f.k]!;
     } else {
       const swing = swings[foot][next];
       for (const f of leg.free) goals[f.name] = swing[f.name] ?? 0;
     }
-    if (trunk.length) goals[lumbar] = (live.posture[lumbar] ?? 0) - path.counter * goals[hipFlexion]!;
-    live.goals = goals;
-    live.from = Object.fromEntries(Object.keys(goals).map((channel) =>
-      [channel, [view.angles[channel] ?? 0, live.paths[channel]?.rate ?? 0] as const]));
-    stage(next);
+    if (trunk.length) goals[lumbar] = (motion.posture[lumbar] ?? 0) - path.counter * goals[hipFlexion]!;
+    motion.goals = goals;
+    motion.from = Object.fromEntries(Object.keys(goals).map((channel) =>
+      [channel, [view.angles[channel] ?? 0, motion.paths[channel]?.rate ?? 0] as const]));
+    stage(live, next, phase);
   };
   const turn = new Quaternion();
   /** Where `side`'s sole's middle stands, its toes' share in, as the balance reads it, and the foot's turn, in the world. */
@@ -326,48 +365,10 @@ export function lowKickExecutor(
     view.root.rotation.multiplyToRef(view.effectors[nameOf(side)]!.rotation, turn).normalize();
     return { sole: [middle.x, middle.y, middle.z] as Vec3, rotation: [turn.x, turn.y, turn.z, turn.w] as const };
   };
-  type Motion = {
-    request: ActionRequest;
-    foot: Side;
-    stage: "gather" | "transfer" | "chamber" | "extend" | "retract" | "set" | "recenter";
-    phase: "prepare" | "commit" | "release";
-    time: number;
-    step: number;
-    held: number;
-    heading: number;
-    height: number;
-    bearing: Footing;
-    posture: Pose;
-    /** Whether aim is a predicted crossing. */
-    intercept: boolean;
-    aim: Vec3;
-    touched: number | null;
-    /** When in its stage the kicking leg was first where the stage asked it, s; null before. */
-    reached: number | null;
-    withdrawn: boolean;
-    ending: ActionEnding;
-    /**
-     * Where the standing foot steps in to first (`GATHER`), world x and z, m, and whether it has
-     * lifted; null where the feet stand no wider than the body's own balance.
-     */
-    gather: { readonly to: readonly [number, number]; lifted: boolean } | null;
-    /** Where the kicking foot stood as it left the ground, world x and z, m, and whether its step back there has lifted; null with none. */
-    home: { readonly to: readonly [number, number]; lifted: boolean } | null;
-    /**
-     * Each freedom's goal in its stage; where each path of its stage began,
-     * angle and rate; the paths of the last step.
-     */
-    goals: Record<string, number>;
-    from: Record<string, readonly [number, number]>;
-    paths: Record<string, FreedomPath>;
-  };
-  const state = { live: null as Motion | null };
-  const stage = (next: Motion["stage"]) => {
-    const live = state.live!;
-    live.stage = next;
-    live.time = 0;
-    live.held = 0;
-    live.reached = null;
+  const stage = (live: Kick, next: KickStage, phase = live.phase) => {
+    enter(live, phase, next);
+    live.motion.held = 0;
+    live.motion.reached = null;
   };
   /**
    * Whether the body, falling about the standing sole over the step back's time, would then be within `homes` of the line between
@@ -388,42 +389,36 @@ export function lowKickExecutor(
     const share = Math.min(1, Math.max(0, (ex * lx + ez * lz) / Math.max(lx * lx + lz * lz, Number.EPSILON)));
     return hypot(ex - share * lx, ez - share * lz) <= tuning.homes;
   };
-  /** End the stroke as `ending`, its foot set down next (`set`), or already down (`recenter`): its release once that foot is. */
-  const release = (ending: ActionEnding, next: "set" | "recenter") => {
-    const live = state.live!;
+  /** End the stroke before its leg has left the ground as `ending`: both feet are down, and it only stands quiet again. */
+  const release = (live: Kick, ending: ActionEnding) => {
     live.ending = ending;
-    if (next === "recenter") live.phase = "release";
-    stage(next);
+    stage(live, "recenter", "release");
   };
   /** Whether the kicking foot has met the body it was thrown at, noted at the time it first did. */
-  const touches = (view: BodyView, live: Motion): void => {
+  const touches = (view: BodyView, live: Kick): void => {
+    const { motion } = live;
     const feedback = view.effectors[live.request.effector]?.feedback;
     const met = feedback?.contact?.target;
     const request = live.request.target;
-    if (live.touched === null && (feedback?.impulse ?? 0) > 0 && met?.kind === "body" && request.kind === "body"
+    if (motion.touched === null && (feedback?.impulse ?? 0) > 0 && met?.kind === "body" && request.kind === "body"
       && met.body === request.body) {
-      live.touched = live.time;
+      motion.touched = live.time;
     }
   };
   /** When in its stage the kicking hip and knee were first where it asked them; null while they are not. */
-  const swung = (view: BodyView, live: Motion): number | null => {
-    const there = [`hip.${live.foot} flexion`, `knee.${live.foot} flexion`]
-      .every((channel) => Math.abs((view.angles[channel] ?? 0) - live.goals[channel]!) <= POSED);
-    if (there) live.reached ??= live.time;
-    return live.reached;
+  const swung = (view: BodyView, live: Kick): number | null => {
+    const { motion } = live;
+    const there = [`hip.${motion.foot} flexion`, `knee.${motion.foot} flexion`]
+      .every((channel) => Math.abs((view.angles[channel] ?? 0) - motion.goals[channel]!) <= POSED);
+    if (there) motion.reached ??= live.time;
+    return motion.reached;
   };
-  const finish = (ending: ActionEnding): LifecycleUpdate => {
-    const id = state.live!.request.id;
-    state.live = null;
-    return { id, ending };
-  };
-  return {
-    state,
-    needs(_action, effector) { return footprints[sideOf(effector)]; },
-    readiness(view, action, effector, target, around) {
-      if (!actions.includes(action)) return { kind: "blocked", reason: "unknown action" };
-      if (effector !== "foot.left" && effector !== "foot.right") return { kind: "blocked", reason: "unsupported effector" };
-      if (view.down) return { kind: "blocked", reason: "body is down" };
+  return strikeExecutor<KickMotion>({
+    label: "kick executor",
+    effectors: ["foot.left", "foot.right"],
+    yields: false,
+    holds: (effector) => footprints[sideOf(effector)],
+    readiness(view, { action, effector, target }, around) {
       const at = resolve(view, target, action, effector);
       if (!at) return { kind: "blocked", reason: "target has no aim" };
       const side = sideOf(effector);
@@ -438,9 +433,7 @@ export function lowKickExecutor(
       if (reason === null) return swing;
       return swing.window ? { kind: "position", window: swing.window, reason } : { kind: "waiting", reason };
     },
-    resume() { state.live = null; },
-    start(view, request, around) {
-      if (state.live) throw new Error("kick executor already owns an instance");
+    begin(view, request, around) {
       const foot = sideOf(request.effector);
       const heading = view.legs.facing;
       // How far the standing sole stands to one side of the centre, across the heading. Further than half the body's own
@@ -459,13 +452,9 @@ export function lowKickExecutor(
       const projection = approach && swings[foot].readiness({ view, target: request.target, around, bearing: standing, approach });
       const window = projection?.kind === "ready" || projection?.kind === "position" ? projection.window : null;
       const intercept = window?.strike?.closing ? window.at : null;
-      state.live = {
-        request: { ...request },
+      return { aim: null, stage: inward ? "gather" : "transfer", motion: {
         foot,
-        stage: inward ? "gather" : "transfer",
-        phase: "prepare",
-        time: 0,
-        step: 0,
+        from: {},
         held: 0,
         heading,
         height: supportHeight(view) - around.lower - tuning.lower,
@@ -475,32 +464,25 @@ export function lowKickExecutor(
         aim: intercept ?? [0, 0, 0],
         touched: null,
         reached: null,
-        withdrawn: false,
-        ending: { kind: "completed" },
         home: null,
         gather: inward ? { to: [standing.x - inward * rx, standing.z - inward * rz], lifted: false } : null,
         goals: {},
-        from: {},
         paths: {},
-      };
+      } };
     },
-    update(view, continued, around, dt) {
-      const live = state.live;
-      if (!live) return [];
+    target: (view, live, { target }) =>
+      live.motion.intercept ? live.motion.aim : resolve(view, target, live.request.action, live.request.effector),
+    giveUp: release,
+    advance(view, live, at, around, dt) {
+      const { motion } = live;
       // The feet read where they stand now: the standing sole's outline the centre is held over moves as the body does.
       support.read(view.legs.centre, view.legs.velocity, dt);
       readSupport(feet, feet, middle);
-      if (view.down) return [finish({ kind: "interrupted", reason: "body is down" })];
-      const request = continued.find((one) => one.id === live.request.id);
-      if (!request) live.withdrawn = true;
-      const at = live.intercept ? live.aim : resolve(view, (request ?? live.request).target, live.request.action, live.request.effector);
-      if (at) live.aim = [at[0], at[1], at[2]];
-      if (live.phase === "prepare" && (live.withdrawn || !at)) {
-        release(!at ? { kind: "lost", reason: "target is no longer sensed" } : { kind: "cancelled" }, "recenter");
+      if (at) {
+        live.aim = at;
+        motion.aim = [at[0], at[1], at[2]];
       }
-      live.time += dt;
-      live.step = dt;
-      const foot = live.foot;
+      const { foot } = motion;
       const other = otherSide(foot);
       const centre = view.legs.centre;
       // The place the transfer waits to have over the standing sole: the centre, led toward its capture point by `capture`.
@@ -514,95 +496,96 @@ export function lowKickExecutor(
       // A free swing cannot count on the kicking foot returning to catch a fall.
       const caught = px === inside[0] && pz === inside[1];
       const bearingReady = support.state.loads[other] > 0 && !support.state.otherSupport && caught;
-      switch (live.stage) {
+      const now = live.stage as KickStage;
+      switch (now) {
         case "gather": {
           // The step in is over once its foot has swung and the balance stands again, or after `GATHER.most` s, a foot then in
           // the air first coming down; the transfer then reads the standing sole where it landed.
-          const step = live.gather!;
+          const step = motion.gather!;
           const swinging = view.legs.phase === "swing" && (view.legs.own?.foot ?? nameOf(other)) === nameOf(other);
           if (swinging) step.lifted = true;
           if (step.lifted && view.legs.phase === "stand" || live.time >= GATHER.most && !swinging) {
-            live.bearing = footing(view, other);
-            stage("transfer");
+            motion.bearing = footing(view, other);
+            stage(live, "transfer");
           }
           break;
         }
         case "transfer": {
-          if (tuning.follows === 1 || tuning.lands === 1 && !(support.state.loads[other] > 0)) live.bearing = footing(view, other);
-          live.held = bearingReady && support.state.speed <= tuning.transferSlow ? live.held + dt : 0;
+          if (tuning.follows === 1 || tuning.lands === 1 && !(support.state.loads[other] > 0)) motion.bearing = footing(view, other);
+          motion.held = bearingReady && support.state.speed <= tuning.transferSlow ? motion.held + dt : 0;
           // A centre carried out over neither foot (a blow, as a rule) is caught by the balance's own standing, which steps.
           const base = withinSupport(feet, centre.x, centre.z, 0);
-          if (base[0] !== centre.x || base[1] !== centre.z) release({ kind: "interrupted", reason: "centre left its base" }, "recenter");
-          else if (live.time >= tuning.transferLimit) release({ kind: "stalled", reason: "support transfer deadline" }, "recenter");
-          else if (live.held >= tuning.hold) {
+          if (base[0] !== centre.x || base[1] !== centre.z) release(live, { kind: "interrupted", reason: "centre left its base" });
+          else if (live.time >= tuning.transferLimit) release(live, { kind: "stalled", reason: "support transfer deadline" });
+          else if (motion.held >= tuning.hold) {
             // The step and weight shift moved the support. Check the crossing again
             // from the sole that will actually carry the swing, with no transfer left.
-            reaim(view, around, path.transferSeconds);
+            reaim(view, live, around, path.transferSeconds);
             const { middle: stood } = view.legs.ends[nameOf(foot)]!;
-            live.home = { to: [stood.x, stood.z], lifted: false };
-            nextPaths(view, "chamber");
-            live.phase = "commit";
+            motion.home = { to: [stood.x, stood.z], lifted: false };
+            nextPaths(view, live, "chamber", "commit");
             // The kicking leg's freedoms, its hip's, knee's and ankle's, held where the drive finds them.
             const joints = [`hip.${foot} `, `knee.${foot} `, `ankle.${foot} `];
-            live.posture = Object.fromEntries(Object.entries(view.angles)
+            motion.posture = Object.fromEntries(Object.entries(view.angles)
               .filter(([channel]) => joints.some((joint) => channel.startsWith(joint))));
           }
           break;
         }
         case "chamber":
           if (swung(view, live) !== null) {
-            if (tuning.reaims === 1) reaim(view, around, path.transferSeconds + path.chamberSeconds);
-            nextPaths(view, "extend");
-          } else if (live.time >= LATE * path.chamberSeconds) release({ kind: "stalled", reason: "fold deadline" }, "set");
+            if (tuning.reaims === 1) reaim(view, live, around, path.transferSeconds + path.chamberSeconds);
+            nextPaths(view, live, "extend");
+          } else if (live.time >= LATE * path.chamberSeconds) {
+            live.ending = { kind: "stalled", reason: "fold deadline" };
+            stage(live, "set");
+          }
           break;
         case "extend": {
           touches(view, live);
-          const done = live.touched ?? swung(view, live);
-          if (done !== null && live.time >= done + tuning.follow) nextPaths(view, "retract");
+          const done = motion.touched ?? swung(view, live);
+          if (done !== null && live.time >= done + tuning.follow) nextPaths(view, live, "retract");
           else if (done === null && live.time >= LATE * path.extendSeconds) {
             live.ending = { kind: "stalled", reason: "drive deadline" };
-            nextPaths(view, "retract");
+            nextPaths(view, live, "retract");
           }
           break;
         }
         case "retract":
           // Once the support can no longer catch the body, let balance place the foot.
           if (!caught || swung(view, live) !== null || live.time >= LATE * path.retractSeconds) {
-            if (tuning.homes === 0 || !holdsHome(view, standing, live.home!.to)) live.home = null;
-            stage("set");
+            if (tuning.homes === 0 || !holdsHome(view, standing, motion.home!.to)) motion.home = null;
+            stage(live, "set");
           }
           break;
         case "set": {
-          if (live.home && view.legs.phase === "swing") live.home.lifted = true;
-          else if (live.home?.lifted) live.home = null;
-          live.held = view.legs.phase === "stand" && support.state.loads[foot] > 0 ? live.held + dt : 0;
-          if (live.held >= tuning.hold) {
-            live.phase = "release";
-            stage("recenter");
+          if (motion.home && view.legs.phase === "swing") motion.home.lifted = true;
+          else if (motion.home?.lifted) motion.home = null;
+          motion.held = view.legs.phase === "stand" && support.state.loads[foot] > 0 ? motion.held + dt : 0;
+          if (motion.held >= tuning.hold) {
+            stage(live, "recenter", "release");
           }
           else if (live.time >= tuning.setLimit) {
-            return [finish({ kind: "stalled", reason: `set-down deadline after ${live.ending.reason ?? live.ending.kind}` })];
+            return { kind: "stalled", reason: `set-down deadline after ${live.ending.reason ?? live.ending.kind}` };
           }
           break;
         }
         case "recenter":
-          live.held = (tuning.settled === 1 ? plantedSupport : betweenFeet)(support.state) ? live.held + dt : 0;
-          if (live.held >= tuning.hold) return [finish(live.ending)];
+          motion.held = (tuning.settled === 1 ? plantedSupport : betweenFeet)(support.state) ? motion.held + dt : 0;
+          if (motion.held >= tuning.hold) return live.ending;
           if (live.time >= tuning.recenterLimit) {
-            return [finish({ kind: "stalled", reason: `recenter deadline after ${live.ending.reason ?? live.ending.kind}` })];
+            return { kind: "stalled", reason: `recenter deadline after ${live.ending.reason ?? live.ending.kind}` };
           }
           break;
         default: {
-          const never: never = live.stage;
+          const never: never = now;
           throw new Error(`unknown kick stage ${never}`);
         }
       }
-      return [{ id: live.request.id, phase: live.phase, stage: live.stage, holds: footprints[live.foot], ...(at ? { aim: at } : {}) }];
+      return null;
     },
-    command(_view, id) {
-      const live = state.live;
-      if (!live || live.request.id !== id) throw new Error(`kick executor has no instance ${id}`);
-      const foot = live.foot;
+    command(_view, live) {
+      const { motion } = live;
+      const { foot } = motion;
       const other = otherSide(foot);
       const both = !ONE_FOOT.has(live.stage);
       const own = live.stage === "set" || live.stage === "recenter";
@@ -613,17 +596,17 @@ export function lowKickExecutor(
             walk: null,
             feet: [nameOf(foot)],
             centre: null,
-            height: live.height,
-            heading: live.heading,
-            swing: { foot: nameOf(other), to: live.gather!.to, seconds: GATHER.seconds, lift: GATHER.lift },
+            height: motion.height,
+            heading: motion.heading,
+            swing: { foot: nameOf(other), to: motion.gather!.to, seconds: GATHER.seconds, lift: GATHER.lift },
           },
         };
       }
-      if (live.stage === "set" && live.home) {
+      if (live.stage === "set" && motion.home) {
         return {
           legs: {
-            walk: null, feet: [nameOf(other)], centre: null, height: live.height, heading: live.heading,
-            swing: { foot: nameOf(foot), to: live.home.to, seconds: HOMING.seconds, lift: HOMING.lift, shift: false, early: true },
+            walk: null, feet: [nameOf(other)], centre: null, height: motion.height, heading: motion.heading,
+            swing: { foot: nameOf(foot), to: motion.home.to, seconds: HOMING.seconds, lift: HOMING.lift, shift: false, early: true },
           },
         };
       }
@@ -633,21 +616,21 @@ export function lowKickExecutor(
         walk: null,
         feet: both ? [nameOf("left"), nameOf("right")] : [nameOf(other)],
         centre: own ? centred : [
-          live.bearing.sole[0] + tuning.ahead * sin(live.heading) + inward * cos(live.heading),
-          live.bearing.sole[2] + tuning.ahead * cos(live.heading) - inward * sin(live.heading),
+          motion.bearing.sole[0] + tuning.ahead * sin(motion.heading) + inward * cos(motion.heading),
+          motion.bearing.sole[2] + tuning.ahead * cos(motion.heading) - inward * sin(motion.heading),
         ],
-        height: live.height,
-        heading: live.heading,
+        height: motion.height,
+        heading: motion.heading,
         // The set-down and the recentre are the balance's own standing, which steps the kicking foot down where it catches
         // what the kick left moving: a pose holds a body only on planted feet, and takes no step; a step back to where the
         // foot stood lands where the body is no longer going.
         ...(own ? {}
           : { pose: { pitch: both ? 0 : tuning.lean, seconds: tuning.transferSeconds,
-            ...(both ? {} : { anchors: { [nameOf(other)]: { position: live.bearing.sole, rotation: live.bearing.rotation } } }) } }) };
+            ...(both ? {} : { anchors: { [nameOf(other)]: { position: motion.bearing.sole, rotation: motion.bearing.rotation } } }) } }) };
       if (live.stage === "chamber" || live.stage === "extend" || live.stage === "retract") {
-        return { legs: standing, posture: { ...live.posture }, paths: authored(live) };
+        return { legs: standing, posture: { ...motion.posture }, paths: authored(live) };
       }
       return { legs: standing };
     },
-  };
+  }, actions);
 }

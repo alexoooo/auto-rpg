@@ -57,8 +57,11 @@ export interface StageRuntime {
   readonly minds?: () => MindPlace | undefined | Promise<MindPlace | undefined>;
 }
 
-/** A body of a team bout as the page makes its spec: its side, whose `TeamSide` names it (`teamSpec`). */
-export interface TeamCard { readonly side: Side }
+/** A body of a team bout as the page draws it: its side, and its fighter's place in that side's line. */
+export interface TeamCard {
+  readonly side: Side;
+  readonly index: number;
+}
 
 /** **A team bout as a page starts it** (`teamStage`): its recipe, played until `aftermath` s past its verdict, on `engine`. */
 export interface TeamStart {
@@ -76,10 +79,9 @@ export async function teamStage(
   { recipe, aftermath, engine }: TeamStart,
   { minds: makeMinds }: StageRuntime,
 ): Promise<Stage<TeamCard>> {
-  const { defaultMind } = context;
   const { treeData, loadData } = context.catalog;
   const { buildTeamBout } = createBout(context);
-  await loadData(SIDES.flatMap((side) => treeData(recipe[side].mind ?? defaultMind(recipe[side].model, recipe[side].loadout))));
+  await loadData(SIDES.flatMap((side) => recipe[side].flatMap(({ mind }) => treeData(mind))));
   return scopedAsync(async (scope) => {
     const minds = scope.own(await makeMinds?.());
     const built = scope.own(await buildTeamBout(recipe, { ...engine === undefined ? {} : { engine }, ...minds ? { minds } : {} }));
@@ -89,7 +91,7 @@ export async function teamStage(
     const roster = bout.members.map((member) => ({
       id: member.id,
       segments: [...member.built.segments.keys()],
-      card: { side: member.side },
+      card: { side: member.side, index: bout.members.filter(({ side }) => side === member.side).indexOf(member) },
     }));
     const { length } = frameLayout(roster);
     const bodies: FramedBody[] = bout.members.map((member) => {

@@ -252,7 +252,7 @@ function planAcross(s: CarryPiece, goal: BalanceGoal, balance: readonly FootStat
     swingBowToRef(
       from, swing.to, bearer.middle, bearer.ends.front.middle, bearer.ends.heel.middle,
       clearAlong(bearer, foot, stepTuning.clearance), clearAcross(foot, stepTuning.clearance), outwardOf(foot, goal.heading),
-      s.tuning.roundly ? swing : null, along, bow,
+      s.tuning.stepwise ? swing : null, along, bow,
     );
     const since = underway.lifted ? underway.time : 0;
     swingShiftToRef(foot.leg, foot.ankle, foot.back, goal.heading, hipAt, reading.centre, swing, bow, from, since,

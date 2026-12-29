@@ -159,7 +159,7 @@ function totals(readings) {
 
 /** Slow includes failures. Compare on every made fall, even where neither route
  * attempted its first technique. No promotion from a different set of actual falls. */
-export function compareRises(plays, { skill, hz }) {
+function compareRises(plays, { skill, hz }) {
   const pairs = [], different = [];
   let missing = 0;
   for (const play of plays) {

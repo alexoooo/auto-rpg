@@ -1,10 +1,9 @@
 import "./style.css";
 import "./forge-ui.css";
 import { characterNamed, CHARACTERS } from "../../../core/bodies/models.ts";
-import {
-  appearanceSearch, MATCHUP_PARAM, matchupSearch, readAppearances, readLoadouts, readMatchup, type Matchup,
-} from "../../../game/arena/matchup.ts";
-import { writeSkills } from "../../../game/skill-link.ts";
+import { ARENA_START, namesBout, readMatchup, type Matchup } from "../../../game/arena/matchup.ts";
+import { loadoutKey } from "../../../core/bodies/items/carried.ts";
+import { fighterSearch, linkedLoadout, pickCharacter } from "../../../game/fighter-link.ts";
 import { ARENA_SEATS, bySeat, type ArenaSeat } from "../../../game/arena/seat.ts";
 import { publicAssetUrl } from "../asset-url.ts";
 import { need } from "../dom.ts";
@@ -14,7 +13,7 @@ import { ARENA_SIDES } from "./sides.ts";
 
 /** Direct bouts and reels open on their fight. Other entries open on the character pickers. */
 export const opensArenaSetup = (context: ScreenContext) =>
-  !context.address.hash && !(context.autostart && context.address.searchParams.has(MATCHUP_PARAM));
+  !context.address.hash && !(context.autostart && namesBout(context.address.searchParams));
 
 /** One side's card over the ring and its panel under it (`arenaContenders`). */
 export interface Contender {
@@ -84,18 +83,18 @@ export function arenaContenders(context: ScreenContext, matchup: Matchup = readM
   // A player can leave with a selection before the full setup is ready to remember its editors.
   context.signal.addEventListener("abort", () => {
     if (!ARENA_SEATS.some(side => contenders[side].changed)) return;
-    const selected = bySeat(side => contenders[side].player.select.value);
     const query = new URLSearchParams(context.address.search);
-    const loadouts = readLoadouts(context.address.search);
-    const appearances = { ...readAppearances(context.address.search, selected) };
     for (const side of ARENA_SEATS) {
-      if (contenders[side].changed) {
-        writeSkills(query, side, undefined);
-        appearances[side] = "default";
+      const character = contenders[side].player.select.value;
+      if (contenders[side].changed) pickCharacter(query, side, character, ARENA_START);
+      else {
+        // Each hand keeps what it held, which a character the address did not name yet would otherwise change.
+        const loadout = linkedLoadout(query, side, ARENA_START);
+        query.set(`${side}.character`, character);
+        query.set(`${side}.loadout`, loadoutKey(loadout));
       }
-      query.set(`${side}.loadout`, `${loadouts[side].left},${loadouts[side].right}`);
     }
-    context.remember(appearanceSearch(matchupSearch(query.toString(), selected), selected, appearances));
+    context.remember(fighterSearch(query));
   }, { once: true });
   for (const [id, open] of [["help-open", true], ["pause-help", true], ["help-close", false]] as const) {
     need(id, context.root).addEventListener("click", () => need("help", context.root).classList.toggle("gone", !open),

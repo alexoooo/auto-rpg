@@ -69,7 +69,7 @@ export interface HumanFigure {
    */
   readonly wounds: Pick<WoundSpec, "vital" | "whole" | "limbs" | "brain">;
   /**
-   * The last step of its body, on the whole spec (`humanoidSpec`): the skeleton's joints made
+   * The last step of its body, on the whole spec (`humanoidSpecChecked`): the skeleton's joints made
    * motors (`skeletonMotors`); a human's body as it is.
    */
   readonly finish: (spec: BodySpec) => BodySpec;
@@ -116,3 +116,6 @@ export interface LimbFigure extends LimbLandmarks {
   readonly handRight: Quantity<Vec3>;
   readonly little?: Quantity<Vec3>;
 }
+
+/** **What a figure is by its shape alone**, before a body's entry gives it a model, hit points and steadiness (`BodyNumbers`). */
+export type Anatomy = Omit<HumanFigure, "model" | "hp" | "steadiness">;

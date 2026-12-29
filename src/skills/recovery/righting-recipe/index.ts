@@ -6,7 +6,7 @@ import type { Clock } from "../../../core/world/clock.ts";
 import { dataOf } from "../../../core/data/store.ts";
 import type { OwnBody } from "../../../core/bodies/own-body.ts";
 import type { TechniquePart } from "../shared/technique.ts";
-import { recordFault, tunedSettings, type SkillRecords } from "../../framework/records.ts";
+import { recordFault, tunedOn, tunedSettings, type SkillRecords } from "../../framework/records.ts";
 import { deepFreeze } from "../../../core/state.ts";
 import { fitsPaws } from "../../../control/quadruped/fit.ts";
 import { LYING, RIGHTING, toStanding } from "../shared/righting.ts";
@@ -36,7 +36,7 @@ interface RecipeConfig extends Varied {
  */
 const RECIPE_VARIATIONS = {
   "righting-recipe": (own: OwnBody, _view: BodyView, _clock: Clock, _fitted: MotorAndGuard, config: RecipeConfig) =>
-    rightingByRecipe(own, tunedSettings(dataOf("righting"), own.spec, config)),
+    rightingByRecipe(own, tunedSettings(dataOf("righting")[own.spec.model], config)),
 };
 
 export const RIGHTING_RECIPE = deepFreeze<TechniquePart<RecipeConfig>>({
@@ -51,7 +51,7 @@ export const RIGHTING_RECIPE = deepFreeze<TechniquePart<RecipeConfig>>({
     label: "righting by recipe",
     variations: RECIPE_VARIATIONS,
     of: (own, _view, _clock, _fitted, config) => [own.spec, config],
-    fits: [fitsPaws, recordFault("righting", deepFreeze(meta.bodies), wholeRecipe)],
+    fits: [fitsPaws, recordFault("righting", tunedOn(meta.bodies), wholeRecipe)],
   }),
   faults: (config: RecipeConfig) => config.tuning === undefined || wholeRecipe(config.tuning) ? [] : ["invalid righting recipe"],
   reads: () => ["righting"],

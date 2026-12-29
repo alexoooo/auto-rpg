@@ -12,14 +12,14 @@ import type { Scene } from "@babylonjs/core/scene.js";
 import { characterAssetUrl } from "./art-assets.ts";
 import type { DrawnBody, DrawnSegment } from "./drawn-body.ts";
 import { FIT_SCALE } from "../../../core/bodies/human/model.ts";
-import { isHumanModel, type HumanModel } from "../../../core/bodies/human/rig.ts";
+import type { HumanModel } from "../../../core/bodies/human/rig.ts";
 import { visiblePart } from "../../../game/appearance/characters.ts";
 import { CLUB_GRIP } from "./club-grip.ts";
 import { fistTurns } from "./fist.ts";
 import { FIST, type RestBone } from "../../../core/bodies/human/fist.ts";
 
 import { skinReference } from "./body-deformation.ts";
-import { modelSpec } from "../../../core/bodies/models.ts";
+import { plainSpec } from "../../../core/bodies/models.ts";
 import { skinApart } from "./skin-apart.ts";
 import type { Side } from "../../../core/bodies/bilateral.ts";
 import { dataInCode } from "../../../core/data/asset.ts";
@@ -110,23 +110,23 @@ function trunkSegment(built: DrawnBody, point: Vector3): DrawnSegment {
   return best!;
 }
 
-/** What `dressBody` is given: the skin's `container`, loaded into `scene`, and how this body wears it. */
+/** What `dressBody` is given: whose `skin` it is, the skin's `container`, loaded into `scene`, and how this body wears it. */
 interface HumanSkinOptions extends SkinOptions {
+  readonly clothing: Clothing;
+  readonly skin: HumanModel;
   readonly container: AssetContainer;
   readonly scene: Scene;
 }
 
 /**
- * Dress `built` in its model's skin from `container`, which `loadSkin` loaded into `scene`, wearing
+ * Dress `built` in `skin` from `container`, which `loadSkin` loaded into `scene`, wearing
  * `clothing`; no Character Lab weapon is ever shown. `closure` says, each frame, how far each empty
  * hand is closed into a fist, 0 relaxed to 1 closed; a hand that holds something (`BodySpec.held`)
  * is closed on its haft.
  */
-export function dressBody(built: DrawnBody, { container, scene, clothing, closure }: HumanSkinOptions): SkinView {
-  const { model } = built.spec;
-  if (!isHumanModel(model)) throw new Error(`a human's skin dresses a human, not ${model}`);
-  const rig = RIGS[model];
-  const prefix = `${model}.skin.`;
+export function dressBody(built: DrawnBody, { skin, container, scene, clothing, closure }: HumanSkinOptions): SkinView {
+  const rig = RIGS[skin];
+  const prefix = `${skin}.skin.`;
   // Materials stay the container's, which the scene owns and other bodies share: a body part never
   // disposes them.
   const instance = container.instantiateModelsToScene((name) => prefix + name, false, { doNotInstantiate: true });
@@ -166,9 +166,9 @@ export function dressBody(built: DrawnBody, { container, scene, clothing, closur
         position: node.position.clone(),
       });
     }
-    const closed = holding[side === "r" ? "right" : "left"] ? CLUB_GRIP[model] : FIST[model];
+    const closed = holding[side === "r" ? "right" : "left"] ? CLUB_GRIP[skin] : FIST[skin];
     for (const [name, turn] of fistTurns(bones, side, closed)) fist.set(name, turn);
-    for (const [name, turn] of fistTurns(bones, side, CLUB_GRIP[model])) gripping.set(name, turn);
+    for (const [name, turn] of fistTurns(bones, side, CLUB_GRIP[skin])) gripping.set(name, turn);
   }
   // Parents come before children: `getDescendants` walks depth first.
   const rows = nodes.filter((node) => rig.bones[nameOf(node)]).map((node) => {
@@ -186,11 +186,11 @@ export function dressBody(built: DrawnBody, { container, scene, clothing, closur
       return { node, segment: null, onSegment: new Matrix(), finger };
     }
     const host = HOSTS[rig.bones[name]!.host];
-    if (!host) throw new Error(`${model}: bone ${name} has host ${rig.bones[name]!.host}, which names no core segment`);
+    if (!host) throw new Error(`${skin}: bone ${name} has host ${rig.bones[name]!.host}, which names no core segment`);
     const atFit = restOf(node).multiply(fit);
-    const size = built.spec.stature.value / modelSpec(model).stature.value;
+    const size = built.spec.stature.value / plainSpec(skin).stature.value;
     const segment = host === "trunk" ? trunkSegment(built, atFit.getTranslation().scale(size)) : built.segments.get(host);
-    if (!segment) throw new Error(`${model}: no segment ${host} for bone ${name}`);
+    if (!segment) throw new Error(`${skin}: no segment ${host} for bone ${name}`);
     // The bone at x1 in the segment's reference frame; times the segment as achieved, the bone.
     return { node, segment, onSegment: atFit.multiply(skinReference(built, segment.spec.name)), finger: null };
   });

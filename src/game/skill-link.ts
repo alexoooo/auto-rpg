@@ -1,8 +1,10 @@
 import type { SkillChoices } from "../core/bodies/spec/body.ts";
 
-/** Each skill that went because another does all it did, and that other. */
+/** Each skill that went because another does all it did, or that goes by another name now, and that other. */
 const REPLACED: Readonly<Record<string, string>> = Object.freeze({
   "local-navigation/local-navigation": "visibility-navigation/visibility-navigation",
+  "bonk/swing": "club-swing/head",
+  "club-blow/swing": "club-swing/trunk",
 });
 
 /**

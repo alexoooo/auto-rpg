@@ -24,7 +24,8 @@ import { randomStream } from "../../core/math/random.ts";
 import type { MindConfig } from "../../minds/catalog/config.ts";
 import { presetFitsModel } from "../../minds/catalog/controller.ts";
 import type { BodyModel } from "../../core/bodies/models.ts";
-import { modelInfo, modelLoadout } from "../../game/model-loadouts.ts";
+import { modelLoadout } from "../../game/model-loadouts.ts";
+import { loadoutKey } from "../../core/bodies/items/carried.ts";
 import { deepFreeze } from "../../core/state.ts";
 import { generateLevel } from "../../game/dungeon/level.ts";
 import { findPath, walkable, type DungeonMap, type DungeonObstacle, type Point } from "../../game/dungeon/map.ts";
@@ -249,9 +250,9 @@ export const createCrowdCases = perContext((context: GameContext) => {
     }
     if (!presetFitsModel(subject ?? {}, CROWD.model))
       return [`named calibration allows ${subject?.models?.join(", ") || "no bodies"}; ${CROWD.model} is unavailable`];
-    const carried = modelInfo(CROWD.model).carried;
-    const faults = mindFaults(mindOf(value), seatBody(CROWD.model, { left: "empty", right: carried }, subject), { entry: FIGHT_ENTRY });
-    return faults.map((fault) => `${CROWD.model} holding ${carried}: ${fault}`);
+    const loadout = modelLoadout(CROWD.model);
+    const faults = mindFaults(mindOf(value), seatBody(CROWD.model, loadout, subject), { entry: FIGHT_ENTRY });
+    return faults.map((fault) => `${CROWD.model} holding ${loadoutKey(loadout)}: ${fault}`);
   }
 
   function crowdCases(protocol: typeof CROWD): Cases<CrowdCondition, CryptReading, BuiltCrypt> {

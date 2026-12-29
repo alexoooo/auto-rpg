@@ -8,6 +8,7 @@ import type { MusclePush } from "../../../control/motor.ts";
 
 import { footOn } from "../../../control/support.ts";
 import { type Side, otherSide } from "../../../core/bodies/bilateral.ts";
+import { mirrorSense, opposite } from "../../../core/bodies/mirror.ts";
 
 /*
  * **A learned steer**: a blow's timed drive steered by a ReLU network, its inputs and outputs named
@@ -106,10 +107,8 @@ export function checkedLayout(layout: SteerLayout): SteerLayout {
  * serves both.
  */
 export function steerChannels(hand: Side, leg: number, layout: SteerLayout): SteerChannels {
-  const swap = (name: string) => hand === "right"
-    ? name
-    : name.replace(/\.(left|right) /, (_, side: string) => `.${side === "left" ? "right" : "left"} `);
-  const sense = (name: string) => hand === "left" && / (rotation|lateral flexion) right$/.test(name) && !name.includes(".") ? -1 : 1;
+  const swap = (name: string) => hand === "right" ? name : opposite(name);
+  const sense = (name: string) => hand === "right" ? 1 : mirrorSense(name);
   const channelOf = (name: string) => /^(angle|speed) /.test(name) ? name.slice(6) : null;
   const inputs = layout.inputs;
   const outputs = layout.outputs;

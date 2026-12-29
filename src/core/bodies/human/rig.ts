@@ -16,9 +16,6 @@ const womanRig = dataInCode(new URL("../../../../assets/humanoid/woman.bin", imp
  * built at is the human spec's.
  */
 export type HumanModel = "man" | "woman";
-export const HUMAN_MODELS: readonly HumanModel[] = Object.freeze(["man", "woman"]);
-/** Whether `model` is a human's (`HUMAN_MODELS`). */
-export const isHumanModel = (model: string): model is HumanModel => (HUMAN_MODELS as readonly string[]).includes(model);
 
 interface RigBone {
   readonly head: readonly number[];

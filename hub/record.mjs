@@ -25,7 +25,7 @@ export const RECORD = ".cache/hub/record.sqlite";
 export const COPIES = 1, COPY_EVERY = 24 * 60 * 60 * 1000;
 
 /** How many plays, the newest, keep their bouts' lapses. */
-export const DETAILED = 20;
+const DETAILED = 20;
 
 /** `value` and everything in it frozen. */
 const frozen = (value) => {

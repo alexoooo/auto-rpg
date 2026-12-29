@@ -1,4 +1,4 @@
-import { sameRegion, type Spot } from "../../../skills/framework/menu.ts";
+import { covers, kitOffers, sameRegion, type Spot } from "../../../skills/framework/menu.ts";
 import type { Readiness, Resource, TargetRef, Window } from "../../../skills/framework/action.ts";
 import {
   heldBeside, placeInWindow, SIDES, windowHeight, windowHolds, windowSpot, type Side,
@@ -269,6 +269,14 @@ export function strike({ action, skill, walk, throws, measure, guesses, name, fo
     const focus = now.focus;
     return focus && action.regions && inPosture(focus, foe) ? orderedTargets(now.orders ?? null, focus, action.regions) : [];
   };
+  /**
+   * Whether orders for its skill at a foe's region are for another action of that skill: one that aims there with `limb`, as this
+   * does not (a club swung at the head, and at the trunk).
+   */
+  const anothers = ({ orders, sight }: Situation, foe: string, limb: string): boolean =>
+    !!orders && orders.skill === skill && orders.region !== undefined && namesFoe(orders, foe)
+      && !(action.regions ?? []).some((region) => covers(region, orders.region!))
+      && kitOffers(sight.actions.kit, skill, limb, orders.region);
   const readiness = (now: Situation, limb: string, target: TargetRef): Readiness =>
     now.sight.actions.readiness(now.sight.view, action.name, limb, target, now.sight.actions.around);
   type Limb = { readonly limb: string; readonly readiness: Readiness };
@@ -282,7 +290,8 @@ export function strike({ action, skill, walk, throws, measure, guesses, name, fo
     let read = 0;
     let beyond = 0;
     for (const limb of action.effectors) {
-      if (target.kind === "body" && !orderAllows(now.orders ?? null, target.body, skill, limb)) continue;
+      if (target.kind === "body"
+        && (!orderAllows(now.orders ?? null, target.body, skill, limb) || anothers(now, target.body, limb))) continue;
       const ready = readiness(now, limb, target);
       if (ready.kind === "ready") return { ready: { limb, readiness: ready }, placed: null, beyond: false };
       if (ready.kind === "position") placed ??= { limb, readiness: ready };

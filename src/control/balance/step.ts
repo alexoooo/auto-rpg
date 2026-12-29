@@ -317,9 +317,9 @@ function recoveryStep(s: StepPiece, { recovery: tuning, holding, under, facing }
     return landing(bearer, foot, px, pz, seconds, stepping.reserve);
   };
   // The way a step of `foot` over `seconds` is reckoned to go, m: straight, or round `bearer` as its swing will
-  // (`BalanceTuning.roundly`).
+  // (`BalanceTuning.stepwise`).
   const wayTo = (bearer: FootState, foot: FootState, x: number, z: number, seconds: number): number => {
-    if (!s.tuning.roundly) return hypot(x - foot.middle.x, z - foot.middle.z);
+    if (!s.tuning.stepwise) return hypot(x - foot.middle.x, z - foot.middle.z);
     const { bow, progress, path, along, accel } = s.scratch;
     swingBowToRef(
       foot.middle, [x, z], bearer.middle, bearer.ends.front.middle, bearer.ends.heel.middle,
@@ -1449,7 +1449,7 @@ export function aimRecovery(s: StepPiece): void {
 }
 
 /**
- * How far ahead of the body a pace that starts its walk (`BalanceTuning.starts`) still speeds up at its stride's own rate, m/s.
+ * How far ahead of the body a pace that starts its walk (`BalanceTuning.stepwise`) still speeds up at its stride's own rate, m/s.
  * Told a new way each .3 to 1 s, 192 runs, he fell 11 times so, 17 at .3, and 25 at .5 or with no such bound; 14 at `follow` alone.
  */
 const PACE_LEADS = 0.15;
@@ -1493,10 +1493,9 @@ function quickens(s: StepPiece, pace: readonly [number, number], walk: readonly 
  * taken at the stride's own, started him 0.17 s sooner in his bouts and walked him into the first
  * blow: he landed it 0.087 ± 0.015 a bout less often, and scored 0.060 ± 0.020 lower. A stride that flies (`StepTuning.flies`)
  * goes at its own, its run's stop handed to its walk at 1.5 to 2 m/s: held to `follow`, it stood 0.45 s later.
- * Starting the way it is asked (`BalanceTuning.starts`), it speeds up so only while the body keeps up with it (`PACE_LEADS`).
- * Quickening (`BalanceTuning.quickens`), it does so whichever way it is asked, by `quickens` alone.
- * Swerving (`BalanceTuning.swerves`), a pace that goes against the way asked starts again from a stand; its turn going on through its
- * steps (`BalanceTuning.wheels`), one further aside of it than `SHARP` keeps only what goes along it.
+ * Going by its steps (`BalanceTuning.stepwise`), it speeds up so only while the body keeps up with it (`PACE_LEADS`), a pace that
+ * goes against the way asked starts again from a stand, and one further aside of it than `SHARP` keeps only what goes along it.
+ * Quickening (`BalanceTuning.quickens`), it speeds up so whichever way it is asked, by `quickens` alone.
  */
 function towardWalk(
   s: StepPiece, went: readonly [number, number], walk: readonly [number, number], heading: number, seconds: number,
@@ -1504,20 +1503,19 @@ function towardWalk(
   const { accel } = s.work.stepTuning;
   const onWay = went[0] * walk[0] + went[1] * walk[1];
   const asked = hypot(walk[0], walk[1]);
-  const least = s.tuning.wheels ? SHARP * asked * hypot(went[0], went[1]) : 0;
-  const turns = s.tuning.swerves && s.work.stepTuning.flies !== true && onWay < least;
+  const turns = s.tuning.stepwise && s.work.stepTuning.flies !== true && onWay < SHARP * asked * hypot(went[0], went[1]);
   const kept = turns ? Math.max(0, onWay) / (asked * asked) : 0;
   const pace = turns ? [walk[0] * kept, walk[1] * kept] as const : went;
   const dx = walk[0] - pace[0];
   const dz = walk[1] - pace[1];
   let rate = accel;
-  if ((s.tuning.ahead || s.tuning.starts) && s.work.stepTuning.flies !== true) {
+  if ((s.tuning.ahead || s.tuning.stepwise) && s.work.stepTuning.flies !== true) {
     const fx = sin(heading);
     const fz = cos(heading);
     const along = dx * fx + dz * fz;
     const follow = Math.min(accel, s.tuning.follow);
     const ahead = s.tuning.ahead && hypot(dx - along * fx, dz - along * fz) <= follow * seconds && along > 0
-      && pace[0] * fx + pace[1] * fz >= 0 && (!s.tuning.starts || leads(s, pace, fx, fz) <= PACE_LEADS);
+      && pace[0] * fx + pace[1] * fz >= 0 && (!s.tuning.stepwise || leads(s, pace, fx, fz) <= PACE_LEADS);
     if (!(s.tuning.quickens ? quickens(s, pace, walk) : ahead)) rate = follow;
   }
   const by = rate * seconds;
@@ -1706,9 +1704,9 @@ export function ownStep(s: StepPiece, { heading, facing, hip, halted, walk }: Ow
     // A walk's step under way lands where the body's capture point, measured, says it must: the
     // body lags its plan, and a landing fixed at lift carries the lag into the next step.
     const own = underway.swing;
-    // (`step.striding` is the pace the step was planned at; swerving (`BalanceTuning.swerves`), the walk's now, so that a foot in
-    // the air as another way is asked lands for that one, not where it speeds the body up the old way.)
-    if (s.tuning.swerves && !step.running) step.striding = [pace[0], pace[1]];
+    // (`step.striding` is the pace the step was planned at; going by its steps (`BalanceTuning.stepwise`), the walk's now, so
+    // that a foot in the air as another way is asked lands for that one, not where it speeds the body up the old way.)
+    if (s.tuning.stepwise && !step.running) step.striding = [pace[0], pace[1]];
     const striding = step.striding;
     // The plan's capture point as the foot lands moved by where its last landings landed past it (`StepState.landed`).
     const along = step.quick ? step.landed.quick : step.landed.beat;
@@ -1767,7 +1765,10 @@ export function ownStep(s: StepPiece, { heading, facing, hip, halted, walk }: Ow
   return { whose: underway.whose, swing: underway.swing };
 }
 
-/** Whether the walk stops at once: `goal` asks so (`BalanceGoal.halt`), or to stand, of a balance that stops so (`BalanceTuning.halts`). */
+/**
+ * Whether the walk stops at once: `goal` asks so (`BalanceGoal.halt`), or to stand, of a balance that stops so
+ * (`BalanceTuning.halts`).
+ */
 function haltsAt(s: StepPiece, goal: BalanceGoal | null): boolean {
   return goal !== null && (goal.halt === true || s.tuning.halts && !(goal.walk && (goal.walk[0] || goal.walk[1])));
 }
@@ -1832,11 +1833,11 @@ const turningTo = ({ underway }: StepPiece["state"]["step"]): number | undefined
 
 /**
  * How far the turn toward `heading`, the one asked, goes on past the step under way, rad, where it goes on through its steps
- * (`BalanceTuning.wheels`); null with no step turning the body, or running (`StepState.running`).
+ * (`BalanceTuning.stepwise`); null with no step turning the body, or running (`StepState.running`).
  */
 export function turnsOn({ tuning, state: { step } }: StepPiece, heading: number): number | null {
   const to = turningTo(step);
-  return !tuning.wheels || step.running || to === undefined ? null : wrap(heading - to);
+  return !tuning.stepwise || step.running || to === undefined ? null : wrap(heading - to);
 }
 
 /** How far a step turns the pelvis on at the most (`turnsAt`), rad: about a man's hips' turn over one step. A numeric setting. */
@@ -1894,7 +1895,7 @@ export function shiftWeight(s: StepPiece, underway: StepUnderway, height: number
   const lift = (): void => {
     if (step.striding && underway.whose !== "asked") step.stride = named(s.feet, swing.foot).side;
     step.underway = { phase: "swing", whose: underway.whose, swing, pivoted: underway.pivoted, lifted: false, time: 0, met: false,
-      flown: false, bore: false, launched: false, flew: 0, aim: null };
+      flown: false, bore: false, launched: false };
   };
   if (swing.transfer) {
     underway.held += dt;
@@ -1987,7 +1988,7 @@ function chooseStep(s: StepPiece, goal: BalanceGoal | null): StepUnderway {
     const swing = on ? { ...taken.swing, aloft: aloft.time } : taken.swing;
     step.underway = taken.swing.shift === false
       ? { phase: "swing", whose: taken.whose, swing, pivoted: false, lifted: on, time: 0, met: false, flown: false,
-        bore: false, launched: false, flew: 0, aim: null }
+        bore: false, launched: false }
       : { phase: "shift", whose: taken.whose, swing: taken.swing, pivoted: false, held: 0, off: Infinity };
   } else now.whose = taken.whose;
   return step.underway;

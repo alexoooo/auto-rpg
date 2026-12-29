@@ -1,21 +1,61 @@
-import { readLoadout } from "../../../core/bodies/items/carried.ts";
-import { modelCharacter, modelLabel, type BodyModel } from "../../../core/bodies/models.ts";
+import { characterNamed, CHARACTERS, modelCharacter, type BodyModel } from "../../../core/bodies/models.ts";
 import type { Refused } from "../../../core/refusal.ts";
-import { appearanceFor } from "../../../game/appearance/appearance.ts";
-import { readAttributes } from "../../../game/attribute-link.ts";
+import type { Appearance } from "../../../game/appearance/appearance.ts";
+import { HEROES } from "../../../game/dungeon/actors.ts";
 import { ENCOUNTER_MODELS } from "../../../game/dungeon/encounters.ts";
-import type { DungeonBattle } from "../../../game/dungeon/map.ts";
-import { HERO_ID, MOST_COMPANIONS, partyIds } from "../../../game/dungeon/run.ts";
-import { modelLoadout } from "../../../game/model-loadouts.ts";
-import { readSkills } from "../../../game/skill-link.ts";
-import { FIGHT_ENTRY, MINDS } from "../../catalog.ts";
-import { enemySlot, type CryptRoster } from "../../crypt-roster.ts";
-import { defaultControl, readMind, writeMind } from "../setup.ts";
+import type { DungeonBattle, DungeonMap } from "../../../game/dungeon/map.ts";
+import { HERO_ID, MOST_COMPANIONS, partyIds, runParticipants, spawnModel, type RunFighters } from "../../../game/dungeon/run.ts";
+import type { Fighter } from "../../../game/fighter.ts";
+import { linkedCharacter, namesFighter } from "../../../game/fighter-link.ts";
+import { characterLoadout } from "../../../game/model-loadouts.ts";
+import { FIGHT_ENTRY } from "../../catalog.ts";
+import { readFighter } from "../setup.ts";
 import { playerPanel, type PlayerPanel } from "../ui/player-panel.ts";
 import { PlayerSetup } from "../ui/player-setup.ts";
 
-export const HEROES: readonly BodyModel[] = ["man", "woman"];
 const PARTY = partyIds(MOST_COMPANIONS);
+
+/** The slot of the enemies that are bodies of `model`: they share one fighter. */
+const enemySlot = (model: BodyModel): string => `enemy.${model}`;
+
+/** The characters a party can be of: those on its bodies (`HEROES`). */
+export const HERO_CHARACTERS: readonly string[] =
+  Object.freeze(CHARACTERS.filter((name) => HEROES.includes(characterNamed(name).model)));
+
+/** The characters `query` names for the companions, one after another from the first; one that is none of a party's is a Warrior. */
+export function linkedCompanions(query: URLSearchParams): string[] {
+  const ids = PARTY.slice(1);
+  const end = ids.findIndex((id) => !namesFighter(query, id));
+  return ids.slice(0, end < 0 ? ids.length : end).map((id) => partyCharacter(query, id));
+}
+
+/** The character of a party `query` names for `id`, else the first. */
+export function partyCharacter(query: URLSearchParams, id: string): string {
+  const named = linkedCharacter(query, id, HERO_CHARACTERS[0]!);
+  return HERO_CHARACTERS.includes(named) ? named : HERO_CHARACTERS[0]!;
+}
+
+/** A fighter as the start panel made it, and its look beside it. */
+interface Fielding {
+  readonly fighter: Fighter;
+  readonly appearance: Appearance;
+}
+
+/** **What the start panel chose**, for every level it starts: its party, and the fighter each body that waits in a level is. */
+export interface CryptRoster {
+  readonly party: readonly Fielding[];
+  readonly enemies: ReadonlyMap<BodyModel, Fielding>;
+}
+
+/** Whom `roster` fields on `map`, and each one's look by its id. */
+export function rosterOn(
+  map: DungeonMap, { party, enemies }: CryptRoster,
+): { fighters: RunFighters; looks: ReadonlyMap<string, Appearance> } {
+  const waiting = map.spawns.map((_, i) => enemies.get(spawnModel(map, i))!);
+  const fighters = { party: party.map(({ fighter }) => fighter), enemies: waiting.map(({ fighter }) => fighter) };
+  const fielded = [...party, ...waiting];
+  return { fighters, looks: new Map(runParticipants(fighters).map(({ id }, i) => [id, fielded[i]!.appearance])) };
+}
 
 interface Slot {
   readonly id: string;
@@ -29,6 +69,8 @@ export class RunPlayers {
   private readonly slots = new Map<string, Slot>();
   private readonly query: URLSearchParams;
   readonly battle: DungeonBattle | null;
+  /** Why each Mind the address carries that could not be read could not. */
+  readonly unread: string[] = [];
   private readonly holder: HTMLElement;
   private readonly buttons = document.createElement("div");
   private party: Slot[] = [];
@@ -43,13 +85,15 @@ export class RunPlayers {
   }
 
   /** The portraits choose the hero. Each companion starts on the next hero in turn unless the link chose it. */
-  show(hero: BodyModel, companions: readonly BodyModel[]): void {
-    this.party = [hero, ...companions].map((model, i) => this.slot(PARTY[i]!, i === 0 ? "Hero" : `Companion ${i}`, model));
+  show(hero: string, companions: readonly string[]): void {
+    this.party = [hero, ...companions].map((character, i) =>
+      this.slot(PARTY[i]!, i === 0 ? "Hero" : `Companion ${i}`, character, HERO_CHARACTERS));
     const models = this.battle ? [this.battle.enemy.model] : ENCOUNTER_MODELS;
-    const enemies = models.map(model => this.slot(enemySlot(model), "Enemies", model));
+    const enemies = models.map(model => this.slot(enemySlot(model), "Enemies", modelCharacter(model),
+      CHARACTERS.filter((name) => characterNamed(name).model === model)));
     const leader = this.party[0]!;
-    if (leader.player.model() !== hero) {
-      leader.player.pickCharacter(modelCharacter(hero));
+    if (leader.player.character !== hero) {
+      leader.player.pickCharacter(hero);
       this.name(leader);
       this.selected = HERO_ID;
     }
@@ -59,12 +103,8 @@ export class RunPlayers {
     this.choose(this.active.find(slot => slot.id === this.selected) ?? leader);
   }
 
-  private get companions(): BodyModel[] {
-    return this.party.slice(1).map(slot => slot.player.model());
-  }
-
   private name(slot: Slot): void {
-    slot.button.textContent = `${slot.panel.label} · ${modelLabel(slot.player.model())}`;
+    slot.button.textContent = `${slot.panel.label} · ${characterNamed(slot.player.character).label}`;
   }
 
   private choose(chosen: Slot): void {
@@ -75,24 +115,19 @@ export class RunPlayers {
     }
   }
 
-  private slot(id: string, label: string, model: BodyModel): Slot {
+  /** The slot `id`, made when first asked: `character` unless the address names another of `offered`. */
+  private slot(id: string, label: string, character: string, offered: readonly string[]): Slot {
     const prior = this.slots.get(id);
     if (prior) return prior;
-    const query = this.query;
     const party = PARTY.includes(id);
-    const panel = playerPanel(label, (party ? HEROES : [model]).map(modelCharacter), modelCharacter(model));
+    // A character the slot does not offer is not read at all, its hands and Mind with it.
+    const query = offered.includes(linkedCharacter(this.query, id, character)) ? this.query : new URLSearchParams();
+    const linked = readFighter(query, id, { character, loadout: (name) => this.battle?.loadout ?? characterLoadout(name) });
+    if (linked.unread) this.unread.push(linked.unread);
+    const panel = playerPanel(label, offered, linked.character);
     // The hero already has a character picker above the roster.
     if (id === HERO_ID) panel.characterField.hidden = true;
-    const loadout = readLoadout(query.get(`${id}.loadout`) ?? "") ?? this.battle?.loadout ?? modelLoadout(model);
-    const linked = query.get(`${id}.control`);
-    const control = linked && Object.hasOwn(MINDS, linked) ? linked : defaultControl(model, loadout);
-    const player = new PlayerSetup(panel, {
-      appearance: appearanceFor(model, query.get(`${id}.appearance`)),
-      attributes: readAttributes(query, id),
-      skills: readSkills(query, id),
-      loadout, control,
-      mind: readMind(query.get(`${id}.mind`), MINDS) ?? MINDS[control]!.config,
-    }, {
+    const player = new PlayerSetup(panel, linked, {
       entry: FIGHT_ENTRY, leads: () => party, warm: null, preview: null,
       base: !party && this.battle ? this.battle.enemy.attributes : {},
     });
@@ -116,31 +151,16 @@ export class RunPlayers {
         return { refused: `${slot.button.textContent}: ${faults.join("; ")}` };
       }
     }
-    const players = Object.fromEntries(this.active.map(({ id, player }) => {
-      const character = player.characterConfig(player.character);
-      return [id, {
-        attributes: character.attributes, skills: character.skills ?? null, loadout: player.loadout(),
-        mind: player.mind, appearance: player.appearance,
-      }];
-    }));
-    return { hero: this.party[0]!.player.model(), companions: this.companions, players };
+    const fielding = ({ player }: Slot): Fielding => ({ fighter: player.fighter(), appearance: player.appearance });
+    const enemies = this.active.filter((slot) => !this.party.includes(slot));
+    return { party: this.party.map(fielding), enemies: new Map(enemies.map((slot) => [slot.player.model(), fielding(slot)])) };
   }
 
   write(query: URLSearchParams): void {
-    query.set("hero", this.party[0]!.player.model());
-    query.set("companions", this.companions.join(","));
     for (const id of [...PARTY, ...ENCOUNTER_MODELS.map(enemySlot)]) {
       if (this.active.some(slot => slot.id === id)) continue;
       for (const key of [...query.keys()]) if (key.startsWith(`${id}.`)) query.delete(key);
     }
-    for (const { id, player } of this.active) {
-      player.write(query, id);
-      query.set(`${id}.control`, player.control);
-      if (player.appearance === "default") query.delete(`${id}.appearance`);
-      else query.set(`${id}.appearance`, player.appearance);
-      const mind = writeMind(player.mind);
-      if (mind === writeMind(MINDS[player.control]!.config)) query.delete(`${id}.mind`);
-      else query.set(`${id}.mind`, mind);
-    }
+    for (const { id, player } of this.active) player.write(query, id);
   }
 }

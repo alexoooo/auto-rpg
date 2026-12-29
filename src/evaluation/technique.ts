@@ -17,7 +17,7 @@ import {
 import type { GroundReading } from "../control/ground-reading.ts";
 import { feetOf } from "../control/support.ts";
 import { cos, sin } from "../core/math/real.ts";
-import { modelSpec, type HumanoidModel } from "../core/bodies/models.ts";
+import { modelSpec, type BodyModel } from "../core/bodies/models.ts";
 import { guardPosture } from "../skills/guard/shared/guard.ts";
 import { withVariations, type BodySpec } from "../core/bodies/spec/body.ts";
 import { createWorld, type World } from "../core/world/world.ts";
@@ -33,7 +33,7 @@ import { type GameContext, perContext } from "../game/context.ts";
  * seed that moves a placed start's joints, and the technique played.
  */
 export interface TechniqueCase {
-  readonly model: HumanoidModel;
+  readonly model: BodyModel;
   readonly held: Carried;
   readonly left?: Carried;
   readonly seed: number;

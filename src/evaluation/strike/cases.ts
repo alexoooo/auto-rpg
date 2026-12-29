@@ -1,7 +1,7 @@
 /**
  * **The Strike drill's cases**: one strike skill thrown once, at a still body (`still`, and from
  * starts drawn at random, moving or still, `sampled`), at one lying (`lying`), a rat's bite at
- * one's legs (`biting`), a club's blow at one's head (`bonk`), at one walked to from farther
+ * one's legs (`biting`), a held item's blow from overhead at one's head (`overhead`), at one walked to from farther
  * (`walk`), in a fight's moment (`fight`, over many fights, `fights`, and in fights drawn at
  * random, `fights-drawn` and `fights-judge`), or from starts drawn at random at a foe that fights
  * back (a rat's bite, `sparring-bite`, and a kick at one laid down, `sparring-laid`). The rungs at
@@ -38,7 +38,7 @@ import { presetFitsModel } from "../../minds/catalog/controller.ts";
 import { kitOf, kitOffers, type KitEntry } from "../../skills/framework/menu.ts";
 import type { BodySpec } from "../../core/bodies/spec/body.ts";
 import { type BodyModel, characterSkills, modelHolding, modelSpec } from "../../core/bodies/models.ts";
-import { EMPTY_LOADOUT, loadoutFaults, loadoutKey, type Loadout } from "../../core/bodies/items/carried.ts";
+import { carriedItem, EMPTY_LOADOUT, loadoutFaults, loadoutKey, type Loadout } from "../../core/bodies/items/carried.ts";
 import { deepFreeze } from "../../core/state.ts";
 import { seatBody, sideCharacters, type BoutTiming, type Cases, type Json, type Seat, type Subject } from "../evaluation.ts";
 import { DRILLED, effectorOf, handOf, readStrike, type Hand, type Limb, type Mark, type StrikeReading } from "./read.ts";
@@ -192,7 +192,7 @@ const STILL = deepFreeze({
 });
 
 /**
- * **Who is struck** at the rungs a table cell reads (still, walk, bonk, lying): every foe the
+ * **Who is struck** at the rungs a table cell reads (still, walk, overhead, lying): every foe the
  * game puts a striker against, the Warrior, the Rogue (the Arena's) and the Skeleton (the Crypt's),
  * each with empty hands (`atEveryFoe`). A rung meets them one to each starting place, so a body
  * added here adds no trials. A strike should work on any body it can reach and not be offered
@@ -263,10 +263,10 @@ const NEAR = deepFreeze({ ...STILL, models: ["man"] as BodyModel[], gaps: [8, 10
 const STANDING = "drill-stand";
 
 /**
- * The bonk, a club's overhead blow at the head (`Bar.overhead`): the still rung's places on the
+ * A held item's blow from overhead at the head (`Bar.overhead`): the still rung's places on the
  * Warrior with the right hand at the high mark.
  */
-const BONK = deepFreeze({ ...STILL, models: ["man"] as BodyModel[], marks: ["high"] as Mark[], hands: ["right"] as Hand[] });
+const OVERHEAD = deepFreeze({ ...STILL, models: ["man"] as BodyModel[], marks: ["high"] as Mark[], hands: ["right"] as Hand[] });
 
 /**
  * Letting go: the near trials at a target standing (`letgo`) and one closing to punch on a rhythm
@@ -687,7 +687,7 @@ export const createStrikeCases = perContext((context: GameContext) => {
       conditions,
       seconds: protocol.seconds,
       faults: (value, condition, subject) => [...caseFaults(value, condition, subject),
-        ...protocol.motion && isStrikeSubject(value) && value.held?.[handOf(condition)!] !== "club"
+        ...protocol.motion && isStrikeSubject(value) && carriedItem(value.held?.[handOf(condition)!] ?? "empty")?.type !== "club"
           ? ["swing motion observes the hand holding a club"] : []],
       world: ([value], condition, engine, [seat]) => {
         const { model, gap, across, mark, target, start, approach, letGo } = condition as StillCondition;
@@ -783,7 +783,7 @@ export const createStrikeCases = perContext((context: GameContext) => {
     ...twinned("middle", MIDDLE),
     ...twinned("base", BASE),
     ...twinned("walk", atEveryFoe(WALK)),
-    ...twinned("bonk", atEveryFoe(BONK)),
+    ...twinned("overhead", atEveryFoe(OVERHEAD)),
     fight: fightCases(FIGHT, fightGrid(FIGHT)),
     fights: fightCases(FIGHTS, fightGrid(FIGHTS)),
     "fights-drawn": fightCases(FIGHTS_DRAWN, drawnFights(FIGHTS_DRAWN)),

@@ -3,7 +3,7 @@ import type { BeatsConfig } from "./scripts/beats.ts";
 import type { ScriptConfig } from "../game/arena/order-script.ts";
 import { optionsOf, standingOptions, type OptionMindConfig } from "../minds/option/assembly/config.ts";
 import { ORDERS_OPTION } from "../minds/option/options/kinds.ts";
-import { BONK_OPTION, STRAIGHT_PUNCH_OPTION, SWORD_THRUST_OPTION, type StrikeKindPart } from "../minds/option/options/strike-kinds.ts";
+import { STRIKES } from "../skills/strikes/index.ts";
 import { deepFreeze } from "../core/state.ts";
 import { type GameContext, perContext } from "../game/context.ts";
 
@@ -64,23 +64,18 @@ export const createDrillOpponents = perContext((context: GameContext) => {
   const MOVES: MindConfig = deepFreeze({ ...STANDS, options: [ORDERS_OPTION.defaults, ...STANDING_OPTIONS] });
 
   /**
-   * A body that goes where it is ordered and, ordered at its foe, walks into the window of one of
-   * the strikes of `kinds` and throws it, each as Option Mind's entrant configures it (each body's
-   * record), and out of its foe's reach as Option Mind does, its hands otherwise at guard. A kind
+   * A body that goes where it is ordered and, ordered at its foe, walks into the window of the
+   * strike thrown as `name` (`Strike.throws`) and throws it, as Option Mind's entrant configures it (its body's
+   * record), and out of its foe's reach as Option Mind does, its hands otherwise at guard. A throw
    * Option Mind does not offer is a defect here: an opponent without it would strike nothing.
    */
-  function striking(kinds: readonly StrikeKindPart[]): MindConfig {
-    const missing = kinds.filter((kind) => !OPTIONS.some((option) => option.kind === kind.defaults.kind));
-    if (missing.length > 0) {
-      const names = missing.map((kind) => kind.defaults.kind).join(", ");
-      throw new Error(`Option Mind offers no ${names}, so a drill opponent striking with it strikes nothing`);
+  function striking(name: string): MindConfig {
+    const strikes = OPTIONS.filter((option) => option.kind === `strike-${name}`);
+    if (strikes.length === 0) {
+      throw new Error(`Option Mind offers no strike-${name}, so a drill opponent striking with it strikes nothing`);
     }
-    const strikes = OPTIONS.filter((option) => kinds.some((kind) => kind.defaults.kind === option.kind));
     return deepFreeze({ ...AT_GUARD, options: [ORDERS_OPTION.defaults, ...strikes, ...WALKS, ...STANDING_OPTIONS] });
   }
-
-  /** Option Mind's straight punch with either hand, at the trunk's middle. */
-  const PUNCHES = striking([STRAIGHT_PUNCH_OPTION]);
 
   /**
    * **Each drill opponent**, by the id a drill names it by: a mind that plays its part, led on its
@@ -88,9 +83,10 @@ export const createDrillOpponents = perContext((context: GameContext) => {
    */
   const DRILL_OPPONENTS: Readonly<Record<string, DrillOpponent>> = deepFreeze({
     "drill-stand": { label: "Drill: stand, arms lowered", mind: STANDS },
-    "drill-punch": { label: "Drill: punch on a rhythm", mind: PUNCHES, script: beats(RHYTHM) },
-    "drill-club": { label: "Drill: club on a rhythm", mind: striking([BONK_OPTION]), script: beats(RHYTHM) },
-    "drill-sword": { label: "Drill: sword on a rhythm", mind: striking([SWORD_THRUST_OPTION]), script: beats(RHYTHM) },
+    // One for each throw that names an opponent of its own (`StrikeThrow.opponent`).
+    ...Object.fromEntries(STRIKES.flatMap(({ throws }) => Object.entries(throws)).flatMap(([name, { opponent }]) =>
+      opponent === undefined ? [] : [[`drill-${opponent}`,
+        { label: `Drill: ${opponent} on a rhythm`, mind: striking(name), script: beats(RHYTHM) }]])),
     "drill-press": {
       label: "Drill: press forward",
       mind: MOVES,

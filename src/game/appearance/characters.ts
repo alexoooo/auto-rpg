@@ -7,31 +7,38 @@ export interface Loadout {
   weapon: WeaponId
 }
 
-/** The Character Lab's characters. */
+/** The Character Lab's characters, and what each is first posed with: it wears what its body does (`wornBy`). */
 export const CHARACTERS = {
   man: {
     name: "The Warrior",
-    defaults: { boots: true, armour: true, weapon: "sword-shield" },
+    weapon: "sword-shield",
   },
   woman: {
     name: "The Rogue",
-    defaults: { boots: true, armour: false, weapon: "bow" },
+    weapon: "bow",
   },
 } as const;
 
-/** What can be in the hands. `groups` are the mesh groups a choice shows: a mesh is named `<group>__<part>`. */
-export const WEAPONS: Record<WeaponId, { groups: readonly string[] }> = {
-  empty: { groups: [] },
-  sword: { groups: ["sword"] },
-  shield: { groups: ["shield"] },
-  "sword-shield": { groups: ["sword", "shield"] },
-  bow: { groups: ["bow"] },
+/**
+ * What the Character Lab's artwork is posed with: the mesh group in each hand (a mesh is named `<group>__<part>`). These are the
+ * art's own clips, a bow and a strapped shield among them, and no list of what a fighter can hold (`CARRIED`).
+ */
+export const WEAPONS: Readonly<Record<WeaponId, { readonly name: string; readonly right?: string; readonly left?: string }>> = {
+  empty: { name: "Empty hands" },
+  sword: { name: "Sword", right: "sword" },
+  shield: { name: "Shield", left: "shield" },
+  "sword-shield": { name: "Sword & shield", right: "sword", left: "shield" },
+  bow: { name: "Bow · two hands", left: "bow" },
 };
+
+/** The mesh groups `weapon` shows. */
+export const shownGroups = (weapon: WeaponId): readonly string[] =>
+  [WEAPONS[weapon].right, WEAPONS[weapon].left].filter((group) => group !== undefined);
 
 /** Whether the mesh `name` is shown with `kit`. The shield's forearm strap has a cut for a bare sleeve and one
  * for a bracer. */
 export function visiblePart(name: string, kit: Loadout): boolean {
-  const shown = WEAPONS[kit.weapon].groups;
+  const shown = shownGroups(kit.weapon);
   if (name.startsWith("shield__forearm_strap_")) {
     return shown.includes("shield") && name.endsWith(kit.armour ? "_armour" : "_cloth");
   }
@@ -46,15 +53,6 @@ export function visiblePart(name: string, kit: Loadout): boolean {
 }
 
 /** The hand whose grip the page inspects with `weapon`: the one that holds it, and the sword's when both are full. */
-export function gripHand(weapon: WeaponId): "l" | "r" {
-  switch (weapon) {
-    case "empty": case "sword": case "sword-shield": return "r";
-    case "shield": case "bow": return "l";
-    default: {
-      const never: never = weapon;
-      throw new Error(`Unknown weapon: ${String(never)}`);
-    }
-  }
-}
+export const gripHand = (weapon: WeaponId): "l" | "r" => WEAPONS[weapon].left && !WEAPONS[weapon].right ? "l" : "r";
 
 export const clipFor = (pose: PoseId, kit: Loadout): string => `${pose}-${kit.weapon}`;

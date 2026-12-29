@@ -18,8 +18,9 @@ import { characterAssetUrl } from "../render/art-assets.ts";
 import "@babylonjs/loaders/glTF/index.js";
 import "@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent.js";
 import {
-  CHARACTERS, clipFor, gripHand, visiblePart, type CharacterId, type Loadout, type PoseId, type WeaponId,
+  CHARACTERS, clipFor, gripHand, visiblePart, WEAPONS, type CharacterId, type Loadout, type PoseId, type WeaponId,
 } from "../../../game/appearance/characters.ts";
+import { wornBy } from "../../../game/appearance/models.ts";
 import { need } from "../dom.ts";
 
 type Triple = readonly [number, number, number];
@@ -145,7 +146,8 @@ let current: CharacterId = IDS[0];
 let pose: PoseId = "loop";
 let ready = false;
 /** Each character keeps the kit it was last given. */
-const loadouts = Object.fromEntries(IDS.map((id) => [id, { ...CHARACTERS[id].defaults }])) as Record<CharacterId, Loadout>;
+const loadouts = Object.fromEntries(IDS.map((id) =>
+  [id, { ...wornBy(id), weapon: CHARACTERS[id].weapon }])) as Record<CharacterId, Loadout>;
 const assets = new Map<CharacterId, AssetContainer>();
 let seconds = 0;
 let playing = true;
@@ -249,16 +251,7 @@ function resetCamera(): void {
 }
 
 /** The bearing and pitch the grip of `weapon` is framed from. */
-function gripView(weapon: WeaponId): { alpha: number; beta: number } {
-  switch (weapon) {
-    case "shield": return VIEW.grip.shield;
-    case "empty": case "sword": case "sword-shield": case "bow": return VIEW.grip.hand;
-    default: {
-      const never: never = weapon;
-      throw new Error(`Unknown weapon: ${String(never)}`);
-    }
-  }
-}
+const gripView = (weapon: WeaponId): { alpha: number; beta: number } => weapon === "shield" ? VIEW.grip.shield : VIEW.grip.hand;
 
 /** Pauses, and frames the middle knuckle of the hand that holds the weapon. */
 function inspectGrip(): void {
@@ -315,6 +308,7 @@ for (const slot of ["boots", "armour"] as const) {
     sync();
   }));
 }
+need<HTMLSelectElement>("weapon").replaceChildren(...Object.entries(WEAPONS).map(([id, { name }]) => new Option(name, id)));
 need<HTMLSelectElement>("weapon").addEventListener("change", (event) => {
   loadouts[current].weapon = (event.target as HTMLSelectElement).value as WeaponId;
   seconds = 0;

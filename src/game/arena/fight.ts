@@ -1,4 +1,4 @@
-import type { ContactIdentity, ContactTarget } from "../../core/bodies/contact-identity.ts";
+import { contactLabels } from "../contact-labels.ts";
 import type { BodyModel } from "../../core/bodies/models.ts";
 import type { Pool } from "../../combat/pool.ts";
 import type { World } from "../../core/world/world.ts";
@@ -97,10 +97,8 @@ export class Fight {
   /** Every member, in the order enlisted. */
   private readonly enlisted: FightMember[] = [];
   private readonly byId = new Map<string, FightMember>();
-  /** What each member's segment is called by a mind that touches it, by the segment's physics body. */
-  private readonly labels = new Map<number, ContactTarget>();
-  /** What a body in contact with the physics body `other` touched: a member's segment by its label, or the world. */
-  private readonly touched: ContactIdentity = (other) => other ? this.labels.get(other.id) ?? null : { kind: "world" };
+  /** What each member's segments are called by a mind that touches them. */
+  private readonly labels = contactLabels();
   /**
    * Its memory. It is the fight's own record until its bout lays out its state (`stateWith`),
    * and that state from then on, so it is read through this field each time.
@@ -168,17 +166,14 @@ export class Fight {
    */
   enlist(joining: FightEnlistment): FightMember {
     const { model, ...enlisting } = joining;
-    const { id, side, spec } = joining;
+    const { id, side } = joining;
     const combatant = enlist(this.world, {
       ...enlisting,
       life: (pool) => this.lifeOf(pool),
       out: () => this.state.verdict !== null || this.eliminated(id),
-      contactIdentity: this.touched,
+      contactIdentity: this.labels.touched,
     });
-    for (const [segment, part] of combatant.built.segments) {
-      const guard = spec.marks.guards.includes(segment);
-      this.labels.set(part.body.id, Object.freeze({ kind: "body", body: id, segment, guard }));
-    }
+    this.labels.add(id, combatant.built);
     const member: FightMember = { ...combatant, side, model };
     this.enlisted.push(member);
     this.byId.set(id, member);

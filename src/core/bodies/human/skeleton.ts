@@ -1,7 +1,7 @@
 import { derive, sourced, type Quantity, type Vec3 } from "../../quantity.ts";
 import { add, midpoint, normalize, scale, sub, vec3 } from "../spec/vec.ts";
 import type { Extents } from "./envelope.ts";
-import type { FittedSegment, HandFigure, HumanFigure, LimbFigure } from "./figure.ts";
+import type { Anatomy, FittedSegment, HandFigure, HumanFigure, LimbFigure } from "./figure.ts";
 import { HUMAN_HASTE } from "./attributes.ts";
 import { armsAndLegs, limbSpec } from "./wounds.ts";
 import { dividedTrunk } from "./landmarks.ts";
@@ -11,41 +11,6 @@ import { dataInCode } from "../../../core/data/asset.ts";
 
 const bind = dataInCode(new URL("../../../../assets/skeleton/bind.bin", import.meta.url));
 const bones = dataInCode(new URL("../../../../assets/skeleton/bones.bin", import.meta.url)) as BonesFile;
-
-/**
- * **The skeleton as a human figure, fitted to its bones.** Its art is Blender Studio's
- * realistic human skeleton (`docs/art/skeleton.md#source-and-licence`), whose pieces ride the parts whose
- * places `assets/skeleton/bind.bin` holds (the fist build: each part's position and turn, body
- * frame at x1, and its box in its own frame). Its reference pose is that bind: standing, the
- * elbows bent at a right angle with the forearms forward and the fists thumb up, so each piece of
- * the art rides its segment exactly (`src/app/browser/render/skeleton-skin.ts`).
- *
- * - **Joint centres** are the parts' ends, along each part's y: the thigh's top the hip, its bottom
- *   the knee, the shank's bottom the ankle; the upper arm's top the shoulder, its bottom the elbow;
- *   the forearm and its roll ring the forearm, whose far end is the wrist; the wrist link the palm,
- *   whose far end is the knuckles; and the fist the fingers, whose far side ends the hand's line. The
- *   fist box is a cube, so the little finger's knuckle, where a grip ends (`grip.ts`), is its
- *   half-width from the middle one toward the little finger. The neck's bottom is the cervicale and
- *   the head box's top the vertex. The trunk is divided at de Leva's trunk landmarks.
- * - **The body is its bones** (`skeleton-bones`, `scripts/skeleton/bone-fit.mjs`): each segment's
- *   centre of mass and inertia are its bones' solid's (`HumanFigure.fitted`), with men's share of
- *   the mass, which the walk carries; its
- *   collider the low-polygon hull of its bones (the trunk's the ribcage with the
- *   shoulder girdle, the lumbar spine and the pelvis; the head's the skull and the neck), but a
- *   shank, a capsule as wide as its bones (`HULLED`); a foot the box on its bones, running from
- *   their back to their front at their middle; a hand, open or closed, the hull of the closed hand
- *   the art always shows, and for a grip a capsule as wide as its bones.
- * - **It weighs 15 kg** (`skeleton-body`), and its muscle is that mass's at men's shares.
- * - **What the bones do not give** is a placeholder (`skeleton-placeholders`): men's tables for its
- *   muscle and joints, the Warrior's hit points and steadiness, and the fists thumb up, which the
- *   bind's guard shows but no number states.
- *
- * Posture angles are measured from a body's reference pose, so a posture written for the humans
- * (`GUARD`) bends the skeleton's elbows past its stop from here. A posture written from each
- * freedom's own zero (`DofSpec.bind`; a rise's stages, `src/skills/recovery/shared/staged/stages.ts`) is the same
- * shape on both.
- */
-export const SKELETON_MODEL = "skeleton";
 
 interface BindPart {
   readonly build: string;
@@ -168,7 +133,7 @@ function hand(side: Side): HandFigure {
   };
 }
 
-const placeholder = <V extends number | Vec3>(value: V, unit: "HP" | "1" | "%", where: string): Quantity<V> =>
+const placeholder = <V extends number | Vec3>(value: V, unit: "1", where: string): Quantity<V> =>
   sourced(value, unit, "skeleton-placeholders", where);
 
 function limb(side: Side, feet: Extents): LimbFigure {
@@ -215,8 +180,40 @@ function limb(side: Side, feet: Extents): LimbFigure {
   };
 }
 
-/** **The skeleton's figure**, at x1: the bind and the bones are authored at the game's size. */
-export function skeletonFigure(): HumanFigure {
+/**
+ * **The skeleton as a human figure, fitted to its bones.** Its art is Blender Studio's
+ * realistic human skeleton (`docs/art/skeleton.md#source-and-licence`), whose pieces ride the parts whose
+ * places `assets/skeleton/bind.bin` holds (the fist build: each part's position and turn, body
+ * frame at x1, and its box in its own frame). Its reference pose is that bind: standing, the
+ * elbows bent at a right angle with the forearms forward and the fists thumb up, so each piece of
+ * the art rides its segment exactly (`src/app/browser/render/skeleton-skin.ts`).
+ *
+ * - **Joint centres** are the parts' ends, along each part's y: the thigh's top the hip, its bottom
+ *   the knee, the shank's bottom the ankle; the upper arm's top the shoulder, its bottom the elbow;
+ *   the forearm and its roll ring the forearm, whose far end is the wrist; the wrist link the palm,
+ *   whose far end is the knuckles; and the fist the fingers, whose far side ends the hand's line. The
+ *   fist box is a cube, so the little finger's knuckle, where a grip ends (`grip.ts`), is its
+ *   half-width from the middle one toward the little finger. The neck's bottom is the cervicale and
+ *   the head box's top the vertex. The trunk is divided at de Leva's trunk landmarks.
+ * - **The body is its bones** (`skeleton-bones`, `scripts/skeleton/bone-fit.mjs`): each segment's
+ *   centre of mass and inertia are its bones' solid's (`HumanFigure.fitted`), with men's share of
+ *   the mass, which the walk carries; its
+ *   collider the low-polygon hull of its bones (the trunk's the ribcage with the
+ *   shoulder girdle, the lumbar spine and the pelvis; the head's the skull and the neck), but a
+ *   shank, a capsule as wide as its bones (`HULLED`); a foot the box on its bones, running from
+ *   their back to their front at their middle; a hand, open or closed, the hull of the closed hand
+ *   the art always shows, and for a grip a capsule as wide as its bones.
+ * - **It weighs 15 kg** (`skeleton-body`), and its muscle is that mass's at men's shares.
+ * - **What the bones do not give** is a placeholder (`skeleton-placeholders`): men's tables for its
+ *   muscle and joints, and the fists thumb up, which the
+ *   bind's guard shows but no number states.
+ *
+ * Posture angles are measured from a body's reference pose, so a posture written for the humans
+ * (`GUARD`) bends the skeleton's elbows past its stop from here. A posture written from each
+ * freedom's own zero (`DofSpec.bind`; a rise's stages, `src/skills/recovery/shared/staged/stages.ts`) is the same
+ * shape on both.
+ */
+export function skeletonFigure(): Anatomy {
   const neck = part("head.neck");
   const head = part("head.head");
   const CERV = end(neck, -1, "CERV");
@@ -228,7 +225,7 @@ export function skeletonFigure(): HumanFigure {
   const fitted = Object.fromEntries(Object.keys(SEGMENTS).map((name) => [name, fittedSegment(name)]));
   const trunkHull = (name: string) => corners(SEGMENTS[name]!.hull, `/segments/${name}/hull`);
   return {
-    model: SKELETON_MODEL, substance: "bone", sex: "male",
+    substance: "bone", sex: "male",
     mass: sourced(15, "kg", "skeleton-body", "the skeleton's mass"),
     stature: derive("m", "the vertex's height over the soles", [VERT], (v) => v[1]),
     trunk, limbs,
@@ -236,8 +233,7 @@ export function skeletonFigure(): HumanFigure {
     feet,
     hands: { left: hand("left"), right: hand("right") },
     fitted,
-    hp: placeholder(6, "HP", "the Warrior's hit points"), wounds: SKELETON_WOUNDS, finish: skeletonMotors,
-    steadiness: placeholder(0, "%", "the Warrior's steadiness"), haste: HUMAN_HASTE,
+    wounds: SKELETON_WOUNDS, finish: skeletonMotors, haste: HUMAN_HASTE,
   };
 }
 

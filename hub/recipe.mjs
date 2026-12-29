@@ -21,7 +21,7 @@ import { FIGHT_GATE, FIGHTS } from "./fights.mjs";
  * and where their feet went (`research/drill-trials.mjs`, `src/evaluation/feet.ts`, which a bout's
  * lapses read too), the fight record, and the walk the code's key is made by.
  */
-export const REFEREE = Object.freeze(["hub/", ".claude/", "tests/hub-", "src/app/hub/", "src/evaluation/feet.ts", "research/look.mjs",
+export const REFEREE = Object.freeze(["hub/", ".claude/", "src/app/hub/", "src/evaluation/feet.ts", "research/look.mjs",
   "research/look-gate.mjs", "research/drill-trials.mjs", "research/rollouts.mjs",
   "research/rollout-pool.mjs", "research/rollout-worker.mjs", "research/option-fork-hook.mjs", "research/minds/record.mjs", "research/minds/entrants.mjs", ...FIGHTS,
   "scripts/closure.mjs", "scripts/fingerprint.mjs", "scripts/inventory.mjs"]);
@@ -46,7 +46,7 @@ export const WAIT = 100;
 export const STALL = 12, BUDGET_HOURS = 4;
 
 /** **When a task stops**: at this many changes measured in a row with none of them better. After five in a row, tasks still gave 6 of their 32 better changes. */
-export const SAME_MOST = 8;
+const SAME_MOST = 8;
 
 /**
  * Why task state `s` takes no more changes, and what it learnt, or null: `{ why, best, tried }`, `tried` each change

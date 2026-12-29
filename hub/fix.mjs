@@ -1,6 +1,6 @@
 /**
  * **A plain fault mended, carried to its end** (`POST /tasks { workflow: "fix" }`). It is opened with what is broken, the commit on main
- * that mends it as a setting, off by default, the test that fails without it, and its `checks`, one a kind of play or more: each a play
+ * that mends it as a setting, off by default, and its `checks`, one a kind of play or more: each a play
  * of the hub's that reads a fighter with it beside one without, given as that play's own request. What was declared is then fixed: the
  * hub has those checks played, before all else that waits, and takes no other in their place. A mind changed since closes it as "not
  * done", which stays on the record.
@@ -68,16 +68,15 @@ export function fixWorkflow({ facts, record, repo, now, plays, playing, resume }
     /** Every fix, those not ended first. */
     list: () => all().sort((a, b) => ENDED.includes(a.step) - ENDED.includes(b.step)).map(shown),
     get: (id) => ({ status: 200, body: shown(one(id)) }),
-    open({ workflow: _, by, broken, commit, test, checks, ...more }) {
+    open({ workflow: _, by, broken, commit, checks, ...more }) {
       const strange = Object.keys(more);
-      if (strange.length) return refuse(400, `${strange.join(", ")}: a fix is opened with { by, broken, commit, test, checks } and no more`);
+      if (strange.length) return refuse(400, `${strange.join(", ")}: a fix is opened with { by, broken, commit, checks } and no more`);
       if (typeof broken !== "string" || !broken.trim()) return refuse(400, "broken: what is broken, in a sentence");
       const sha = landed(commit);
       if (!sha) return refuse(400, "commit: the commit on main, and in the code this hub plays, that mends it as a setting");
-      if (typeof test !== "string" || !test.startsWith("tests/") || !repo.git(["ls-tree", "--name-only", sha, "--", test])) return refuse(400, `test: the file under tests/, in ${sha.slice(0, 9)}, that fails without it`);
       if (!Array.isArray(checks) || !checks.length || !checks.every((one) => one && Object.hasOwn(plays, one.play)) || new Set(checks.map(({ play }) => play)).size < checks.length)
         return refuse(400, `checks: [{ play, ... }]: each a different one of ${Object.keys(plays).join(", ")}, and what that route is asked`);
-      const fix = { type: "fix", id: `fix-${Date.now().toString(36)}`, at: now(), by, broken, commit: sha, test, checks };
+      const fix = { type: "fix", id: `fix-${Date.now().toString(36)}`, at: now(), by, broken, commit: sha, checks };
       const refused = played(fix);
       if (refused) return refused;
       record(fix);

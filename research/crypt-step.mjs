@@ -29,7 +29,8 @@ import { isRefused } from "../src/core/refusal.ts";
  */
 import { parseArgs } from "node:util";
 import { hearRun } from "../src/game/dungeon/hearing.ts";
-import { createDungeonRun } from "../src/app/node/game.ts";
+import { createDungeonRun, defaultFighters } from "../src/app/node/game.ts";
+import { runMap } from "../src/game/dungeon/run.ts";
 import { CORE_ENGINE, freshEngine } from "../tests/harness/core-stand.mjs";
 import { MINDS } from "../src/app/catalog.ts";
 import { PerformanceObserver } from "node:perf_hooks";
@@ -42,12 +43,14 @@ new PerformanceObserver((list) => { for (const e of list.getEntries()) collectio
 const { values } = parseArgs({ options: { seeds: { type: "string", default: "1,2,3,4" }, seconds: { type: "string", default: "120" }, companions: { type: "string", default: "0" }, listen: { type: "boolean", default: false }, mind: { type: "string" }, runs: { type: "string", default: "1" }, minds: { type: "string" } } });
 const mind = values.mind === undefined ? undefined : MINDS[values.mind]?.config;
 if (values.mind !== undefined && !mind) throw new Error(`no mind preset ${values.mind}`);
-const seconds = Number(values.seconds), companions = Array.from({ length: Number(values.companions) }, () => "man");
+const seconds = Number(values.seconds), party = Array.from({ length: 1 + Number(values.companions) }, () => "warrior");
 
 /** A run of `seed`, heard or not, and the wall time its steps have taken: all of them, and its slowest second's. */
 async function begun(seed, heard) {
   const place = values.minds ? mindWorkers(Number(values.minds)) : null;
-  const run = admitted(createDungeonRun({ seed, engine: await freshEngine(), companions, party: { kind: "clearer" }, ...(mind ? { mind: () => mind } : {}), ...(place ? { minds: place } : {}) }));
+  const layout = admitted(runMap({ seed })), fielded = defaultFighters(layout, party);
+  const under = (fighters) => mind ? fighters.map((fighter) => ({ ...fighter, mind })) : fighters;
+  const run = admitted(createDungeonRun({ seed, layout, engine: await freshEngine(), fighters: { party: under(fielded.party), enemies: under(fielded.enemies) }, party: { kind: "clearer" }, ...(place ? { minds: place } : {}) }));
   // The hero explores by itself in this mode, and fights what it meets.
   const hearing = heard ? hearRun(run, () => {}) : null;
   const airing = hearing ? run.world.afterStep(() => hearing.airs(() => {})) : null;
@@ -86,7 +89,7 @@ async function played(seed) {
   return row;
 }
 
-console.log(`Node, a crypt run with no visuals, ${CORE_ENGINE}, 120 Hz; the level-clearer playing the hero and ${companions.length} with it; to the run's end or ${seconds} s\n`);
+console.log(`Node, a crypt run with no visuals, ${CORE_ENGINE}, 120 Hz; the level-clearer playing the hero and ${party.length - 1} with it; to the run's end or ${seconds} s\n`);
 const listened = values.listen ? " Heard: a step, ms | In its slowest second, ms | Hearing, % of the unheard step |" : "";
 console.log(`| Seed | The run | Seconds | Enemies | Bodies built at the end | The most built | Fixed | Out of the fight | Of them fixed | A step, ms | In its slowest second, ms | Of real time, % |${listened} The dearest step past 2 s, ms | The worst lag, ms | At step, built over | Bodies built, collections in it |`);
 console.log(`|---|---|---|---|---|---|---|---|---|---|---|---|${values.listen ? "---|---|---|" : ""}---|---|---|---|`);

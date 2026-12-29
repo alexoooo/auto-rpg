@@ -1,8 +1,7 @@
 import type { MindPreset } from "../../minds/index.ts";
 import {
-  BACK_STEP_OPTION, BITE_OPTION, BONK_OPTION, BRACE_OPTION, BRACE_TUMBLING_OPTION, CLUB_BLOW_OPTION, COVER_OPTION, FLATTEN_OPTION,
-  GUARD_OPTION, HEAD_PUNCH_OPTION, HOLD_OPTION, LOW_SWING_OPTION, ORDERS_OPTION,
-  RISE_AND_REST, STRAIGHT_PUNCH_OPTION, SWORD_THRUST_OPTION, WALK_OPTION, WAY_UP_OPTION, type OptionMindConfig,
+  BACK_STEP_OPTION, BRACE_OPTION, BRACE_TUMBLING_OPTION, COVER_OPTION, FLATTEN_OPTION, GUARD_OPTION, HOLD_OPTION, ORDERS_OPTION,
+  RISE_AND_REST, STRIKE_OPTIONS, WALK_OPTION, WAY_UP_OPTION, type OptionMindConfig,
 } from "../../minds/option/index.ts";
 import type { ConfigFor } from "../../parts/index.ts";
 import { deepFreeze } from "../../core/state.ts";
@@ -58,13 +57,13 @@ const SHARED = deepFreeze({
 /**
  * Every Option on offer, in the order registered, each by its defaults but two. The walk slows into its site no further than the strike
  * it goes to may start at (`arrive` entering), and goes facing its way where that gets him there sooner (`turned` sooner). On the balance
- * that slows as it is told (`balance/swerving`) a walk that closes in a second stood him before his foe, and his punch had no weight.
+ * that slows as it is told (`balance/wheeling`) a walk that closes in a second stood him before his foe, and his punch had no weight.
  * The flatten is not on offer where he lies flat already (`already` not): with no foe left it was worth a hair more to him than getting
  * up, and he lay on.
  */
 const GOING: readonly ConfigFor<"option">[] = deepFreeze([
-  ...[ORDERS_OPTION, STRAIGHT_PUNCH_OPTION, HEAD_PUNCH_OPTION, CLUB_BLOW_OPTION, SWORD_THRUST_OPTION, BONK_OPTION, LOW_SWING_OPTION,
-    BITE_OPTION].map((part) => part.defaults),
+  ORDERS_OPTION.defaults,
+  ...Object.values(STRIKE_OPTIONS).map((part) => part.defaults),
   { ...WALK_OPTION.defaults, arrive: "entering", turned: "sooner" },
   ...[BACK_STEP_OPTION, BRACE_TUMBLING_OPTION, WAY_UP_OPTION].map((part) => part.defaults),
   { ...FLATTEN_OPTION.defaults, already: "not" },

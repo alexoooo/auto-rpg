@@ -14,14 +14,14 @@ import type { CommanderConfig } from "../minds/command/commander.ts";
 import type { Command } from "../minds/command/commands.ts";
 import { loadEngine, type EngineName } from "../core/physics/engines.ts";
 import type { MindConfig } from "../minds/catalog/config.ts";
-import { characterSkills, type BodyModel } from "../core/bodies/models.ts";
+import { characterSkills, modelCharacter, type BodyModel } from "../core/bodies/models.ts";
 import type { SkillChoices } from "../core/bodies/spec/body.ts";
 import type { World } from "../core/world/world.ts";
 import { distance, type Door, type DungeonMap, type DungeonObstacle, type Point } from "../game/dungeon/map.ts";
-import { DungeonRun, prepareDungeonCharacters, runParticipants } from "../game/dungeon/run.ts";
+import { defaultFighters, DungeonRun, prepareDungeonCharacters, type RunFighters } from "../game/dungeon/run.ts";
 import type { CaseWorld, WorldKind } from "./evaluation.ts";
 import { type GameContext, perContext } from "../game/context.ts";
-import { modelLoadout } from "../game/model-loadouts.ts";
+import { fighterModel } from "../game/fighter.ts";
 
 /**
  * A level as plain data: its floor as rows (row `z`, a character a cell along `x`: `.` floor, any
@@ -139,29 +139,29 @@ export interface BuiltCrypt {
 }
 
 export const createCrypt = perContext((context: GameContext) => {
+  /** Whom `crypt` fields on `map`: its party under the case's attributes, skills and mind where it gives them, and the map's enemies. */
+  function cryptFighters(crypt: CryptCase, map: DungeonMap): RunFighters {
+    const { party, enemies } = defaultFighters(context, map, crypt.party.map(({ model }) => modelCharacter(model)));
+    return { enemies, party: party.map((fighter, i) => ({
+      ...fighter, attributes: crypt.character ?? fighter.attributes, mind: crypt.mind ?? fighter.mind,
+      skills: characterSkills(crypt.party[i]!.model, crypt.variations) ?? null,
+    })) };
+  }
+
   /** `crypt`'s run on `engine`: the party placed, every member under the case's mind and the enemies under their own, its script begun. */
   async function buildCrypt(crypt: CryptCase, engine: EngineName): Promise<BuiltCrypt | Refused> {
     const map = cryptMap(crypt.layout);
     const [hero, ...companions] = crypt.party;
     if (!hero || !hero.at || distance(hero.at, map.start) > 1e-9) return { refused: "the hero stands at the start" };
-    const options = {
-      seed: 0,
-      layout: map,
-      hero: hero.model,
-      companions: companions.map((member) => member.model),
-      attributes: (participant: { side: string }) => participant.side === "party" ? crypt.character ?? null : null,
-      skills: (participant: { side: string; model: BodyModel }) =>
-        participant.side === "party" ? characterSkills(participant.model, crypt.variations) ?? null : null,
-    };
-    const prepared = prepareDungeonCharacters(map, options);
+    const prepared = prepareDungeonCharacters(context, map, cryptFighters(crypt, map));
     if (isRefused(prepared)) return prepared;
     companions.forEach((member, i) => { if (member.at) prepared.homes.set(`ally-${i}`, { ...member.at }); });
     return scopedAsync(async (scope) => {
       const run = scope.own(new DungeonRun({
-        ...options,
+        seed: 0,
+        layout: map,
         prepared,
         engine: await loadEngine(engine),
-        mind: (participant) => participant.side === "party" ? crypt.mind ?? null : null,
         party: crypt.commanders?.party,
         enemies: crypt.commanders?.enemies,
       }, context));
@@ -308,20 +308,9 @@ export const createCrypt = perContext((context: GameContext) => {
   const CRYPT_WORLD: WorldKind<Extract<CaseWorld, { readonly kind: "crypt" }>, BuiltCrypt> = {
     build: (world) => buildCrypt(world.crypt, world.engine),
     loads: ({ crypt }) => {
-      const [hero, ...companions] = crypt.party;
-      const fielded = runParticipants(cryptMap(crypt.layout), {
-        ...(hero ? { hero: hero.model } : {}),
-        companions: companions.map((member) => member.model),
-      });
-      return {
-        models: fielded.map((participant) => participant.model),
-        keys: fielded.flatMap((participant) => {
-          const mind = participant.side === "party" && crypt.mind
-            ? crypt.mind
-            : context.defaultMind(participant.model, modelLoadout(participant.model));
-          return context.catalog.treeData(mind);
-        }),
-      };
+      const { party, enemies } = cryptFighters(crypt, cryptMap(crypt.layout));
+      const fielded = [...party, ...enemies];
+      return { models: fielded.map(fighterModel), keys: fielded.flatMap(({ mind }) => context.catalog.treeData(mind)) };
     },
     traced: (built) => built.run.actors.flatMap((actor) => actor.fighter ? [actor.fighter.built] : []),
     clock: (built) => built.world.time,

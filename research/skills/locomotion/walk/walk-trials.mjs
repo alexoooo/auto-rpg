@@ -101,7 +101,7 @@ export async function edge({ model, degrees, balance, hz = 120, steadiness = nul
   } finally { b.dispose(); stand.dispose(); }
 }
 
-/** Step `foot` by (dx, dz) over 0.45 s lifted 5 cm after 1 s, to 6 s (`stepping` in the tests). */
+/** Step `foot` by (dx, dz) over 0.45 s lifted 5 cm after 1 s, to 6 s. */
 export async function step({ model, foot, dx, dz, balance, hz = 120, steadiness = null }) {
   const { stand, body: b } = await body(model, balance, hz, null, undefined, undefined, { steadiness });
   const other = foot === "left" ? "right" : "left";
@@ -139,8 +139,8 @@ export async function step({ model, foot, dx, dz, balance, hz = 120, steadiness 
 }
 
 /**
- * Shoved at the middle trunk's centre of mass by `impulse` N s level `degrees` from forward after 1.5 s, watched `watch` s
- * (`shoved` in the tests). With `walked` (m/s) it first walks forward 3 s at that pace and stops, and is shoved 3 s
+ * Shoved at the middle trunk's centre of mass by `impulse` N s level `degrees` from forward after 1.5 s, watched `watch` s.
+ * With `walked` (m/s) it first walks forward 3 s at that pace and stops, and is shoved 3 s
  * after the stop is asked: the lab's shove after a walk. `apart` is the soles' middles' distance across when shoved, m.
  * With `held` it stands as a fight plays it (`body`).
  */
@@ -212,7 +212,7 @@ function skillCommand(skill, view, walk, face, dt, posture, keep) {
 
 /**
  * Walk at `speed` m/s `degrees` from forward for `setOff` s and 3 s measured after 1 s, then walk
- * nowhere `rest` s (`walking` in the tests); as a fight plays the body with `held` (`body`), walking by the balance's own walk or
+ * nowhere `rest` s; as a fight plays the body with `held` (`body`), walking by the balance's own walk or
  * by the locomotion skill `legs` names (`skillOf`). Given `wind` (`{ rate, strength, seed }`), the
  * lab's gusts blow on it throughout (`startWind`, `src/game/lab/wind.ts`). `stood` is the soles' distance
  * apart across the way as it sets off, m, and `width` their mean as each lands over the 3 s measured

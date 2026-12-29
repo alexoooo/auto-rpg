@@ -66,7 +66,7 @@ export async function travelEnvironment(configuration) {
   const tuning = JSON.parse(readFileSync(o.settings, 'utf8'));
   if (!tuning.learned?.travel || !tuning.envelope) throw Error('Travel training needs its single actor and an explicit development envelope');
   const loadout = o.loadouts ? o.loadouts[(o.seed >>> 0) % o.loadouts.length] : o.loadout ?? { left: 'empty', right: 'empty' };
-  const base = defaultMind(o.model);
+  const base = defaultMind(o.model, loadout);
   const mind = { ...base, tuning: { ...base.tuning, parts: { ...base.tuning?.parts, legs: { ...GOING,
     gaits: stockGaits(partLookup).map(gait => gait.legs.kind === 'run' ? { ...gait, legs: { ...gait.legs, tuning } } : gait) } } } };
   const built = await LONE_WORLD.build({ kind: 'lone', engine: o.engine ?? DEFAULT_ENGINE, lone: {

@@ -29,14 +29,14 @@ import type { FightMember } from "../../game/arena/fight.ts";
 import type { BuiltBout } from "../bout.ts";
 import type { BodySpec } from "../../core/bodies/spec/body.ts";
 import type { BodyView } from "../../control/body.ts";
-import { modelSpec } from "../../core/bodies/models.ts";
+import { plainSpec } from "../../core/bodies/models.ts";
 import { startVelocity } from "../../skills/framework/profile/numbers.ts";
 import { type Carriages } from "../../skills/framework/profile/profile.ts";
 import { placeInWindow, windowHeight } from "../../skills/intent/action-window.ts";
 import type { Reader } from "../evaluation.ts";
 import { type Side, SIDES } from "../../core/bodies/bilateral.ts";
 import { swingMotion, type SwingMotion, type SwingWatch } from "./motion.ts";
-import { BonkWatch, type Overhead, type OverheadBar } from "./overhead.ts";
+import { OverheadWatch, type Overhead, type OverheadBar } from "./overhead.ts";
 
 export type Mark = Extract<Region, { kind: "mark" }>["mark"];
 
@@ -130,7 +130,7 @@ type Bar = {
   readonly held: { readonly energy: number; readonly point: number };
   /** A foot's blow: the foot's speed into the contact over its last `run` m, m/s. */
   readonly foot: number;
-  /** A bonk's, a club's blow at the head (`Overhead`). */
+  /** An overhead blow's, a club's blow at the head (`Overhead`). */
   readonly overhead: OverheadBar;
 };
 
@@ -162,8 +162,8 @@ type Bar = {
  * club blunt, the sword's thrust with its point). Its time is reported, not tested: the fist's
  * `within` is engineering.
  *
- * A club's blow at the head, a bonk, is judged by `overhead` instead (`Overhead`): its energy, a
- * full-strength blow's, 86.3 J, set at 90% of the strongest bonk meeting the form below that a
+ * A club's blow at the head, an overhead blow, is judged by `overhead` instead (`Overhead`): its energy, a
+ * full-strength blow's, 86.3 J, set at 90% of the strongest overhead blow meeting the form below that a
  * search of the Warrior found (95.9 J), above the crutch blow's mean, a full blow rather than less
  * one SD (Frantz, Sprenger & Jackowski 2026, 75.5 J; the same
  * [section 2](../../../docs/reference/human-strike-reference.md#2-one-handed-stickclubbaton-and-bats-as-a-two-handed-ceiling));
@@ -213,7 +213,7 @@ function strengthOf(spec: BodySpec): number {
 }
 
 /** The body `BAR` is set for: the Warrior at the default attributes. */
-const BAR_BODY = modelSpec("man");
+const BAR_BODY = plainSpec("man");
 const BARS = new WeakMap<BodySpec, Bar>();
 
 /**
@@ -292,7 +292,7 @@ type StrikeHit = StrikeContact & {
    * holds nothing.
    */
   readonly faced: boolean | null;
-  /** A bonk's reading, a club's blow at the head (`Overhead`); null for any other blow. */
+  /** An overhead blow's reading, a club's blow at the head (`Overhead`); null for any other blow. */
   readonly overhead: Overhead | null;
 };
 
@@ -966,7 +966,7 @@ function alongArm(direction: Vec3, point: Vec3, shoulder: Vec3): number {
 /**
  * **A strike's reader** (`readStrike`). After each step it finds the trial's action and has each
  * watch read its part: the action's times, the strike point's path, the limb back at its guard, a
- * laid target, a bonk's club. Its reading judges the limb's touches on the target against the bar
+ * laid target, an overhead blow's club. Its reading judges the limb's touches on the target against the bar
  * (`hitOf`) and says how the trial came out (`outcomeOf`).
  */
 class StrikeReader implements Reader<StrikeReading> {
@@ -1003,8 +1003,8 @@ class StrikeReader implements Reader<StrikeReading> {
   private readonly guard: GuardWatch;
   private readonly laid: LaidWatch | null;
   private readonly motion: SwingWatch | null;
-  /** A bonk's watch, made where the action begins and is a bonk: a blunt held blow at the high mark. */
-  private bonk: BonkWatch | null = null;
+  /** An overhead blow's watch, made where the action begins and is an overhead blow: a blunt held blow at the high mark. */
+  private fromAbove: OverheadWatch | null = null;
   /** What the action asked meets the target with (`ExecutorPart.meets`), read where it begins: blunt where its executor says none. */
   private meets: Mechanism = "blunt";
   /** The actions the fight asked before the drill had the body. */
@@ -1105,7 +1105,7 @@ class StrikeReader implements Reader<StrikeReading> {
     if (this.id === null) this.waits(drill);
     if (this.id !== null && this.times.ended === null) {
       const sample = this.path.take(world.time);
-      this.bonk?.take(world.time, sample.point[1]);
+      this.fromAbove?.take(world.time, sample.point[1]);
     }
     this.down ||= this.striker.body.down;
     if (this.felled === false && this.struck.body.down) this.felled = true;
@@ -1138,9 +1138,9 @@ class StrikeReader implements Reader<StrikeReading> {
     this.meets = this.meetsOf(action.action);
     const face = this.armed && this.hand !== null ? faceOf(spec, this.hand, this.meets) : null;
     if (face) this.point.moveTo(rigidPoints(spec, this.segment.spec).get(face.point)!.value);
-    const bonked = this.armed && this.mark === "high" && this.meets === "blunt";
+    const overhead = this.armed && this.mark === "high" && this.meets === "blunt";
     const bodies = { striker: this.striker.built, hand: this.segment, struck: this.struck.built, marked: this.marked };
-    this.bonk = bonked ? BonkWatch.of(bodies, this.bar.overhead) : null;
+    this.fromAbove = overhead ? OverheadWatch.of(bodies, this.bar.overhead) : null;
     this.guard.rests();
   }
 
@@ -1255,11 +1255,14 @@ class StrikeReader implements Reader<StrikeReading> {
     const bent = form === null ? Math.PI : form.bend;
     const leaning = form === null ? Math.PI : form.lean;
     if (this.armed) {
-      const energy = (this.bonk ? bar.overhead.energy : bar.held.energy) * pairShare(contact.kg, contact.struck, this.struck.built.spec);
+      const least = this.fromAbove ? bar.overhead.energy : bar.held.energy;
+      const energy = least * pairShare(contact.kg, contact.struck, this.struck.built.spec);
       const judged = meets === "point" ? { value: contact.closing, bar: bar.held.point } : { value: contact.energy, bar: energy };
       const back = this.guard.recovers() !== null;
-      const overhead = this.bonk
-        ? this.bonk.reading({ time: contact.time, energy: contact.energy, bar: judged.bar, travel, bent, bend: radians(bar.bend), back })
+      const overhead = this.fromAbove
+        ? this.fromAbove.reading({
+          time: contact.time, energy: contact.energy, bar: judged.bar, travel, bent, bend: radians(bar.bend), back,
+        })
         : null;
       const hard = judged.value >= judged.bar;
       return { ...unjudged, along, bend: bent, lean: leaning, held: judged, hard, faced: contact.mechanism === meets, overhead };

@@ -58,7 +58,7 @@ async function fall(model, shove) {
   world.physics.addFixedBox([0, -0.5, 0], [200, 1, 200]);
   const built = buildBody(spec, world, { position: [0, 0, 0] });
   const assist = steadinessCeiling(built.spec.attributes.steadiness.value, steadinessPercent(rules));
-  const { body } = createMind(GAME, built, world, defaultMind(model), { rules: rulebook("arena"), name: "probe", assist, orders: () => ({ move: null, face: null }) });
+  const { body } = createMind(GAME, built, world, defaultMind(model, { left: "empty", right: "club" }), { rules: rulebook("arena"), name: "probe", assist, orders: () => ({ move: null, face: null }) });
   const segments = [...built.segments.values()], root = rootSegment(built), at = new Vector3(), v = new Vector3();
   const weight = segments.reduce((sum, segment) => sum + segment.rigid.mass, 0) * -built.physics.gravity[1];
   const push = shove && new Vector3(shove[1], 0, shove[2]).scaleInPlace(weight * world.dt);

@@ -160,7 +160,7 @@ Alone, 1.3 m/s, facing his way. The last two columns: told a new way each .3 to 
 
 ## Where the feet go
 
-`balance/thrown` is `balance/push` and one rule more, and `balance/stepwise` is `thrown` turned by its steps; each body has its own calibration. **A body needs its turns
+`balance/thrown` is `balance/push` and one rule more, and `balance/wheeling` is `thrown` going by its steps, all of the rules marked *by its steps* below (`BalanceTuning.stepwise`); his default, `balance/righting`, is `wheeling` and the two catches below; each body has its own calibration. **A body needs its turns
 measured**: without that table the Rogues stood two minutes without a strike.
 
 **Works** (bouts, 1,200 or more a side, unless said otherwise)
@@ -177,14 +177,14 @@ measured**: without that table the Rogues stood two minutes without a strike.
   bouts, though the newer Minds do not show the saving. *Shown.*
 - **A walk's step is taken as its foot lifts** (`92ceb0cbc`): one put off before that is not given to the foot just landed.
   Falls 1.13 a run of the Crypt for 1.85 over 144 starts, half with it. *Shown*, on the man alone.
-- **A walk turned by its steps, each as far round as the hips and his speed allow** (`balance/stepwise`): sent a quarter round he faces
+- **A walk turned by its steps, each as far round as the hips and his speed allow** (by its steps): sent a quarter round he faces
   the way in .39 of the time, 2 falls in 576 turns for 7, and wins .583 of 1152 bouts against `thrown` (.554 to .611), 666 by kills for
   478, though he falls .280 times a bout for .234. Winning counts before not falling, so he turns so by default. *Shown*, empty-handed.
-- **A swing going round the standing foot by its time** (`balance/stepsround`): by its way, a foot owed a few centimetres early in its
+- **A swing going round the standing foot by its time** (by its steps): by its way, a foot owed a few centimetres early in its
   step was asked metres aside, and such recoveries fell 10.2 in 100 more. Level in the Crypt and in bouts. *Shown*, empty-handed.
-- **A walk told to stand stops at once** (`balance/halting`, and so his default till `balance/easing`): from 1.3 m/s on by .9 m in 2 steps for 2.1 in 7, no falls in 32. In 144
+- **A walk told to stand stops at once** (by its steps, and so his default till `balance/easing`): from 1.3 m/s on by .9 m in 2 steps for 2.1 in 7, no falls in 32. In 144
   crypts 7.1 s sooner (19.9 sooner to 5.8 later); in bouts he scores .484 for .524 ± .047, and may fall more, .43 for .30. *Shown on the drill.*
-- **A walk starts the way it is asked, whichever way it faces** (`balance/starting`, and so his default too): falling that way before its
+- **A walk starts the way it is asked, whichever way it faces** (by its steps): falling that way before its
   first lift, he is 1.2 m aside in 2.7 s for 3.8. Speeding up along it at his stride's rate too took 2.4, and brought falls (below). *Shown on the drill.*
   From his guard, ahead or back, he starts with the foot behind and pushes off both to get over the one ahead: .72 m on in 1 s for .33.
 - **Speeding up at once whichever way he is asked, but not while he still goes another way** (`balance/quickening`, his default): .33 m on in his first second from a stand for .21,
@@ -193,14 +193,14 @@ measured**: without that table the Rogues stood two minutes without a strike.
   1 m/s or more, 24 of 1113 such stops for 16 of 831. *Shown on the drill.*
   In 288 crypts he cleared 16 s sooner (8 to 25), walking 10 s less and kicking 9 times for 12, and fell about as often; in 192 bouts against himself
   without it he won 97 and fell .21 a bout for .25 (`fix-my8hmxx8`).
-- **Told back against his pace, a walk stops it at once** (`balance/swerving`, and so his default), as a quick stop does, and a foot in the air lands for
+- **Told back against his pace, a walk stops it at once** (by its steps), as a quick stop does, and a foot in the air lands for
   the way asked now. Before, the old way's pace came round at .75 m/s², and a foot in the air landed behind him for the old way and sped him on along it. Alone at 1.3 m/s,
-  facing his way, he is 2 m along the new way after 2.2 s at 45 degrees, 3.6 a quarter round, 4.2 at 135 degrees and 4.1 right round, for 2.2, 4.1, 5.3 and 5.8 on
-  `balance/halting`. Told a new way each .3 to 1 s, 192 runs of 20 s, he goes 8.9% of the way asked for 4.0, with .16 falls a minute for .09; facing one way throughout, 10.3% for 3.7,
+  facing his way, he is 2 m along the new way after 2.2 s at 45 degrees, 3.6 a quarter round, 4.2 at 135 degrees and 4.1 right round, for 2.2, 4.1, 5.3 and 5.8
+  with the stop to a stand alone. Told a new way each .3 to 1 s, 192 runs of 20 s, he goes 8.9% of the way asked for 4.0, with .16 falls a minute for .09; facing one way throughout, 10.3% for 3.7,
   with .08 for none. *Shown on the drill.* With turns on the spot by steps (`walk/turning`), facing his way where that is sooner and entering his strikes at speed, on turns measured for it: 6.3 s
   sooner in 144 crypts (17.8 sooner to 5.3 later), won .958 for .931, falls 1.46 a run for 1.22 (.13 fewer to .61 more); in 192 bouts he scores .557 ± .036, with .44 falls for .42. On `balance/thrown`'s
   turns, without the facing or the turns on the spot, 82 of 192.
-- **A turn goes on through his steps, his hips with his feet** (`balance/wheeling`, and so his default): they came to rest at each step's heading, and his push off the new way turned them back.
+- **A turn goes on through his steps, his hips with his feet** (by its steps): they came to rest at each step's heading, and his push off the new way turned them back.
   Told right round at 1.3 m/s they are round in 1.67 s for 2.22; told a new way each .3 to 1 s, 288 runs, 7 falls for 13. The turn is held stiffly in his walk's own steps alone: held so in
   his kicks and catches too, he fell .54 ± .20 more a run of the Crypt. *Shown on the drill.* In 144 crypts it is level: 1.6 s later (10.9 sooner to 14.1 later), won .972 for .917, falls 1.42
   a run for 1.26 (.27 fewer to .57 more); in 192 bouts he falls .55 for .45 (± .07), and goes backward for 2.7 s a bout for 2.4.
@@ -240,10 +240,10 @@ measured**: without that table the Rogues stood two minutes without a strike.
 - **Stopping also what of his pace goes aside of the way asked, or past the pace asked, costs him his punch.** It turned him a little sooner (3.1 s a quarter round, a stand in .9 s for
   1.5), and the hub refused it: 16.4 s later in the Crypt, .56 more falls a run (`fix-my6wbrhc`). Each small change of his way took his speed, and he came to his strikes with no weight
   behind them. In the Crypt's first 25 s, entering his strikes at speed, he took 1.21 of the foes' life so, 1.25 keeping the pace past the one asked alone, 1.38 losing just the part against
-  the way asked and 1.45 as it is now, for 1.43 on `balance/halting`; 96 starts each, give or take .06. *Shown for the first 25 s alone.*
+  the way asked and 1.45 as it is now, for 1.43 with the stop to a stand alone; 96 starts each, give or take .06. *Shown for the first 25 s alone.*
 - **How fast his pace comes up decides the falls.** At his stride's 2 m/s² the start and the change of way each brought falls: .76 a minute together for .23, and in the
   Crypt .61 more a run (.22 to 1.00), no sooner (`fix-my6qeheg`, refused). At 1 m/s², .38; at the .75 of every other change, .18. Kept at 2 along his facing alone,
-  .42; and at 2 there only while his pace is within .15 m/s of what his body does, .18 again, and 1.86 m ahead from a stand in 2 s for 1.32 at .75 and 1.53 on `balance/halting`. That is kept.
+  .42; and at 2 there only while his pace is within .15 m/s of what his body does, .18 again, and 1.86 m ahead from a stand in 2 s for 1.32 at .75 and 1.53 with the stop alone. That is kept.
   The same any way he is asked, .29. He runs on past the pace asked before he falls: of orders given him over 1.2 m/s, one in six ends in a fall, and under .9 one in 200, whichever way he is sent.
   *Not the cause:* how high a catch is lifted (5 to 20 cm, 38 to 45 falls of 192) and which foot takes the next one (42 to 45). A sample of 48 runs gave 13 falls for 4 by
   luck: read 192.

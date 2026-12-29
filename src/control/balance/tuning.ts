@@ -47,14 +47,6 @@ export interface BalanceTuning {
    */
   readonly ahead?: boolean;
   /**
-   * Whether a walk starts the way it is asked, whichever way it faces: falling that way before its first lift
-   * (`StepTuning.fallsToStart`), its pace following ahead (`ahead`) only while the body keeps up (`PACE_LEADS`); none, he shifts
-   * his weight onto a foot. Asked aside from a stand, the Warrior shifted away from his way to lift the foot on that side, landed it where
-   * it stood, and had gone nowhere in 1.1 s: a place 1.2 m off took him 3.8 s, 2.7 with this. Speeding up any way at his
-   * stride's own 2 m/s² as well it took 2.4, and told a new way each .3 to 1 s he fell two to four times as often.
-   */
-  readonly starts?: boolean;
-  /**
    * Whether a walk's pace speeds up at its stride's own acceleration (`StepTuning.accel`) whichever way it is asked, in place of
    * `ahead`, while the body goes no other way and keeps up (`QUICKENS`); none, only forward along its facing. Told new ways and
    * stops at random, the Warrior went .33 m in his first second from a stand where he went .21, and stopped from 1 m/s or more 1.3
@@ -63,17 +55,11 @@ export interface BalanceTuning {
    */
   readonly quickens?: boolean;
   /**
-   * Whether a walk asked to stand stops at once, as a goal's `BalanceGoal.halt` asks; none, its pace comes down within
-   * `follow`. Slowed so from 1.3 m/s, the Warrior went on 2.06 m in 7.2 steps, and stopped at once .91 m in 1.9.
+   * Whether a walk asked to stand stops at once, as a goal's `BalanceGoal.halt` asks; none, it does where it goes by its steps
+   * (`stepwise`). Where it does not, its pace comes down within `follow`. Slowed so from 1.3 m/s, the Warrior went on
+   * 2.06 m in 7.2 steps, and stopped at once .91 m in 1.9.
    */
   readonly halts?: boolean;
-  /**
-   * Whether a walk told to go back against its pace stops that pace at once, as `halts` does for a stand, and a step under way lands
-   * for the pace now (`ownStep`); none, it comes round within `follow`, from the next step. Told a new way each .3 to 1 s, the
-   * Warrior went twice as far the way asked with this and `starts`, falling no more a metre. Stopping also what goes aside of the way,
-   * or faster than asked, he lost his speed to each small change of it, and punched skeletons with no weight behind him.
-   */
-  readonly swerves?: boolean;
   /**
    * Whether a walk's step under way that its leg does not reach by its time lands sooner, as a
    * catch's does (`ownStep`); none, it lands as planned, reach cutting it short. In the man's bouts
@@ -126,29 +112,30 @@ export interface BalanceTuning {
    */
   readonly launch?: Launch;
   /**
-   * Whether a walk turns by its steps: each lands facing as far toward the heading asked as the hip lets it over the foot that
-   * bears it, the steps planned after it turning on from there (`transferStep`), the pelvis asked that step's heading and a catch
-   * the one the step in its place would have; none, every step planned faces as the one under way lands, the pelvis is asked the
-   * goal's heading, and a catch holds the facing it began at. Who gives the goal then asks the heading at once (`Body.stepwise`).
+   * Whether a walk goes by its steps: it turns, starts, stops and turns back by where its feet land.
+   *
+   * - **It turns by them**: each lands facing as far toward the heading asked as its hip lets it from where the pelvis is, over the
+   *   foot that bears it, the steps planned after it turning on from there (`transferStep`) and a catch the way the step in its place
+   *   would have. The pelvis is asked that step's heading and keeps turning past it while there is more to turn (`turnsOn`), the
+   *   ground's moment about up weighing more (`TURN_YAW`). Brought to rest at each step's heading, his hips were 60 degrees behind his
+   *   feet, and his push off the new way turned them back.
+   * - **It starts the way it is asked**, whichever way it faces: falling that way before its first lift (`StepTuning.fallsToStart`), its
+   *   pace following ahead (`ahead`) only while the body keeps up (`PACE_LEADS`). Shifting his weight onto a foot first, the
+   *   Warrior asked aside from a stand had gone nowhere in 1.1 s. Speeding up any way at his stride's own 2 m/s², he fell two to four
+   *   times as often told a new way each .3 to 1 s.
+   * - **It stops at once** where it is asked to stand, unless `halts` is false: from 1.3 m/s in .91 m, for 2.06 with its pace
+   *   coming down within `follow`.
+   * - **It turns back at once**: a pace that goes against the way asked, or further aside of it than `SHARP`, is lost at once
+   *   (`towardWalk`), and a step under way lands for the pace now (`ownStep`). Losing also what is faster than asked, he lost his
+   *   speed to each small change of his way, and punched with no weight behind him.
+   * - **A swing goes round the bearing sole by its time** (`swingBowToRef`, `timed`), and a catch's time is reckoned on that way
+   *   (`askedWay`). A walk's step keeps its time: its foot is already moving as it lifts, and the steps after it go by its beat.
+   *
+   * None, every step planned faces as the one under way lands, the pelvis is asked the goal's heading, a catch holds the facing it
+   * began at, a swing bends by its way, and every change of pace comes round within `follow`. Who gives the goal then turns the heading
+   * at the rate it may (`Body.stepwise`); of a walk that goes by its steps the whole turn is asked at once.
    */
   readonly stepwise?: boolean;
-  /**
-   * Whether a turn by steps (`stepwise`) goes on through them: a foot lands as far toward the heading asked as its own hip lets it from
-   * where the pelvis is, the pelvis keeps turning past a step's heading while there is more to turn (`turnsOn`), and the ground's
-   * moment about up weighs more (`TURN_YAW`); none, a foot lands facing its step's heading, where the pelvis comes to rest. So he came
-   * right round at a walk with his hips stopped at each step, 60 degrees behind his feet, and his push off the new way turned them
-   * back. With this they came round in 1.59 s for 2.30, 72 turns, and told a new way each .3 to 1 s he fell in 6 of 288 runs for 16. A
-   * foot landed as far round from the step's heading, not from where the pelvis had come to, left the hips behind: 13 falls for 15.
-   * Told a way more than 60 degrees aside, he loses at once the pace that does not go it (`towardWalk`): a quarter turn at a walk had him
-   * going the new way after 1.49 s for 1.89, .92 m past it for 1.31.
-   */
-  readonly wheels?: boolean;
-  /**
-   * Whether a swing goes round the bearing sole by its time (`swingBowToRef`, `timed`), and a recovery's time is reckoned on the way
-   * it goes, round it and not straight (`askedWay`); none, it bends by its way and the straight way is reckoned on. A walk's
-   * step keeps its time: its foot is already moving as it lifts, and the steps planned after it go by its beat.
-   */
-  readonly roundly?: boolean;
 }
 
 /** A walk's steady steps' launch (`BalanceTuning.launch`). */
@@ -293,24 +280,6 @@ export interface StepTuning {
    * ahead of them, and 8 at 2.7 m/s; told new ways, 192 runs of 40 s, he falls as often (0.20 of them, 0.18 without); at 0.12, 0.25.
    */
   readonly leans?: number;
-  /**
-   * Where set, with `flies`, a flying swing lands on the body's way down (`swingFoot`): its whole way, forward and up, over by its
-   * bearer's take-off (`Swinging.flew`), and its held sole's aim brought down from where the sole was as it was held at this many m/s
-   * (`Swinging.aim`), or as fast as its step's time left needs (`LANDING_LEAD`), on through the floor to the spring's reach under the
-   * centre, so that it meets the floor at about that rate, led on down as it comes. None, its way runs its whole time and its held sole
-   * is aimed at the reach, under the floor while the body runs lower than that: it is furthest ahead 0.03 s after its bearer has left
-   * the ground, starts the flight 0.18 m up, and dives 2 m/s to the floor. Its lift alone over by the take-off, its way forward on its
-   * own time, the sole swept forward low and met the floor going 4.6 m/s over it: 160 of 160 dash trials down. Its whole way quickened
-   * by the planned flight from the first step, it caught his bearing leg before he had flown: 160 down. By the flight he last had, the
-   * aim held at the floor with no speed, the sole hovered 8 cm over it and each stance began late on a body lower than the last (0.77 m
-   * at the touch where 0.95): 160 down. Aimed, flown, at the reach with the body's motion, 6 down, 3 m/s in 2.98 s, touching at 2.24
-   * m/s as flying's; at 0.9 of the reach, 160 down, hovering. Brought down at 1 m/s alone from his first step, before he had flown, it
-   * touched at 1.1 m/s but late, the centre 0.78 m: 160 down before pace. As fast as its time left needed too, from where the sole was
-   * held, it was 0.18 m up at the take-off as flying's and touched at 2.6 m/s: 27 down, 3 m/s in 2.91 s. Held no higher than its
-   * quickened way's own height too, its sole passed the bearing leg low and was little lower at the take-off (0.17 m): 148 down. A sole
-   * brought low before the take-off, by a clearance, the lift alone quickened or this, passed the bearing leg low each time.
-   */
-  readonly sinks?: number;
 }
 
 /** The settings of a step taken to catch a push. */
@@ -412,7 +381,7 @@ export const STAND_HELD = { seconds: 1, settle: 0.5, arrived: 0.001 };
 
 /**
  * The ankle dorsiflexion, rad, the balance's height leaves unused. With the feet flat and the pelvis
- * upright, a lower balance tips the shanks forward until the ankle's range (`humanoidSpec`) ends it;
+ * upright, a lower balance tips the shanks forward until the ankle's range (`humanoidSpecChecked`) ends it;
  * asked lower, the balance sinks only as far as the ankles reach less this spare, where held to the
  * height asked it would press its ankles on their stops. A lower
  * balance needs the hip to hinge, which the balance does not do.
@@ -464,7 +433,7 @@ export function validStepTuning(value: unknown): value is StepTuning {
   const keys = ["seconds", "lift", "width", "longest", "reserve", "effort", "clearance", "accel", "crouch", "horizon", "transfer"] as const;
   const optional = [
     "preswing", "fallsToStart", "launch", "holdsHeading", "standsAsLanded", "recoveryLever", "catch", "push", "rise", "flies",
-    "heightAtPace", "retracts", "leans", "sinks",
+    "heightAtPace", "retracts", "leans",
   ] as const;
   if (Object.keys(step).some(key => ![...keys, ...optional].some(known => known === key))) return false;
   if (!keys.every(key => Number.isFinite(step[key]))) return false;
@@ -487,8 +456,7 @@ export function validStepTuning(value: unknown): value is StepTuning {
     && (step.flies === undefined || step.flies === true)
     && (step.heightAtPace === undefined || Number.isFinite(step.heightAtPace))
     && (step.retracts === undefined || Number.isFinite(step.retracts) && step.retracts >= 0)
-    && (step.leans === undefined || Number.isFinite(step.leans) && step.leans >= 0)
-    && (step.sinks === undefined || Number.isFinite(step.sinks) && step.sinks > 0);
+    && (step.leans === undefined || Number.isFinite(step.leans) && step.leans >= 0);
 }
 
 /** A recovery's own catch (`StepTuning.catch`): its keys known, its reach not negative, the rest positive, effort at most 1. */
@@ -541,18 +509,14 @@ export interface ResolvedBalance {
   readonly least: number;
   readonly follow: number;
   readonly ahead: boolean;
-  readonly starts: boolean;
   readonly quickens: boolean;
   readonly halts: boolean;
-  readonly swerves: boolean;
   readonly sooner: boolean;
   readonly quicker: boolean;
   readonly thrown: number;
   readonly landings: number;
   readonly launch: Launch | null;
   readonly stepwise: boolean;
-  readonly wheels: boolean;
-  readonly roundly: boolean;
 }
 
 export function resolveBalance(tuning: BalanceTuning): ResolvedBalance {
@@ -564,18 +528,14 @@ export function resolveBalance(tuning: BalanceTuning): ResolvedBalance {
     least: tuning.least ?? 0,
     follow: tuning.follow ?? Infinity,
     ahead: tuning.ahead ?? false,
-    starts: tuning.starts ?? false,
     quickens: tuning.quickens ?? false,
-    halts: tuning.halts ?? false,
-    swerves: tuning.swerves ?? false,
+    halts: tuning.halts ?? tuning.stepwise ?? false,
     sooner: tuning.sooner ?? false,
     quicker: tuning.quicker ?? false,
     thrown: tuning.thrown ?? Infinity,
     landings: tuning.landings ?? 0,
     launch: tuning.launch ?? null,
     stepwise: tuning.stepwise ?? false,
-    wheels: tuning.wheels ?? false,
-    roundly: tuning.roundly ?? false,
   };
 }
 
@@ -593,21 +553,21 @@ const HELD = new WeakMap<StepTuning, Map<string, StepTuning>>();
 /**
  * `step` with its swing no quicker than `least`, s (`BalanceTuning.least`), and its pace following
  * the walk asked no faster than `follow`, m/s² (`BalanceTuning.follow`); `step` itself where it is
- * within both; launched by `launch` (`BalanceTuning.launch`, `StepTuning.launch`); and falling to start where it `starts`
- * (`BalanceTuning.starts`), or of itself.
+ * within both; launched by `launch` (`BalanceTuning.launch`, `StepTuning.launch`); and falling to start where it goes by its
+ * steps (`BalanceTuning.stepwise`), or of itself.
  */
 export function strideWithin(
-  step: StepTuning, least: number, follow: number, launch: ResolvedBalance["launch"] = null, starts = false,
+  step: StepTuning, least: number, follow: number, launch: ResolvedBalance["launch"] = null, stepwise = false,
 ): StepTuning {
-  if (step.seconds >= least && step.accel <= follow && launch === null && !starts) return step;
+  if (step.seconds >= least && step.accel <= follow && launch === null && !stepwise) return step;
   let by = HELD.get(step);
   if (!by) HELD.set(step, by = new Map());
-  const key = `${least} ${follow} ${launch?.peak} ${starts}`;
+  const key = `${least} ${follow} ${launch?.peak} ${stepwise}`;
   let held = by.get(key);
   if (!held) {
     const launched = launch === null ? {} : { launch: { peak: launch.peak } };
     held = Object.freeze({ ...step, seconds: Math.max(step.seconds, least), accel: Math.min(step.accel, follow), ...launched,
-      ...(starts ? { fallsToStart: true } : {}) });
+      ...(stepwise ? { fallsToStart: true } : {}) });
     by.set(key, held);
   }
   return held;

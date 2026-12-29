@@ -237,6 +237,7 @@ export interface CarriedSpec {
  */
 export interface ItemSpec {
   readonly name: string;
+  readonly type: ItemType;
   readonly mass: Quantity<number>;
   /** In the item frame. */
   readonly centreOfMass: Quantity<Vec3>;
@@ -262,6 +263,12 @@ export interface ItemSpec {
    */
   readonly grip?: Quantity<number>;
 }
+
+/**
+ * **What an item is used as**, stated by the item and never worked out from its shape: a shield with a boss that hits like a club
+ * is still a shield. A strike asks for a type; how well it is thrown with one item of it is that item's own training.
+ */
+export type ItemType = "club" | "sword" | "shield";
 
 export type ItemShape = Exclude<ShapeSpec, { readonly kind: "box" }>;
 

@@ -57,14 +57,23 @@ its axis, range and muscle; effectors (a named point on a segment and the ancest
 chain moves it); bearing ends; wounds; the down rule (`DownSpec`); and anything held. Its `model`
 names a body for everything measured on it.
 
-- **Models** (`BODY_MODELS`, `modelSpec`, `src/core/bodies/models.ts`): the humans are built in
-  `src/core/bodies/human/spec.ts`, the quadrupeds in `src/core/bodies/quadruped/spec.ts`.
-- **A character** (`CharacterConfig`, `resolveCharacter`) is a model plus its attributes and its
-  skills: a list of each variation of a skill it has, `skill/variation`, several of one skill
-  if it likes. The characters are `assets/characters/characters.json`; each model has its own.
-  Each variation it has is a skill of its own to its mind.
-- **Items** (`src/core/bodies/items/`): `CARRIED` is what a hand may carry; `armedWith` and
-  `withLoadout` arm a body. An item's frame is y along the grip or blade, x across, z out.
+- **A body is one entry** of `assets/characters/characters.json` (`bodies`), and each layer reads its own part: the core its
+  anatomy, hit points, steadiness and own character (`BODY_MODELS`, `modelSpec`, `src/core/bodies/models.ts`); the game what it
+  holds, how it looks and what the Crypt asks of it; the app the Mind it plays. To add one on an anatomy there is (`ANATOMIES`:
+  the humans of `src/core/bodies/human/spec.ts`, the quadrupeds of `src/core/bodies/quadruped/spec.ts`), write its entry and its
+  character: the Arena then offers it, and the Crypt too where `crypt.hero` says so. A name in it that is no anatomy, item, art,
+  skill or Mind is refused as the file loads. It has the skills measured for it and no others: what was trained on another body
+  is not lent to it, so its strikes wait on its own training. A new anatomy is its own shapes and joints, and its row in
+  `ANATOMIES`; new art its row in `ARTS` (`src/app/browser/render/dress.ts`).
+- **A character** (`CharacterConfig`, `resolveCharacter`) is a body plus its skills: a list of each variation of a skill it has,
+  `skill/variation`, several of one skill if it likes, each a skill of its own to its mind. It can have attributes, items
+  and a Mind of its own, each its body's where it says nothing. The characters are in the same file (`characters`); each body
+  has its own. To add one: its entry there.
+- **An item is one definition** (`ItemSpec`): its shapes and mass, in a frame y along the grip or blade, x across, z out, and its
+  `type` (`ItemType`: a club, a sword, a shield), stated and never worked out from its shape. `armedWith` and `withLoadout` arm a body.
+  To add one: a file in `src/core/bodies/items/` and its row in `ITEMS` (`carried.ts`), which the loadouts, the pickers and the labs
+  are read from. A strike asks for a type, so a mace is a club to it; it needs a record of its own with each body that swings it, and
+  until it has one the body holds it and does not strike with it.
 - **Every number in a spec is a `Quantity`** (`src/core/quantity.ts`): a value, a unit and its
   origin, a leaf `sourced` from an entry of `SOURCES` (`src/core/sources.ts`), anything else
   `derive`d by a named rule.
@@ -75,7 +84,7 @@ names a body for everything measured on it.
   and speed into a motor target and torque ceilings: activation times the peak torque that way
   times the joint's strength times Hill's force-velocity factor.
 - **A body runs at a level** (`BodyLevel`): `full` (mind stepped, motors driven), `limp` (motors
-  released, no mind), `held` (released, every segment fixed). The level is the rules'
+  released, no mind), `fixed` (released, every segment fixed). The level is the rules'
   ([Rules and wounds](#rules-and-wounds)).
 
 ## Arithmetic
@@ -95,7 +104,7 @@ torque ceiling each way; contacts with the solver's impulse; a joint that comes 
 whole-world save and in-place load, refused by a world built otherwise.
 
 - `engines.ts` lists the engines (`ENGINES`, the game's `DEFAULT_ENGINE`) and is the only module
-  that imports one. A new engine runs the core's tests by `CORE_ENGINE=<name> npm test`; how
+  that imports one. A new engine is read by `CORE_ENGINE=<name> node scripts/fingerprint.mjs`; how
   Rapier was chosen: [the bake-off's report](../research/physics-bakeoff/REPORT.md).
 - `rapier.ts` implements it ([vendored](../vendor/rapier/README.md)), its solver conditioning named
   `SOLVER`; `rapier-save.ts` holds a save's layout and what a load checks.
@@ -144,7 +153,13 @@ beneath, executors running discrete actions over them. What a mind holds is one 
 - **Skills live in an area** of `src/skills/` (`guard/`, `locomotion/`, `strikes/`, `recovery/`), a folder a
   skill: its part names its variations, and what skills share is in the area's `shared/`.
 - **Tuned per body**: a skill that reads a record has its settings as its body's record (`SkillRecord`),
-  read as mind data by model from `assets/skills/`. A body with no record does not use the skill.
+  read as mind data by model from `assets/skills/`, and by the item held too where a strike is thrown with one.
+  A body with no record does not use the skill, and says what it is not tuned for.
+- **Neither hand is special.** What one hand does is stored for the right, whichever hand it was trained on, and the left does its mirror
+  (`handed`, `src/skills/strikes/shared/hands.ts`). A walk's limits are read for what each hand holds, the left's mirrored, and the slower
+  of the two holds. What an item is in one hand it is mirrored in the other, a shield's face
+  off the back of either. One thing is no mirror: a staggered stance keeps the left foot ahead whichever hand strikes. A stop is
+  measured with empty hands alone; a body holding anything reads the unmeasured one.
 - **Locomotion** (`Locomotion`): legs take one goal (`LegsGoal`) and say what they left undone (`LegsUnmet`).
   `move` goes by the gait its goal names, else by its config's `otherwise`. A new way of walking is a
   record of a walk's settings, not new code. A skill shapes the legs only through the goal's physical
@@ -156,8 +171,13 @@ beneath, executors running discrete actions over them. What a mind holds is one 
   step after its request until the next answer, so native play and training step alike; every
   training environment steps through `research/learner-adapter.mjs`.
 - **Strikes** (`src/skills/strikes/`): a punch or a thrust drives the arm at a contact pose on a timed schedule
-  (`TimedPush`), steered by its body's network where its record has one; a club's blows are one swing
-  (`shared/swing.ts`); the low kick forecasts a foot swing (`low-kick/leg-swing.ts`).
+  (`TimedPush`), steered by its body's network where its record has one; a club is
+  swung on an arc (`shared/swing.ts`); the low kick forecasts a foot swing (`low-kick/leg-swing.ts`). What every strike
+  repeats, from its request to its end, is one executor (`shared/strike-executor.ts`), and each supplies its movement.
+- **A strike is one definition** (`strike`, `shared/strike.ts`): its part, its records, and each way it is thrown: with
+  which limbs, where it is aimed, and the cell and the drill opponent it has. To add one: a folder with its definition, its
+  records in `assets/skills/strikes/`, and its line in the list (`STRIKES`, `src/skills/strikes/index.ts`), which the
+  executors, the data, the Mind's Options, the drills and the table's cells are read from.
 - **Stand up** (`src/skills/recovery/`): a body down rises by techniques (`TECHNIQUES`): the ways
   up, each with the postures it begins from and reaches (its `edges`), and the modes of the ground
   (brace, flatten). A posture (`Position`) names what bears the body, read each step
@@ -246,7 +266,7 @@ memory and what checks them.
   chooser prices nothing and takes firm orders first, then the first Option on offer. Every drill and
   skill search runs `option-ranked`, on the ranked chooser.
 - **Its config is Options** (`OptionMindConfig`) in rank order: each strike its own kind
-  (`strike-<skill>`), one Option a limb; each way up and mode of the ground an Option naming its
+  (`strike-<throw>`, `STRIKE_OPTIONS`), one Option a limb; each way up and mode of the ground an Option naming its
   technique (`options/rise.ts`); one walk, whatever its gaits, to the sites the other Options name.
 
 **Entrants.** An `Entrant` (`src/minds/catalog/entrant.ts`) is one AI: its kinds of mind, parts and
@@ -400,7 +420,7 @@ any page.
 - **Life** (`pool.ts`): one bar a body and one a limb. An empty limb bar cripples it
   (`crippleLimb`); an edge strong enough severs (`cutOff`). A body is out when slain, beheaded or
   maimed.
-- **Levels** (`levelsOf`, `src/game/levels.ts`): a body with nothing to do and nobody near is `held`; any
+- **Levels** (`levelsOf`, `src/game/levels.ts`): a body with nothing to do and nobody near is `fixed`; any
   other is `full` in the fight and `limp` out of it.
 
 ## The screens
@@ -422,6 +442,17 @@ change to it is a change to every one of them; a screen fills it and adds only w
 | Lab | `src/game/lab/` | one body in a scenario (`scenarios.ts`) |
 | Ratings | `src/app/browser/ratings/` | each evaluation's results; a drill's trials open in the Arena as a reel |
 
+- **A fighter** (`Fighter`, `src/game/fighter.ts`) is who fights, wherever the fight is: a character, and what this fight
+  changes of it, which is attributes over its own, skills in place of its own, what each hand holds and its Mind. How it looks is
+  kept beside it, as looks change no fight. `admitFighter` makes its body, armed, or says why it cannot fight. A Crypt run
+  (`RunFighters`) and a team bout (`TeamRecipe`) take lists of them, so two enemies on one body can differ. A bout's recipe
+  keeps a shape of its own, by which every fight played is found: `duelFighters` reads its two, `duelOf` writes it. To field
+  one: name a character (`plainFighter`) and change what the fight changes. Nothing is added for it anywhere.
+- **An address says a fighter one way** (`src/game/fighter-link.ts`), under the name of its place there: `left.` and `right.` in
+  the Arena, `hero.`, `ally-0.` and `enemy.skeleton.` in the Crypt. So one set up in the Arena is the same fighter in the
+  Crypt once its `left.` is written `hero.`. The Crypt's setup gives all the enemies on one body one fighter.
+- **A fighter is drawn one way** (`DrawnFighter`, `src/app/browser/render/drawn-fighter.ts`): its skin, its plain shapes, what it
+  holds, its shade and its life bar.
 - **Links are recipes.** An Arena address is its bout's recipe (`recipeOf`); a reel (`#reel=`)
   plays a result's trials again from their subject and conditions.
 - **The arena's solids are colliders** (`arenaSolids`), the same on the page and the stand; the
