@@ -50,7 +50,7 @@ const carriedExtent = remembered((trials: readonly { readonly start: Start }[]) 
 export function carriedPast(
   trials: readonly { readonly start: Start }[],
   of: "own" | "target",
-  spec: Pick<BodySpec, "held">,
+  spec: Pick<BodySpec, "front" | "held">,
   segments?: readonly string[],
 ): Gap | null {
   if (!trials.length) return null;

@@ -1,6 +1,6 @@
 /**
  * **A search's root as the fight record keeps it** (`record.mjs`'s `reading`): the state as the
- * fitted leaf reads it (`readingAt`), each Option on offer as its model prices one try
+ * fitted leaf reads it (`stateReader`), each Option on offer as its model prices one try
  * (`OFFERED`), and what the body strikes from and is about to be touched by (`strikerState`), which
  * no Mind reads yet.
  * Read where `move-prior-hook.mjs` hands a tree search's root to `__searchLines`, by the record's
@@ -8,7 +8,7 @@
  * loaded after the hooks are registered.
  */
 import { graceAt } from "../../src/minds/option/situation/reach-memory.ts";
-import { offeredOf, readingAt } from "../../src/minds/option/predictions/value/state-value.ts";
+import { offeredOf, stateReader } from "../../src/minds/option/predictions/value/state-value.ts";
 import { strikerState } from "./striker-state.mjs";
 
 /** An Option on offer as a reading's `offered` keeps it (`OFFERED`). */
@@ -19,7 +19,7 @@ export function rootReading(root, at, spec) {
   if (!root.focus) return null;
   const offered = [];
   for (const pair of at.pairsAt(root)) { const terms = at.modelAt(pair, root); if (terms) offered.push(offeredOf(pair.option.kind, pair.option.open === true, terms)); }
-  const reading = readingAt(root, graceAt(root), offered);
+  const reading = stateReader(spec)(root, graceAt(root), offered);
   return reading && { ...reading, offered: reading.offered.map(offeredLine), striker: strikerState(spec, root.sight, root.focus) };
 }
 

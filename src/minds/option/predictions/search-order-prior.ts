@@ -4,7 +4,9 @@ import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import { type MeasuredBody, validBodies } from "../../../skills/framework/profile/measured-body.ts";
 import { exp, hypot } from "../../../core/math/real.ts";
 import type { Origin } from "../../../skills/framework/profile/profile.ts";
-import { BODY_FEATURES, FEATURES, featuresOf, fittedOn, KIND_FEATURES, readingAt, stateSetOf, type Reading } from "./value/state-value.ts";
+import {
+  BODY_FEATURES, FEATURES, featuresOf, fittedOn, KIND_FEATURES, stateReader, stateSetOf, type Reading,
+} from "./value/state-value.ts";
 import type { Offered } from "../contract/predictors.ts";
 import type { Situation } from "../contract/situation.ts";
 import { treesAt, validTrees, type Trees } from "./value/boosted-trees.ts";
@@ -144,7 +146,7 @@ export const validSearchOrderPrior = (value: unknown): value is SearchOrderPrior
 /**
  * **What a body does at a state, as a search asks it** (`TreeSearched.prior`): each of `lines`'
  * chance at `at`, read with the Options on offer as their models price one try (`offered`) and the
- * reach's grace `grace` (`readingAt`); null where it has no reading there (no focus).
+ * reach's grace `grace` (`stateReader`); null where it has no reading there (no focus).
  */
 export type PriorAt = (at: Situation, grace: number, offered: readonly Offered[], lines: readonly PriorLine[]) => readonly number[] | null;
 
@@ -158,6 +160,7 @@ export function searchOrderPrior(value: unknown, target: PriorTarget, body: Body
   const model = value.targets[target];
   const bodies = value.bodies;
   const features = priorSetOf(value.features)!;
+  const readingAt = stateReader(body);
   const read: PriorAt = (at, grace, offered, lines) => {
     const reading = readingAt(at, grace, offered);
     return reading && priorChances(model, priorFeatures(reading, lines, features));

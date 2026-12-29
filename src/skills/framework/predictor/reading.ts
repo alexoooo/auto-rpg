@@ -3,6 +3,7 @@
  * (`ProfileReading`), answered by the skill's predictor (`Predictor`) collapsed once for the two
  * bodies, how they stand and the phase (`formOf`), so a question asked costs a few sums.
  */
+import { asMeasured, frontOf, senseMeasured } from "../../../core/bodies/front.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import { remembered } from "../../../core/remembered.ts";
 import { handSet } from "../../../core/hand-set.ts";
@@ -93,6 +94,8 @@ const amount = (x: number): number => Math.max(0, x);
  * that is its outcomes' to say, and past it, it is expected to bring nothing (null). Its most a
  * second and its fastest blow are read along its span (`SPAN_RANGES`) at its trials' least, mean
  * and most velocity, closing and across, as a profile's are read from any of its trials' starts.
+ * A striker with its right foot ahead reads a strike or a step as its mirror image (`asMeasured`): the `limb` is given as it was
+ * measured, and here the side its foe lies on and the way it moves across are turned. A way up has no front foot, and is read as it is.
  */
 export function predictedReading(
   predictor: Predictor,
@@ -106,10 +109,12 @@ export function predictedReading(
   const body = bodyOf(striker);
   const target = struck ? bodyOf(struck) : null;
   const stature = body.stature;
+  const front = predictor.table === "edges" ? "left" : frontOf(striker);
+  const sense = senseMeasured(front);
   const inputs = {
     numbers: numbersOf(body, target, settingsAt(predictor, at)),
     own: postures.own,
-    target: postures.target,
+    target: asMeasured(front, postures.target),
     limb,
     holds: holdsOf(body.held),
   };
@@ -126,7 +131,7 @@ export function predictedReading(
   const within = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x));
   const rhoOf = (range: number): number => within(range / stature, low, high);
   const velocityOf = (v: readonly [number, number] | undefined): readonly [number, number] =>
-    v ? [within(v[0], closingLeast, closingMost), within(v[1], acrossLeast, acrossMost)] : [closing, across];
+    v ? [within(v[0], closingLeast, closingMost), within(sense * v[1], acrossLeast, acrossMost)] : [closing, across];
   const forms = remembered((phase: string): Form => formOf(predictor, inputs, phase));
   /** What `form`'s outcome `name` reads at `rho` and the velocity, 0 where it has none. */
   const read = (form: Form, name: string, rho: number, velocity: readonly [number, number]): number => {

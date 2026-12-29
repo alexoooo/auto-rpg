@@ -8,6 +8,7 @@ import { serialize, deserialize } from "node:v8";
 import { OptionMind } from "../../src/minds/option/option-mind.ts";
 import { gzipSync, gunzipSync } from "node:zlib";
 import { MINDS } from "../../src/app/catalog.ts";
+import { asMeasured, frontOf } from "../../src/core/bodies/front.ts";
 import { modelSpec } from "../../src/core/bodies/models.ts";
 import { repository } from "../../hub/code.mjs";
 import { defaultLanes, simulationWorker } from "../../scripts/lanes.mjs";
@@ -148,7 +149,7 @@ async function play({ pair, gap, left, save, replay, final }) {
       const pressure = old.pressure(seen);
       const before = horizons.map(seconds => down ? old.down(seen)(posture).rate * seconds
         : pressure.dealt({ range, apart: range }, { apart: range, velocity, seconds, from: 0 }));
-      rows.push({ t, life, range, velocity, posture, phase: foePhase(focus, blow), feet: foePhase(focus, feet), body: foePhase(focus, body), before,
+      rows.push({ t, life, range, velocity, posture: asMeasured(frontOf(spec), posture), phase: foePhase(focus, blow), feet: foePhase(focus, feet), body: foePhase(focus, body), before,
         contacts: coming.map(({ part, onto, seconds, closing, kg }) => [part, onto, seconds, closing, kg]) });
     }
     const used = process.threadCpuUsage(cpu);

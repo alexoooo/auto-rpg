@@ -1,5 +1,7 @@
 import { feetOf } from "../../control/support.ts";
 import type { BodyView } from "../../control/body.ts";
+import { otherSide } from "../../core/bodies/bilateral.ts";
+import { frontOf } from "../../core/bodies/front.ts";
 import type { BodySpec } from "../../core/bodies/spec/body.ts";
 import type { BodySense } from "../../core/bodies/senses.ts";
 import type { CarriageNumbers, Carriages } from "../framework/profile/profile.ts";
@@ -11,9 +13,9 @@ type Point = { readonly x: number; readonly y: number; readonly z: number };
 const mm = (value: number): number => Math.round(value * 1000) / 1000;
 
 /**
- * **How a body of `spec` stands toward a point** (`CarriageNumbers`): its left and right feet's
+ * **How a body of `spec` stands toward a point** (`CarriageNumbers`): its front and back feet's (`frontOf`)
  * segment origins (`foot`, by segment name, `feetOf`) against the line over the ground from its
- * centre of mass (`centre`) to `toward`: the left foot's lead along it over the right's (the
+ * centre of mass (`centre`) to `toward`: the front foot's lead along it over the back one's (the
  * stagger), their spread across it (the width), and the centre's height over their mean. Null where
  * it has not two feet, a foot is not read, or it stands on the point.
  */
@@ -24,21 +26,22 @@ export function carriageNumbers(
   toward: { readonly x: number; readonly z: number },
 ): CarriageNumbers | null {
   const feet = feetOf(spec);
-  const leftEnd = feet.find((one) => one.side === "left");
-  const rightEnd = feet.find((one) => one.side === "right");
-  if (!leftEnd || !rightEnd) return null;
-  const left = foot(leftEnd.end.segment);
-  const right = foot(rightEnd.end.segment);
-  if (!left || !right) return null;
+  const ahead = frontOf(spec);
+  const frontEnd = feet.find((one) => one.side === ahead);
+  const backEnd = feet.find((one) => one.side === otherSide(ahead));
+  if (!frontEnd || !backEnd) return null;
+  const front = foot(frontEnd.end.segment);
+  const back = foot(backEnd.end.segment);
+  if (!front || !back) return null;
   const dx = toward.x - centre.x;
   const dz = toward.z - centre.z;
   const length = Math.sqrt(dx * dx + dz * dz);
   if (!(length > 0)) return null;
   const ux = dx / length;
   const uz = dz / length;
-  const sx = left.x - right.x;
-  const sz = left.z - right.z;
-  return { stagger: mm(sx * ux + sz * uz), width: mm(Math.abs(sx * uz - sz * ux)), height: mm(centre.y - (left.y + right.y) / 2) };
+  const sx = front.x - back.x;
+  const sz = front.z - back.z;
+  return { stagger: mm(sx * ux + sz * uz), width: mm(Math.abs(sx * uz - sz * ux)), height: mm(centre.y - (front.y + back.y) / 2) };
 }
 
 /**

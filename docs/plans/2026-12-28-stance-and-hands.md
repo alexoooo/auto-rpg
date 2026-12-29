@@ -68,49 +68,30 @@ until he first stands still.
 
 Until step 2 lands, a fighter with his right foot forward is read by his Mind as if it were his left. So the two are tried out after both.
 
-### 2. What is stored is read by front and back hand
+### 2. What is stored is read by front and back hand: done
 
-**Two helpers beside `frontOf`**: one says whether a hand is the front or the back one, the other swaps a limb's name for a body with its right
-foot forward, and leaves it for the rest:
-
-```ts
-/** Whether `hand` of `spec` is on the side of its front foot. */
-export const placeOf = (spec: Pick<BodySpec, "front" | "held">, hand: Side): "front" | "back" => hand === frontOf(spec) ? "front" : "back";
-/** `name`, a limb of `spec`, as it is called on the body everything was measured on, which has its left foot forward. */
-export const asMeasured = (spec: Pick<BodySpec, "front" | "held">, name: string): string => frontOf(spec) === "left" ? name : opposite(name);
-```
-
-It is used where a stored number is looked up by its side, and nowhere else. The limb he strikes with stays the real one:
+A fighter with his right foot forward is the mirror image of the one everything was measured on. `src/core/bodies/front.ts` says which hand is
+his front one (`placeOf`), and calls a limb or a side he lies on by its name on the measured body (`asMeasured`, `senseMeasured`). It is used where a
+stored number is looked up by its side, and where one is written:
 
 | Reading | Where |
 | --- | --- |
-| what a body holds, and in which hand | `carriedNumbers` (`src/skills/framework/profile/numbers.ts`), so trials are written so too |
-| which limb a strike is thrown with | `predicted` (`src/skills/framework/outcomes.ts`), where the predictor is chosen by its limbs as well as where it is read, so the choice moves to where the body is known; and the rows it is fitted from (`research/skills/predictors.mjs`) |
-| how far one foot stands ahead | `carriageNumbers` (`src/skills/perception/carriage-numbers.ts`): the front foot's lead, and no longer the left's |
-| to which side of the foe he stands | `readingAt` (`src/minds/option/predictions/value/state-value.ts`): `around` and `facing` count to the right, so their sign turns |
+| what a body holds, and in which hand | `carriedNumbers` (`src/skills/framework/profile/numbers.ts`) |
+| which limb a strike is thrown with | `strikeMeasure` (`src/minds/option/options/strike.ts`), and a strike's key (`strike-keys.mjs`) |
+| which way the foe moves across, and the side it lies on | `predictedReading` (`src/skills/framework/predictor/reading.ts`), and the rows it is fitted from (`predictors.mjs`) |
+| how far one foot stands ahead | `carriageNumbers`: the front foot's lead |
+| to which side of the foe he stands, and the side each lies on | the state's features (`state-value.ts`), of a reading that keeps its front foot |
+| what a second down costs by the side he lies on | `downCostOf` (`predictions/exchange/profile.ts`), and the rows it is fitted from (`pressure-run.mjs`) |
 
-Already right, and left alone: the punch's steering and a strike's stance (`strikeStance`), which are read from the real limb's side, and the rises,
-which were measured lying on either side and have no front foot.
+A bout recorded before the front foot was a setting names none, and is read with the left one ahead (`withFront`, `record.mjs`).
 
-**A weapon strike's record says which hand it was trained in.** The records are kept by body, item and then `back` or `front`
-(`CarriedStrikeRecords`), and so are the lists of who has one (`.meta.json`) and the tool that writes them (`skill-records.mjs`, `--hand`).
-Its readers go with it: `recordOf` there, `fork-bank.mjs` and `skill-search.mjs`. Today's three
-(the two club swings and the sword thrust) become `back`: nothing says what stance they were first searched in, but it is how the Warrior has thrown them since
-he took to the staggered walk. Numbers stay stored for the right hand and mirrored for the left (`handed`).
+A weapon strike's record says which hand it was trained in, `back` or `front`; today's three are `back`. A hand with no record for its place does not
+strike, and says so. A way up has no front foot, and is read as it is. One thing is left: no way up is fitted by what the body holds, and the first that is must
+turn the side it lies on as well.
 
-**A hand with no record does not strike**, and says so: "the sword thrust is not tuned for man with a short sword in the front hand". The Warrior with two
-clubs then swings the back one alone. Today he swings both, the front one on timings nobody ever tried there. Punches and kicks have one record for both sides and lose nothing.
-
-**Two cases more in the fingerprint**, so that the mirror is watched from here on: the drill cells of the thrust and of the club swing at the head, with
-the item in the left hand and nothing in the right. The table has no left-handed cell, so they are written out as `RUNG_CASES` are, under names that begin with
-`table man`, which the focus plays.
-
-**The check that the mirror is one** plays nothing: a right-handed Warrior and his mirror image, the same item in the left hand, are asked for what their Minds read, in
-one state and that state mirrored. Every strike on offer and its source are the same, and its price to a millionth, for the club, the sword and a weapon with a buckler.
-What differs still knows left from right; it is found and mended before step 3. It is run once with `frontOf` always answering the left, not
-committed, and must fail there. The two new cases are one trial each, and are looked at in the Arena.
-
-*Inventory:* rows of a body holding something in its left hand alone. *Done when* a left-handed Warrior is offered and priced every strike a right-handed one is.
+A right-handed Warrior and his mirror image read the same of all of it, for five loadouts, and do not where the left foot is always taken as the front one.
+The one thing that still differs is where a walk to a punch's window ends: a punch takes the first of two equally good points, whichever foot leads.
+The fingerprint plays the thrust and the club swing at the head with the item in the left hand.
 
 ### 3. An item is known by its type and its nearest numbers
 

@@ -8,6 +8,7 @@
 import type { Mechanism } from "../../../combat/rulebook.ts";
 import { carriedIn } from "../../../core/bodies/items/carried.ts";
 import { pairedSegment, SIDES, type Side } from "../../../core/bodies/bilateral.ts";
+import { placeOf, type Place } from "../../../core/bodies/front.ts";
 import { carriedAt, type BodySpec, type ItemType } from "../../../core/bodies/spec/body.ts";
 import type { Pose } from "../../../core/bodies/spec/pose.ts";
 import { dataOf, type DataKey, type DataOf } from "../../../core/data/store.ts";
@@ -32,8 +33,14 @@ export interface CarriedStrikeRecord<S> extends SkillRecord<S> {
   readonly network?: Network | null;
 }
 
-/** **A carried strike's records**, by model and then by the item it is thrown with, as a loadout names it. */
-export type CarriedStrikeRecords<S> = Readonly<Record<string, Readonly<Record<string, CarriedStrikeRecord<S>>>>>;
+/** One item's of a body, by the hand it is thrown with (`placeOf`), those it has one for. */
+type ByPlace<T> = Readonly<Partial<Record<Place, T>>>;
+
+/**
+ * **A carried strike's records**, by model, then by the item it is thrown with, as a loadout names it, and then by the hand that
+ * throws it, the front or the back one. What is one hand's own in its settings is the right hand's: the left throws its mirror.
+ */
+export type CarriedStrikeRecords<S> = Readonly<Record<string, Readonly<Record<string, ByPlace<CarriedStrikeRecord<S>>>>>>;
 
 /** The data keys whose records are a carried strike's of settings `S`: where a strike names its data, the compiler holds it to them. */
 type RecordsKey<S> = { [D in DataKey]: DataOf[D] extends CarriedStrikeRecords<S> ? D : never }[DataKey];
@@ -62,12 +69,12 @@ export type CarriedHand<S> = StrikingHand<S> & { readonly face: StrikingFace };
 
 /**
  * **One variation of a carried strike**: the data its records are (`data`, by model), the bodies with one and
- * the items each has one with (`tuned`), and how
+ * the items and hands each has one with (`tuned`), and how
  * its steer reads and pushes (`layout`), null where it has none.
  */
 interface CarriedVariation<S> {
   readonly data: RecordsKey<S>;
-  readonly tuned: Readonly<Record<string, readonly string[]>>;
+  readonly tuned: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
   readonly layout: SteerLayout | null;
 }
 
@@ -93,9 +100,9 @@ const HANDS: readonly string[] = Object.freeze(SIDES.map((side) => pairedSegment
 
 /**
  * **`strike` as a part**: thrown by a hand holding an item of its type, with the face of it that
- * meets the target (`faceOf`), its settings its body's record with that item (`tunedSettings`), mirrored for the left hand
- * (`handed`). An item of the type the body has no record with, it does not throw it with, and says so. A research `tuning` sets
- * settings over the record's, and then no network steers it but the one it names (`network`, an
+ * meets the target (`faceOf`), its settings its body's record with that item in that hand, front or back (`tunedSettings`), mirrored
+ * for the left hand (`handed`). An item or a hand the body has no record with, it does not throw it with, and says so.
+ * A research `tuning` sets settings over the record's, and then no network steers it but the one it names (`network`, an
  * actor not yet written): its trainer does, where it is `steered`.
  */
 export function carriedStrikePart<K extends string, S>(strike: CarriedStrike<K, S>): ExecutorPart<StrikeConfig<K, S>> {
@@ -104,15 +111,17 @@ export function carriedStrikePart<K extends string, S>(strike: CarriedStrike<K, 
   const faceIn = (spec: BodySpec, hand: Side): StrikingFace | null =>
     carriedAt(spec, pairedSegment("hand", hand))?.item.type === weapon ? faceOf(spec, hand, mechanism) : null;
   const tunedIn = ({ tuned }: CarriedVariation<S>, spec: BodySpec, hand: Side): boolean =>
-    tuned[spec.model]?.includes(carriedIn(spec, hand) ?? "") ?? false;
-  /** Whether `hand` of `spec` throws `one`: it holds an item the body has a record with, or a whole research tuning in its place. */
+    tuned[spec.model]?.[carriedIn(spec, hand) ?? ""]?.includes(placeOf(spec, hand)) ?? false;
+  /** Whether `hand` of `spec` throws `one`: it holds an item the body has a record with there, or a whole research tuning in its place. */
   const throwsWith = (one: CarriedVariation<S>, spec: BodySpec, { tuning }: StrikeConfig<K, S>, hand: Side): boolean =>
     faceIn(spec, hand) !== null && (tunedIn(one, spec, hand) || tuning !== undefined && settings.valid(tuning));
   const untuned = (one: CarriedVariation<S>): Untuned => (spec) => {
     if (one.tuned[spec.model] === undefined) return spec.model;
     const holding = SIDES.filter((hand) => faceIn(spec, hand) !== null);
     if (holding.length === 0 || holding.some((hand) => tunedIn(one, spec, hand))) return null;
-    return `${spec.model} with a ${carriedAt(spec, pairedSegment("hand", holding[0]!))!.item.name}`;
+    const hand = holding[0]!;
+    const holdingIt = `${spec.model} with a ${carriedAt(spec, pairedSegment("hand", hand))!.item.name}`;
+    return one.tuned[spec.model]![carriedIn(spec, hand) ?? ""] ? `${holdingIt} in the ${placeOf(spec, hand)} hand` : holdingIt;
   };
   const making = (one: CarriedVariation<S>): StrikeMaker<K, S> => ({ body, guard, aim }, config, actions) => {
     const spec = body.built.spec;
@@ -120,7 +129,7 @@ export function carriedStrikePart<K extends string, S>(strike: CarriedStrike<K, 
     const hands: Partial<Record<Side, CarriedHand<S>>> = {};
     for (const hand of SIDES) {
       if (!throwsWith(one, spec, config, hand)) continue;
-      const record = records?.[carriedIn(spec, hand) ?? ""];
+      const record = records?.[carriedIn(spec, hand) ?? ""]?.[placeOf(spec, hand)];
       const network = one.layout ? tunedNetwork(record, config) : null;
       hands[hand] = { settings: handed(tunedSettings(record, config), hand, settings.mirrored), face: faceIn(spec, hand)!,
         ...(network ? { policy: recoveryNetwork(network) } : {}) };

@@ -27,9 +27,9 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "
 import { dirname } from "node:path";
 import { defaultMind, GAME, skillsFor } from "../src/app/catalog.ts";
 import { DATA_VERSIONS } from "../src/minds/catalog/versioned.ts";
-import { characterNamed, isBodyModel, modelCharacter, modelHolding } from "../src/core/bodies/models.ts";
+import { characterNamed, isBodyModel, modelCharacter } from "../src/core/bodies/models.ts";
 import { randomStream, seedOf } from "../src/core/math/random.ts";
-import { boutRefusal, mindOf, namedMind } from "../src/app/hub/facts.ts";
+import { bodyHolding, boutRefusal, mindOf, namedMind } from "../src/app/hub/facts.ts";
 import { computeOf, developing, fittedPool, frontierOf, groundsOf, ofEra, PANEL_SIZE, panelOf, passive, pool, ratingsOf } from "../src/app/hub/ratings.ts";
 import { inFocus } from "./focus.mjs";
 import { partsOf, partValuesOf } from "../src/app/hub/parts.ts";
@@ -187,8 +187,8 @@ function chooserMoves(mind) {
   });
 }
 
-/** The skills a body of `c`'s holding its loadout is offered, each `skill/variation`, by skill. */
-const offersOf = (c) => skillsFor(modelHolding(c.body, { left: c.loadout[0], right: c.loadout[1] }));
+/** The skills `c`'s body holding its loadout, with its front foot, is offered, each `skill/variation`, by skill. */
+const offersOf = (c) => skillsFor(bodyHolding(c));
 
 /**
  * **Every configuration one change from `c`**, each with the change in words: a skill its body is

@@ -5,7 +5,7 @@
  */
 import { median } from "../../evaluation/stats.ts";
 import { bradleyTerry, ratingIntervals } from "../../evaluation/rating.ts";
-import { characterNamed, modelCharacter, modelHolding, type BodyModel } from "../../core/bodies/models.ts";
+import { characterNamed, modelCharacter, type BodyModel } from "../../core/bodies/models.ts";
 import type { MindConfig } from "../../minds/catalog/config.ts";
 import { DATA_VERSIONS, versioned } from "../../minds/catalog/versioned.ts";
 import { isOptionMind, optionsOf, strikeless, type OptionMindConfig } from "../../minds/option/assembly/config.ts";
@@ -13,7 +13,7 @@ import type { Loadout } from "../../core/bodies/items/carried.ts";
 import { randomStream, seedOf } from "../../core/math/random.ts";
 import { defaultMind, MINDS, partLookup, skillsFor } from "../catalog.ts";
 import {
-  boutRefusal, canonicalText, COMPUTE_METHOD, mindOf, variationsOf, warmTurns,
+  bodyHolding, boutRefusal, canonicalText, COMPUTE_METHOD, mindOf, variationsOf, warmTurns,
   type Configuration, type HubEvent, type Limp, type Tried,
 } from "./facts.ts";
 
@@ -392,7 +392,7 @@ export function describe(c: Configuration, { body = true } = {}): string {
   const model = c.body as BodyModel;
   const character = characterNamed(modelCharacter(model));
   const loadout = { left: c.loadout[0], right: c.loadout[1] } as Loadout;
-  const offers = skillsFor(modelHolding(model, loadout));
+  const offers = skillsFor(bodyHolding(c));
   const named = (entry: string) => {
     const [skill, variation] = entry.split("/");
     const offer = offers.find((o) => o.skill === skill);

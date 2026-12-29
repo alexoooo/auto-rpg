@@ -139,7 +139,7 @@ export interface StruckNumbers {
 
 /**
  * **How a body stands**, m (`carriageNumbers`, `src/skills/perception/carriage-numbers.ts`): its feet's stagger along the line to the other
- * body, positive with its left foot nearer it; their width across that line; and its centre's
+ * body, positive with its front foot nearer it (`frontOf`); their width across that line; and its centre's
  * height over them. Numbers, not a named carriage, so a reading takes the trials begun nearest how
  * the bodies stand whatever gait stood them so.
  */

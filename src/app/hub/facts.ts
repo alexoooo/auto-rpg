@@ -45,6 +45,7 @@ import type { StudyFact } from "../../../hub/model.ts";
 import type { Subject } from "../../evaluation/evaluation.ts";
 import type { FeetMean, FeetMeasure } from "../../evaluation/feet.ts";
 import { characterNamed, modelCharacter, modelHolding, NO_VARIATION, type BodyModel } from "../../core/bodies/models.ts";
+import type { BodySpec } from "../../core/bodies/spec/body.ts";
 import type { Side } from "../../core/bodies/bilateral.ts";
 import type { Loadout } from "../../core/bodies/items/carried.ts";
 import { defaultMind, FIGHT_ENTRY, GAME, isKind, MINDS, modelRefusal, partLookup, partOf, skillsFor } from "../catalog.ts";
@@ -490,6 +491,12 @@ export function boutSearch(left: Configuration, right: Configuration, gap: numbe
   return fighterSearch(query);
 }
 
+/** A fighter's body holding its loadout, with the front foot it chose: what the skills it is offered are read of (`skillsFor`). */
+export function bodyHolding({ body, loadout, front }: Pick<Configuration, "body" | "loadout" | "front">): BodySpec {
+  const spec = modelHolding(body as BodyModel, { left: loadout[0], right: loadout[1] } as Loadout);
+  return front ? { ...spec, front } : spec;
+}
+
 /**
  * **What `c`'s character holds in place of its body's own** (`Subject.variations`): every variation
  * of each skill whose variations differ from its character's, among those its body holding its
@@ -498,8 +505,7 @@ export function boutSearch(left: Configuration, right: Configuration, gap: numbe
  */
 export function variationsOf(c: Configuration): string[] | null {
   const model = c.body as BodyModel;
-  const loadout = { left: c.loadout[0], right: c.loadout[1] } as Loadout;
-  const offered = new Set(skillsFor(modelHolding(model, loadout)).flatMap((o) => o.variations.map((v) => `${o.skill}/${v}`)));
+  const offered = new Set(skillsFor(bodyHolding(c)).flatMap((o) => o.variations.map((v) => `${o.skill}/${v}`)));
   const own = characterNamed(modelCharacter(model)).skills;
   const skillOf = (name: string) => name.slice(0, name.indexOf("/"));
   const variations = (list: readonly string[], skill: string) => list.filter((name) => skillOf(name) === skill).sort().join(",");

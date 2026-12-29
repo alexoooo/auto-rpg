@@ -275,9 +275,7 @@ export class PlayerSetup {
       if (!holds) picker.value = "empty";
     }
     const loadout = this.loadout();
-    const staggered = walksStaggered(this.editorSpec());
-    this.frontField.hidden = !staggered;
-    if (!staggered) this.frontPicker.value = "";
+    this.refreshFront();
     const previous = this.control;
     let choices: readonly string[];
     try {
@@ -295,6 +293,13 @@ export class PlayerSetup {
     const control = kept ? previous : defaultControl(model, loadout, this.character);
     this.controlPicker.replaceChildren(option(control, CONTROLS[control]!));
     this.showSettings(this.control !== previous ? MINDS[this.control]!.config : this.editor.config);
+  }
+
+  /** Shows the front foot for a body that walks with one ahead (`walksStaggered`), and chooses none for another. */
+  private refreshFront(): void {
+    const staggered = walksStaggered(this.editorSpec());
+    this.frontField.hidden = !staggered;
+    if (!staggered) this.frontPicker.value = "";
   }
 
   /** The picker of what `hand` holds, in the equipment's row, showing `loadout`'s. */
@@ -406,6 +411,7 @@ export class PlayerSetup {
       this.skillPanel.set(this.character, this.skills);
       this.attributes = { ...fighter.configuration.attributes };
       this.attributePanel.set({ model: this.model(), character: this.character, attributes: this.attributes });
+      this.refreshFront();
     }
     const own = fighter && typeof fighter.configuration.mind !== "string" ? fighter.configuration.mind : null;
     this.showSettings(own ?? MINDS[this.control]!.config);

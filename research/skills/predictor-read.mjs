@@ -29,6 +29,7 @@ const { bankFor } = await import("../minds/record.mjs");
 const { EVALUATIONS } = await import("../../src/app/node/evaluation.ts");
 const { measuredOn } = await import("../../src/skills/framework/profile/lookup.ts");
 const { predicted } = await import("../../src/skills/framework/outcomes.ts");
+const { asMeasured, frontOf, senseMeasured } = await import("../../src/core/bodies/front.ts");
 const { EXIT_KEYS } = await import("../../src/skills/framework/profile/profile.ts");
 
 /** How many folds the forks are held out in, by their state. */
@@ -102,13 +103,13 @@ function forks() {
       const asked = (row) => measuredOn(row.own, { skill, limb: row.levels.limb }, { ...row.settings, rate: row.settings.rate ?? row.settings.hz }), mean = meanOf(rest);
       for (const row of rows) {
         if (row.fold % FOLDS !== fold) continue;
-        const postures = { own: row.levels.own, target: row.levels.target }, phase = row.levels.phase, apart = row.values.rho * row.striker.stature;
+        const postures = { own: row.levels.own, target: table === "edges" ? row.levels.target : asMeasured(frontOf(row.own), row.levels.target) }, phase = row.levels.phase, apart = row.values.rho * row.striker.stature;
         const groups = ["all", `${skill} ${row.levels.limb ?? ""}`.trim(), row.picked ? "picked" : "not picked", `range ${(Math.floor(apart / BIN) * BIN).toFixed(1)}`, `phase ${phase}`];
         const read = {};
         for (const [name, model] of Object.entries(readers)) {
           const against = row.struck ? row.foe : null, reading = model.act(table, asked(row))?.reading(against, row.own, postures) ?? null;
           const range = table === "strikes" && reading ? Math.min(apart, reading.reach(phase)) : apart;
-          read[name] = reading ? reading.expect({ range, phase, ...row.struck ? { velocity: [row.values.closing, row.values.across] } : {} }, against) : null;
+          read[name] = reading ? reading.expect({ range, phase, ...row.struck ? { velocity: [row.values.closing, senseMeasured(frontOf(row.own)) * row.values.across] } : {} }, against) : null;
         }
         read.mean = mean;
         for (const [quantity, ofExpected] of FORK_QUANTITIES) {

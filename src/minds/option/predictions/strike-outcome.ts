@@ -11,7 +11,7 @@ import type { StrikeOutcome, StrikeOutcomes } from "../contract/predictors.ts";
 import type { Situation } from "../contract/situation.ts";
 import { graceAt } from "../situation/reach-memory.ts";
 import { stanceOf, type Stance } from "./strike-stance.ts";
-import { byFacing, readingAt, stateValueSource, type Reading } from "./value/state-value.ts";
+import { byFacing, stateReader, stateValueSource, type Reading } from "./value/state-value.ts";
 
 /** **The strikes whose outcomes are fitted**, by skill (`Measured.skill`), and the data each is read from. */
 export const STRIKE_OUTCOMES = deepFreeze({
@@ -183,6 +183,7 @@ function outcomeOf(fit: StrikeOutcomeFit, body: BodySpec, limb: string, stance: 
   const side = handed(limb);
   const facing = strikeFacing(fit.features) === true;
   const sourceOf = stateValueSource(fit.bodies, body);
+  const readingAt = stateReader(body);
   /** `carried` at the velocity the body has in `r`, over the ground. */
   const over = (r: Reading, carried: Carried) => {
     const { ux, uz, into } = frameOf(r);

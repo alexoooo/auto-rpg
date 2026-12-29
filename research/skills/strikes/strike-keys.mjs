@@ -5,6 +5,7 @@
 import { skillsOf } from "../../../src/minds/option/assembly/skills.ts";
 import { optionsOf } from "../../../src/minds/option/assembly/config.ts";
 import { partLookup } from "../../../src/app/catalog.ts";
+import { asMeasured, frontOf } from "../../../src/core/bodies/front.ts";
 import { limbAction } from "../../../src/minds/option/options/strike-kinds.ts";
 import { measuredOn, strikeSkill } from "../../../src/skills/framework/profile/lookup.ts";
 import { skillDigest, specDigest } from "../profile-origin.mjs";
@@ -36,12 +37,13 @@ export function strikesOf(spec, mind) {
 /**
  * **A strike's profile key and origin**: `action` (one of `executors`') thrown with `effector` by a
  * body of `spec` whose mind is `mind`, in a world at `hz` whose commands land `delay` steps late,
- * its senses `reaction` s late. What it is measured as (`measuredOn`) and the digests of its body
+ * its senses `reaction` s late. What it is measured as (`measuredOn`), its limb named as it is on the body everything was
+ * measured on (`asMeasured`), as its trials name what each hand holds, and the digests of its body
  * and its skill (`Origin`). A strike's profile is measured against a foe, whose numbers each trial
  * records (`Start.struck`).
  */
 export function strikeKey(spec, mind, executors, action, effector, hz, reaction, delay) {
   const limbed = limbAction(action, effector);
-  return { measured: measuredOn(spec, { skill: strikeSkill(spec, executors, limbed), limb: effector }, { hz, reaction, rate: hz / everyOf(mind.rate, hz), delay }),
+  return { measured: measuredOn(spec, { skill: strikeSkill(spec, executors, limbed), limb: asMeasured(frontOf(spec), effector) }, { hz, reaction, rate: hz / everyOf(mind.rate, hz), delay }),
     digests: { spec: specDigest(spec), skill: skillDigest(partLookup, spec, executors, limbed) } };
 }
