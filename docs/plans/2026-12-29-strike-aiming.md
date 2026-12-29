@@ -55,9 +55,13 @@ forecast nor a place that meets the heaviest part has won more. The gain is mean
 | **Club**: named once it has been watched | Club swing, trunk | with step 6 |
 
 - **Nothing about aiming is in a name.** That a strike goes for whatever it can hurt is how strikes work, not a kind of strike.
-- **Today's strikes move under a heading of their own, "Old strikes"** (`asSkill.group`), so nobody has to guess which "punch" is which. In the Mind editor, a flat list, theirs end in "(old)". Their ids stay, so no link and no saved fight changes.
+- **Today's strikes move under a heading of their own, "Old strikes"** (the list below), so nobody has to guess which "punch" is which. In the Mind editor, a flat list, theirs end in "(old)". Their ids stay, so no link and no saved fight changes.
 - **A variation is shown with a capital**, "Straight", in the Skills panel (`skill-editor.ts`), which prints its id today. Under Strikes it is shown even where a skill has only one, which the panel leaves out today: "Kick: Low", not "Kick".
 - **A later strike fits in the same way**: a new variation under Punch or Sword, or a new skill.
+- **How moves are named and grouped is one list, apart from the skills** (new, `src/game/skill-names.ts`): for a variation's id, its heading, its skill's name and its own, `"kick/low": ["Strikes", "Kick", "Low"]`. The Skills panel makes its rows from that list
+  and not from the ids, and the names shown in a fight (`choices.ts`, `fighter-hud.ts`) come from it too. A skill with no line is shown by its own label, as today. So with more kicks, "Kick" becomes "Straight kick" and "Low kick" by changing words in that list: the ids,
+  and with them the motions, the training, saved fighters, links and the hub's record, stay as they are. "Old strikes" is made this way as well.
+  One thing goes by the id and not the name: an order, and a Mind's settings, are for the whole skill, so "kick" in an order still means any of them. An order for one variation is a change to `Orders`, made when there is a use for it.
 
 **Before against after is a choice of skills.** In the Arena, one Warrior has the old strikes and the other has Punch and Kick instead. Both may be ticked on one fighter, who then has both.
 No character is given the new skills until step 5 says so.
