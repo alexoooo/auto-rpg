@@ -77,7 +77,7 @@ export const balanceOf = (spec: Pick<BodySpec, "skills">): string =>
  */
 const MEASURED_AS: Readonly<Record<string, string>> = Object.freeze({ stepwise: "thrown", stepsround: "thrown",
   halting: "thrown", starting: "thrown", swerving: "thrown", wheeling: "swerving",
-  catching: "wheeling", righting: "catching" });
+  catching: "wheeling", righting: "catching", easing: "righting" });
 /** What `kept` holds of the balance variation `balance`: its own measurements, or those it reads until they are taken. */
 const measuredOn = <R>(kept: ReadonlyMap<string, R> | undefined, balance: string): R | undefined =>
   kept?.get(balance) ?? (balance in MEASURED_AS ? measuredOn(kept, MEASURED_AS[balance]!) : undefined);

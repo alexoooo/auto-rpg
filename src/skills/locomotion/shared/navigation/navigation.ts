@@ -17,7 +17,7 @@ import type {
 } from "../../../framework/navigation.ts";
 import type { SolidSense } from "../../../../core/bodies/object-senses.ts";
 import { createRouter } from "./route-search.ts";
-import { cornersOf, passedWithin, ROUTE_MARGIN, travelSpeed, WAYPOINT, type Corner, type Going } from "../travel.ts";
+import { cornersOf, passedWithin, ROUTE_MARGIN, travelSpeed, type Corner, type Going } from "../travel.ts";
 
 /**
  * Route clearance includes gait sway; progress windows are navigation preferences, not anatomy. A
@@ -373,9 +373,10 @@ export function routeWalker(spec: BodySpec): Navigator {
     let near: number;
     switch (request.kind) {
       case "place": {
-        // The points before its last are corners of its way, passed within `WAYPOINT` as a route's are.
+        // The points before its last are corners of its way, passed as a route's are (`passedWithin`).
         while (state.waypoint < request.points.length - 1
-          && apart(here, request.points[state.waypoint]!) <= Math.max(request.near, WAYPOINT)) {
+          && apart(here, request.points[state.waypoint]!) <= Math.max(request.near,
+            passedWithin(here, request.points[state.waypoint]!, request.points[state.waypoint + 1]!))) {
           state.waypoint++;
           state.route = [];
           state.stood = false;

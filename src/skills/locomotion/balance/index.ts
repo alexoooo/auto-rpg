@@ -40,6 +40,7 @@ interface BalanceConfig extends Varied {
  * `catching` is `wheeling` with a catch swung with the hip's whole strength (`RecoveryTuning.effort`): the sooner it lands, the less
  * far the body has fallen on.
  * `righting` is `catching` with a step it is asked, a stance's, a catch once the body is pushed past it (`RecoveryTuning.asked`).
+ * `easing` is `righting` with a walk asked to stand slowed at its pace's own rate, not stopped at once: `halts` alone taken out.
  */
 const PUSH: BalanceTuning = {
   least: 0.225, follow: 0.75, ahead: true, sooner: true, quicker: true, landings: 3, launch: { peak: 0.4, rise: 1 },
@@ -59,6 +60,10 @@ export const BALANCE_VARIATIONS: Variations<BalanceTuning> = deepFreeze({
   },
   righting: {
     ...PUSH, thrown: 0.1, stepwise: true, roundly: true, halts: true, starts: true, swerves: true, wheels: true,
+    recovery: { ...BALANCE_RECOVERY, effort: 1, asked: true },
+  },
+  easing: {
+    ...PUSH, thrown: 0.1, stepwise: true, roundly: true, starts: true, swerves: true, wheels: true,
     recovery: { ...BALANCE_RECOVERY, effort: 1, asked: true },
   },
 });

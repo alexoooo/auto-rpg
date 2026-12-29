@@ -34,3 +34,31 @@ test("a walk to a place it faces goes faster than the pace it turns at", async (
     assert.ok(pace > turning, `he went ${pace.toFixed(2)} m/s on the way, and turns at ${turning}`);
   } finally { built.dispose(); }
 });
+
+/**
+ * Ordered along a way of points he went to within .18 m of each corner before he turned, and at a run overshot it and fell, where a
+ * route the navigator found itself begins a slight turn a metre before. No drill gives a way with a corner in it.
+ */
+test("ordered round a slight corner, he turns onto the next leg before it, as on a route of his own", async () => {
+  const corner = { x: 0, z: 5 }, turn = .3;
+  const built = await loneWorld(CONTEXT).build({ kind: "lone", engine: DEFAULT_ENGINE, lone: {
+    floorSize: 400, model: "man", skills: characterSkills("man", []),
+    mind: CONTEXT.catalog.minds["option-tuned"].config,
+    script: [{ at: .5, orders: { move: { kind: "place", near: .25,
+      points: [corner, { x: corner.x + 5 * Math.sin(turn), z: corner.z + 5 * Math.cos(turn) }] } } }],
+  } });
+  assert.equal(built.refused, undefined);
+  try {
+    const { world, body: { body, minded } } = built;
+    let left = null;
+    for (let step = 0; step < 12 * world.hz && left === null; step++) {
+      world.step(1);
+      const { walk } = minded.state.mind.layers.motor.standing ?? {};
+      const { x, z } = body.commanded.view.legs.centre;
+      const straight = Math.atan2(corner.x - x, corner.z - z);
+      if (walk && z > 2 && Math.atan2(...walk) - straight > turn / 2) left = Math.hypot(corner.x - x, corner.z - z);
+    }
+    assert.ok(!body.down && left !== null, "the case: he goes round the corner on his feet");
+    assert.ok(left > .5, `he turned ${left.toFixed(2)} m before the corner`);
+  } finally { built.dispose(); }
+});

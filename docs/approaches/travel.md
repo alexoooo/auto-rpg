@@ -43,6 +43,15 @@ neither pace nor flight, the third 3 m/s .65 s later, falling as often.
 **Where it stands.** `sprint` (`ac807c3e6`): 3 m/s from a stand in 2.74 to 2.78 s, stopped in 1.37 to 1.39 s, and 1 to 5
 down of 160 plays of the dash where under 3 is asked. Half its falls are in the run, half in the stop.
 
+**Over a way with corners** `sprint` fell 120 times on 32 ways of three legs of 8 to 14 m, and took 38 s where a walk takes 25. `jogging` is
+`sprint` begun and ended as the balance's walk: 84 of 96 such ways with no fall, 20.7 s; straight on, 48 of 48.
+
+- **A run begun once a walk goes .9 m/s** (`RUNS_FROM`): begun from the first step, 12 of 96 straight ways fell, from there 1 or 2. *Repeated.*
+- **A new way turned onto at a walk's pace, by the run's steps** (`TURNS_ONTO`): 42 of 48 for 33 asked its run through its corners. *Shown.*
+  By the walk's steps, 38 of 96 for 84; at .7 m/s, 75. *Shown.*
+- **An order's corners passed as a route's are** (`passedWithin`), .18 m from each before: he overshot them. *Shown.*
+- **Nothing gained** by waiting until he faces the way, a cap at each corner, a slower turn of his heading, or braking as a stop does. *Shown.*
+
 **Works**
 
 - **Flying steps from the second step on**, not a walk until the body outruns it: 3 m/s about a second sooner. *Shown.*
