@@ -5,6 +5,9 @@ dual-wield. Maybe the stance needs to be configurable for left/right forward." O
 
 Three faults go first, so that no weapon is trained on top of them. **No weapon is trained here, and no weapon is added.**
 
+**It is a change of code alone.** The owner: "i want to be able to implement the plan without running any large calculations". Nothing is measured, trained, fitted or
+played in numbers: what is stored is read another way. Steps 1 to 3 move no fight of today's; step 4 alone is meant to, and is a commit of its own.
+
 ## What is true today
 
 | Fault | Where |
@@ -24,8 +27,6 @@ measured nowhere:
 | sword | 1 | 1 | 1 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 
 - **It is not the buckler's fault alone.** Empty-handed at 1.2 m/s, 54 of 56 held, and that is told as no turn at all.
-- **The empty-handed row is already old.** Measured again the same way on 2026-12-29 (`d1a112f8a`, not kept), he turned at 1 rad/s up to 1 m/s, .5 at 1.2 and not at all
-  from 1.4, and walked to his right at .77 m/s for .82. So some of what step 1's table differs by is the day it was measured and not the trial: it is set beside these.
 - **His legs do not read this table**, since he turns by his steps. His Mind reads it for how fast he may walk while he has a turn to make,
   and the navigator for how fast he takes a corner. So the fault makes him plan too slowly; it does not make him fall.
 
@@ -45,7 +46,7 @@ A hand is then the **front** hand or the **back** hand, never the left or the ri
 | two weapons | one, with its front-hand training | the other, with its back-hand training |
 | one weapon in both hands | a third grip, when there is such a weapon | |
 
-## The proof, for steps 2 to 4
+## The proof, for steps 1 to 3
 
 1. Before the change, `node scripts/fingerprint.mjs --json` and `node scripts/inventory.mjs --json` to files in `.tmp/stance/`. After it, each with
    `--compare`. **No fight may move**, since no case holds anything in the left hand alone or a shield in the right. The rows of the inventory
@@ -57,44 +58,7 @@ A hand is then the **front** hand or the **back** hand, never the left or the ri
 
 ## The steps, in order
 
-### 1. A turn is measured as it is asked
-
-This balance is told the whole turn at once, so the rate asked changes nothing but the time allowed. Five rates are five plays of the same turn.
-
-**The trial** (`turn`, `walk-trials.mjs`): for a balance that turns by its steps, a turn is played once at each speed, with no rate. It answers with
-the rate he turned at: how far round he was asked to go, over the time from which he stays within `TURNED` of the way asked. One who falls, or is not
-round when the trial ends, turned at 0. A half turn gets 8 s, which is .39 rad/s, and a quarter 4.
-
-**The table** (`walk-envelope.mjs`): every trial of a speed is played, and none given up on. A speed's turn is the rate that at least
-95 in 100 of its trials reached: of 56, the third slowest. The share is a guess, kept by name with the other numbers set by hand. All 56 rates
-are kept in the row as `turnRates`, so another share can be read later without playing again.
-
-**The reading** (`envelopeHolding`): a row with `turnRates` reads each speed by itself. A row without goes by the old rule, for now.
-
-A balance that is given its heading a little at a time (`push`, `thrown`) is measured as before. It really is slower at a slower rate.
-
-**In what order:**
-
-1. Commit the new trial, table and reading, with a variation `balance/turned` that is `quickening`, the balance he has, under another name. It
-   reads its own rows, and all else as `quickening` does (`MEASURED_AS`: `turned: "quickening"`). Nothing holds it, so the fingerprint moves in no case.
-   **Look first that `quickening` is still his** (`assets/characters/characters.json`): a copy of any other would be read for its balance and not for its table.
-2. `POST /measures { by, body: "man", balance: "turned", fits: ["envelope"], write: true }`. The hub measures him with empty hands alone, as
-   `hub/focus.json` has him; armed he goes on reading `wheeling`'s rows. Commit the rows and put the new table in the message beside the one above.
-   **His walks are measured with his turns**, now on his own balance. Where a way's fastest walk differs from `wheeling`'s, the message says so: the
-   bouts then read the two together, and they are taken or left together.
-3. Open it as a `fix`, `balance/turned` for the Warrior against him as he is: 144 starts of `/lapses` with `beside`, and 144 starts of the Crypt.
-   About an hour and a half.
-4. Where neither reads surely worse, the rows become `quickening`'s and `balance/turned` goes. The old rule of the reading stays for the rows
-   without `turnRates`, every armed one among them, and goes when the last of them is measured again: read each speed by itself, they would tell
-   one failed turn as a hole in the middle of the table.
-5. Where one does read worse, `balance/turned` and its rows go, what was read is told in the approaches, and the steps below go on: none of them
-   needs this one.
-
-An item is measured so when the owner adds it to `hub/focus.json`, before its strikes are trained.
-
-*Done when* none of the empty-handed Warrior's turns is 0 because of one or two trials, and a slow speed says nothing of a faster one.
-
-### 2. The front foot is a setting of the fighter
+### 1. The front foot is a setting of the fighter
 
 **The rule is one function**, in a new file `src/core/bodies/front.ts`:
 
@@ -136,11 +100,11 @@ The picker is shown for a fighter whose walk has a foot ahead (`WALK_PART.carria
 
 **What moves:** a fighter with a weapon in the left hand alone, or with a shield in the right hand and none in the left. That is meant.
 
-Until step 3 lands, a fighter with his right foot forward is read by his Mind as if it were his left. So the two land one after the other, and are tried out after both.
+Until step 2 lands, a fighter with his right foot forward is read by his Mind as if it were his left. So the two land one after the other, and are tried out after both.
 
 *Done when* no file under `src/skills/` or `src/minds/` says which foot leads.
 
-### 3. What is stored is read by front and back hand
+### 2. What is stored is read by front and back hand
 
 **One helper beside `frontOf`** swaps a limb's name for a body with its right foot forward, and leaves it for the rest:
 
@@ -174,19 +138,14 @@ clubs then swings the back one alone. Today he swings both, the front one on tim
 the item in the left hand and nothing in the right. The table has no left-handed cell, so they are written out as `RUNG_CASES` are, under names that begin with
 `table man`, which the focus plays.
 
-**Two checks that the mirror is one.** Something that fails either still knows left from right; it is found and mended before step 4.
-
-1. `node scripts/fingerprint.mjs --only "^table man" --trials 40`. Each of the two has the mean value of the same cell in the right hand, and as
-   many of each outcome, within what 40 trials can tell. The physics is not a mirror to the last digit, so the poses will differ.
-   **Landing alone would not do**: the thrust landed none of 16 on 2026-12-29, so a mirror that fails would read 0 beside 0. Nor is a check known to see a
-   fault until it has seen one: it is played once with `frontOf` always answering the left, not committed, and must tell that from the right hand. Where it
-   cannot for one of the two, that one is compared by where its striking face passes the mark, m, trial by trial, its sides swapped.
-2. `POST /lapses` with the empty-handed Warrior, his right foot forward, `beside` himself as he is, 144 starts. Neither his wins nor his falls are surely
-   different.
+**The check that the mirror is one** plays nothing: a right-handed Warrior and his mirror image, the same item in the left hand, are asked for what their Minds read, in
+one state and that state mirrored. Every strike on offer and its source are the same, and its price to a millionth, for the club, the sword and a weapon with a buckler.
+What differs still knows left from right; it is found and mended before step 3. It is run once with `frontOf` always answering the left, not
+committed, and must fail there. The two new cases are one trial each, and are looked at in the Arena.
 
 *Inventory:* rows of a body holding something in its left hand alone. *Done when* a left-handed Warrior is offered and priced every strike a right-handed one is.
 
-### 4. An item is known by its type and its nearest numbers
+### 3. An item is known by its type and its nearest numbers
 
 **The rule** (`bodiesApart`, `measured-body.ts`): two bodies hold alike where the same hands, front and back, hold items of the same **type**. How far apart
 they are is the farthest of stature, mass and each item's mass and reach, each in its own span. The spans for items are there already (`HELD_SPANS`:
@@ -203,18 +162,40 @@ The strikes' own predictors go on reading the nearest body whatever it holds (`n
 *Inventory:* the made-up item is a sword of another size. "Does not read the foe's fighting, in bouts" leaves `scripts/inventory-known.json`. Its two rows of the sword
 thrust stay: a strike's training is kept by the item's name, and a new sword waits on its own. *Done when* what a foe costs is read for a sword a gram heavier as for the sword.
 
+### 4. One failed turn no longer says he cannot turn
+
+The table keeps how many of each speed's 56 turns held at each rate (`turnHeld`), so the fault is in the reading and nothing is measured again.
+
+**The rule** (`envelopeOf`, `measured.ts`): the turn at a speed is the fastest rate at least 95 in 100 of its turns held, at that speed or at any faster one. The share is
+a guess, kept by name with the other numbers set by hand. A rate whose turns were not all played held none. That a turn held at a walk is held at a slower one is what `turnAt`
+takes already, and it fills what was given up on: the buckler's 0 at .3 m/s, between two speeds at which he turns.
+
+| The Warrior on `wheeling`, up to m/s | .2 | .3 | .4 | .5 | .7 | 1 | 1.2 | 1.4 | 1.5 | 1.7 | 2 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| empty hands, read today | 1 | 1 | 1 | 1 | 1 | .5 | 0 | 0 | 0 | 0 | 0 |
+| empty hands, read so | 1 | 1 | 1 | 1 | 1 | .5 | .5 | .5 | .5 | .5 | 0 |
+
+The Rogue's and the Skeleton's rows read as they do today, and so does the Warrior's sword.
+
+The writer's own top rate (`turns`) is then read by nothing: the script writes the counts alone, and the field leaves the two files, by a script in `.tmp/`.
+
+**What moves:** he no longer slows to 1 m/s because he has a turn to make. The fingerprint names each case it moves, and he is watched in the Arena and in the Crypt. Where he is seen to fall
+more, the commit is taken back; steps 1 to 3 do not rest on it.
+
+*Done when* no speed's turn is 0 because of one or two trials, and a slow speed says nothing against a faster one.
+
 ### 5. The documents, and the plan goes
 
 - [The architecture](../architecture.md): "Neither hand is special" is told by front and back, with no exception left. A fighter has a front foot. An item is read as the nearest of its type.
 - [The skill recipe](../recipes/skill.md): a weapon's strike is trained in the back hand first, then in the front, each a record of its own.
-- [The approaches](../approaches/travel.md): how a turn is measured, and what step 1 read.
+- [The approaches](../approaches/travel.md): how a turn is read, by the share that held.
 - This plan is deleted.
 
 ## What each weapon then brings itself
 
 - **Its strikes**, each trained in the hands it is meant for: back, front, or both hands.
 - **Fights with it, for the Mind.** Two things alone were fitted with a weapon in hand: what a foe with a club or a sword costs, and what the club swing at the head brings. All else is from empty-handed fights.
-  Steps 3 and 4 let armed measurements be used widely; they do not make any. The weapon is first added to `hub/focus.json`, which is the owner's to change.
+  Steps 2 and 3 let armed measurements be used widely; they do not make any. The weapon is first added to `hub/focus.json`, which is the owner's to change.
 - **For the first two-handed weapon**, what is missing: an item that says it takes two hands, the second hand closed on its haft, a guard for it, and `both` as a
   third place beside `front` and `back`. None is written until there is such a weapon, but nothing above has to be undone for it.
 
