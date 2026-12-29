@@ -23,7 +23,7 @@ declare module "../../../core/data/store.ts" {
  */
 const HELD = [
   "landed", "trunk", "middle", "lean", "ahead", "follows", "lands", "nears", "reaims", "settled", "through",
-  "extendSeconds", "chamberSeconds", "inside", "across", "facing", "admitSpeed",
+  "extendSeconds", "chamberSeconds", "inside", "across", "facing", "admitSpeed", "homes",
 ] as const;
 
 interface Config extends Varied, Partial<Pick<LowKickTuning, typeof HELD[number]>> {
@@ -49,7 +49,7 @@ export const LOW_KICK_PART: ExecutorPart<Config> = {
   icon: "M8 2.5h6.5v9.8l4.6 2.5a3 3 0 0 1 1.6 2.6V19H8ZM6.5 20h15v1.8h-15Z",
   keys: { kind: true, variation: true, tuning: true, landed: true, trunk: true, middle: true, lean: true, ahead: true,
     follows: true, lands: true, nears: true, reaims: true, settled: true, through: true, extendSeconds: true, chamberSeconds: true,
-    inside: true, across: true, facing: true, admitSpeed: true },
+    inside: true, across: true, facing: true, admitSpeed: true, homes: true },
   fields: [
     number<Config, "landed">("landed", "Waits for its standing foot to land", { least: 0, most: 1, step: 1, unit: "", preset: 0 }),
     number<Config, "trunk">("trunk", "Holds the trunk to its end", { least: 0, most: 1, step: 1, unit: "", preset: 0 }),
@@ -71,6 +71,8 @@ export const LOW_KICK_PART: ExecutorPart<Config> = {
     number<Config, "facing">("facing", "Begins turned off its target by up to",
       { least: .1, most: 1.5, step: .05, unit: "rad", preset: .45 }),
     number<Config, "admitSpeed">("admitSpeed", "Begins while moving at up to", { least: 0, most: 2, step: .1, unit: "m/s", preset: .6 }),
+    number<Config, "homes">("homes", "Steps its foot back where it stood while that holds him to",
+      { least: 0, most: .5, step: .01, unit: "m", preset: 0 }),
   ],
   slots: [], tuning: Object.keys(LOW_KICK_PATH),
   ...varied({ skill: "low-kick", label: "low kick", variations: VARIATIONS, of: executorOf, fits: [

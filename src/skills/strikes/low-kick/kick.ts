@@ -2,14 +2,14 @@ import { segmentResource, LEG_RESOURCE, TRUNK_RESOURCE } from "../../framework/a
 import { supportHeight } from "../../../control/support-reference.ts";
 import { Quaternion, Vector3 } from "../../../core/math/vector.ts";
 import type { Body, BodyView } from "../../../control/body.ts";
-import { footStatesOf, readSupport, soleRefusal, withinSupport } from "../../../control/support.ts";
+import { footStatesOf, readSupport, soleRefusal, withinSupport, type FootState } from "../../../control/support.ts";
 import { intoFrameToRef, reachWork, solveReach } from "../../../control/kinematics.ts";
 import { bodyEffectors, copyFreedoms } from "../../../control/effectors.ts";
 import { channelName } from "../../../core/bodies/muscle/driver.ts";
 import { betweenFeet, supportReadiness, plantedSupport } from "../shared/support-readiness.ts";
 import { scalarPathToRef } from "../../../control/point-path.ts";
 import type { FreedomPath } from "../../../control/motor.ts";
-import { cos, hypot, sin } from "../../../core/math/real.ts";
+import { cos, exp, hypot, sin } from "../../../core/math/real.ts";
 import type { Vec3 } from "../../../core/quantity.ts";
 import { segmentOf, type BearingEnd, type BodySpec } from "../../../core/bodies/spec/body.ts";
 import type { Pose } from "../../../core/bodies/spec/pose.ts";
@@ -95,6 +95,12 @@ const KICK_STAGES = Object.freeze({
    * between them (0), and what he does next takes him from there.
    */
   settled: 1,
+  /**
+   * How far the body may be, as the kicking foot would land back where it stood, from the line between there and the standing
+   * foot, for the set-down to step it there, m; further, and at 0, the balance sets it down as it stands. The balance counts a foot
+   * the drive left out ahead as one that holds, and presses it down there, on the body it kicked.
+   */
+  homes: 0,
   /** How long a stage's end holds before the next. */
   hold: .03,
   /** How far the pelvis is lowered on the standing leg. */
@@ -124,7 +130,7 @@ const validStages = (tuning: StageTuning): boolean => Object.values(tuning).ever
   && [
     tuning.transferLimit, tuning.setLimit, tuning.recenterLimit, tuning.transferSeconds, tuning.transferSlow, tuning.across, tuning.facing,
   ].every((v) => v > 0)
-  && [tuning.hold, tuning.lower, tuning.follow, tuning.admitSpeed, tuning.capture].every((v) => v >= 0)
+  && [tuning.hold, tuning.lower, tuning.follow, tuning.admitSpeed, tuning.capture, tuning.homes].every((v) => v >= 0)
   && [
     tuning.landed, tuning.trunk, tuning.middle, tuning.follows, tuning.lands, tuning.nears, tuning.reaims, tuning.settled,
   ].every((v) => v === 0 || v === 1)
@@ -170,6 +176,9 @@ export function kickRefusal(spec: BodySpec): string | null {
  * step of its own.
  */
 const GATHER = Object.freeze({ seconds: .3, lift: .05, most: 1 });
+
+/** The step that takes the kicking foot back to where it stood (`homes`): its time, s, and its lift, m. */
+const HOMING = Object.freeze({ seconds: .3, lift: .1 });
 
 /** How near a joint is to where a stage asked it as that stage is done, rad, and how many times its seconds a stage may take. */
 const POSED = .15;
@@ -342,6 +351,8 @@ export function lowKickExecutor(
      * lifted; null where the feet stand no wider than the body's own balance.
      */
     gather: { readonly to: readonly [number, number]; lifted: boolean } | null;
+    /** Where the kicking foot stood as it left the ground, world x and z, m, and whether its step back there has lifted; null with none. */
+    home: { readonly to: readonly [number, number]; lifted: boolean } | null;
     /**
      * Each freedom's goal in its stage; where each path of its stage began,
      * angle and rate; the paths of the last step.
@@ -357,6 +368,25 @@ export function lowKickExecutor(
     live.time = 0;
     live.held = 0;
     live.reached = null;
+  };
+  /**
+   * Whether the body, falling about the standing sole over the step back's time, would then be within `homes` of the line between
+   * the standing foot and where the kicking one stood (`to`).
+   */
+  const holdsHome = (view: BodyView, standing: FootState, to: readonly [number, number]): boolean => {
+    const { centre, velocity } = view.legs;
+    const rate = pendulumRate(-body.built.physics.gravity[1], centre.y - standing.middle.y);
+    const x = centre.x + velocity.x / rate;
+    const z = centre.z + velocity.z / rate;
+    const [px, pz] = withinSupport([standing], x, z);
+    const grow = exp(rate * HOMING.seconds);
+    const { middle: from } = standing;
+    const lx = to[0] - from.x;
+    const lz = to[1] - from.z;
+    const ex = px + (x - px) * grow - from.x;
+    const ez = pz + (z - pz) * grow - from.z;
+    const share = Math.min(1, Math.max(0, (ex * lx + ez * lz) / Math.max(lx * lx + lz * lz, Number.EPSILON)));
+    return hypot(ex - share * lx, ez - share * lz) <= tuning.homes;
   };
   /** End the stroke as `ending`, its foot set down next (`set`), or already down (`recenter`): its release once that foot is. */
   const release = (ending: ActionEnding, next: "set" | "recenter") => {
@@ -447,6 +477,7 @@ export function lowKickExecutor(
         reached: null,
         withdrawn: false,
         ending: { kind: "completed" },
+        home: null,
         gather: inward ? { to: [standing.x - inward * rx, standing.z - inward * rz], lifted: false } : null,
         goals: {},
         from: {},
@@ -507,6 +538,8 @@ export function lowKickExecutor(
             // The step and weight shift moved the support. Check the crossing again
             // from the sole that will actually carry the swing, with no transfer left.
             reaim(view, around, path.transferSeconds);
+            const { middle: stood } = view.legs.ends[nameOf(foot)]!;
+            live.home = { to: [stood.x, stood.z], lifted: false };
             nextPaths(view, "chamber");
             live.phase = "commit";
             // The kicking leg's freedoms, its hip's, knee's and ankle's, held where the drive finds them.
@@ -534,9 +567,14 @@ export function lowKickExecutor(
         }
         case "retract":
           // Once the support can no longer catch the body, let balance place the foot.
-          if (!caught || swung(view, live) !== null || live.time >= LATE * path.retractSeconds) stage("set");
+          if (!caught || swung(view, live) !== null || live.time >= LATE * path.retractSeconds) {
+            if (tuning.homes === 0 || !holdsHome(view, standing, live.home!.to)) live.home = null;
+            stage("set");
+          }
           break;
         case "set": {
+          if (live.home && view.legs.phase === "swing") live.home.lifted = true;
+          else if (live.home?.lifted) live.home = null;
           live.held = view.legs.phase === "stand" && support.state.loads[foot] > 0 ? live.held + dt : 0;
           if (live.held >= tuning.hold) {
             live.phase = "release";
@@ -578,6 +616,14 @@ export function lowKickExecutor(
             height: live.height,
             heading: live.heading,
             swing: { foot: nameOf(other), to: live.gather!.to, seconds: GATHER.seconds, lift: GATHER.lift },
+          },
+        };
+      }
+      if (live.stage === "set" && live.home) {
+        return {
+          legs: {
+            walk: null, feet: [nameOf(other)], centre: null, height: live.height, heading: live.heading,
+            swing: { foot: nameOf(foot), to: live.home.to, seconds: HOMING.seconds, lift: HOMING.lift, shift: false, early: true },
           },
         };
       }
