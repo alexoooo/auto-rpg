@@ -21,6 +21,8 @@ Skeleton hold Knee spring (`kip-up`); each can select Rock up. Brace and Flatten
 - **No flatten where he lies flat already** (`already`: not, the man's default): another .76 s sooner (±.57), 2 of the 390 not up in 65 s for 9.
   With no foe left a way up is worth 0 to him and a flatten a hair more, so he lay on. *Shown.* In the Crypt 8 runs, of
   3,196 falls, ran out of time flattening with all three killed; whether the setting mends each is not known. *Counted.*
+  In 384 ordinary fights with himself he wins as often (.497 for .500) and falls .286 a fight for .265 over three plays: .023 more
+  (±.018) than the play begun alike, within chance of the other two. Not settled. `4380e36a8` says .263 for it; that was without it.
 
 **Does not work, and why**
 
