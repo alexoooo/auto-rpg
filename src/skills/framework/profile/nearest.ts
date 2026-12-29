@@ -78,12 +78,15 @@ interface BodyNumber {
   asked(striker: BodySpec, struck: BodySpec | null): number;
 }
 
+/** The numbers of an item what is held is compared by (`ItemNumbers`). */
+export const HELD_KEYS = ["mass", "reach"] as const satisfies readonly (keyof ItemNumbers)[];
+
 /**
  * **The spans what is carried is compared over**: a kilogram of mass and a tenth of a metre of reach.
  * Set on no reading of their error: the edges' profiles hold each loadout's falls apart (a body
  * reads its own loadout's, every one at no distance), and no strike's trials cross loadouts yet.
  */
-export const HELD_SPANS = handSet<Readonly<Record<keyof ItemNumbers, number>>>({
+export const HELD_SPANS = handSet<Readonly<Record<typeof HELD_KEYS[number], number>>>({
   name: "HELD_SPANS", sort: "own",
   says: "The spans over which what two bodies hold is compared: this much mass, kg, and this much reach, m, count as one step apart.",
   value: { mass: 1, reach: .1 },
@@ -99,7 +102,7 @@ export function bodyNumbers(trials: readonly Trial[]): readonly BodyNumber[] {
   const numbers: BodyNumber[] = [];
   for (const body of ["own", "target"] as const) {
     const segments = [...new Set(trials.flatMap((trial) => Object.keys(trial.start.held?.[body] ?? {})))].sort();
-    for (const segment of segments) for (const key of ["mass", "reach"] as const) numbers.push({ span: HELD_SPANS[key],
+    for (const segment of segments) for (const key of HELD_KEYS) numbers.push({ span: HELD_SPANS[key],
       trial: (start) => start.held?.[body]?.[segment]?.[key] ?? 0,
       asked: (striker, struck) => {
         const spec = body === "own" ? striker : struck;

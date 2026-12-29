@@ -33,7 +33,8 @@ const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const hypot = Math.hypot;
 
 await import("../../tests/harness/preload-data.mjs");
-const { bodyOf, CATEGORIES, END, holdsOf, numbersOf, NUMBERS, QUANTITIES } = await import("../../src/skills/framework/predictor/predictor.ts");
+const { CATEGORIES, END, holdsOf, numbersOf, NUMBERS, QUANTITIES } = await import("../../src/skills/framework/predictor/predictor.ts");
+const { measuredBody } = await import("../../src/skills/framework/profile/measured-body.ts");
 const { asWritten, startVelocity, trialExit } = await import("../../src/skills/framework/profile/numbers.ts");
 const { skillsOf } = await import("../../src/minds/option/assembly/skills.ts");
 const { optionsOf } = await import("../../src/minds/option/assembly/config.ts");
@@ -135,7 +136,7 @@ export function forkRowsOf(lines, skill, sideOf = boutSides()) {
     const { actOf, own, foe } = sideOf(line), act = actOf(fork.name), run = fork.run, key = `${line.file} ${fork.trial} ${fork.name}`;
     if (!act || act.skill !== skill || !run || line.added && line.added !== act.skill || seen.has(key)) continue;
     seen.add(key);
-    const striker = bodyOf(own), target = bodyOf(foe), from = run.from, to = run.to, at = from.foe, lying = act.table === "edges", struck = lying ? null : target, settings = act.settings;
+    const striker = measuredBody(own), target = measuredBody(foe), from = run.from, to = run.to, at = from.foe, lying = act.table === "edges", struck = lying ? null : target, settings = act.settings;
     const front = lying ? "left" : frontOf(own), [closing, turned] = at && !lying ? startVelocity({ x: at.x - from.x, z: at.z - from.z }, { x: from.vx - at.vx, z: from.vz - at.vz }) : [0, 0], across = senseMeasured(front) * turned;
     const sway = act.table === "steps" && to ? { ...at ? { own: asWritten(hypot(to.x - at.x, to.z - at.z) - hypot(from.x - at.x, from.z - at.z)) } : {}, striking: +(to.phase === "striking") } : {};
     const exit = to && !lying ? { ...trialExit({ range: to.range, apart: to.apart }, from.apart), ...sway } : {};

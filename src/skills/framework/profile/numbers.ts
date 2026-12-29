@@ -58,7 +58,7 @@ function shapeReach(shape: ItemSpec["shapes"][number]): number {
 }
 
 /** **`item`'s numbers** (`ItemNumbers`), at the 4 places a trial is written at; found once an item. */
-const itemNumbers = remembered((item: ItemSpec): ItemNumbers => Object.freeze({ mass: asWritten(item.mass.value),
+const itemNumbers = remembered((item: ItemSpec): ItemNumbers => Object.freeze({ type: item.type, mass: asWritten(item.mass.value),
   reach: asWritten(Math.max(0, ...item.shapes.map(shapeReach), ...(item.contacts ?? []).map((contact) => shapeReach(contact.shape)))) }));
 
 /**
@@ -71,14 +71,6 @@ export const carriedNumbers = remembered((spec: Pick<BodySpec, "front" | "held">
   const front = frontOf(spec);
   return Object.freeze(Object.fromEntries(carried.map(({ segment, item }) => [asMeasured(front, segment), itemNumbers(item)])));
 });
-
-/** Whether two bodies carry alike (`BodyCarried`): the same segments, each item's numbers the same; holding nothing is undefined. */
-export function holdsAlike(a: BodyCarried | undefined, b: BodyCarried | undefined): boolean {
-  const as = Object.keys(a ?? {});
-  const bs = Object.keys(b ?? {});
-  return as.length === bs.length && as.every((segment) =>
-    b?.[segment] !== undefined && a![segment]!.mass === b[segment]!.mass && a![segment]!.reach === b[segment]!.reach);
-}
 
 /** **What a trial of `own` against `target` records its bodies carried** (`Start.held`); undefined where neither carried anything. */
 export function startCarried(own: BodySpec, target: BodySpec | null): CarriedAtStart | undefined {

@@ -93,22 +93,14 @@ A right-handed Warrior and his mirror image read the same of all of it, for five
 The one thing that still differs is where a walk to a punch's window ends: a punch takes the first of two equally good points, whichever foot leads.
 The fingerprint plays the thrust and the club swing at the head with the item in the left hand.
 
-### 3. An item is known by its type and its nearest numbers
+### 3. An item is known by its type and its nearest numbers: done
 
-**The rule** (`bodiesApart`, `measured-body.ts`): two bodies hold alike where the same hands, front and back, hold items of the same **type**. How far apart
-they are is the farthest of stature, mass and each item's mass and reach, each in its own span. The spans for items are there already (`HELD_SPANS`:
-1 kg, .1 m). The nearest is taken, however far, as for stature and mass today.
+Two bodies hold alike where the same hands, front and back, hold items of the same type, and are then as far apart as the farthest of their stature,
+mass and each item's mass and reach (`heldApart`, `measured-body.ts`). The nearest is read, however far, and the page and the inventory say
+from how far. A sword is never read as a club, nor a weapon as an empty hand. What a foe costs is so read for a sword a gram heavier as for the sword.
 
-- **A sword is never read as a club, nor a weapon as an empty hand.** Those stay unknown, and the Mind falls back as it does now.
-- **The distance is told.** Where the same hands hold the same types, `bodySide` adds each item's mass and reach to its gaps, and elsewhere nothing, so the page and the inventory show what was borrowed and from how far.
-- **The rows need the type.** `MeasuredBody.held` gains it. The two assets that hold any items (`assets/minds/observed-foe-pressure.bin`,
-  `assets/skills/strikes/strike-predictors.bin`) are written once with it, by a script in `.tmp/` that knows the club and the sword by their numbers. No fitted number changes.
-- `bodyOf` (`predictor.ts`) and `measuredBody` say the same thing twice, and become one.
-
-The strikes' own predictors go on reading the nearest body whatever it holds (`nearestOf`), since a punch is a punch with a club in the other hand.
-
-*Inventory:* the made-up item is a sword of another size. "Does not read the foe's fighting, in bouts" leaves `scripts/inventory-known.json`. Its two rows of the sword
-thrust stay: a strike's training is kept by the item's name, and a new sword waits on its own. *Done when* what a foe costs is read for a sword a gram heavier as for the sword.
+The strikes' own predictors go on reading the nearest body whatever it holds, since a punch is a punch with a club in the other hand.
+A strike's training is still kept by the item's name, so a new sword waits on its own.
 
 ### 4. One failed turn no longer says he cannot turn
 

@@ -30,7 +30,7 @@ import { unpackedTrees } from "../../src/core/data/heap-trees.ts";
 import { WALK_FEATURES, walkGaits } from "../../src/minds/option/predictions/walk-arrival-time.ts";
 import { PRIOR_TARGETS, validSearchOrderPrior } from "../../src/minds/option/predictions/search-order-prior.ts";
 import { strikeFacing, STRIKE_FEATURES, STRIKE_OUTCOMES, validStrikeOutcome } from "../../src/minds/option/predictions/strike-outcome.ts";
-import { bodyWords, sideBody } from "./bodies.mjs";
+import { sideBody } from "./bodies.mjs";
 import { aboutOf, BUDGET, COMPACT, heldOutBest, keyed, keyMeans, near, nearAll, originOf, packed, rowSetOf, sizeOf } from "./compact.mjs";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
@@ -329,7 +329,7 @@ export async function statesOf(named, asked, say = () => {}, before = undefined)
   }));
   for (const row of rows) {
     const weight = weights.get(row), out = HELD(row.bout);
-    for (const side of Object.values(row.sides)) { bodies.set(bodyWords(sideBody(side)), sideBody(side)); played.push(side.played); }
+    for (const side of Object.values(row.sides)) { bodies.set(JSON.stringify(sideBody(side)), sideBody(side)); played.push(side.played); }
     bouts.add(row.key); protocols.add(row.bout.split("/")[0]); commits.add(`${row.commit}${row.changed ? " with build inputs changed" : ""}`);
     if (out) held++;
     roots += row.roots;

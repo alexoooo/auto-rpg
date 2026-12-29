@@ -33,6 +33,8 @@
  * question asked (`lookup.ts`).
  */
 
+import type { ItemType } from "../../../core/bodies/spec/body.ts";
+
 /**
  * **The question a profile answers**, which it is found by: its body's stature (its model's name
  * labels it and finds nothing), its skill as its character has it (`skill/variation`,
@@ -162,12 +164,13 @@ export type Carriages = {
 export type Asked = Omit<Start, "held">;
 
 /**
- * **What a body carries in one segment, as numbers** (`carriedNumbers`): the item's mass, kg, and how far
+ * **What a body carries in one segment, as numbers** (`carriedNumbers`): what it is used as (`ItemType`), the item's mass, kg, and how far
  * it reaches from where it is held, m: the farthest point of what it collides as, its shapes and
  * its contacts' (a sword's blade is its contacts), from its frame's origin, which for an item a
  * hand closes on is the grip's end (`ItemSpec.grip`).
  */
 export interface ItemNumbers {
+  readonly type: ItemType;
   readonly mass: number;
   readonly reach: number;
 }

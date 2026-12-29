@@ -8,13 +8,12 @@ import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import { remembered } from "../../../core/remembered.ts";
 import { handSet } from "../../../core/hand-set.ts";
 import { STRUCK_SPANS, HELD_SPANS } from "../profile/nearest.ts";
-import { bodySide, type MeasuredBody } from "../profile/measured-body.ts";
-import { holdsAlike } from "../profile/numbers.ts";
+import { bodySide, heldApart, measuredBody, type MeasuredBody } from "../profile/measured-body.ts";
 import { changes, type Settings } from "../profile/lookup.ts";
 import { EXIT_KEYS, type Asked, type Exit, type Postures } from "../profile/profile.ts";
 import type { Expected, ProfileReading } from "../profile/reading.ts";
 import { measuredFrom, type Change, type Side, type Source } from "../profile/source.ts";
-import { bodyOf, END, formAt, formOf, carriedOf, holdsOf, numbersOf, type Form, type Predictor } from "./predictor.ts";
+import { END, formAt, formOf, carriedOf, holdsOf, numbersOf, type Form, type Predictor } from "./predictor.ts";
 
 /** How many ranges a reading reads along its span to find the most it takes a second and its fastest blow. */
 const SPAN_RANGES = handSet({
@@ -47,8 +46,7 @@ const settingsAt = (predictor: Predictor, now: Settings): Settings =>
 
 /**
  * **Of `bodies`, the nearest `now`** by stature and mass, the farther of the two in its span
- * (`STRUCK_SPANS`); of those as near, the first that holds as `now` does, else the first; null
- * with none.
+ * (`STRUCK_SPANS`); of those as near, the first whose hold is nearest what `now` holds (`heldApart`); null with none.
  */
 function nearestOf(bodies: readonly MeasuredBody[], now: MeasuredBody): MeasuredBody | null {
   const apart = (body: MeasuredBody): number => Math.max(
@@ -58,7 +56,7 @@ function nearestOf(bodies: readonly MeasuredBody[], now: MeasuredBody): Measured
   let near: MeasuredBody | null = null;
   for (const body of bodies) {
     const nearer = !near || apart(body) < apart(near)
-      || apart(body) === apart(near) && !holdsAlike(near.held, now.held) && holdsAlike(body.held, now.held);
+      || apart(body) === apart(near) && heldApart(body.held, now.held) < heldApart(near.held, now.held);
     if (nearer) near = body;
   }
   return near;
@@ -70,11 +68,11 @@ function nearestOf(bodies: readonly MeasuredBody[], now: MeasuredBody): Measured
  * what it holds where only that differs.
  */
 function sideOf(bodies: readonly MeasuredBody[], spec: BodySpec): Side {
-  const now = bodyOf(spec);
+  const now = measuredBody(spec);
   const near = nearestOf(bodies, now);
   if (!near) return { own: false, of: "no body", by: "numbers", gaps: [] };
   const side = bodySide(near, spec);
-  if (!side.own || holdsAlike(near.held, now.held)) return side;
+  if (!side.own || heldApart(near.held, now.held) < Infinity) return side;
   const was = carriedOf(near.held).mass;
   const is = carriedOf(now.held).mass;
   const gap = { number: "mass held, kg", measured: was, asked: is, spans: Math.abs(was - is) / HELD_SPANS.mass };
@@ -106,8 +104,8 @@ export function predictedReading(
   limb: string | null,
 ): ProfileReading {
   const own = striker.wounds.hp.value;
-  const body = bodyOf(striker);
-  const target = struck ? bodyOf(struck) : null;
+  const body = measuredBody(striker);
+  const target = struck ? measuredBody(struck) : null;
   const stature = body.stature;
   const front = predictor.table === "edges" ? "left" : frontOf(striker);
   const sense = senseMeasured(front);

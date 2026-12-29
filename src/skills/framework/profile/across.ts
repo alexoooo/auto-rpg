@@ -4,18 +4,17 @@
  */
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import { remembered } from "../../../core/remembered.ts";
-import type { ItemNumbers, Profile, Start } from "./profile.ts";
-import { HELD_SPANS } from "./nearest.ts";
+import type { Profile, Start } from "./profile.ts";
+import { HELD_KEYS, HELD_SPANS } from "./nearest.ts";
 import { carriedNumbers } from "./numbers.ts";
 import type { TableReading } from "./reading.ts";
 import type { Gap } from "./source.ts";
 
-/** The carried numbers, and the extent of a segment no trial carried at. */
-const CARRIED_KEYS = ["mass", "reach"] as const;
+/** The extent of a segment no trial carried at. */
 const NONE_CARRIED = [0, 0] as const;
 
 /** The least and most of each carried number `trials` record of one body, by segment; a trial carrying nothing there at none. */
-type CarriedExtent = ReadonlyMap<string, Readonly<Record<keyof ItemNumbers, readonly [number, number]>>>;
+type CarriedExtent = ReadonlyMap<string, Readonly<Record<typeof HELD_KEYS[number], readonly [number, number]>>>;
 
 /**
  * **What `trials` carried of the body `of`** (`CarriedExtent`): of each segment any of them records
@@ -24,7 +23,7 @@ type CarriedExtent = ReadonlyMap<string, Readonly<Record<keyof ItemNumbers, read
 const carriedExtent = remembered((trials: readonly { readonly start: Start }[]) => remembered((of: "own" | "target"): CarriedExtent => {
   const segments = new Set(trials.flatMap((trial) => Object.keys(trial.start.held?.[of] ?? {})));
   return new Map([...segments].sort().map((segment) => {
-    const span = (key: keyof ItemNumbers): readonly [number, number] => {
+    const span = (key: typeof HELD_KEYS[number]): readonly [number, number] => {
       let least = Infinity;
       let most = -Infinity;
       for (const trial of trials) {
@@ -56,7 +55,7 @@ export function carriedPast(
   if (!trials.length) return null;
   const extent = carriedExtent(trials)(of);
   const mine = carriedNumbers(spec);
-  for (const segment of segments ?? [...new Set([...extent.keys(), ...Object.keys(mine ?? {})])].sort()) for (const key of CARRIED_KEYS) {
+  for (const segment of segments ?? [...new Set([...extent.keys(), ...Object.keys(mine ?? {})])].sort()) for (const key of HELD_KEYS) {
     const now = mine?.[segment]?.[key] ?? 0;
     const [least, most] = extent.get(segment)?.[key] ?? NONE_CARRIED;
     if (now < least - HELD_SPANS[key] / 2 || now > most + HELD_SPANS[key] / 2) {

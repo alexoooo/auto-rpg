@@ -3,9 +3,9 @@
  * name is a key). Imported once the game's data is loaded
  * (`tests/harness/preload-data.mjs`).
  */
-const { bodyWords, measuredBody } = await import("../../src/skills/framework/profile/measured-body.ts");
+const { measuredBody } = await import("../../src/skills/framework/profile/measured-body.ts");
 
-export { bodyWords, measuredBody };
+export { measuredBody };
 
 /**
  * **A record row's side's body, as numbers** (`record.mjs`): as the row writes it. A row written
