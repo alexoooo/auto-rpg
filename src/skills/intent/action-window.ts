@@ -30,7 +30,7 @@ export const approachPace = (ceiling: number, distance: number, drift = 0): numb
 /**
  * A walk into a window on a body lying (`Window.on`): how far each foot's middle keeps from that
  * body's colliders, m, past its sole's reach from its middle (a Warrior's sole is 0.26 m long), so
- * no foot stands on a limb, how far at a place it walks to already, its sole's reach alone
+ * no foot stands on a limb, how far at a place it walks to already, or where no place leaves more, its sole's reach alone
  * (`heldRadius`), up to how high over the ground, m (a shin to the knee,
  * read at its foot, middle and top), how many bearings about the window's target it tries for a
  * place where both feet are clear of them, and, where none is in the window's middle, how far back
@@ -282,13 +282,16 @@ const aimsOn = (foe: BodySense, window: Window): readonly Window[] => foe.spec.s
     return { ...window, at: [x, window.at[1], z] };
   });
 
-/** A place beside a body lying: its offset from the body's centre, the way there round that body (`groundRoute`) and that body. */
-type Beside = { readonly offset: Offset; readonly route: readonly Vec3[]; readonly by: string };
+/**
+ * A place beside a body lying: its offset from the body's centre, the way there round that body (`groundRoute`), that body, and how
+ * far each foot's middle keeps there, and on the way, from every body lying, m (`gap`).
+ */
+type Beside = { readonly offset: Offset; readonly route: readonly Vec3[]; readonly by: string; readonly gap: number };
 
 /**
- * **A place beside a body lying, held** (`Held`): the place chosen, its ground x, z and facing, or
- * empty where there was none, plain data in its walker's state; the way there is found again each time. It is chosen again when
- * another body lies under the window, that body's centre or its target's moves `CROWD.settled` m, the
+ * **A place beside a body lying, held** (`Held`): the place chosen, its ground x, z and facing and how far its feet keep clear
+ * (`Beside.gap`), or empty where there was none, plain data in its walker's state; the way there is found again each time. It is
+ * chosen again when another body lies under the window, that body's centre or its target's moves `CROWD.settled` m, the
  * soles would be on a body lying (`LYING.heldRadius`), the strike stops landing from it or no way leads there, and where there was
  * none, `LYING.rethink` s on; not when the window goes to another part of a body lying still, as a kick's does once its toe would
  * meet one, nor for a cheaper place.
@@ -332,6 +335,7 @@ interface Approach {
  * they stay put while it lies still,
  * those the body has room to stand at, as at every corner of its way there (`Clearance.room`), and
  * where each foot, as the body stands square (`Clearance.feet`), keeps `LYING.footRadius` clear
+ * (or, where no place does, `LYING.heldRadius`)
  * of the colliders of every body lying over its column (`stepObstacle`), and from where the strike lands
  * (`Window.swing`), backed off from the window's middle `LYING.back` m a ring at a time where no place in
  * the ring does (so no place is over that body), about each other part of that body in turn where none about
@@ -367,7 +371,7 @@ function besideLying(
     return true;
   };
   // Each foot of a place facing `face` at (`x`, `z`), as it stands square there, `radius` clear, and with room for the body over it.
-  const feetClear = (x: number, z: number, face: number, radius: number = LYING.footRadius): boolean => {
+  const feetClear = (x: number, z: number, face: number, radius: number): boolean => {
     const c = cos(face);
     const s = sin(face);
     for (const [dx, dz] of feet) {
@@ -377,11 +381,11 @@ function besideLying(
     }
     return feet.length > 0 || stands(x, z, radius);
   };
-  const rules: WayRules = { radius: LYING.footRadius, column: LYING.column, spread, room, round };
+  const rules: Omit<WayRules, "radius"> = { column: LYING.column, spread, room, round };
   // The way from where the body is carried to in to a place (`x`, `z`) facing `face`, round every body lying (`groundRoute`); null
   // with none, or, `forced`, squeezed between them or over one.
-  const wayTo = (x: number, z: number, face: number, forced: boolean): GroundWay | null =>
-    groundRoute(obstacles, from, [x, y, z], face, forced, rules);
+  const wayTo = (x: number, z: number, face: number, radius: number, forced: boolean): GroundWay | null =>
+    groundRoute(obstacles, from, [x, y, z], face, forced, { ...rules, radius });
   const target = view.senses.others.find((other) => other.id === window.on) ?? lying;
   const { swing } = window;
   // Whether the strike lands from a place on that body as it lies: how a twitch has its parts going now is over once he is there.
@@ -393,11 +397,11 @@ function besideLying(
   if (kept && drift && !kept.place.length) {
     if (stillHeld(kept.held, view.time, LYING.rethink, lying.id, drift, () => true)) return null;
   } else if (kept && drift) {
-    const [x, z, face] = kept.place as [number, number, number];
+    const [x, z, face, radius] = kept.place as [number, number, number, number];
     const good = () => room(x, z) && feetClear(x, z, face, LYING.heldRadius) && lands(x, z, face);
     if (stillHeld(kept.held, view.time, Infinity, lying.id, drift, good)) {
-      const way = wayTo(x, z, face, false) ?? wayTo(x, z, face, true);
-      if (way) return { offset: { x: x - centre.x, z: z - centre.z, face }, route: way.points, by: lying.id };
+      const way = wayTo(x, z, face, radius, false) ?? wayTo(x, z, face, radius, true);
+      if (way) return { offset: { x: x - centre.x, z: z - centre.z, face }, route: way.points, by: lying.id, gap: radius };
     }
   }
   let best: Beside | null = null;
@@ -413,10 +417,12 @@ function besideLying(
   const end = going?.kind === "place" && going.by === lying.id ? going.points[going.points.length - 1] : undefined;
   const wanted = side ?? (end ? across(end.x, end.z) : 0);
   // The nearest ring back from the window's middle where a place clears and it lands from; on its side, and where it names none,
-  // then on either; one walked to clear of every body lying, and where there is none, by whatever way costs least.
+  // then on either; one walked to clear of every body lying, and where there is none, by whatever way costs least. Where none
+  // leaves room to spare about the feet, as by a body lying in a corner, one that leaves their soles' reach alone, as a held one may.
   const sides = side === null ? [true, false] : [true];
-  const search = [false, true].flatMap((forced) => sides.flatMap((sided) => aims.map((aim) => ({ forced, sided, aim }))));
-  for (const { forced, sided, aim } of search) for (let ring = 0; !best && (!forced || shut) && ring * LYING.back <= farthest; ring++) {
+  const tries = [LYING.footRadius, LYING.heldRadius].flatMap((gap) => [false, true].flatMap((forced) =>
+    sides.flatMap((sided) => aims.map((aim) => ({ gap, forced, sided, aim })))));
+  for (const { gap, forced, sided, aim } of tries) for (let ring = 0; !best && (!forced || shut) && ring * LYING.back <= farthest; ring++) {
     const back = ring * LYING.back;
     for (let k = 0; k < LYING.bearings; k++) {
       const middle = offsetAt(view, aim, axis + k * 2 * Math.PI / LYING.bearings);
@@ -425,20 +431,20 @@ function besideLying(
       const x = centre.x + at.x;
       const z = centre.z + at.z;
       if (sided && across(x, z) * wanted < 0) continue;
-      if (!room(x, z) || !feetClear(x, z, face) || !lands(x, z, face)) continue;
-      const way = wayTo(x, z, face, forced);
+      if (!room(x, z) || !feetClear(x, z, face, gap) || !lands(x, z, face)) continue;
+      const way = wayTo(x, z, face, gap, forced);
       shut ||= !way;
       if (!way) continue;
       const cost = way.cost + LYING.turn * Math.abs(wrap(face - heading));
       if (cost < least) {
-        best = { offset: at, route: way.points, by: lying.id };
+        best = { offset: at, route: way.points, by: lying.id, gap };
         least = cost;
       }
     }
   }
   if (kept && drift) {
     kept.place.length = 0;
-    if (best) kept.place.push(centre.x + best.offset.x, centre.z + best.offset.z, best.offset.face);
+    if (best) kept.place.push(centre.x + best.offset.x, centre.z + best.offset.z, best.offset.face, best.gap);
     hold(kept.held, view.time, lying.id, drift);
   }
   return best;

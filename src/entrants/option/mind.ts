@@ -55,16 +55,19 @@ const SHARED = deepFreeze({
 }) satisfies OptionMindConfig;
 
 /**
- * Every Option on offer, in the order registered, each by its defaults but the walk, which slows into its site no further than the strike
+ * Every Option on offer, in the order registered, each by its defaults but two. The walk slows into its site no further than the strike
  * it goes to may start at (`arrive` entering), and goes facing its way where that gets him there sooner (`turned` sooner). On the balance
  * that slows as it is told (`balance/wheeling`) a walk that closes in a second stood him before his foe, and his punch had no weight.
+ * The flatten is not on offer where he lies flat already (`already` not): with no foe left it was worth a hair more to him than getting
+ * up, and he lay on.
  */
 const GOING: readonly ConfigFor<"option">[] = deepFreeze([
   ORDERS_OPTION.defaults,
   ...Object.values(STRIKE_OPTIONS).map((part) => part.defaults),
   { ...WALK_OPTION.defaults, arrive: "entering", turned: "sooner" },
-  ...[BACK_STEP_OPTION, BRACE_TUMBLING_OPTION, WAY_UP_OPTION, FLATTEN_OPTION, COVER_OPTION,
-    HOLD_OPTION, GUARD_OPTION, BRACE_OPTION].map((part) => part.defaults),
+  ...[BACK_STEP_OPTION, BRACE_TUMBLING_OPTION, WAY_UP_OPTION].map((part) => part.defaults),
+  { ...FLATTEN_OPTION.defaults, already: "not" },
+  ...[COVER_OPTION, HOLD_OPTION, GUARD_OPTION, BRACE_OPTION].map((part) => part.defaults),
 ]);
 
 /**

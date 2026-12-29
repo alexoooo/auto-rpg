@@ -17,6 +17,8 @@ and in the tools on the development machine. Read the section before work of its
   deliver another torque at another rate. A motion tuned at 120 Hz is read at 120 Hz.
 - **Fixed boxes set end to end trap a small part at their joint.** Make a straight wall one box, or let
   its boxes overlap (`wallRuns`, [solids.ts](../src/game/dungeon/solids.ts)).
+- **A box that ends at the floor's face holds a foot pressed under its edge**: it pushes the foot down, the floor pushes it
+  up. Sink what stands on the floor into it (`addSolid`, [standing.ts](../src/game/environment/standing.ts)).
 
 ## Babylon
 

@@ -1,6 +1,7 @@
 import type { FixedCollider, PhysicsWorld } from "../../core/physics/engine.ts";
 import { hypot } from "../../core/math/real.ts";
 import { solidSenses, type SolidSense } from "../../core/bodies/object-senses.ts";
+import { addSolid } from "../environment/standing.ts";
 import { boundary, WALL_HEIGHT } from "./fog.ts";
 import type { Door, DungeonMap, Point } from "./map.ts";
 
@@ -67,10 +68,11 @@ function wallRuns(map: DungeonMap): WallRun[] {
 export function dungeonSolids(map: DungeonMap, physics?: PhysicsWorld, opened: (door: Door) => void = () => {}): DungeonLevel {
   const colliders: FixedCollider[] = [];
   const solids: DungeonSolid[] = [];
-  const box = ({ name, part, centre, size }: Omit<DungeonSolid, "kind">): FixedCollider | null => {
-    solids.push({ name, kind: "box", part, centre, size });
+  const box = (given: Omit<DungeonSolid, "kind">): FixedCollider | null => {
+    const solid = { ...given, kind: "box" } as const;
+    solids.push(solid);
     if (!physics) return null;
-    const collider = physics.addFixedBox(centre, size);
+    const collider = addSolid(physics, solid);
     colliders.push(collider);
     return collider;
   };

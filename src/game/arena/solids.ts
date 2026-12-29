@@ -2,6 +2,7 @@ import type { FixedCollider, PhysicsWorld } from "../../core/physics/engine.ts";
 import { cos, sin } from "../../core/math/real.ts";
 import type { SolidSense } from "../../core/bodies/object-senses.ts";
 import type { Vec3 } from "../../core/quantity.ts";
+import { addSolid } from "../environment/standing.ts";
 import { levelDefinition, type ArenaLevel } from "./levels.ts";
 
 /**
@@ -76,14 +77,5 @@ export function arenaSolids(level: ArenaLevel = "open"): readonly SolidSense[] {
 
 /** The arena's solids as fixed colliders in a world. */
 export function addArenaSolids(physics: PhysicsWorld, solids: readonly SolidSense[] = arenaSolids()): FixedCollider[] {
-  return solids.map((solid) => {
-    switch (solid.kind) {
-      case "box": return physics.addFixedBox(solid.centre, solid.size, solid.turn);
-      case "hull": return physics.addFixedShape({ kind: "hull", points: solid.points });
-      default: {
-        const never: never = solid;
-        throw new Error(`unknown solid ${JSON.stringify(never)}`);
-      }
-    }
-  });
+  return solids.map(solid => addSolid(physics, solid));
 }

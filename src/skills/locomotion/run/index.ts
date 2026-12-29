@@ -142,13 +142,15 @@ function made(
  *   times a trial where 3.8. Held higher alone, 4.9 mm a m/s: 2.86 s and 13 of 800 down, 8 tripping at about 3 m/s on a landing whose
  *   knee had all but straightened. Retracted alone, on one draw set: 2.98 s, 4 of 160 down where 2. Retracted at 1 m/s, 24 down, its
  *   stops sinking under a body run lower; held from sooner in its swing (`RUN_HOLD` 0.5), 2.32 s but 18 down, its swing stubbing.
+ * - Its trunk leans the way it goes (`leans`), its head ahead of its hips: asked upright, its legs' swing tipped it back in flight.
  */
 const SPRINT: StepTuning = {
   ...BALANCE_STEP, fallsToStart: true, holdsHeading: true, standsAsLanded: true, recoveryLever: 0.6,
   catch: { longest: 1.4, effort: 0.8, reach: 0.1 }, push: 1.5, rise: 0.025, flies: true, accel: 4, heightAtPace: 0.003, retracts: 0.5,
+  leans: 0.08,
 };
 
-/** `config` with the sprinting run's stride (`SPRINT`) under its own. */
+/** `config` with a sprinting run's stride (`SPRINT`) under its own. */
 const sprinting = (config: RunConfig): RunConfig =>
   ({ ...config, tuning: { ...config.tuning, stride: { ...SPRINT, ...config.tuning?.stride } } });
 

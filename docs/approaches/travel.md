@@ -61,6 +61,12 @@ walking. *Shown on the drill.* Asked to stand instead, 1.1; braked but not facin
 he took 6.1 s and fell on 13, and braking first 7.3 s and 2. The Crypt's way out is such a way: 7.3 s for 7.8 with falls on 10 of 68 for 3 (`fix-my8er11k`).
 His Mind prices the jog the quicker on every such way, and .5 s too quick over any: it is priced as at speed at once from a stand or a corner.
 
+- **A run leant into, its trunk held through the flight** (`StepTuning.leans`, how `run/sprint` and `run/jogging` run): asked upright and held by nothing in the air, the trunk was tipped back by the legs'
+  swing, his head 10 degrees behind his hips at a jog of 2.4 m/s and 6 behind at 2.7. Leant .08 rad for each m/s past 1 and held in flight as on the ground, it rides 2 and 8 degrees
+  ahead, at the same speed. It is not why his run falls: told new ways, 192 runs of 40 s, he falls in .198 of them for .182 (.016 ± .082 more); leant .12, .245. In 384 bouts he falls no more, .234, and in 144 Crypt
+  starts .90 a run for .75 (.15 ± .33), won .97 for .97 (`fix-my91wbn0`). *Shown.*
+  His pelvis still rides about 20 degrees back. In the air it turns back 170 rad/s² harder than the solve finds, with nothing touching him; the torque that would explain it is
+  too scattered to name (17 N m at the lumbar joint, sd 125, 173 steps). Neither his joints' stops nor his leg's sweep is the cause. *Counted.*
 - **A run begun once a walk goes .9 m/s** (`RUNS_FROM`): begun from the first step, 12 of 96 straight ways fell, from there 1 or 2. *Repeated.*
 - **A new way turned onto at a walk's pace, by the run's steps** (`TURNS_ONTO`): 42 of 48 for 33 asked its run through its corners. *Shown.*
   By the walk's steps, 38 of 96 for 84; at .7 m/s, 75. *Shown.*
@@ -218,6 +224,15 @@ measured**: without that table the Rogues stood two minutes without a strike.
 - **A catch landed further past his capture point stops him where he only changes his way.** By .3 of its way from the standing foot, he falls .088 for .113 from those fresh moments, but 22 times for 7 told new ways; by .15,
   16. The harm is all in the catches of a walk thrown past what his feet hold (21 for 5), which gain nothing by it in his bouts; those of a body not walking gain .009 ± .009. *Shown.*
 - **A catch aimed again to land sooner where its leg does not reach** is worth .010 ± .011 of those falls, and nothing beside the strength; crossing the standing foot as far as the leg reaches, nothing. *Shown.*
+- **A walk's step his body has gone past, made a catch and brought down at once** (deleted): on moments of his bouts just before a run of catches, and shoved aside, he fell less with it, and in 384 whole bouts he
+  scored .322 for .552 and fell .44 for .25 (`fix-my8zqoge`). It took hold in steps that would have held him: he stepped back 1.74 times a bout for .65 and put his weight behind fewer punches. Moments kept for what
+  came after them cannot show what a change costs elsewhere. *Shown.*
+- **A catch brought down as its standing leg runs out of length** is worth nothing: .116 and .117 of those moments fell for .113 (± .005). Its time is over by then. In three of four falls followed step by step his trunk had tipped
+  40 degrees toward the fall within .2 s; his centre held at its height, his hips rose, and with both knees straight the foot hung 3 to 5 cm over the floor. Asking the trunk's turn harder, or the hips lower as it leans, mended
+  neither. In 48 of 63 falls neither his pace nor the foe's body gave him the speed he fell at: he tips over his own feet from .3 m/s. *Counted.*
+- **Turning to face the way he is thrown, to catch himself forward**, falls more: from 535 of the same moments, twice each, .145 for .113 (.032 ± .008 more), though catches
+  aside and back fail most (at 1.1 to 1.5 m/s, 8% end in a fall going ahead, 21% aside, 47% back). Swinging a leg turns his hips the other way, 20 to 50 degrees when asked 45, and holding the trunk
+  against that in a catch, at five weights, gained nothing on 96 sideways shoves. *Shown.*
 - **Told back, a pace begun again some way toward the new way, and not from a stand, brings falls and no time** (`balance/wheeling`): at .3, .6 and .9 m/s he fell in 14, 30 and 29 of 288 runs
   told a new way each .3 to 1 s, for 4, and 72 turns right round were level. *Shown on the drill.*
 - **The catch he brakes on landed further past his capture point is no quicker** (`balance/wheeling`): .15, .3 and .5 of its way from the standing foot further, he stopped .05 s sooner (level), .04 and .18

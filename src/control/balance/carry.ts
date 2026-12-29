@@ -66,6 +66,9 @@ export const PELVIS_LEAN = 1 / 3;
  */
 export const RUN_TURN_TIME = { travel: 0.3, least: 0.1 };
 
+/** The speed a run's lean (`StepTuning.leans`) grows from, m/s: about a walk's. */
+const RUN_LEAN_FROM = 1;
+
 /**
  * **The plan, this command**: the feet `bearing` bear the body; a plan of other feet, or gone from the
  * body by more than a leg's whole length, which no balance reaches, is begun again from the body;
@@ -598,14 +601,17 @@ function pushOf(s: CarryPiece, goal: BalanceGoal, balance: readonly FootState[])
 
 /**
  * The root's angular acceleration: toward upright at `heading`, critically damped at the turn's constant (`turnToRef`), or
- * running, its run's (`RUN_TURN_TIME`); and there turning on about up at `spin`, rad/s.
+ * running, its run's (`RUN_TURN_TIME`), leaning the way it goes (`StepTuning.leans`); and there turning on about up at `spin`, rad/s.
  */
-function turnRoot(s: CarryPiece, heading: number, lean: number, spin: number): void {
+function turnRoot(s: CarryPiece, heading: number, pushed: number, spin: number): void {
   const { pelvis } = s;
   const { target, pelvisSpin } = s.scratch;
   const { velocity } = s.state.reading;
+  const { running } = s.state.step;
+  const along = velocity.x * sin(heading) + velocity.z * cos(heading);
+  const lean = pushed + (running ? (s.work.stepTuning.leans ?? 0) * Math.max(along - RUN_LEAN_FROM, 0) : 0);
   const run = Math.max(RUN_TURN_TIME.least, RUN_TURN_TIME.travel / hypot(velocity.x, velocity.z));
-  const seconds = s.state.step.running ? Math.min(s.tuning.seconds.turn, run) : s.tuning.seconds.turn;
+  const seconds = running ? Math.min(s.tuning.seconds.turn, run) : s.tuning.seconds.turn;
   turnAboutToRef(Vector3.UpReadOnly, heading, target).multiplyInPlace(pelvis.rest);
   // Leaning into the push: tipped forward about the heading's right (a turn about it by a positive angle tips the top forward).
   if (lean !== 0) target.copyFrom(turnAboutToRef(RIGHT.set(cos(heading), 0, -sin(heading)), lean, LEANED).multiplyInPlace(target));

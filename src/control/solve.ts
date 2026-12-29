@@ -65,8 +65,8 @@ export interface WholeBodyAsk {
   lever: number;
   /**
    * The weight the root's spin first asked keeps once the root is held to the wrench the ground gives: a running stance's
-   * trunk held at its lean by its bearing hip, as a runner's is (Raibert 1986). None, it is aimed at the turn that wrench
-   * gives the body moving rigidly, beneath every task (`WEIGHT.spin`).
+   * trunk held at its lean by its bearing hip, as a runner's is (Raibert 1986), or in flight against its legs' swing. None, it is
+   * aimed at the turn that wrench gives the body moving rigidly, beneath every task (`WEIGHT.spin`).
    */
   turn: number;
   /**
@@ -324,8 +324,8 @@ export function solveBody(
     let rows = base;
     // The root held to a wrench: its rows stand in for the aims' (the first six), its spin's
     // aimed at the turn the wrench given makes (`rigidTurn`) beneath every task (`WEIGHT.spin`),
-    // and with nothing bearing, nothing.
-    for (let r = 0; r < 6; r++) b.w[r] = rootToWrench ? (r < 3 && bearing.length ? ask.turn || WEIGHT.spin : 0) : WEIGHT.aim;
+    // and with nothing bearing, nothing; or at the spin asked, at the weight it is asked (`WholeBodyAsk.turn`).
+    for (let r = 0; r < 6; r++) b.w[r] = rootToWrench ? (r < 3 ? ask.turn || (bearing.length ? WEIGHT.spin : 0) : 0) : WEIGHT.aim;
     if (rootToWrench) rows = rootRows(b, rows, R, ask.lever);
     else if (ask.pitch.on) rows = pitchRow(b, rows, R, ask);
     for (let i = 0; i < n; i++) if (!Number.isNaN(pinned[i]!)) {
