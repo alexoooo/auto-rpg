@@ -549,7 +549,7 @@ export function locomotion(
     const turning = idle.turn && idle.target !== null || turnOnTheSpot(state.heading, goal) !== null;
     const free = CARRIAGES[state.carriage].width === null && !view.down && goal.footing === undefined
       && goal.feet === undefined && goal.height === undefined && goal.heading === undefined && (goal.centre === undefined || turning)
-      && goal.pose === undefined && goal.swing === undefined && !goal.halt;
+      && goal.pose === undefined && goal.swing === undefined;
     const reset = (): void => {
       if (idle.target) state.placing = null;
       idle.target = null;

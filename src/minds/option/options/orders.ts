@@ -20,6 +20,12 @@ const AHEAD = handSet({
   value: 1,
 });
 
+/** How a body follows its orders: ordered to stand, a walk `stops` at once, or absent, as its balance slows it. */
+export interface OrdersConfig {
+  readonly kind: "orders";
+  readonly stops?: "once";
+}
+
 /** Whether `now`'s orders are to move, stand or face: an explicit movement, stop or facing. */
 const ordered = (now: Situation): boolean => now.orders !== null && (now.orders.move !== undefined || (now.orders.face ?? null) !== null);
 
@@ -61,9 +67,9 @@ const ORDERED: TermSources = Object.freeze({
  * goes as ordered as long; none where they are to stand and fight a foe (`fights`); through the
  * blow coming and the focus's reach where it stands in it; where the orders take it is theirs, so
  * it is priced as leaving the body where it is. On offer at a state where the body stands
- * (`standing`) with such orders.
+ * (`standing`) with such orders. Where it `stops` at once, orders to stand halt the walk under way (`Intent.halt`).
  */
-export function followOrders(gaits: readonly GaitName[], walk: Pick<Walker, "obeying" | "kept">): Option {
+export function followOrders(gaits: readonly GaitName[], walk: Pick<Walker, "obeying" | "kept">, stops: OrdersConfig["stops"]): Option {
   const UNORDERED = blocked("no orders to move, stand or face");
   /** The instance of the action its orders ask (`actOrdered`), while they ask it. */
   const state = { id: null as number | null };
@@ -106,7 +112,8 @@ export function followOrders(gaits: readonly GaitName[], walk: Pick<Walker, "obe
       const actions = act && state.id !== null ? [{ id: state.id, action: act.action, effector: act.limbs[0]!, target: HERE }] : [];
       const kept = walk.kept(now, { ...ordered, actions }, round);
       const gait = by(now).gait;
-      const asked = gait === null ? kept : { ...kept, gait };
+      const halts = stops === "once" && move === null && !fights(now);
+      const asked = { ...kept, ...(gait === null ? {} : { gait }), ...(halts ? { halt: true as const } : {}) };
       return { asked, holds: [...LEGS, ...asking(now, asked).filter((resource) => !sameResource(resource, LEG_RESOURCE))] };
     },
   };
