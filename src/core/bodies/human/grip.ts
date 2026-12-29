@@ -9,7 +9,8 @@ import type { Side } from "../bilateral.ts";
  * side. Its axis passes the middle finger's knuckle on the palm's side, with the haft's surface at
  * the palm: the hand's half-thickness (its capsule's radius) from the knuckle. The grip ends (the
  * item's origin) where the little finger's knuckle lies along it. The item's x is the hand's own
- * length, wrist to fingers. The hand's capsule is an open hand's, fingers out, so the haft runs
+ * length, wrist to fingers; or the other way, where that has an item's face (`ItemSpec.coverNormal`)
+ * look off the back of the hand, as a shield is held in either. The hand's capsule is an open hand's, fingers out, so the haft runs
  * through its fingers as a closed hand's fingers run round a haft; the gripping pair must not
  * collide, whether simulated as one compound body or joined separate bodies.
  *
@@ -35,8 +36,11 @@ function handHolding(spec: BodySpec, side: Side, item: ItemSpec): CarriedSpec {
       return add(onAxis, scale(a, dot(sub(end, onAxis), a)));
     },
   );
-  const across = derive("1", "the hand's length, wrist to fingers", [hand.proximal, hand.distal, hand.right],
+  const fingers = derive("1", "the hand's length, wrist to fingers", [hand.proximal, hand.distal, hand.right],
     (proximal, distal, right) => segmentFrame(proximal, distal, right).y);
+  // With x along the fingers, z looks off the back of a left hand and out of the palm of a right one, so there a face is turned round.
+  const across = side === "right" && item.coverNormal
+    ? derive("1", "the hand's length, fingers to wrist", [fingers], (x) => scale(x, -1)) : fingers;
   return { segment: name, item, origin, along, across };
 }
 
