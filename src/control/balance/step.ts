@@ -1475,7 +1475,8 @@ const leads = ({ state: { reading: { velocity: v } } }: StepPiece, pace: readonl
  * the second before from 0.092 to 0.128 a bout. A change more along the facing than across it,
  * taken at the stride's own, started him 0.17 s sooner in his bouts and walked him into the first
  * blow: he landed it 0.087 ± 0.015 a bout less often, and scored 0.060 ± 0.020 lower. A stride that flies (`StepTuning.flies`)
- * goes at its own, its run's stop handed to its walk at 1.5 to 2 m/s: held to `follow`, it stood 0.45 s later.
+ * goes at its own, its run's stop handed to its walk at 1.5 to 2 m/s: held to `follow`, it stood 0.45 s later. A walk asked to stand
+ * slows at `BalanceTuning.slows` where that is faster.
  * Starting the way it is asked (`BalanceTuning.starts`), it speeds up so only while the body keeps up with it (`PACE_LEADS`).
  * Swerving (`BalanceTuning.swerves`), a pace that goes against the way asked starts again from a stand; its turn going on through its
  * steps (`BalanceTuning.wheels`), one further aside of it than `SHARP` keeps only what goes along it.
@@ -1500,7 +1501,7 @@ function towardWalk(
     const follow = Math.min(accel, s.tuning.follow);
     const ahead = s.tuning.ahead && hypot(dx - along * fx, dz - along * fz) <= follow * seconds && along > 0
       && pace[0] * fx + pace[1] * fz >= 0 && (!s.tuning.starts || leads(s, pace, fx, fz) <= PACE_LEADS);
-    if (!ahead) rate = follow;
+    if (!ahead) rate = asked === 0 ? Math.max(follow, s.tuning.slows) : follow;
   }
   const by = rate * seconds;
   const d = hypot(dx, dz);

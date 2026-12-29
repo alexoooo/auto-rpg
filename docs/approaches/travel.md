@@ -44,7 +44,9 @@ neither pace nor flight, the third 3 m/s .65 s later, falling as often.
 down of 160 plays of the dash where under 3 is asked. Half its falls are in the run, half in the stop.
 
 **Over a way with corners** `sprint` fell 120 times on 32 ways of three legs of 8 to 14 m, and took 38 s where a walk takes 25. `jogging` is
-`sprint` begun and ended as the balance's walk: 84 of 96 such ways with no fall, 20.7 s; straight on, 48 of 48.
+`sprint` begun and ended as the balance's walk: 84 of 96 such ways with no fall, 20.7 s; straight on, 48 of 48. On legs of 3 to 8 m
+it gains nothing, and in the Rootbound Crypt it lost him 14 wins in 100: his Mind ran him the few steps to his kicks, falling there 49
+times for 21 in 72 starts, and the 6 m out took him 7.7 s for 7.8 (`fix-my82dfir`). *Shown.*
 
 - **A run begun once a walk goes .9 m/s** (`RUNS_FROM`): begun from the first step, 12 of 96 straight ways fell, from there 1 or 2. *Repeated.*
 - **A new way turned onto at a walk's pace, by the run's steps** (`TURNS_ONTO`): 42 of 48 for 33 asked its run through its corners. *Shown.*

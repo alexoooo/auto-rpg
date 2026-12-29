@@ -41,6 +41,7 @@ interface BalanceConfig extends Varied {
  * far the body has fallen on.
  * `righting` is `catching` with a step it is asked, a stance's, a catch once the body is pushed past it (`RecoveryTuning.asked`).
  * `easing` is `righting` with a walk asked to stand slowed at its pace's own rate, not stopped at once: `halts` alone taken out.
+ * `slowing` and `braking` are `easing` slowed to a stand at 3 and 7.5 m/s² (`BalanceTuning.slows`).
  */
 const PUSH: BalanceTuning = {
   least: 0.225, follow: 0.75, ahead: true, sooner: true, quicker: true, landings: 3, launch: { peak: 0.4, rise: 1 },
@@ -64,6 +65,14 @@ export const BALANCE_VARIATIONS: Variations<BalanceTuning> = deepFreeze({
   },
   easing: {
     ...PUSH, thrown: 0.1, stepwise: true, roundly: true, starts: true, swerves: true, wheels: true,
+    recovery: { ...BALANCE_RECOVERY, effort: 1, asked: true },
+  },
+  slowing: {
+    ...PUSH, thrown: 0.1, stepwise: true, roundly: true, starts: true, swerves: true, wheels: true, slows: 3,
+    recovery: { ...BALANCE_RECOVERY, effort: 1, asked: true },
+  },
+  braking: {
+    ...PUSH, thrown: 0.1, stepwise: true, roundly: true, starts: true, swerves: true, wheels: true, slows: 7.5,
     recovery: { ...BALANCE_RECOVERY, effort: 1, asked: true },
   },
 });
@@ -90,7 +99,7 @@ export const BALANCE_PART = deepFreeze<BalancePart<BalanceConfig>>({
   defaults: { kind: "balance" },
   keys: { kind: true, variation: true, tuning: true },
   tuning: [
-    "seconds", "track", "recovery", "step", "least", "follow", "ahead", "starts", "halts", "swerves", "sooner", "quicker",
+    "seconds", "track", "recovery", "step", "least", "follow", "ahead", "starts", "halts", "slows", "swerves", "sooner", "quicker",
     "thrown", "landings", "launch", "stepwise", "wheels", "roundly",
   ],
   reference: { fits: soleRefusal, read: standingHeight },
@@ -110,6 +119,8 @@ export const BALANCE_PART = deepFreeze<BalancePart<BalanceConfig>>({
       ? ["balance's starts is whether a walk starts the way it is asked, true or false"]
     : config.tuning.halts !== undefined && typeof config.tuning.halts !== "boolean"
       ? ["balance's halts is whether a walk asked to stand stops at once, true or false"]
+    : config.tuning.slows !== undefined && !(Number.isFinite(config.tuning.slows) && config.tuning.slows > 0)
+      ? ["balance's slows is how fast a walk asked to stand slows, m/s², above 0"]
     : config.tuning.swerves !== undefined && typeof config.tuning.swerves !== "boolean"
       ? ["balance's swerves is whether a walk asked another way stops at once what of its pace does not go that way, true or false"]
     : config.tuning.sooner !== undefined && typeof config.tuning.sooner !== "boolean"
