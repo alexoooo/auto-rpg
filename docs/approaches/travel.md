@@ -138,6 +138,10 @@ measured**: without that table the Rogues stood two minutes without a strike.
 - **A walk starts the way it is asked, whichever way it faces** (`balance/starting`, and so his default too): falling that way before its
   first lift, he is 1.2 m aside in 2.7 s for 3.8. Speeding up along it at his stride's rate too took 2.4, and brought falls (below). *Shown on the drill.*
   From his guard, ahead or back, he starts with the foot behind and pushes off both to get over the one ahead: .72 m on in 1 s for .33.
+- **Speeding up at once whichever way he is asked, but not while he still goes another way** (`balance/quickening`, a setting): .33 m on in his first second from a stand for .21,
+  .42 for .18 straight aside. Told new ways and stops at random, a quick start with no such condition felled him on 23 of 1796 orders given as he went across or against
+  the new way, for 3 of 1861, and from a stand on 1 of 1051 for 1 of 1282: there it is safe any way. With it, 61 of 438 runs of 40 s fell for 44 of 432, as he stops more often from
+  1 m/s or more, 24 of 1113 such stops for 16 of 831. *Shown on the drill.*
 - **Told back against his pace, a walk stops it at once** (`balance/swerving`, and so his default), as a quick stop does, and a foot in the air lands for
   the way asked now. Before, the old way's pace came round at .75 m/s², and a foot in the air landed behind him for the old way and sped him on along it. Alone at 1.3 m/s,
   facing his way, he is 2 m along the new way after 2.2 s at 45 degrees, 3.6 a quarter round, 4.2 at 135 degrees and 4.1 right round, for 2.2, 4.1, 5.3 and 5.8 on

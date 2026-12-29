@@ -56,3 +56,14 @@ test("asked ahead or back from his guard, he pushes off both feet and his first 
     assert.ok(gone > least, `he has gone ${gone} m`);
   }
 });
+
+/**
+ * Asked aside or back, his pace came up at .75 m/s² where ahead it came up at 2, though from a stand nothing carries him another way:
+ * in his first second he went .18 m aside for .37 ahead.
+ */
+test("from a stand his pace comes up as fast aside as it does ahead", async () => {
+  for (const side of [1, -1]) {
+    const slow = await started("easing", side, 0), quick = await started("quickening", side, 0);
+    assert.ok(quick > slow + .1, `he has gone ${quick} m, and ${slow} before`);
+  }
+});

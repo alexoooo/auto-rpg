@@ -1455,6 +1455,12 @@ export function aimRecovery(s: StepPiece): void {
 const PACE_LEADS = 0.15;
 
 /**
+ * While a pace speeds up at its stride's own rate whichever way it is asked (`BalanceTuning.quickens`): how fast the body goes any
+ * other way at the most, and how far the pace is ahead of it, m/s. With no such lead, 25 of 119 runs of random ways fell for 10 of 118.
+ */
+const QUICKENS = Object.freeze({ aside: 0.25, leads: 0.3 });
+
+/**
  * The cosine of how far aside of the way asked a pace goes that loses at once what goes aside (`towardWalk`): past 60 degrees. A
  * numeric setting: past any at all, he lost his speed to each small change of his way.
  */
@@ -1463,6 +1469,17 @@ const SHARP = 0.5;
 /** How much faster `pace` goes the way `x`, `z` than the body does, m/s. */
 const leads = ({ state: { reading: { velocity: v } } }: StepPiece, pace: readonly [number, number], x: number, z: number): number =>
   (pace[0] - v.x) * x + (pace[1] - v.z) * z;
+
+/** Whether `pace` may quicken toward `walk` (`QUICKENS`): it speeds up, and the body goes that way or none, and keeps up with it. */
+function quickens(s: StepPiece, pace: readonly [number, number], walk: readonly [number, number]): boolean {
+  const asked = hypot(walk[0], walk[1]);
+  if (asked <= hypot(pace[0], pace[1]) || pace[0] * walk[0] + pace[1] * walk[1] < 0) return false;
+  const x = walk[0] / asked;
+  const z = walk[1] / asked;
+  const { velocity: v } = s.state.reading;
+  const along = Math.max(0, v.x * x + v.z * z);
+  return hypot(v.x - along * x, v.z - along * z) < QUICKENS.aside && leads(s, pace, x, z) <= QUICKENS.leads;
+}
 
 /**
  * `pace` gone toward `walk` over `seconds` at the step tuning's acceleration. Following ahead
@@ -1477,6 +1494,7 @@ const leads = ({ state: { reading: { velocity: v } } }: StepPiece, pace: readonl
  * blow: he landed it 0.087 ± 0.015 a bout less often, and scored 0.060 ± 0.020 lower. A stride that flies (`StepTuning.flies`)
  * goes at its own, its run's stop handed to its walk at 1.5 to 2 m/s: held to `follow`, it stood 0.45 s later.
  * Starting the way it is asked (`BalanceTuning.starts`), it speeds up so only while the body keeps up with it (`PACE_LEADS`).
+ * Quickening (`BalanceTuning.quickens`), it does so whichever way it is asked, by `quickens` alone.
  * Swerving (`BalanceTuning.swerves`), a pace that goes against the way asked starts again from a stand; its turn going on through its
  * steps (`BalanceTuning.wheels`), one further aside of it than `SHARP` keeps only what goes along it.
  */
@@ -1500,7 +1518,7 @@ function towardWalk(
     const follow = Math.min(accel, s.tuning.follow);
     const ahead = s.tuning.ahead && hypot(dx - along * fx, dz - along * fz) <= follow * seconds && along > 0
       && pace[0] * fx + pace[1] * fz >= 0 && (!s.tuning.starts || leads(s, pace, fx, fz) <= PACE_LEADS);
-    if (!ahead) rate = follow;
+    if (!(s.tuning.quickens ? quickens(s, pace, walk) : ahead)) rate = follow;
   }
   const by = rate * seconds;
   const d = hypot(dx, dz);

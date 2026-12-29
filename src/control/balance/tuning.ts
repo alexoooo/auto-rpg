@@ -55,6 +55,14 @@ export interface BalanceTuning {
    */
   readonly starts?: boolean;
   /**
+   * Whether a walk's pace speeds up at its stride's own acceleration (`StepTuning.accel`) whichever way it is asked, in place of
+   * `ahead`, while the body goes no other way and keeps up (`QUICKENS`); none, only forward along its facing. Told new ways and
+   * stops at random, the Warrior went .33 m in his first second from a stand where he went .21, and stopped from 1 m/s or more 1.3
+   * times as often, falling as often a stop. Quick also while he went across or against the new way, 23 of 1796 orders felled
+   * him for 3 of 1861.
+   */
+  readonly quickens?: boolean;
+  /**
    * Whether a walk asked to stand stops at once, as a goal's `BalanceGoal.halt` asks; none, its pace comes down within
    * `follow`. Slowed so from 1.3 m/s, the Warrior went on 2.06 m in 7.2 steps, and stopped at once .91 m in 1.9.
    */
@@ -526,6 +534,7 @@ export interface ResolvedBalance {
   readonly follow: number;
   readonly ahead: boolean;
   readonly starts: boolean;
+  readonly quickens: boolean;
   readonly halts: boolean;
   readonly swerves: boolean;
   readonly sooner: boolean;
@@ -548,6 +557,7 @@ export function resolveBalance(tuning: BalanceTuning): ResolvedBalance {
     follow: tuning.follow ?? Infinity,
     ahead: tuning.ahead ?? false,
     starts: tuning.starts ?? false,
+    quickens: tuning.quickens ?? false,
     halts: tuning.halts ?? false,
     swerves: tuning.swerves ?? false,
     sooner: tuning.sooner ?? false,
