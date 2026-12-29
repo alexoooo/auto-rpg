@@ -149,7 +149,7 @@ measured**: without that table the Rogues stood two minutes without a strike.
   .42 for .18 straight aside. Told new ways and stops at random, a quick start with no such condition felled him on 23 of 1796 orders given as he went across or against
   the new way, for 3 of 1861, and from a stand on 1 of 1051 for 1 of 1282: there it is safe any way. With it, 61 of 438 runs of 40 s fell for 44 of 432, as he stops more often from
   1 m/s or more, 24 of 1113 such stops for 16 of 831. *Shown on the drill.*
-  In 144 crypts he cleared 20 s sooner (8 to 32), fell .85 times a run for 1.15 (.65 fewer to .04 more) and won all 72 for 69 of 72, walking 10 s less and kicking 9 times for 13; in 192 bouts against himself
+  In 288 crypts he cleared 16 s sooner (8 to 25), walking 10 s less and kicking 9 times for 12, and fell about as often; in 192 bouts against himself
   without it he won 97 and fell .21 a bout for .25 (`fix-my8hmxx8`).
 - **Told back against his pace, a walk stops it at once** (`balance/swerving`, and so his default), as a quick stop does, and a foot in the air lands for
   the way asked now. Before, the old way's pace came round at .75 m/s², and a foot in the air landed behind him for the old way and sped him on along it. Alone at 1.3 m/s,
