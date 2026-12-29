@@ -147,9 +147,10 @@ measured**: without that table the Rogues stood two minutes without a strike.
   561 moments of his bouts just before a run of catches, twice each, he falls .091 for .113 (.022 ± .007 fewer); told a new way each .3 to 1 s, 5 falls in 288 runs for 7. In 144 crypts his longest gap between
   wounds is 6.4 s shorter (.3 to 12.5), surely, he is 3.2 s sooner (16.2 sooner to 9.8 later), won .958 for .917, falls 1.35 for 1.22 (.27 fewer to .52 more); in 192 bouts he falls .37 for .35, and .46 before; in 96 others .47 for .51 (± .05 each), so what it is worth in whole bouts is not sure. *Shown.*
 - **He stops at once where he is ordered to stand, and slows between blows** (`balance/easing`, his default, and every order to stand, `Intent.halt`): the hub's balances that stop at once whatever asks it fall .34 to
-  .54 a bout, those without it from `balance/thrown` on .26 to .31, and stops of 1.0 and 1.4 m (`braking`, `slowing`) fell .37 and .39. So, he won .583 (± .036) of 192 bouts against himself on `balance/righting`,
-  fell .26 for .36, and told to stand goes on .76 m as before; in 144 crypts 2.1 s sooner (13.6 sooner to 9.4 later), won .972 for .944, falls .83 for .97 (.46 fewer to .18 more). Why a quick stop between
-  blows fells him is not found: alone, shoved or pushed, he stands better with it. *Shown*, empty-handed.
+  .54 a bout, those without it from `balance/thrown` on .26 to .31, and stops of 1.0 and 1.4 m fell .37 and .39 (deleted, with a walk that went on from the body's own speed after a stop, .34). So, he won .583 (± .036) of 192 bouts against himself on `balance/righting`,
+  fell .26 for .36, and told to stand goes on .76 m as before; in 144 crypts 2.1 s sooner (13.6 sooner to 9.4 later), won .972 for .944, falls .83 for .97 (.46 fewer to .18 more). Against himself so he falls
+  .26 a bout of 576, for .44 before. Why a quick stop between blows fells him is not found: alone, shoved or pushed, he stands no worse with it, and he is in catches 19% of the time for 8%, but those begun by a
+  stop ended in a fall once in 115. *Shown*, empty-handed.
 - **A step he is asked is a catch once he is pushed past it** (`balance/righting`, and so his default): the step that sets his feet back to his stance, .4 to .9 s after a stop, landed where it was asked whatever the
   body did. Stopped from 1.2 m/s and shoved as much .6 to 1.3 s after, he fell in 96 of 384 runs, and with this in 15. In 192 fighter-bouts against himself he falls .40 for .39 (± .05): few of a bout's
   shoves come in that step. *Shown on the drill.*

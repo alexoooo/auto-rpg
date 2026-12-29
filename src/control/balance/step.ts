@@ -1367,8 +1367,7 @@ export function paceToward(
   const { pace } = state;
   const { stepTuning } = s.work;
   const bend = BALANCE_KNEE_BEND;
-  const from = s.tuning.resumes && walk && pace[0] === 0 && pace[1] === 0 ? goingOn(s, walk) : pace;
-  const [px, pz] = towardWalk(s, from, [walk?.[0] || 0, walk?.[1] || 0], heading, dt);
+  const [px, pz] = towardWalk(s, pace, [walk?.[0] || 0, walk?.[1] || 0], heading, dt);
   pace[0] = px;
   pace[1] = pz;
   const p = hypot(pace[0], pace[1]);
@@ -1476,8 +1475,7 @@ const leads = ({ state: { reading: { velocity: v } } }: StepPiece, pace: readonl
  * the second before from 0.092 to 0.128 a bout. A change more along the facing than across it,
  * taken at the stride's own, started him 0.17 s sooner in his bouts and walked him into the first
  * blow: he landed it 0.087 ± 0.015 a bout less often, and scored 0.060 ± 0.020 lower. A stride that flies (`StepTuning.flies`)
- * goes at its own, its run's stop handed to its walk at 1.5 to 2 m/s: held to `follow`, it stood 0.45 s later. A walk asked to stand
- * slows at `BalanceTuning.slows` where that is faster.
+ * goes at its own, its run's stop handed to its walk at 1.5 to 2 m/s: held to `follow`, it stood 0.45 s later.
  * Starting the way it is asked (`BalanceTuning.starts`), it speeds up so only while the body keeps up with it (`PACE_LEADS`).
  * Swerving (`BalanceTuning.swerves`), a pace that goes against the way asked starts again from a stand; its turn going on through its
  * steps (`BalanceTuning.wheels`), one further aside of it than `SHARP` keeps only what goes along it.
@@ -1502,19 +1500,12 @@ function towardWalk(
     const follow = Math.min(accel, s.tuning.follow);
     const ahead = s.tuning.ahead && hypot(dx - along * fx, dz - along * fz) <= follow * seconds && along > 0
       && pace[0] * fx + pace[1] * fz >= 0 && (!s.tuning.starts || leads(s, pace, fx, fz) <= PACE_LEADS);
-    if (!ahead) rate = asked === 0 ? Math.max(follow, s.tuning.slows) : follow;
+    if (!ahead) rate = follow;
   }
   const by = rate * seconds;
   const d = hypot(dx, dz);
   const k = d > by ? by / d : 1;
   return [pace[0] + dx * k, pace[1] + dz * k];
-}
-
-/** The pace a `walk` asked of a body with none goes on from (`BalanceTuning.resumes`): what the body goes along it, no faster than it. */
-function goingOn({ state: { reading: { velocity } } }: StepPiece, walk: readonly [number, number]): [number, number] {
-  const asked = walk[0] * walk[0] + walk[1] * walk[1];
-  const share = asked === 0 ? 0 : Math.max(0, Math.min(1, (velocity.x * walk[0] + velocity.z * walk[1]) / asked));
-  return [walk[0] * share, walk[1] * share];
 }
 
 /**
