@@ -19,8 +19,8 @@ Skeleton hold Knee spring (`kip-up`); each can select Rock up. Brace and Flatten
   that on the side turned to, 0 of 18 tries went over, for 23 of 23 away from it. Measured about his feet at first; about his
   hips he is up .73 s sooner (±.54, 390 falls in a corner beside a skeleton), .50 of his turns going over for .44. *Shown.*
 - **No flatten where he lies flat already** (`already`: not): another .76 s sooner (±.57), 2 of the 390 not up in 65 s for 9.
-  With no foe left a way up is worth 0 to him and a flatten a hair more, so he lay on: 9 Crypt runs of 3,196 falls, all three
-  killed, ran out of time so. *Shown.*
+  With no foe left a way up is worth 0 to him and a flatten a hair more, so he lay on. *Shown.* In the Crypt 8 runs, of
+  3,196 falls, ran out of time flattening with all three killed; whether the setting mends each is not known. *Counted.*
 
 **Does not work, and why**
 
