@@ -1926,31 +1926,13 @@ export function shiftWeight(s: StepPiece, underway: StepUnderway, height: number
 
 /**
  * Whether the body has left what the sole bearing `swing` holds with the one it swings, landed where it is asked
- * (`RecoveryTuning.asked`, `braces`): its capture point at `velocity` is past that by the margin a recovery steps at.
+ * (`RecoveryTuning.asked`): its capture point is past that by the margin a recovery steps at.
  */
-function pastLanding(s: StepPiece, { foot, to }: SwingGoal, recovery: RecoveryTuning, velocity: Vector3): boolean {
+function pastLanding(s: StepPiece, { foot, to }: SwingGoal, recovery: RecoveryTuning): boolean {
   const swung = named(s.feet, foot);
   const way = new Vector3(to[0] - swung.middle.x, 0, to[1] - swung.middle.z);
   const landed = { corners: bearingOf(swung).corners.map((corner) => corner.add(way)) };
-  return offSoles(s, velocity, [bearingOf(otherFoot(s.feet, foot)), landed]) > recovery.margin + assistReach(s);
-}
-
-/**
- * A walk's step in the air, or the one that ends a walk, that the body has gone past (`pastLanding`), its speed taken past the
- * `walk` asked, made a recovery's, its foot down within `RecoveryTuning.braces`. A flying step comes down on its own time.
- */
-function braceStep(s: StepPiece, walk: readonly [number, number] | null): void {
-  const { step, reading } = s.state;
-  const { underway } = step;
-  const { recovery, least } = s.tuning;
-  if (!recovery?.braces || underway.phase !== "swing" || !underway.lifted || step.running) return;
-  if (underway.whose !== "walk" && underway.whose !== "settle") return;
-  const velocity = carriedVelocity(s);
-  if (!pastLanding(s, underway.swing, recovery, walk ? pastWalk(s, velocity, walk) : velocity)) return;
-  underway.whose = "recovery";
-  reading.recoveries += 1;
-  const seconds = Math.min(underway.swing.seconds, Math.max(least, underway.time + recovery.braces));
-  underway.swing = { ...underway.swing, seconds };
+  return offSoles(s, carriedVelocity(s), [bearingOf(otherFoot(s.feet, foot)), landed]) > recovery.margin + assistReach(s);
 }
 
 /** Whether `goal` leaves the balance `s` to step of itself: it stands on all its feet and asks for no step. */
@@ -1962,7 +1944,7 @@ function stepsOfItself(s: StepPiece, goal: BalanceGoal | null): goal is BalanceG
  * The step this command takes: a catch of a push under way (`catchStep`), or the goal's, or the
  * balance's own (`ownStep`), or none. A swing unlike the last starts a step, at its weight shift or,
  * asked to, at its swing; one like it goes on, or stays taken. One asked that the body has gone past (`pastLanding`) is a catch
- * from there, and a walk's a recovery's (`braceStep`). A swing asked of the foot the body stands on, the other in the
+ * from there. A swing asked of the foot the body stands on, the other in the
  * air of the balance's own step, waits for that one to land, and is taken as it does.
  */
 function chooseStep(s: StepPiece, goal: BalanceGoal | null): StepUnderway {
@@ -1970,8 +1952,7 @@ function chooseStep(s: StepPiece, goal: BalanceGoal | null): StepUnderway {
   const underway = step.underway;
   const { recovery } = s.tuning;
   if (recovery?.asked && underway.phase === "swing" && underway.whose === "asked" && underway.lifted
-    && pastLanding(s, underway.swing, recovery, carriedVelocity(s))) underway.whose = "catch";
-  if (goal) braceStep(s, goal.walk ?? null);
+    && pastLanding(s, underway.swing, recovery)) underway.whose = "catch";
   const catching = underway.phase !== "stand" && underway.whose === "catch";
   const caught = goal && !catching ? catchStep(s, goal.heading) : null;
   const asked = goal?.swing ?? null;

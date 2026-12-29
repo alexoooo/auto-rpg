@@ -223,7 +223,13 @@ measured**: without that table the Rogues stood two minutes without a strike.
 - **A catch landed further past his capture point stops him where he only changes his way.** By .3 of its way from the standing foot, he falls .088 for .113 from those fresh moments, but 22 times for 7 told new ways; by .15,
   16. The harm is all in the catches of a walk thrown past what his feet hold (21 for 5), which gain nothing by it in his bouts; those of a body not walking gain .009 ± .009. *Shown.*
 - **A catch aimed again to land sooner where its leg does not reach** is worth .010 ± .011 of those falls, and nothing beside the strength; crossing the standing foot as far as the leg reaches, nothing. *Shown.*
-- **Turning to face the way he is thrown, to catch himself forward**, falls more: from 535 moments of his bouts just before a run of catches, twice each, .145 for .113 (.032 ± .008 more), though catches
+- **A walk's step his body has gone past, made a catch and brought down at once** (deleted): on moments of his bouts just before a run of catches, and shoved aside, he fell less with it, and in 384 whole bouts he
+  scored .322 for .552 and fell .44 for .25 (`fix-my8zqoge`). It took hold in steps that would have held him: he stepped back 1.74 times a bout for .65 and put his weight behind fewer punches. Moments kept for what
+  came after them cannot show what a change costs elsewhere. *Shown.*
+- **A catch brought down as its standing leg runs out of length** is worth nothing: .116 and .117 of those moments fell for .113 (± .005). Its time is over by then. In three of four falls followed step by step his trunk had tipped
+  40 degrees toward the fall within .2 s; his centre held at its height, his hips rose, and with both knees straight the foot hung 3 to 5 cm over the floor. Asking the trunk's turn harder, or the hips lower as it leans, mended
+  neither. In 48 of 63 falls neither his pace nor the foe's body gave him the speed he fell at: he tips over his own feet from .3 m/s. *Counted.*
+- **Turning to face the way he is thrown, to catch himself forward**, falls more: from 535 of the same moments, twice each, .145 for .113 (.032 ± .008 more), though catches
   aside and back fail most (at 1.1 to 1.5 m/s, 8% end in a fall going ahead, 21% aside, 47% back). Swinging a leg turns his hips the other way, 20 to 50 degrees when asked 45, and holding the trunk
   against that in a catch, at five weights, gained nothing on 96 sideways shoves. *Shown.*
 - **Told back, a pace begun again some way toward the new way, and not from a stand, brings falls and no time** (`balance/wheeling`): at .3, .6 and .9 m/s he fell in 14, 30 and 29 of 288 runs
