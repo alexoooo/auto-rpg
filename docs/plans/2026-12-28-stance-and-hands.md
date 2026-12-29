@@ -24,6 +24,8 @@ measured nowhere:
 | sword | 1 | 1 | 1 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 
 - **It is not the buckler's fault alone.** Empty-handed at 1.2 m/s, 54 of 56 held, and that is told as no turn at all.
+- **The empty-handed row is already old.** Measured again the same way on 2026-12-29 (`d1a112f8a`, not kept), he turned at 1 rad/s up to 1 m/s, .5 at 1.2 and not at all
+  from 1.4, and walked to his right at .77 m/s for .82. So some of what step 1's table differs by is the day it was measured and not the trial: it is set beside these.
 - **His legs do not read this table**, since he turns by his steps. His Mind reads it for how fast he may walk while he has a turn to make,
   and the navigator for how fast he takes a corner. So the fault makes him plan too slowly; it does not make him fall.
 
