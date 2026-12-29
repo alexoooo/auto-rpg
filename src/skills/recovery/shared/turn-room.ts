@@ -19,12 +19,16 @@ export function turnRoom(spec: BodySpec): (view: BodyView, side: Side) => number
   const radius = bodyClearance(spec);
   const steps = Math.floor(hypot(hip[0] - sole[0], hip[1] - sole[1], hip[2] - sole[2]) / radius);
   const right = new Vector3();
+  // Midway between his hips, on his body's middle.
+  const middle = Object.freeze(new Vector3(0, hip[1], hip[2]));
+  const hips = new Vector3();
   return ({ root, senses, legs }, side) => {
     RIGHT.applyRotationQuaternionToRef(root.rotation, right);
     const step = (side === "right" ? radius : -radius) / hypot(right.x, right.z);
     const dx = right.x * step;
     const dz = right.z * step;
-    const { x, y, z } = root.position;
+    // The body's frame stands at its feet: lying, that is a leg's length from its hips.
+    const { x, y, z } = middle.applyRotationQuaternionToRef(root.rotation, hips).addInPlace(root.position);
     const lying = senses.others.flatMap((other) => other.down || other.out ? sensedBounds(other) : []);
     const room = roomAmong([...footprints(senses.solids ?? NO_SOLIDS, y, legs.support.y), ...lying], y, radius);
     let free = 0;

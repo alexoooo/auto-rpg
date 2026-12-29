@@ -12,6 +12,7 @@ import { enlist } from "../../src/game/combatant.ts";
 import { referenceChamber } from "../../src/game/dungeon/reference.ts";
 import { dungeonSolids } from "../../src/game/dungeon/solids.ts";
 import { placeMovement } from "../../src/skills/framework/movement.ts";
+import { turnRoom } from "../../src/skills/recovery/shared/turn-room.ts";
 import { freshEngine } from "../harness/core-stand.mjs";
 
 /**
@@ -156,4 +157,18 @@ test("a foot driven under the edge of what stands on the floor comes out", async
     const { y } = foot.pose.position;
     assert.ok(y > .02, `after 2 s by the ${solid.name} the foot's middle is still at ${y.toFixed(3)} m`);
   }
+});
+
+/**
+ * The ground a man on his back would turn over was measured about his feet, where his body's frame stands, a leg's length from
+ * his hips: a tomb beside his shoulders was not seen, and he turned into it. A drill lays him on an open floor.
+ */
+test("the ground beside a man on his back is measured about his hips, not his feet", () => {
+  const roomTo = turnRoom(modelSpec("man")), rotation = new Quaternion(-Math.SQRT1_2, 0, 0, Math.SQRT1_2);
+  const at = (x, y, z) => new Vector3(x, y, z).applyRotationQuaternionToRef(rotation, new Vector3());
+  const shoulders = at(0, 1.6, 0), left = at(-1, 0, 0);
+  const tomb = { name: "tomb", kind: "box", centre: [left.x * .7, .4, shoulders.z], size: [.6, .8, .3] };
+  const view = { root: { position: new Vector3(0, .12, 0), rotation }, senses: { others: [], solids: [tomb] }, legs: { support: { y: 0 } } };
+  assert.ok(at(0, 0, 1).y > .9, "the case: he lies face up");
+  assert.ok(roomTo(view, "left") < roomTo(view, "right"), "the tomb beside his shoulders leaves less room on that side");
 });
