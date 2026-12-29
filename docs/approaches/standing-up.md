@@ -56,6 +56,11 @@ Skeleton hold Knee spring (`kip-up`); each can select Rock up. Brace and Flatten
 
 - **Another choice of side for Knee spring's turn off the back, among bodies**, is no sooner: 320 throws over limp skeletons, the nearer side and
   keeping to the other after a stall within .3 s of today's, by his bank 1 s later, always the fuller side 2 s later. *Shown.*
+  In a corner beside one skeleton, keeping to the other side after a stalled turn is as slow (.18 s later, ±.42). *Shown.*
+- **A shorter curl for Knee spring** in the same corner: cut from 1.65 s to .8 he is up .57 s later (±.25), to 1.1 s .06 later (±.13),
+  to 1.4 s .08 sooner (±.10). *Shown.*
+- **It is a body under him that stops his turn there**: of the turns that failed, 63% had a body against him and no wall. With trunk and
+  leg both on it .24 go over, with the trunk alone .45, with the arms alone .63. *Counted.*
 
 **Not yet tried**
 
