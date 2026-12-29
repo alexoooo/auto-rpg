@@ -9,7 +9,7 @@ import { deepFreeze } from "../../../core/state.ts";
 import { covers } from "./cover.ts";
 import { backStepping } from "./back-step.ts";
 import type { Option, Site } from "../contract/option.ts";
-import { followOrders, type OrdersConfig } from "./orders.ts";
+import { followOrders } from "./orders.ts";
 import { gaitsOf, walkTo } from "./places.ts";
 import { GAIT_RULE, GAIT_RULES, type GaitRuleName } from "./gait-rules.ts";
 import { selfActing, selfActs } from "./acts.ts";
@@ -38,15 +38,12 @@ const navigates = (parts: PartLookup, spec: BodySpec): boolean => parts.selected
  * **Following the orders** a person gives (`followOrders`), by the gaits its body's legs go by
  * (`gaitsOf`); it names the skills its body acts by on itself (`selfActs`), which orders may name.
  */
-export const ORDERS_OPTION = deepFreeze<OptionPart<OrdersConfig>>({
-  role: "option", label: "Follow orders", stands: false,
-  fields: [optionalChoice<OrdersConfig, "stops">("stops", "Told to stand, stops", "As its balance slows", () => [["once", "At once"]])],
-  slots: [], defaults: { kind: "orders" }, keys: { kind: true, stops: true }, fits: anyBody, faults: () => [],
-  make: (config: OrdersConfig, given: OptionContext) => navigates(given.parts, given.spec)
-    ? [followOrders(gaitsOf(given.parts, given.legs, given.spec).map(gait => gait.name), given.walk, config.stops)] : [],
+export const ORDERS_OPTION = deepFreeze({ ...kind("orders", "Follow orders",
+  given => navigates(given.parts, given.spec)
+    ? [followOrders(gaitsOf(given.parts, given.legs, given.spec).map(gait => gait.name), given.walk)] : []),
   obeys: true,
-  skills: (_config: OrdersConfig, spec: BodySpec, parts: PartLookup) => selfActs(spec, parts),
-  supplies: (_config: OrdersConfig, parts: PartLookup) => selfActing(parts),
+  skills: (_config: unknown, spec: BodySpec, parts: PartLookup) => selfActs(spec, parts),
+  supplies: (_config: unknown, parts: PartLookup) => selfActing(parts),
 });
 
 /**
@@ -192,7 +189,7 @@ export function makeOptions(configs: readonly PartConfig[], given: Omit<OptionCo
 
 declare module "../contract/parts.ts" {
   interface OptionConfigs {
-    readonly orders: OrdersConfig;
+    readonly orders: { readonly kind: "orders" };
     readonly "walk-to": WalkConfig;
     readonly "hold-at-place": PlaceConfig;
     readonly covers: { readonly kind: "covers" };
