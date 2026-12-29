@@ -9,6 +9,7 @@ What each approach has done and has not, and why, by area:
 | [unarmed strikes](approaches/unarmed-strikes.md) | the punches, the low kick, how a strike is measured |
 | [weapon strikes](approaches/weapon-strikes.md) | the bonk, the thrust, the cut |
 | [guarding](approaches/guarding.md) | the ward, the cover, the back step |
+| [the Crypt](approaches/crypt.md) | what made the empty-handed Warrior clear it sooner, what did not, how a change is read there |
 | [minds](approaches/minds.md) | what a Mind is after, how it prices and searches, how one is measured |
 
 A finding names its cause, its deciding numbers and its commits (`git show <commit>` reads the story), and
@@ -36,8 +37,6 @@ What the skills do wrong in the game as it stands (read 2026-12-24).
 - **Balance under a push** stops and settles short: 31 of 128 trials pass, none falls.
 - **A Warrior with a sword or a club and the other hand empty only punches**, one bout each against the still opponent. With
   a sword and shield he uses the sword.
-- **In the Dungeon's crypt he is slow against its three skeletons**, empty-handed: on 144 starts of 27 December he won 96%, clearing in 100 s, and fell 1.2 times a run.
-  One run in six is won with no gap over 10 s between damage. Every loss is the clock's. [The plan](plans/2026-12-24-crypt.md) has what is next.
 - **The woman, the skeleton and the reptile, empty-handed, did not beat the still opponent** in 90 s, one bout each. They were never developed.
 - **The woman and the skeleton under their own Minds do not get up** from the back or the front, one throw each way and 20 s
   to rise in; from a side both did. The skeleton's Options run by rank had it up each way in 10 to 15 s, the woman's in 8 to 17.

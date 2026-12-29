@@ -98,6 +98,42 @@ His Mind prices the jog the quicker on every such way, and .5 s too quick over a
 - **A learned actor over the flying run**, from rest, with the swing's landing in its action.
 - **A longer flight, or a lower apex late in it**, for a softer landing.
 
+## Changing his way
+
+Alone, 1.3 m/s, facing his way. The last two columns: told a new way each .3 to 1 s, 192 runs of 20 s (`balance/halting` was his default).
+
+| | 2 m on, a quarter round | Right round | Stands after | Of the way asked | Falls a minute |
+| --- | --- | --- | --- | --- | --- |
+| `halting` | 4.1 s | 5.8 s | 1.5 s | 4.0% | .09 |
+| `swerving`, as refused | 3.1 s | 3.9 s | 1.0 s | 9.0% | .18 |
+| `swerving` now | 3.6 s | 4.1 s | 1.5 s | 8.9% | .16 |
+
+- **As first made** (`fix-my6qeheg`) it was refused: falls .61 more a run (.22 to 1.00), 11.4 s later. Its pace came up at 2 m/s², before his body could follow.
+- **At .75 m/s² every way** (`fix-my6tnaod`) nothing was surely worse, but it leaned 7.4 s later (5.6 sooner to 20.4 later), 5.8 of them walking; falls 1.18 for 1.08, and .48 for .43 a bout. It was then made to speed up at
+  2 the way he faces while his body keeps up, and to drop a pace past the one asked.
+- **So made** (`fix-my6wbrhc`) it was refused: 16.4 s later (4.8 to 28.1), falls .56 more a run (.13 to .98), won .917 for .972. Two things were wrong. Every small change of his way took his speed; now only a
+  pace against the way asked is stopped. And his walk asks him to stop before each strike, which this balance does, so his punch had no weight; `entering` slows him no further than the strike may start at.
+  In the first 25 s, 96 starts, he takes 1.45 of the foes' life so for .85 before and 1.43 on his default, give or take .06.
+- **Turned about at 1 to 1.6 m/s, told the new way at once** as a fight tells it, he neither falls nor fails to come round, 144 turns on each: a quarter in 2.2 s on `halting` and 1.9 on `swerving`,
+  right round in 3.2 and 2.4. Told to walk the way he faces while he turns, as only the lab's courses do, he fell or went astray in 357 of 698. Those courses pace themselves by the same table, so they
+  need telling the new way too before it can be trusted for them.
+- **What held his hips back as he turned**, by the moment they ask of the ground: told right round, they came to rest at each step's heading, each foot landed facing no further than they did, and from
+  1.5 s he pushed off the new way still turned aside, which turned them back. One sole twists the ground with 10 to 45 N m, for 100 to 200 asked. `wheeling`, alone at 1 to 1.6 m/s:
+
+| | Feet round | Hips round | At pace the new way | Falls in 288 runs told a new way each moment |
+| --- | --- | --- | --- | --- |
+| `swerving` | 1.79 s | 2.30 s | 1.92 s | 16 |
+| `wheeling` | 1.33 s | 1.59 s | 1.81 s | 6 |
+
+- **A quarter turn** gained little from that, until he lost at once what of his pace goes aside of a way more than 60 degrees off: going the new way after 1.49 s for 1.89, 36 turns; falls told new ways 6 for 6.
+- **No look could judge a turn** before 28 December: drawn from one side, on a bare ground, at moments spread over the trial, of a drill that never turned him.
+- **Tried with it**: building pace only as his hips come round, .1 to .7 s later at pace and no fewer falls beside the rest; the foot's turn counted from its step's heading and not from his hips, 13 falls for 15; the
+  hips' weight alone, .19 s; which foot brakes him, and which way he turns for it, nothing.
+- **`wheeling` as first made** was refused by the Crypt (starts 12868 to 13011): falls 1.79 a run for 1.25 (.54 ± .20 more). It held his turn stiffly in his kicks and catches too, where nothing
+  turns. Asked in his walk's own steps alone he fell .241 from the same 430 moments (.045 ± .022 less, level with `swerving`), and the second look (starts 13156 to 13299) let it in.
+- **Not mended:** over the three sets he fell twice as often on his way to a kick. Why is being looked for.
+- **What still goes wrong:** he goes past a place he was to turn at, and turns there only as he stands. The reasons and what did not help are in [the approaches](#starting-and-stopping-the-run).
+
 ## The walk
 
 - **Balance's walk catches shoves by capture-point steps** (`af46f126`, `62c7a814`) and turns on the spot, a quarter
