@@ -1,6 +1,6 @@
 # Travel
 
-**Where it stands.** The Warrior walks `turning` on `balance/easing`, kept low in his guard: he sets off and goes back the other way at once, stops at once where he is ordered to stand and slows between blows, turns on the spot
+**Where it stands.** The Warrior walks `turning` on `balance/quickening`, kept low in his guard: he sets off and goes back the other way at once, stops at once where he is ordered to stand and slows between blows, turns on the spot
 by his steps, and faces the way he goes where that gets him there sooner (`walk-to`'s `turned`). He holds no run by default. Rising out of
 it by his pace and sinking into it as he stops, `walk/upright`, was his default for a day and lost him his bouts: 41% of 384 against
 himself kept low, give or take 2.6, and 44% and 42% against him on `balance/thrown`, upright and low; low on both balances, 49%. It is
@@ -145,10 +145,12 @@ measured**: without that table the Rogues stood two minutes without a strike.
 - **A walk starts the way it is asked, whichever way it faces** (`balance/starting`, and so his default too): falling that way before its
   first lift, he is 1.2 m aside in 2.7 s for 3.8. Speeding up along it at his stride's rate too took 2.4, and brought falls (below). *Shown on the drill.*
   From his guard, ahead or back, he starts with the foot behind and pushes off both to get over the one ahead: .72 m on in 1 s for .33.
-- **Speeding up at once whichever way he is asked, but not while he still goes another way** (`balance/quickening`, a setting): .33 m on in his first second from a stand for .21,
+- **Speeding up at once whichever way he is asked, but not while he still goes another way** (`balance/quickening`, his default): .33 m on in his first second from a stand for .21,
   .42 for .18 straight aside. Told new ways and stops at random, a quick start with no such condition felled him on 23 of 1796 orders given as he went across or against
   the new way, for 3 of 1861, and from a stand on 1 of 1051 for 1 of 1282: there it is safe any way. With it, 61 of 438 runs of 40 s fell for 44 of 432, as he stops more often from
   1 m/s or more, 24 of 1113 such stops for 16 of 831. *Shown on the drill.*
+  In 144 crypts he cleared 20 s sooner (8 to 32), fell .85 times a run for 1.15 (.65 fewer to .04 more) and won all 72 for 69 of 72, walking 10 s less and kicking 9 times for 13; in 192 bouts against himself
+  without it he won 97 and fell .21 a bout for .25 (`fix-my8hmxx8`).
 - **Told back against his pace, a walk stops it at once** (`balance/swerving`, and so his default), as a quick stop does, and a foot in the air lands for
   the way asked now. Before, the old way's pace came round at .75 m/s², and a foot in the air landed behind him for the old way and sped him on along it. Alone at 1.3 m/s,
   facing his way, he is 2 m along the new way after 2.2 s at 45 degrees, 3.6 a quarter round, 4.2 at 135 degrees and 4.1 right round, for 2.2, 4.1, 5.3 and 5.8 on
@@ -163,7 +165,7 @@ measured**: without that table the Rogues stood two minutes without a strike.
 - **A catch swung with all of his hip's strength** (`balance/catching`, and so his default), for the half a walk's step takes, lands sooner, the body having fallen on less: shoved at 1.4 m/s it is over in .29 s for .36. From
   561 moments of his bouts just before a run of catches, twice each, he falls .091 for .113 (.022 ± .007 fewer); told a new way each .3 to 1 s, 5 falls in 288 runs for 7. In 144 crypts his longest gap between
   wounds is 6.4 s shorter (.3 to 12.5), surely, he is 3.2 s sooner (16.2 sooner to 9.8 later), won .958 for .917, falls 1.35 for 1.22 (.27 fewer to .52 more); in 192 bouts he falls .37 for .35, and .46 before; in 96 others .47 for .51 (± .05 each), so what it is worth in whole bouts is not sure. *Shown.*
-- **He stops at once where he is ordered to stand, and slows between blows** (`balance/easing`, his default, and every order to stand, `Intent.halt`): the hub's balances that stop at once whatever asks it fall .34 to
+- **He stops at once where he is ordered to stand, and slows between blows** (`balance/easing`, and so his default, and every order to stand, `Intent.halt`): the hub's balances that stop at once whatever asks it fall .34 to
   .54 a bout, those without it from `balance/thrown` on .26 to .31, and stops of 1.0 and 1.4 m fell .37 and .39 (deleted, with a walk that went on from the body's own speed after a stop, .34). So, he won .583 (± .036) of 192 bouts against himself on `balance/righting`,
   fell .26 for .36, and told to stand goes on .76 m as before; in 144 crypts 2.1 s sooner (13.6 sooner to 9.4 later), won .972 for .944, falls .83 for .97 (.46 fewer to .18 more). Against himself so he falls
   .26 a bout of 576, for .44 before. Why a quick stop between blows fells him is not found: alone, shoved or pushed, he stands no worse with it, and he is in catches 19% of the time for 8%, but those begun by a
