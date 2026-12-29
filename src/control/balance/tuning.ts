@@ -47,20 +47,19 @@ export interface BalanceTuning {
    */
   readonly ahead?: boolean;
   /**
+   * Whether a walk's pace speeds up at its stride's own acceleration (`StepTuning.accel`) whichever way it is asked, in place of
+   * `ahead`, while the body goes no other way and keeps up (`QUICKENS`); none, only forward along its facing. Told new ways and
+   * stops at random, the Warrior went .33 m in his first second from a stand where he went .21, and stopped from 1 m/s or more 1.3
+   * times as often, falling as often a stop. Quick also while he went across or against the new way, 23 of 1796 orders felled
+   * him for 3 of 1861.
+   */
+  readonly quickens?: boolean;
+  /**
    * Whether a walk asked to stand stops at once, as a goal's `BalanceGoal.halt` asks; none, it does where it goes by its steps
-   * (`stepwise`). Where it does not, its pace comes down within `follow`, or at `slows`.
+   * (`stepwise`). Where it does not, its pace comes down within `follow`. Slowed so from 1.3 m/s, the Warrior went on
+   * 2.06 m in 7.2 steps, and stopped at once .91 m in 1.9.
    */
   readonly halts?: boolean;
-  /**
-   * How fast a walk asked to stand slows, m/s², where faster than `follow` and not stopped at once (`halts`); none, at `follow`. From
-   * 1.3 m/s the Warrior goes on 2.4 m at `follow`'s .75, 1.4 at 3, 1.0 at 7.5 and .8 stopped at once.
-   */
-  readonly slows?: number;
-  /**
-   * Whether a walk asked of a body with no pace goes on from the body's own speed along it, not from a stand. Stopped at once
-   * (`halts`) and asked to walk again .085 s later, the Warrior was .76 m behind 3 s on, starting again from a stand at 1.2 m/s.
-   */
-  readonly resumes?: boolean;
   /**
    * Whether a walk's step under way that its leg does not reach by its time lands sooner, as a
    * catch's does (`ownStep`); none, it lands as planned, reach cutting it short. In the man's bouts
@@ -502,9 +501,8 @@ export interface ResolvedBalance {
   readonly least: number;
   readonly follow: number;
   readonly ahead: boolean;
+  readonly quickens: boolean;
   readonly halts: boolean;
-  readonly slows: number;
-  readonly resumes: boolean;
   readonly sooner: boolean;
   readonly quicker: boolean;
   readonly thrown: number;
@@ -522,9 +520,8 @@ export function resolveBalance(tuning: BalanceTuning): ResolvedBalance {
     least: tuning.least ?? 0,
     follow: tuning.follow ?? Infinity,
     ahead: tuning.ahead ?? false,
+    quickens: tuning.quickens ?? false,
     halts: tuning.halts ?? tuning.stepwise ?? false,
-    slows: tuning.slows ?? 0,
-    resumes: tuning.resumes ?? false,
     sooner: tuning.sooner ?? false,
     quicker: tuning.quicker ?? false,
     thrown: tuning.thrown ?? Infinity,

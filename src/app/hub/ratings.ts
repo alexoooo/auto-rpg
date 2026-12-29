@@ -119,7 +119,8 @@ export function developing(events: readonly HubEvent[]): Set<string> {
  */
 const ONCE_STOCK: ReadonlySet<string> = new Set([
   "man balance/push", "man balance/stepwise", "man balance/stepsround", "man balance/halting",
-  "man balance/swerving", "man balance/wheeling", "man balance/catching", "man walk/upright",
+  "man balance/swerving", "man balance/wheeling", "man balance/catching", "man balance/righting", "man balance/easing",
+  "man walk/upright",
 ]);
 
 /** The variations `c` holds that have not landed: its body's own character never held them (`stock`), nor a fighter of a rated bout. */

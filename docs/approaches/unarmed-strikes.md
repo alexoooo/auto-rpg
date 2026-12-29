@@ -106,6 +106,12 @@ bout for .45 and wins 84.3% for 90.0.
 - **By what it meets, which the part it is sent at does not foretell**: trunk or head 15.8% of a life, a thigh 5.7, a
   shank or arm 3.0. *Shown.*
 
+- **Its foot stepped back to where it stood** (`homes` .2, his default), while the body, falling about the standing foot, would be within .2 m of
+  the line between the two. The balance counts a foot the drive left out ahead as one that holds him and presses it down there: it had stood on
+  clear ground 96 times in 100 and came down on the body 66, where he fell 7.3 times in 100 for 2.6. Falls .49 a start fewer at a lying skeleton (.30 to
+  .68, 384 starts), .37 a run in 288 crypts (about .16 to .58), time level (1.6 s sooner, 9 sooner to 6 later), 192 of 384 bouts. Always stepped back,
+  before it stood so well (`b207cee32`), it fell more in fights. *Shown.*
+
 **Does not work, and why**
 
 - **Forecasting the swing as far as the foot really goes** (`fb15a8a06`): fewer kicks met nothing, but he stood nearer, his

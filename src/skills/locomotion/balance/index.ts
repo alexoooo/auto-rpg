@@ -35,8 +35,7 @@ interface BalanceConfig extends Varied {
  * far the body has fallen on.
  * `righting` is `catching` with a step it is asked, a stance's, a catch once the body is pushed past it (`RecoveryTuning.asked`).
  * `easing` is `righting` with a walk asked to stand slowed at its pace's own rate, not stopped at once (`BalanceTuning.halts`).
- * `slowing` and `braking` are `easing` slowed to a stand at 3 and 7.5 m/s² (`BalanceTuning.slows`).
- * `resuming` is `righting` with a walk asked of a body still going gone on with from its speed (`BalanceTuning.resumes`).
+ * `quickening` is `easing` with a pace that speeds up at once whichever way it is asked (`BalanceTuning.quickens`).
  */
 const PUSH: BalanceTuning = {
   least: 0.225, follow: 0.75, ahead: true, sooner: true, quicker: true, landings: 3, launch: { peak: 0.4, rise: 1 },
@@ -49,9 +48,7 @@ export const BALANCE_VARIATIONS: Variations<BalanceTuning> = deepFreeze({
   catching: { ...PUSH, thrown: 0.1, stepwise: true, recovery: { ...BALANCE_RECOVERY, effort: 1 } },
   righting: RIGHTING,
   easing: { ...RIGHTING, halts: false },
-  resuming: { ...RIGHTING, resumes: true },
-  slowing: { ...RIGHTING, halts: false, slows: 3 },
-  braking: { ...RIGHTING, halts: false, slows: 7.5 },
+  quickening: { ...RIGHTING, halts: false, quickens: true },
 });
 
 /** The settings of a body of `spec`: its calibration's, its variation's, its config's and an experiment's, each over the last. */
@@ -76,7 +73,7 @@ export const BALANCE_PART = deepFreeze<BalancePart<BalanceConfig>>({
   defaults: { kind: "balance" },
   keys: { kind: true, variation: true, tuning: true },
   tuning: [
-    "seconds", "track", "recovery", "step", "least", "follow", "ahead", "halts", "slows", "resumes",
+    "seconds", "track", "recovery", "step", "least", "follow", "ahead", "quickens", "halts",
     "sooner", "quicker", "thrown", "landings", "launch", "stepwise",
   ],
   reference: { fits: soleRefusal, read: standingHeight },
@@ -92,12 +89,10 @@ export const BALANCE_PART = deepFreeze<BalancePart<BalanceConfig>>({
       ? ["balance's follow is the most a walk's pace follows the walk asked at, m/s², above 0"]
     : config.tuning.ahead !== undefined && typeof config.tuning.ahead !== "boolean"
       ? ["balance's ahead is whether a walk's pace speeds up along its facing at its stride's own acceleration, true or false"]
+    : config.tuning.quickens !== undefined && typeof config.tuning.quickens !== "boolean"
+      ? ["balance's quickens is whether a walk's pace speeds up at once whichever way it is asked, true or false"]
     : config.tuning.halts !== undefined && typeof config.tuning.halts !== "boolean"
       ? ["balance's halts is whether a walk asked to stand stops at once, true or false"]
-    : config.tuning.slows !== undefined && !(Number.isFinite(config.tuning.slows) && config.tuning.slows > 0)
-      ? ["balance's slows is how fast a walk asked to stand slows, m/s², above 0"]
-    : config.tuning.resumes !== undefined && typeof config.tuning.resumes !== "boolean"
-      ? ["balance's resumes is whether a walk goes on from the body's own speed, true or false"]
     : config.tuning.sooner !== undefined && typeof config.tuning.sooner !== "boolean"
       ? ["balance's sooner is whether a step its leg does not reach lands sooner, true or false"]
     : config.tuning.quicker !== undefined && typeof config.tuning.quicker !== "boolean"
