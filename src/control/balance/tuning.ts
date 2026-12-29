@@ -65,6 +65,11 @@ export interface BalanceTuning {
    */
   readonly slows?: number;
   /**
+   * Whether a walk asked of a body with no pace goes on from the body's own speed along it, not from a stand. Stopped at once
+   * (`halts`) and asked to walk again .085 s later, the Warrior was .76 m behind 3 s on, starting again from a stand at 1.2 m/s.
+   */
+  readonly resumes?: boolean;
+  /**
    * Whether a walk told to go back against its pace stops that pace at once, as `halts` does for a stand, and a step under way lands
    * for the pace now (`ownStep`); none, it comes round within `follow`, from the next step. Told a new way each .3 to 1 s, the
    * Warrior went twice as far the way asked with this and `starts`, falling no more a metre. Stopping also what goes aside of the way,
@@ -533,6 +538,7 @@ export interface ResolvedBalance {
   readonly starts: boolean;
   readonly halts: boolean;
   readonly slows: number;
+  readonly resumes: boolean;
   readonly swerves: boolean;
   readonly sooner: boolean;
   readonly quicker: boolean;
@@ -556,6 +562,7 @@ export function resolveBalance(tuning: BalanceTuning): ResolvedBalance {
     starts: tuning.starts ?? false,
     halts: tuning.halts ?? false,
     slows: tuning.slows ?? 0,
+    resumes: tuning.resumes ?? false,
     swerves: tuning.swerves ?? false,
     sooner: tuning.sooner ?? false,
     quicker: tuning.quicker ?? false,

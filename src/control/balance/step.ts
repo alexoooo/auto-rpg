@@ -1367,7 +1367,8 @@ export function paceToward(
   const { pace } = state;
   const { stepTuning } = s.work;
   const bend = BALANCE_KNEE_BEND;
-  const [px, pz] = towardWalk(s, pace, [walk?.[0] || 0, walk?.[1] || 0], heading, dt);
+  const from = s.tuning.resumes && walk && pace[0] === 0 && pace[1] === 0 ? goingOn(s, walk) : pace;
+  const [px, pz] = towardWalk(s, from, [walk?.[0] || 0, walk?.[1] || 0], heading, dt);
   pace[0] = px;
   pace[1] = pz;
   const p = hypot(pace[0], pace[1]);
@@ -1507,6 +1508,13 @@ function towardWalk(
   const d = hypot(dx, dz);
   const k = d > by ? by / d : 1;
   return [pace[0] + dx * k, pace[1] + dz * k];
+}
+
+/** The pace a `walk` asked of a body with none goes on from (`BalanceTuning.resumes`): what the body goes along it, no faster than it. */
+function goingOn({ state: { reading: { velocity } } }: StepPiece, walk: readonly [number, number]): [number, number] {
+  const asked = walk[0] * walk[0] + walk[1] * walk[1];
+  const share = asked === 0 ? 0 : Math.max(0, Math.min(1, (velocity.x * walk[0] + velocity.z * walk[1]) / asked));
+  return [walk[0] * share, walk[1] * share];
 }
 
 /**
