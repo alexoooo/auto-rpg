@@ -87,8 +87,11 @@ const RUN_STOPPING = 0.2;
 /** A stop at `RUN_STOPPING`, taken to stop on its place: how the walk and run is braked. */
 const RUN_RATES: GaitStop["rates"] = deepFreeze([{ stopping: RUN_STOPPING, past: 0 }]);
 
-/** How fast a run that begins from a walk (`runMotion`'s `slow`) is braked, m/s²: at 0.2 it slows for most of a way of corners. */
-const FROM_WALK_STOPPING = 0.4;
+/**
+ * How fast a run that begins from a walk (`runMotion`'s `slow`) is braked, m/s²: at 0.4 it came to its corners at 1.7 m/s, asked 1;
+ * at 0.2 it slows for most of a way of corners.
+ */
+const FROM_WALK_STOPPING = 0.3;
 
 /** A stop at `FROM_WALK_STOPPING`, taken to stop on its place. */
 const FROM_WALK_RATES: GaitStop["rates"] = deepFreeze([{ stopping: FROM_WALK_STOPPING, past: 0 }]);
@@ -102,9 +105,10 @@ const RUNS_FROM = 0.9;
 /**
  * A run that begins from a walk, going more than `within` rad off the way asked, is asked no more than `pace` m/s until it goes that way:
  * on 48 ways of three legs of 8 to 14 m, 42 with no fall, 33 where it was asked its run through its corners. Slower than `going` m/s
- * the body goes no way to speak of.
+ * the body goes no way to speak of. Two legs of 7 m with a corner of 45 or 90 degrees between, 30 of 192 fell with `within` 0.4, braked
+ * at 0.4 m/s² and turning by the run's turns; 9 of 192 so, braked at `FROM_WALK_STOPPING` and turning by the walk's.
  */
-const TURNS_ONTO = Object.freeze({ within: 0.4, pace: 1, going: 0.4 });
+const TURNS_ONTO = Object.freeze({ within: 0.25, pace: 1, going: 0.4 });
 
 /**
  * Running, the farthest the face asked may be from the run's heading for it to run on, rad: past
@@ -217,7 +221,9 @@ export function runMotion(
   let strideNow = slowStride;
   // A run whose envelope holds it no faster forward than the walk's holds the walk is not run: the walk and run walks.
   const may = cycleEnvelope === null || body.envelope === null || cycleEnvelope.ways.forward.value > body.envelope.ways.forward.value;
-  const pacedBy = may ? cycleEnvelope : body.envelope;
+  // One that begins from a walk turns its corners by its walk's steps, so by its walk's turns.
+  const byWalk = slow && cycleEnvelope && body.envelope ? { ...cycleEnvelope, turns: body.envelope.turns } : cycleEnvelope;
+  const pacedBy = may ? byWalk : body.envelope;
   const feet = feetOf(body.built.spec);
   const legs = locomotion(feet, pacedBy, { builtFooting: standingFooting(body.built),
     stepwise: body.stepwise, gait: () => strideNow });

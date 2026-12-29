@@ -287,7 +287,7 @@ export function walkTo(
     for (let way = 0; way < gaits.length; way++) {
       const terms = by(at, spot, way);
       if (!terms) continue;
-      const value = rule.value(at, terms, ask);
+      const value = rule.value(at, terms, ask, way);
       if (best && !(value > top || value === top && terms.duration < best.duration)) continue;
       best = { ...terms, way };
       top = value;
