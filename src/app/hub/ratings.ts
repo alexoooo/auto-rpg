@@ -385,7 +385,7 @@ function mindLabel(c: Configuration, loadout: Loadout): string {
 
 /**
  * **A fighter in words**, from the game's own names: its body's character (unless `body` is false),
- * its mind's (`mindLabel`), what it holds where its hands are not empty, the physique and attributes
+ * its mind's (`mindLabel`), what it holds where its hands are not empty, the front foot, physique and attributes
  * set, and the skills it holds beyond or lacks against its character's, among those offered.
  */
 export function describe(c: Configuration, { body = true } = {}): string {
@@ -405,6 +405,7 @@ export function describe(c: Configuration, { body = true } = {}): string {
     ...body ? [character.label] : [],
     mindLabel(c, loadout),
     ...c.loadout.every((hand) => hand === "empty") ? [] : [`holding ${c.loadout.join(" and ")}`],
+    ...c.front ? [`${c.front} foot forward`] : [],
     ...set(c.physique),
     ...set(c.attributes),
     // A skill its holding is not offered (a weapon's, in empty hands) is never used, and says nothing.

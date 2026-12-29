@@ -6,6 +6,9 @@ export type Side = "left" | "right";
 /** Bilateral anatomy, in left-to-right order. */
 export const SIDES: readonly Side[] = Object.freeze(["left", "right"]);
 
+/** Whether `value` names a side. */
+export const isSide = (value: unknown): value is Side => value === "left" || value === "right";
+
 /** The anatomical side across from `side`. */
 export const otherSide = (side: Side): Side => side === "left" ? "right" : "left";
 

@@ -45,6 +45,7 @@ import type { StudyFact } from "../../../hub/model.ts";
 import type { Subject } from "../../evaluation/evaluation.ts";
 import type { FeetMean, FeetMeasure } from "../../evaluation/feet.ts";
 import { characterNamed, modelCharacter, modelHolding, NO_VARIATION, type BodyModel } from "../../core/bodies/models.ts";
+import type { Side } from "../../core/bodies/bilateral.ts";
 import type { Loadout } from "../../core/bodies/items/carried.ts";
 import { defaultMind, FIGHT_ENTRY, GAME, isKind, MINDS, modelRefusal, partLookup, partOf, skillsFor } from "../catalog.ts";
 import type { MindConfig } from "../../minds/catalog/config.ts";
@@ -55,7 +56,7 @@ import { skillsToday } from "../../game/skill-link.ts";
 
 /**
  * What a fighter is made of: its mind a preset's id (`MINDS`) or the Mind's config itself, as the
- * game's Mind editor builds it (`namedMind`); its loadout `[left, right]`.
+ * game's Mind editor builds it (`namedMind`); its loadout `[left, right]`; and the foot it keeps ahead, absent where none is chosen.
  */
 export interface Configuration {
   readonly body: string;
@@ -63,6 +64,7 @@ export interface Configuration {
   readonly attributes: Readonly<Record<string, number>>;
   readonly loadout: readonly string[];
   readonly skills: readonly string[];
+  readonly front?: Side;
   readonly mind: string | MindConfig;
 }
 
@@ -463,7 +465,8 @@ export function boutRefusal(c: Configuration): string | null {
   const tuned = tuningRefusal(mind);
   if (tuned) return tuned;
   const loadout = { left: c.loadout[0], right: c.loadout[1] } as Loadout;
-  return modelRefusal({ model: c.body as BodyModel, loadout, attributes: c.attributes, skills: c.skills }, mind, FIGHT_ENTRY);
+  const { attributes, skills, front } = c;
+  return modelRefusal({ model: c.body as BodyModel, loadout, attributes, skills, front }, mind, FIGHT_ENTRY);
 }
 
 /**
@@ -479,7 +482,7 @@ export function boutSearch(left: Configuration, right: Configuration, gap: numbe
     const refused = typeof c.mind === "string" ? null : tuningRefusal(c.mind);
     if (refused) throw new Error(refused);
     writeFighter(query, side, {
-      character: modelCharacter(c.body as BodyModel), attributes: c.attributes, skills: c.skills, appearance: "default",
+      character: modelCharacter(c.body as BodyModel), attributes: c.attributes, skills: c.skills, front: c.front, appearance: "default",
       loadout: { left: c.loadout[0], right: c.loadout[1] } as Loadout, ...typeof c.mind === "string"
         ? { control: c.mind, mind: null } : { control: null, mind: c.mind },
     });
@@ -514,11 +517,11 @@ export function variationsOf(c: Configuration): string[] | null {
  * their reading name (`research/minds/entrants.mjs`): one on a preset by its name
  * (`mind/body/left,right`, each `+skill/variation` its character holds, `variedSubjects`); one
  * with a mind or attributes of its own whole, `id` the mind's part of its name. Null for a physique
- * set or an unavailable choice.
+ * or a front foot set, which no subject says, or an unavailable choice.
  */
 export function entrantOf(c: Configuration, id: string): string | Subject | null {
   const variations = variationsOf(c);
-  if (Object.keys(c.physique).length || !variations) return null;
+  if (Object.keys(c.physique).length || c.front !== undefined || !variations) return null;
   const at = `${c.body}/${c.loadout.join(",")}`;
   if (typeof c.mind === "string" && !Object.keys(c.attributes).length) {
     return `${c.mind}/${at}${variations.map((name) => `+${name}`).join("")}`;

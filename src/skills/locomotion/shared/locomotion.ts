@@ -38,7 +38,7 @@ export const legsReadiness = (view: Pick<BodyView, "down">): Readiness => view.d
  * **A carriage**: a fighting pose the legs hold standing, as data. `width`, the soles' middles'
  * distance apart across the heading, m, which a walk keeps as its steps' width (`StepTuning.width`);
  * null for the feet where they stand and the walk's own width (the square balance the body is built
- * in). `stagger`, how far the `lead` foot's sole stands ahead of the other's along the heading, m,
+ * in). `stagger`, how far the front foot's sole (`WalkOptions.front`) stands ahead of the other's along the heading, m,
  * which a walk does not keep. `lower`, the centre of mass's lowering under its reference height, m,
  * the same on every body: what the square balance and the staggered carriage were tuned and measured
  * at.
@@ -46,19 +46,18 @@ export const legsReadiness = (view: Pick<BodyView, "down">): Readiness => view.d
 export interface Carriage {
   readonly width: number | null;
   readonly stagger: number;
-  readonly lead: Side;
   readonly lower: number;
 }
 
 /**
  * **The carriages**, by name (`CarriageName`): the square balance the body is built in; and the
- * staggered carriage, the left foot 0.4 m ahead of the right, the soles 0.25 m apart across the
+ * staggered carriage, the front foot 0.4 m ahead of the other, the soles 0.25 m apart across the
  * heading, the centre 0.1 m lower, what the walk's `staggered` record holds, the back step sways
  * in, and a strike's profile is measured in beside square. Another is one entry here.
  */
 export const CARRIAGES = deepFreeze({
-  square: { width: null, stagger: 0, lead: "left", lower: BALANCE_LOWER },
-  staggered: { width: .25, stagger: .4, lead: "left", lower: .1 },
+  square: { width: null, stagger: 0, lower: BALANCE_LOWER },
+  staggered: { width: .25, stagger: .4, lower: .1 },
 } satisfies Readonly<Record<string, Carriage>>);
 
 /** **A carriage's name** (`CARRIAGES`): what a config and a legs goal name a carriage by. */
@@ -217,6 +216,8 @@ interface WalkOptions {
   readonly turns?: "stepping";
   /** The carriage it holds where a legs goal asks none, by name (`CARRIAGES`); square where none. */
   readonly carriage?: CarriageName;
+  /** The foot a carriage with one ahead has ahead (`frontOf`). */
+  readonly front: Side;
   /**
    * What a stop sets that carriage's footing about: `feet`, the middle of the soles, which sway never moves, feet each within a
    * quarter sole's length of their places staying; the centre of mass where none, whatever foot the weight is over.
@@ -338,6 +339,7 @@ export function locomotion(
     turnStep,
     turns,
     carriage: own = "square",
+    front,
     stands,
     builtFooting,
     stepwise = false,
@@ -702,7 +704,7 @@ export function locomotion(
     const fz = cos(h);
     const rx = cos(h);
     const rz = -sin(h);
-    const ahead = (side: Side) => (side === carriage.lead ? carriage.stagger : -carriage.stagger) / 2;
+    const ahead = (side: Side) => (side === front ? carriage.stagger : -carriage.stagger) / 2;
     const across = (side: Side) => side === "left" ? -width / 2 : width / 2;
     const at = (side: Side): readonly [number, number] =>
       [c.x + rx * across(side) + fx * ahead(side), c.z + rz * across(side) + fz * ahead(side)];

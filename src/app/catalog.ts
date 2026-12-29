@@ -2,9 +2,9 @@ import { isRefused } from "../core/refusal.ts";
 import type { MindConfig } from "../minds/catalog/config.ts";
 import characters from "../../assets/characters/characters.json" with { type: "json" };
 import {
-  BODY_MODELS, characterNamed, CHARACTERS, modelCharacter, modelHoldingChecked, type BodyModel,
+  BODY_MODELS, characterNamed, CHARACTERS, modelCharacter, resolveCharacterChecked, type BodyModel,
 } from "../core/bodies/models.ts";
-import { loadoutKey, readLoadout, type Loadout } from "../core/bodies/items/carried.ts";
+import { loadoutKey, readLoadout, withLoadoutChecked, type Loadout } from "../core/bodies/items/carried.ts";
 import type { BodyAsked } from "../game/context.ts";
 import { catalogOf, type Catalog, type EntryRule } from "../minds/catalog/catalog.ts";
 import { toolkitLists } from "./toolkit.ts";
@@ -75,10 +75,14 @@ export function defaultMind(model: BodyModel, loadout: Loadout, character: strin
  * only with one loadout says so in a part's `fits`, and is offered with no other.
  */
 export function modelRefusal(
-  { model, loadout, attributes, skills }: BodyAsked,
+  { model, loadout, attributes, skills, front }: BodyAsked,
   mind: MindConfig,
   entry: readonly EntryRule[],
 ): string | null {
-  const spec = modelHoldingChecked(model, loadout, attributes, skills);
+  const character = resolveCharacterChecked({
+    model, ...attributes ? { attributes } : {}, ...skills ? { skills } : {}, ...front ? { front } : {},
+  });
+  if (isRefused(character)) return character.refused;
+  const spec = withLoadoutChecked(character.spec, loadout);
   return isRefused(spec) ? spec.refused : GAME.stageRefusal(spec, mind, entry);
 }

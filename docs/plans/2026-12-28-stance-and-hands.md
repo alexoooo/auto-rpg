@@ -3,7 +3,7 @@
 **Planned 2026-12-28.** The owner, before weapons are developed: "I want something simple and general that also supports two-handed and
 dual-wield. Maybe the stance needs to be configurable for left/right forward." Of the buckler: "is there a bug in the trial or related code?"
 
-Three faults go first, so that no weapon is trained on top of them. **No weapon is trained here, and no weapon is added.**
+Three faults go first, so that no weapon is trained on top of them; the first, a left foot always ahead, is mended (step 1). **No weapon is trained here, and no weapon is added.**
 
 **It is a change of code alone.** The owner: "i want to be able to implement the plan without running any large calculations". Nothing is measured, trained, fitted or
 played in numbers: what is stored is read another way. Steps 1 to 3 move no fight of today's; step 4 alone is meant to, and is a commit of its own.
@@ -13,7 +13,6 @@ played in numbers: what is stored is read another way. Steps 1 to 3 move no figh
 | Fault | Where |
 | --- | --- |
 | One failed turn in 56 says a walk cannot turn at that speed, nor at any faster one | `fastest` (`research/skills/locomotion/walk/walk-envelope.mjs`), `envelopeHolding` (`src/skills/locomotion/shared/measured.ts`) |
-| The left foot is always ahead, whichever hand holds the weapon | `CARRIAGES[...].lead`, read by `footingOf` (`src/skills/locomotion/shared/locomotion.ts`) |
 | An item 1 g heavier than one measured is unknown to the Mind, and so is the same item in the other hand | `holdsAlike` (`src/skills/framework/profile/numbers.ts`), read by `nearestBody` (`measured-body.ts` beside it) |
 
 What the Warrior's turning was measured at on `balance/wheeling`, rad/s, which he reads today on `balance/quickening` (`MEASURED_AS`), itself
@@ -58,57 +57,25 @@ A hand is then the **front** hand or the **back** hand, never the left or the ri
 
 ## The steps, in order
 
-### 1. The front foot is a setting of the fighter
+### 1. The front foot is a setting of the fighter: done
 
-**The rule is one function**, in a new file `src/core/bodies/front.ts`:
+`frontOf` (`src/core/bodies/front.ts`) says which foot leads: the fighter's own choice (`BodySpec.front`), else the shield's side, else the side
+away from his one weapon, else the left. A left-handed fighter so mirrors a right-handed one without being told. No case of the fingerprint
+moved, and no row of the inventory.
 
-```ts
-/** The foot a body of `spec` keeps ahead in a stance that has one ahead: its own choice, else by what it holds. */
-export function frontOf(spec: Pick<BodySpec, "front" | "held">): Side;
-/** Whether `hand` of `spec` is on the side of its front foot. */
-export const placeOf = (spec: Pick<BodySpec, "front" | "held">, hand: Side): "front" | "back" => hand === frontOf(spec) ? "front" : "back";
-```
+The choice shows where he stops: walking, he sets his feet by his steps. So two bouts that differ in the front foot alone are the same bout
+until he first stands still.
 
-Where he has chosen none (`BodySpec.front` absent), the first of these that applies:
-
-1. One hand holds a shield and the other does not: the shield's side.
-2. One hand holds a weapon and the other is empty: the other side.
-3. The left.
-
-So a right-handed fighter stands as he does today, and a left-handed one is his mirror image without being told.
-
-**Who reads it:** the walk hands it to its legs (`src/skills/locomotion/walk/index.ts`), and `footingOf` reads it there. `Carriage.lead` goes. The back
-step and the retreat find the rear foot from where the feet stand, so they need nothing.
-
-**Where it is chosen**, each a word that is left out when nothing is chosen, so every stored fight, fighter and link stays what it was:
-
-| Place | What it gets |
-| --- | --- |
-| `Fighter` (`src/game/fighter.ts`) | `front`, laid on the body by `fighterBody` |
-| a character (`assets/characters/characters.json`) | `front`, checked as the file loads (`CHARACTER_WORDS`) |
-| an address (`src/game/fighter-link.ts`) | `<scope>.front=left` or `right` |
-| a bout's recipe (`DuelRecipe`) | `fronts`, a side for each fighter that chose one; read by `duelBody`, written by `duelOf` |
-| the hub's fighter (`Configuration`, `boutRefusal` and `boutSearch`, `src/app/hub/facts.ts`; `bodyKey`, `hub/server.mjs`) | `front`, which may be absent. `boutSearch` drops a field it does not list and says nothing, so a bout's link is read to see it there |
-| whether a Mind can play a body (`BodyAsked`, `src/game/context.ts`) | `front`, so the body asked about is the one that fights |
-| a reel's cases (`SHOWN`, `src/app/browser/arena/case-link.ts`) | `fronts` |
-| the player's setup (`src/app/browser/ui/player-setup.ts`) | "Front foot": By what he holds, Left, Right; beside the items, in the Arena and the Crypt |
-
-Picking another character drops the front foot with the skills and the Mind (`pickCharacter`). `duelSpec` builds a body again where a recipe names `surfaces`, and
-lays the front foot on it too.
-
-The picker is shown for a fighter whose walk has a foot ahead (`WALK_PART.carriage`). The Rogue and the Skeleton stand square, so they have none.
-
-**What moves:** a fighter with a weapon in the left hand alone, or with a shield in the right hand and none in the left. That is meant.
-
-Until step 2 lands, a fighter with his right foot forward is read by his Mind as if it were his left. So the two land one after the other, and are tried out after both.
-
-*Done when* no file under `src/skills/` or `src/minds/` says which foot leads.
+Until step 2 lands, a fighter with his right foot forward is read by his Mind as if it were his left. So the two are tried out after both.
 
 ### 2. What is stored is read by front and back hand
 
-**One helper beside `frontOf`** swaps a limb's name for a body with its right foot forward, and leaves it for the rest:
+**Two helpers beside `frontOf`**: one says whether a hand is the front or the back one, the other swaps a limb's name for a body with its right
+foot forward, and leaves it for the rest:
 
 ```ts
+/** Whether `hand` of `spec` is on the side of its front foot. */
+export const placeOf = (spec: Pick<BodySpec, "front" | "held">, hand: Side): "front" | "back" => hand === frontOf(spec) ? "front" : "back";
 /** `name`, a limb of `spec`, as it is called on the body everything was measured on, which has its left foot forward. */
 export const asMeasured = (spec: Pick<BodySpec, "front" | "held">, name: string): string => frontOf(spec) === "left" ? name : opposite(name);
 ```

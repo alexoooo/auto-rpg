@@ -56,7 +56,7 @@ export function readReel(hash: string): LinkedReel | Refused | null {
 
 /** The recipe's fields the pickers show (`caseSearch`). */
 const SHOWN: ReadonlySet<string> = new Set([
-  "left", "right", "characters", "level", "gap", "capSeconds", "loadouts", "attributes", "steadiness", "haste", "skills", "minds",
+  "left", "right", "characters", "level", "gap", "capSeconds", "loadouts", "fronts", "attributes", "steadiness", "haste", "skills", "minds",
 ] satisfies (keyof DuelRecipe)[]);
 
 /** What `recipe` sets that the pickers do not show, by its field's name: every field but those they show. */
@@ -73,11 +73,11 @@ export function caseSearch(recipe: DuelRecipe): string {
   if (recipe.capSeconds !== undefined) query.set("cap", String(recipe.capSeconds));
   const fighters = duelFighters(recipe, defaultMind);
   for (const side of SIDES) {
-    const { skills, ...fighter } = fighters[side];
+    const { skills, front, ...fighter } = fighters[side];
     const played = recordingKey(fighter.mind);
     const control = Object.keys(MINDS).find((id) => recordingKey(MINDS[id]!.config) === played)
       ?? defaultControl(recipe[side], fighter.loadout, fighter.character);
-    writeFighter(query, side, { ...fighter, skills: skills ?? undefined, control, appearance: "default" });
+    writeFighter(query, side, { ...fighter, skills: skills ?? undefined, front, control, appearance: "default" });
   }
   return fighterSearch(query);
 }

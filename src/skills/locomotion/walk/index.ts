@@ -1,5 +1,6 @@
 import { chosenVariation, varied, type Varied } from "../../framework/variations.ts";
 import type { Body } from "../../../control/body.ts";
+import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import { SUPPORT_REFERENCE } from "../../../control/support-reference.ts";
 import { soleRefusal } from "../../../control/support.ts";
 import type { GaitPart } from "../../framework/locomotion-part.ts";
@@ -37,6 +38,12 @@ const RECORDS: Readonly<Record<string, WalkRecord>> = deepFreeze({
 
 /** The carriage the walk of `variation` as `config` sets it stands in (`CARRIAGES`): its config's, else its record's. */
 const carriageOf = (config: WalkLegsConfig, variation: string): CarriageName => config.carriage ?? RECORDS[variation]!.carriage!;
+
+/** Whether a body of `spec` walks with one foot ahead of the other (`frontOf`). */
+export function walksStaggered(spec: BodySpec): boolean {
+  const variation = chosenVariation(spec, "walk", { kind: "walk" });
+  return variation !== undefined && Object.hasOwn(RECORDS, variation) && CARRIAGES[carriageOf({ kind: "walk" }, variation)].stagger > 0;
+}
 
 /** The variation whose measurements the walk of `variation` goes by (`WalkRecord.measured`). */
 const measuredAs = (variation: string): string => RECORDS[variation]!.measured ?? variation;

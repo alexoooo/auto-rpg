@@ -1,4 +1,5 @@
 import type { AttributeOverrides } from "../core/bodies/character-attributes.ts";
+import type { Side } from "../core/bodies/bilateral.ts";
 import { withLoadoutChecked, type Loadout } from "../core/bodies/items/carried.ts";
 import { characterNamed, resolveCharacterChecked, type BodyModel, type ResolvedCharacter } from "../core/bodies/models.ts";
 import type { BodySpec, SkillChoices } from "../core/bodies/spec/body.ts";
@@ -19,6 +20,8 @@ export interface Fighter {
   /** In place of its character's own; null keeps those. */
   readonly skills: SkillChoices | null;
   readonly loadout: Loadout;
+  /** The foot it keeps ahead; absent, its character's own or by what it holds (`frontOf`). */
+  readonly front?: Side;
   readonly mind: MindConfig;
 }
 
@@ -42,8 +45,10 @@ export function plainFighter(context: GameContext, name: string, loadout: Loadou
 
 /** `fighter`'s body, or why there is none. */
 export function fighterBody(fighter: FighterBody): MadeBody | Refused {
-  const { character: name, attributes, skills, loadout } = fighter;
-  const character = resolveCharacterChecked({ model: fighterModel(fighter), character: name, attributes, ...skills ? { skills } : {} });
+  const { character: name, attributes, skills, loadout, front } = fighter;
+  const character = resolveCharacterChecked({
+    model: fighterModel(fighter), character: name, attributes, ...skills ? { skills } : {}, ...front ? { front } : {},
+  });
   if (isRefused(character)) return character;
   const spec = withLoadoutChecked(character.spec, loadout);
   return isRefused(spec) ? spec : { character, spec };

@@ -3,7 +3,7 @@
  * strength as the sum of its parts' worth, fitted to every bout of the record's fighters at once,
  * and its compute as the product of its parts' costs. A part is a skill it holds, the kind of its
  * Mind, a setting of that Mind set otherwise than the body's default, its body, its loadout, a
- * physique or attribute it sets. Every bout tells of every part either side holds, so a part's worth
+ * front foot, physique or attribute it sets. Every bout tells of every part either side holds, so a part's worth
  * is read from all the fighters that held it, not from one configuration's own bouts.
  *
  * Strength: P(a beats b) = 1 / (1 + 10^((s_b - s_a) / 400)), s the sum of the parts' worth in
@@ -48,7 +48,7 @@ function settingsOf(c: Configuration): string[] {
 /** The parts of configuration `c`, each a name: `kind: what`. */
 export function partsOf(c: Configuration): string[] {
   return [
-    `body: ${c.body}`, `holding: ${c.loadout.join(" and ")}`,
+    `body: ${c.body}`, `holding: ${c.loadout.join(" and ")}`, ...c.front ? [`front foot: ${c.front}`] : [],
     ...Object.entries(c.physique).map(([key, value]) => `physique: ${key} ${value}`),
     ...Object.entries(c.attributes).map(([key, value]) => `attribute: ${key} ${value}`),
     `mind: ${mindOf(c)?.kind ?? String(c.mind)}`, ...settingsOf(c), ...c.skills.map((skill) => `skill: ${skill}`),

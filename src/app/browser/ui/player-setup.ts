@@ -7,12 +7,13 @@ import type { BodySpec, SkillChoices } from "../../../core/bodies/spec/body.ts";
 import type { StoredKey } from "../../../core/data/store.ts";
 import { isRefused } from "../../../core/refusal.ts";
 import { appearanceFor, appearancesFor, type Appearance } from "../../../game/appearance/appearance.ts";
-import { SIDES, type Side } from "../../../core/bodies/bilateral.ts";
+import { isSide, SIDES, type Side } from "../../../core/bodies/bilateral.ts";
 import { characterLoadout } from "../../../game/model-loadouts.ts";
 import type { Fighter, FighterBody } from "../../../game/fighter.ts";
 import type { LinkedFighter } from "../../../game/fighter-link.ts";
 import type { EntryRule } from "../../../minds/catalog/catalog.ts";
 import type { MindConfig } from "../../../minds/catalog/config.ts";
+import { walksStaggered } from "../../../skills/locomotion/walk/index.ts";
 import { MINDS, partOf, skillsFor, treeData, treeObeys } from "../../catalog.ts";
 import { DUMMY, frontierFor, styleOf, type FrontierFighter } from "../../frontier.ts";
 import { mindKey, mindOf } from "../../hub/facts.ts";
@@ -71,6 +72,9 @@ export class PlayerSetup {
   /** What each hand holds, and the row the two pickers stand in. */
   private readonly hands: Record<Side, HTMLSelectElement>;
   private readonly equipment = document.createElement("div");
+  /** The foot it keeps ahead, beside its hands, shown for a body that walks with one ahead (`walksStaggered`). */
+  private readonly frontField = field("Front foot");
+  private readonly frontPicker = document.createElement("select");
   /** The mind's tree (`mindEditor`), its preset's until changed, folded under "Mind". */
   private readonly settings = document.createElement("details");
   private readonly editor;
@@ -120,6 +124,11 @@ export class PlayerSetup {
     this.equipment.className = "contender-equipment";
     picks.append(this.equipment, this.controller);
     this.hands = { left: this.handPicker("left", chosen.loadout), right: this.handPicker("right", chosen.loadout) };
+    this.frontPicker.setAttribute("aria-label", `${label.toLowerCase()} fighter's front foot`);
+    this.frontPicker.append(option("", "Automatic"), option("left", "Left"), option("right", "Right"));
+    this.frontPicker.value = chosen.front ?? "";
+    this.frontField.append(this.frontPicker);
+    this.equipment.append(this.frontField);
 
     const summary = document.createElement("summary");
     this.settings.className = "settings";
@@ -147,6 +156,10 @@ export class PlayerSetup {
         this.refresh();
       });
     }
+    this.frontPicker.addEventListener("change", () => {
+      this.frontPicker.blur();
+      this.refresh();
+    });
     this.refresh();
     select.addEventListener("change", () => this.pickCharacter(select.value));
     this.appearancePicker.addEventListener("change", () => this.appearancePicked());
@@ -178,16 +191,23 @@ export class PlayerSetup {
     return { left: this.hands.left.value as typeof CARRIED[number], right: this.hands.right.value as typeof CARRIED[number] };
   }
 
+  /** The foot chosen to be kept ahead; undefined where none is, or the body walks with none ahead. */
+  private get front(): Side | undefined {
+    const { value } = this.frontPicker;
+    return isSide(value) ? value : undefined;
+  }
+
   /** Saves the explicit choices for `character`, which can be redrawn in the Arena, under `scope` (`writeFighter`). */
   write(query: URLSearchParams, scope: string, character = this.character): void {
-    const { attributes, skills, control, mind, appearance } = this;
-    writeFighter(query, scope, { character, attributes, skills, loadout: this.loadout(), control, mind, appearance });
+    const { attributes, skills, front, control, mind, appearance } = this;
+    writeFighter(query, scope, { character, attributes, skills, loadout: this.loadout(), front, control, mind, appearance });
   }
 
   /** The body the game builds for `character`: the chosen preset's attributes, the scenario's over them and the person's over both. */
   private body(character: string): FighterBody {
     const attributes = controlCharacter(this.control, { ...this.host.base, ...this.attributes });
-    return { character, attributes, skills: this.skills ?? null, loadout: this.loadout() };
+    const { front } = this;
+    return { character, attributes, skills: this.skills ?? null, loadout: this.loadout(), ...front ? { front } : {} };
   }
 
   /** The fighter the game fields: the picked character's body (`body`) under the mind its panel shows. */
@@ -197,8 +217,8 @@ export class PlayerSetup {
 
   /** The body of `character` as it and its portrait are resolved. */
   private characterConfig(character: string): CharacterConfig {
-    const { attributes, skills } = this.body(character);
-    return { model: characterNamed(character).model, character, attributes, ...skills ? { skills } : {} };
+    const { attributes, skills, front } = this.body(character);
+    return { model: characterNamed(character).model, character, attributes, ...skills ? { skills } : {}, ...front ? { front } : {} };
   }
 
   /** Validate the draft for the character about to play, which can be redrawn in the Arena. */
@@ -255,6 +275,9 @@ export class PlayerSetup {
       if (!holds) picker.value = "empty";
     }
     const loadout = this.loadout();
+    const staggered = walksStaggered(this.editorSpec());
+    this.frontField.hidden = !staggered;
+    if (!staggered) this.frontPicker.value = "";
     const previous = this.control;
     let choices: readonly string[];
     try {
@@ -351,7 +374,8 @@ export class PlayerSetup {
         control: typeof c.mind === "string" ? c.mind : fallback,
         fighter,
         name: `${styleOf(config) ?? label} · ${rating}`,
-        plays: mindKey(config) === mind && skillsKey(c.skills) === held && key(Object.entries(c.attributes).map(String)) === attributes,
+        plays: c.front === this.front && mindKey(config) === mind && skillsKey(c.skills) === held
+          && key(Object.entries(c.attributes).map(String)) === attributes,
       };
     });
     const list = [...this.dummy ? [preset(DUMMY, CONTROLS[DUMMY]!)] : [], ...rated.length ? rated : [preset(fallback, "Default")]];
@@ -370,13 +394,14 @@ export class PlayerSetup {
 
   /**
    * Another controller is picked: its preset's tree is shown. A frontier fighter picked brings its
-   * skills, attributes and mind, a preset's or its own.
+   * skills, front foot, attributes and mind, a preset's or its own.
    */
   private controlPicked(): void {
     this.controlPicker.blur();
     const picked = this.controlPicker.selectedOptions[0]?.dataset.fighter;
     const fighter = this.rated().find((one) => one.fighter === picked);
     if (fighter) {
+      this.frontPicker.value = fighter.configuration.front ?? "";
       this.skills = Object.freeze([...fighter.configuration.skills]);
       this.skillPanel.set(this.character, this.skills);
       this.attributes = { ...fighter.configuration.attributes };
@@ -388,7 +413,7 @@ export class PlayerSetup {
   }
 
   /**
-   * Another character is picked: it starts from its own looks and skills, holding its own items where it has any, with the
+   * Another character is picked: it starts from its own looks, skills and front foot, holding its own items where it has any, with the
    * side's attributes.
    */
   pickCharacter(character: string): void {
@@ -396,6 +421,7 @@ export class PlayerSetup {
     this.appearance = "default";
     this.attributePanel.set({ model: this.model(), character: this.character, attributes: this.attributes });
     this.skills = undefined;
+    this.frontPicker.value = "";
     if (characterNamed(character).items !== undefined) {
       const own = characterLoadout(character);
       for (const hand of SIDES) this.hands[hand].value = own[hand];
