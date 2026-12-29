@@ -142,28 +142,26 @@ function made(
  *   times a trial where 3.8. Held higher alone, 4.9 mm a m/s: 2.86 s and 13 of 800 down, 8 tripping at about 3 m/s on a landing whose
  *   knee had all but straightened. Retracted alone, on one draw set: 2.98 s, 4 of 160 down where 2. Retracted at 1 m/s, 24 down, its
  *   stops sinking under a body run lower; held from sooner in its swing (`RUN_HOLD` 0.5), 2.32 s but 18 down, its swing stubbing.
+ * - Its trunk leans the way it goes (`leans`), its head ahead of its hips: asked upright, its legs' swing tipped it back in flight.
  */
 const SPRINT: StepTuning = {
   ...BALANCE_STEP, fallsToStart: true, holdsHeading: true, standsAsLanded: true, recoveryLever: 0.6,
   catch: { longest: 1.4, effort: 0.8, reach: 0.1 }, push: 1.5, rise: 0.025, flies: true, accel: 4, heightAtPace: 0.003, retracts: 0.5,
+  leans: 0.08,
 };
 
-/** The sprinting run's stride leaning into it (`StepTuning.leans`). */
-const LEANING: StepTuning = { ...SPRINT, leans: 0.08 };
-
-/** `config` with a sprinting run's `stride` under its own. */
-const sprinting = (config: RunConfig, stride = SPRINT): RunConfig =>
-  ({ ...config, tuning: { ...config.tuning, stride: { ...stride, ...config.tuning?.stride } } });
+/** `config` with a sprinting run's stride (`SPRINT`) under its own. */
+const sprinting = (config: RunConfig): RunConfig =>
+  ({ ...config, tuning: { ...config.tuning, stride: { ...SPRINT, ...config.tuning?.stride } } });
 
 /**
- * The walk and run's variations: the run; the sprinting run, balance's own steps the whole way (`SPRINT`), holding its stop; the
- * jogging run, the sprinting run begun and ended at the balance's walk, which turns its corners; and that one leaning into it (`LEANING`).
+ * The walk and run's variations: the run; the sprinting run, balance's own steps the whole way (`SPRINT`), holding its stop; and the
+ * jogging run, the sprinting run begun and ended at the balance's walk, which turns its corners.
  */
 const VARIATIONS = {
   "run": (body: Body, config: RunConfig) => made(body, config),
   "sprint": (body: Body, config: RunConfig) => made(body, sprinting(config), { walks: true }),
   "jogging": (body: Body, config: RunConfig) => made(body, sprinting(config), { walks: true, slow: BALANCE_STEP }),
-  "leaning": (body: Body, config: RunConfig) => made(body, sprinting(config, LEANING), { walks: true, slow: BALANCE_STEP }),
 };
 
 /**

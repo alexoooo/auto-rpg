@@ -61,9 +61,10 @@ walking. *Shown on the drill.* Asked to stand instead, 1.1; braked but not facin
 he took 6.1 s and fell on 13, and braking first 7.3 s and 2. The Crypt's way out is such a way: 7.3 s for 7.8 with falls on 10 of 68 for 3 (`fix-my8er11k`).
 His Mind prices the jog the quicker on every such way, and .5 s too quick over any: it is priced as at speed at once from a stand or a corner.
 
-- **A run leant into, its trunk held through the flight** (`run/leaning`, a setting): asked upright and held by nothing in the air, the trunk was tipped back by the legs'
+- **A run leant into, its trunk held through the flight** (`StepTuning.leans`, how `run/sprint` and `run/jogging` run): asked upright and held by nothing in the air, the trunk was tipped back by the legs'
   swing, his head 10 degrees behind his hips at a jog of 2.4 m/s and 6 behind at 2.7. Leant .08 rad for each m/s past 1 and held in flight as on the ground, it rides 2 and 8 degrees
-  ahead, at the same speed. It is not why his run falls: told new ways, 192 runs of 40 s, he falls in .198 of them for .182 (.016 ± .082 more); leant .12, .245. *Shown on the drill.*
+  ahead, at the same speed. It is not why his run falls: told new ways, 192 runs of 40 s, he falls in .198 of them for .182 (.016 ± .082 more); leant .12, .245. In 384 bouts he falls no more, .234, and in 144 Crypt
+  starts .90 a run for .75 (.15 ± .33), won .97 for .97 (`fix-my91wbn0`). *Shown.*
   His pelvis still rides about 20 degrees back. In the air it turns back 170 rad/s² harder than the solve finds, with nothing touching him; the torque that would explain it is
   too scattered to name (17 N m at the lumbar joint, sd 125, 173 steps). Neither his joints' stops nor his leg's sweep is the cause. *Counted.*
 - **A run begun once a walk goes .9 m/s** (`RUNS_FROM`): begun from the first step, 12 of 96 straight ways fell, from there 1 or 2. *Repeated.*
