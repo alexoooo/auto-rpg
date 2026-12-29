@@ -45,3 +45,35 @@ test("jogging to a corner, he has slowed by it", async () => {
   const mean = speeds.reduce((sum, one) => sum + one, 0) / speeds.length;
   assert.ok(mean < 1.5, `he comes to it at ${speeds.map((one) => one.toFixed(2))} m/s`);
 });
+
+/** Whether the Warrior falls, jogging at 2 m/s for 2.5 s and then told to go `turn` rad aside for 3 s, set off after `wait` s. */
+async function turnedAside(wait, turn) {
+  const ahead = { x: 0, z: 1 };
+  const aside = { x: Math.sin(turn), z: Math.cos(turn) };
+  const on = (direction) => ({ move: { kind: "direct", direction }, face: direction, pace: 2, gait: "run" });
+  const built = await loneWorld(CONTEXT).build({ kind: "lone", engine: DEFAULT_ENGINE, lone: {
+    floorSize: 400,
+    model: "man",
+    skills: characterSkills("man", ["walk/turning", "run/jogging"]),
+    mind: CONTEXT.catalog.minds["option-tuned"].config,
+    script: [{ at: 0, orders: { move: null, face: ahead } }, { at: wait, orders: on(ahead) }, { at: wait + 2.5, orders: on(aside) }],
+  } });
+  assert.equal(built.refused, undefined);
+  const { world, body: { body } } = built;
+  try {
+    for (let step = 0; step < (wait + 5.5) * world.hz; step++) {
+      world.step(1);
+      if (body.down) return true;
+    }
+    return false;
+  } finally { built.dispose(); }
+}
+
+/**
+ * Told another way as he jogged, he was asked it at once: his flying steps took him on the way he went, faster, and he sank and fell.
+ */
+test("jogging, told a way aside, he keeps his feet", async () => {
+  const falls = [];
+  for (const wait of [1.5, 1.56, 1.62]) for (const turn of [-2, 2]) falls.push(await turnedAside(wait, turn));
+  assert.ok(falls.filter(Boolean).length <= 1, `he falls on ${falls.filter(Boolean).length} of ${falls.length}`);
+});

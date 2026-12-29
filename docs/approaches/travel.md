@@ -54,6 +54,13 @@ braked at .3 m/s² for .4, its walk's turns for its run's, slowed until he goes 
 outside foot planted further out (26 to 44 of 48 fell), a slower top pace, .8 m/s onto the way, a lag stated beside the braking,
 the swing of the arms, the shoulders' twist, a narrower step.
 
+**Told another way as he runs, he brakes along the way he goes before he turns** (`BRAKES_FIRST`): asked the new way at once, his flying steps took
+him on the old one, faster, and he sank and fell. Told a new way each 1 to 3 s at 2 m/s, 96 runs of 40 s, he falls .25 times a minute for 8.55, as often as
+walking. *Shown on the drill.* Asked to stand instead, 1.1; braked but not facing the way he goes, 4.1; no run begun until he goes his way, 7.6.
+**On a short way with bends no run is quicker**: three legs of 1.6 to 3.2 m with turns of 15 to 70 degrees, 144 plays, he walks in 6.5 s and never falls; jogging
+he took 6.1 s and fell on 13, and braking first 7.3 s and 2. The Crypt's way out is such a way: 7.3 s for 7.8 with falls on 10 of 68 for 3 (`fix-my8er11k`).
+His Mind prices the jog the quicker on every such way, and .5 s too quick over any: it is priced as at speed at once from a stand or a corner.
+
 - **A run begun once a walk goes .9 m/s** (`RUNS_FROM`): begun from the first step, 12 of 96 straight ways fell, from there 1 or 2. *Repeated.*
 - **A new way turned onto at a walk's pace, by the run's steps** (`TURNS_ONTO`): 42 of 48 for 33 asked its run through its corners. *Shown.*
   By the walk's steps, 38 of 96 for 84; at .7 m/s, 75. *Shown.*
