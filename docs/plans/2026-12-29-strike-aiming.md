@@ -68,7 +68,7 @@ No character is given the new skills until step 5 says so.
 
 **What this takes in the code:**
 
-- **Each new skill is a strike in `STRIKES`**, made with today's executors and records and not a copy of them. Its part says `foretells: true` (`ExecutorPart`), which the shared executors
+- **Each new skill is a strike in `STRIKES`**, of those step 2 leaves, made with today's executors and records and not a copy of them. Its part says `foretells: true` (`ExecutorPart`), which the shared executors
   (`straight-drive.ts`, `swing.ts`, `kick.ts`) and the Option read. Without it every line runs as it does now.
 - **One Option for each skill** (`strike-punch`, `strike-kick`): it names no variation, so it throws each one the fighter has. A body without the skill gets no such Option, so every Mind may list it and no old fighter changes.
   A Mind written out whole in an old link has it not, as with any strike added.
@@ -132,7 +132,12 @@ The kick answers the same way:
 
 **Is the answer right?** The same tool, asked to `read`, throws each strike at a still and a walking foe, standing and lying, and compares the part foretold with the part met, beside today's guess, which is the part aimed at. The foes are the Warrior and the Crypt's skeleton.
 
-*Done when* the foretold part is met more often than the aimed one, for the kick and for each punch. Where a punch's is not, it is still built, and the message says so: step 5 decides, not this.
+*Done when* each strike has been read: whether the part foretold is met more often than the part aimed at, by more than twice the error.
+
+**A strike whose answer is no better stops here.** An Option that chooses by it would choose by a guess no better than today's, and this is where the plan is
+likeliest to fail: a foe's arm moves 13 cm between the throw and the touch, and an aim that weighs every part played level. No skill is made of it in
+step 4, what was made for it alone goes, and the approaches say what was read. The steps below are for the strikes that are left, and where none is,
+the plan ends with step 7.
 
 ### 3. The Option picks the part
 
@@ -190,7 +195,7 @@ About an hour and a half together. What is read: score, falls, time to clear, an
 
 ### 6. The weapons, and the other characters
 
-The same with a club and with a sword, once the owner adds them to `hub/focus.json`: measure the path, read whether it foretells, then armed bouts, before against after. The code is there from step 4, but **until a path is measured
+The same with a club and with a sword, once the owner adds them to `hub/focus.json`: measure the path, read whether it foretells, and only where it does (step 2), armed bouts, before against after. The code is there from step 4, but **until a path is measured
 Sword and Club cannot be picked**. The Rogue's and the Skeleton's Punch comes the same way.
 
 The club's second swing is named here, from a look at it: today's name, "at the trunk", says where it was aimed and nothing of how it moves.

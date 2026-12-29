@@ -13,7 +13,8 @@ Three faults go first, so that no weapon is trained on top of them. **No weapon 
 | The left foot is always ahead, whichever hand holds the weapon | `CARRIAGES[...].lead`, read by `footingOf` (`src/skills/locomotion/shared/locomotion.ts`) |
 | An item 1 g heavier than one measured is unknown to the Mind, and so is the same item in the other hand | `holdsAlike` (`src/skills/framework/profile/numbers.ts`), read by `nearestBody` (`measured-body.ts` beside it) |
 
-What the Warrior's turning was measured at on `balance/wheeling`, rad/s:
+What the Warrior's turning was measured at on `balance/wheeling`, rad/s, which he reads today on `balance/quickening` (`MEASURED_AS`), itself
+measured nowhere:
 
 | Walking at, m/s | .2 | .3 | .4 | .5 | .7 | 1 | 1.2 | 1.4 | 1.5 | 1.7 | 2 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -72,18 +73,24 @@ A balance that is given its heading a little at a time (`push`, `thrown`) is mea
 
 **In what order:**
 
-1. Commit the new trial, table and reading, with a variation `balance/turned` that is `wheeling` under another name. It reads its own rows,
-   and all else as `wheeling` does (`MEASURED_AS`: `turned: "wheeling"`, whose stops are its own). Nothing holds it, so the fingerprint moves in no case.
-2. `POST /measures { by, body: "man", balance: "turned", fits: ["envelope"], write: true }`, about ten minutes. It holds each item in the right
-   hand, the buckler now with its face outward. Commit the rows and put the new table in the message beside the one above.
+1. Commit the new trial, table and reading, with a variation `balance/turned` that is `quickening`, the balance he has, under another name. It
+   reads its own rows, and all else as `quickening` does (`MEASURED_AS`: `turned: "quickening"`). Nothing holds it, so the fingerprint moves in no case.
+   **Look first that `quickening` is still his** (`assets/characters/characters.json`): a copy of any other would be read for its balance and not for its table.
+2. `POST /measures { by, body: "man", balance: "turned", fits: ["envelope"], write: true }`. The hub measures him with empty hands alone, as
+   `hub/focus.json` has him; armed he goes on reading `wheeling`'s rows. Commit the rows and put the new table in the message beside the one above.
+   **His walks are measured with his turns**, now on his own balance. Where a way's fastest walk differs from `wheeling`'s, the message says so: the
+   bouts then read the two together, and they are taken or left together.
 3. Open it as a `fix`, `balance/turned` for the Warrior against him as he is: 144 starts of `/lapses` with `beside`, and 144 starts of the Crypt.
    About an hour and a half.
-4. Where neither reads surely worse, the rows become `wheeling`'s, `balance/turned` goes, and so does the old rule of the reading, for every
-   row. Dropping that rule moves two rows of `thrown`'s besides, a buckler's walk and a club's run, which no stock fighter reads.
-5. Where one does read worse, he plans better with a number that is too low. Then `wheeling` keeps its rows, `balance/turned` and its rows go, what was read is
-   told in the approaches, and the steps below go on: none of them needs this one.
+4. Where neither reads surely worse, the rows become `quickening`'s and `balance/turned` goes. The old rule of the reading stays for the rows
+   without `turnRates`, every armed one among them, and goes when the last of them is measured again: read each speed by itself, they would tell
+   one failed turn as a hole in the middle of the table.
+5. Where one does read worse, `balance/turned` and its rows go, what was read is told in the approaches, and the steps below go on: none of them
+   needs this one.
 
-*Done when* no speed's turn is 0 because of one or two trials, and a slow speed says nothing of a faster one.
+An item is measured so when the owner adds it to `hub/focus.json`, before its strikes are trained.
+
+*Done when* none of the empty-handed Warrior's turns is 0 because of one or two trials, and a slow speed says nothing of a faster one.
 
 ### 2. The front foot is a setting of the fighter
 
@@ -167,8 +174,11 @@ the item in the left hand and nothing in the right. The table has no left-handed
 
 **Two checks that the mirror is one.** Something that fails either still knows left from right; it is found and mended before step 4.
 
-1. `node scripts/fingerprint.mjs --only "^table man" --trials 40`. Each of the two lands as often as the same cell in the right hand, within
-   what 40 trials can tell. The physics is not a mirror to the last digit, so the poses will differ.
+1. `node scripts/fingerprint.mjs --only "^table man" --trials 40`. Each of the two has the mean value of the same cell in the right hand, and as
+   many of each outcome, within what 40 trials can tell. The physics is not a mirror to the last digit, so the poses will differ.
+   **Landing alone would not do**: the thrust landed none of 16 on 2026-12-29, so a mirror that fails would read 0 beside 0. Nor is a check known to see a
+   fault until it has seen one: it is played once with `frontOf` always answering the left, not committed, and must tell that from the right hand. Where it
+   cannot for one of the two, that one is compared by where its striking face passes the mark, m, trial by trial, its sides swapped.
 2. `POST /lapses` with the empty-handed Warrior, his right foot forward, `beside` himself as he is, 144 starts. Neither his wins nor his falls are surely
    different.
 
