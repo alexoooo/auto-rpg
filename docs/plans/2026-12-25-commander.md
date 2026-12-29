@@ -29,9 +29,8 @@ stays and the setting goes.
 
 - **Read** through the hub's Rootbound task, one foe against all, start by start on the 144 starts (seeds 1201 to 1344),
   both on one commit of main: wins, the longest gap without damage, how often he attacks a fallen foe while another stands
-  near, how often he changes foe, and compute a decision. Starts `reserved` and `fresh` stay unseen for the
-  [Crypt plan](2026-12-24-crypt.md). It waits for that plan to settle how a strike is priced, as choosing among foes is made
-  of those prices.
+  near, how often he changes foe, and compute a decision. [How a change is read there](../approaches/crypt.md#how-a-change-is-read) is settled, and so is how a strike
+  is priced, which choosing among foes is made of.
 - **Read 2026-12-25** on `9fdb63bff`, 144 starts: 126 won handed one foe, 122 choosing among all (−2.8 in a hundred, −11 to +6). He
   works on a fallen foe beside a standing one 1.2% of the fight for 6.9, changes foe 12.3 times a minute for 1.8, and loses .030 of a
   life more (.007 to .053). The longest gap is the same, 19 s. So one foe stays the default, and the setting stays until this is read again
