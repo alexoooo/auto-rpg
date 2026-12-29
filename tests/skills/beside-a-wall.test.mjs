@@ -4,9 +4,10 @@ import assert from "node:assert/strict";
 import { CONTEXT } from "../../src/app/node/context.ts";
 import { rulebook } from "../../src/combat/rulebook.ts";
 import { modelSpec } from "../../src/core/bodies/models.ts";
-import { Vector3 } from "../../src/core/math/vector.ts";
+import { Quaternion, Vector3 } from "../../src/core/math/vector.ts";
 import { createSenses } from "../../src/core/world/senses.ts";
 import { createWorld } from "../../src/core/world/world.ts";
+import { addArenaSolids } from "../../src/game/arena/solids.ts";
 import { enlist } from "../../src/game/combatant.ts";
 import { referenceChamber } from "../../src/game/dungeon/reference.ts";
 import { dungeonSolids } from "../../src/game/dungeon/solids.ts";
@@ -130,5 +131,29 @@ test("a man on his back beside a wall turns away from it to get up", async () =>
   } finally {
     man.body.dispose();
     world.dispose();
+  }
+});
+
+/**
+ * Every wall, post, tomb and door ended at the floor's face: a foot driven under its edge was pushed down by it and up by the
+ * floor, and held. The Warrior, his foot so caught, tried one turn over and over to get up, a minute and more at a time. A
+ * drill's floor is bare.
+ */
+test("a foot driven under the edge of what stands on the floor comes out", async () => {
+  const engine = await freshEngine();
+  const floor = { name: "ground", kind: "box", centre: [0, -.5, 0], size: [20, 1, 20] };
+  const corners = [0, 1.25].flatMap(y => [[-1, -1], [-1, 1], [1, 1], [1, -1]].map(([x, z]) => [x, y, z]));
+  for (const solid of [
+    { name: "wall", kind: "box", centre: [0, .625, 0], size: [2, 1.25, 2] },
+    { name: "post", kind: "hull", centre: [0, .625, 0], points: corners },
+  ]) {
+    const { physics } = createWorld(engine);
+    addArenaSolids(physics, [floor, solid]);
+    const foot = physics.addBody({ position: new Vector3(0, -.04, 1), rotation: Quaternion.Identity() },
+      [{ kind: "box", centre: [0, 0, 0], size: [.1, .06, .25] }],
+      { mass: 1, centre: [0, 0, 0], moments: [.01, .01, .01], orientation: Quaternion.Identity() });
+    for (let step = 0; step < 240; step++) physics.step(1 / 120);
+    const { y } = foot.pose.position;
+    assert.ok(y > .02, `after 2 s by the ${solid.name} the foot's middle is still at ${y.toFixed(3)} m`);
   }
 });

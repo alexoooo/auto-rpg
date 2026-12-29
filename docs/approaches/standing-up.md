@@ -39,6 +39,9 @@ Skeleton hold Knee spring (`kip-up`); each can select Rock up. Brace and Flatten
   up is priced from falls on bare floor, and is marked down only by his own failed tries. *Shown.*
 - **What a fallen man touches is what holds him**: of 2,967 tries at Knee spring .62 stood him up touching neither body
   nor wall, .38 on a body, .33 on a wall and .18 on both. *Counted.*
+- **What a wall held was his foot, under its edge** (`addSolid`): thrown down by a wall 86 times, .30 of his turns went over and
+  5 falls outlasted 65 s; with the wall sunk in the floor .87 of 81, none past 20 s. Before that was seen, a turn looked to
+  need 1.2 m past his feet, and folding his legs, drawing them in and pushing off the wall gained little or nothing. *Shown.*
 - **The Rogue cannot press her chest up**: 23 to 27 N m at the elbow for the Warrior's 57 (`bff75d1b`). *Shown.*
 - **An assist helps only a feedback controller** (`4ebb4d8d`), and Rapier cannot carry a light hinged toe under body
   weight (`15e820ce`). *Shown.*
