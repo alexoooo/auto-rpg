@@ -622,11 +622,12 @@ function writerOf(
  * **The legs goal the legs are given** (`LegsAsked`): `asked`, its walk, facing and gait the
  * intent's where it leaves them out, and its height the intent's lowering under standing where it sets
  * none. A footing asked stands, facing the legs' `heading`. Standing where a walk arrived (`Intent.rest`), on both
- * feet with no centre, pose or swing asked, the centre of mass is held over the place it arrived at.
+ * feet with no centre, pose or swing asked, the centre of mass is held over the place it arrived at. Standing, it halts where the
+ * intent does (`Intent.halt`).
  */
 function legsGoal(
   asked: LegsGoal,
-  intent: Pick<Intent, "move" | "face" | "facing" | "lower" | "destination" | "gait" | "rest">,
+  intent: Pick<Intent, "move" | "face" | "facing" | "lower" | "destination" | "gait" | "rest" | "halt">,
   view: Pick<BodyView, "standing">,
   heading: number,
 ): LegsAsked {
@@ -646,6 +647,7 @@ function legsGoal(
     height,
     destination: asked.destination ?? intent.destination,
     ...named,
+    ...(walk === null && intent.halt ? { halt: true } : {}),
     ...(rests ? { centre: intent.rest } : {}),
   };
 }

@@ -21,7 +21,7 @@ import type { Side } from "../../core/bodies/bilateral.ts";
 /**
  * **Whose step is under way**: one a goal asked (`BalanceGoal.swing`), or one of the balance's own:
  * a walk's (`walkStep`, `transferStep`), the one that ends a walk (`settleStep`), a recovery's
- * (`recoveryStep`), or the catch of a weight shift pushed (`catchStep`), which runs to its landing
+ * (`recoveryStep`), or the catch of a weight shift or an asked step pushed (`catchStep`, `RecoveryTuning.asked`), which runs to its landing
  * before any step the goal asks.
  */
 export type Whose = "asked" | "walk" | "settle" | "recovery" | "catch";

@@ -47,6 +47,21 @@ export interface BalanceTuning {
    */
   readonly ahead?: boolean;
   /**
+   * Whether a walk asked to stand stops at once, as a goal's `BalanceGoal.halt` asks; none, it does where it goes by its steps
+   * (`stepwise`). Where it does not, its pace comes down within `follow`, or at `slows`.
+   */
+  readonly halts?: boolean;
+  /**
+   * How fast a walk asked to stand slows, m/s², where faster than `follow` and not stopped at once (`halts`); none, at `follow`. From
+   * 1.3 m/s the Warrior goes on 2.4 m at `follow`'s .75, 1.4 at 3, 1.0 at 7.5 and .8 stopped at once.
+   */
+  readonly slows?: number;
+  /**
+   * Whether a walk asked of a body with no pace goes on from the body's own speed along it, not from a stand. Stopped at once
+   * (`halts`) and asked to walk again .085 s later, the Warrior was .76 m behind 3 s on, starting again from a stand at 1.2 m/s.
+   */
+  readonly resumes?: boolean;
+  /**
    * Whether a walk's step under way that its leg does not reach by its time lands sooner, as a
    * catch's does (`ownStep`); none, it lands as planned, reach cutting it short. In the man's bouts
    * the leg's reach cut 195 of 208 of his steps that set down outside the capture point, by 0.22 m.
@@ -109,7 +124,7 @@ export interface BalanceTuning {
    *   pace following ahead (`ahead`) only while the body keeps up (`PACE_LEADS`). Shifting his weight onto a foot first, the
    *   Warrior asked aside from a stand had gone nowhere in 1.1 s. Speeding up any way at his stride's own 2 m/s², he fell two to four
    *   times as often told a new way each .3 to 1 s.
-   * - **It stops at once** where it is asked to stand, as `BalanceGoal.halt` asks: from 1.3 m/s in .91 m, for 2.06 with its pace
+   * - **It stops at once** where it is asked to stand, unless `halts` is false: from 1.3 m/s in .91 m, for 2.06 with its pace
    *   coming down within `follow`.
    * - **It turns back at once**: a pace that goes against the way asked, or further aside of it than `SHARP`, is lost at once
    *   (`towardWalk`), and a step under way lands for the pace now (`ownStep`). Losing also what is faster than asked, he lost his
@@ -272,6 +287,11 @@ export interface RecoveryTuning {
   readonly fast?: number;
   /** The share of the hip's strength its swing takes, over `seconds` where its way asks longer; none, the walk's (`StepTuning.effort`). */
   readonly effort?: number;
+  /**
+   * Whether a step a goal asked, its foot in the air, is a catch once the body has left what its bearing sole and its landing
+   * hold (`pastLanding`), the same foot's, aimed from there as every catch is; none, it lands where it was asked, whatever the body does.
+   */
+  readonly asked?: boolean;
   /** How far past the capture point the foot lands, as a fraction of its distance from the bearing sole's middle. */
   readonly reach: number;
   /** The longest catch, from the bearing sole's middle, as a fraction of the leg; none, a walk's longest step (`StepTuning.longest`). */
@@ -482,6 +502,9 @@ export interface ResolvedBalance {
   readonly least: number;
   readonly follow: number;
   readonly ahead: boolean;
+  readonly halts: boolean;
+  readonly slows: number;
+  readonly resumes: boolean;
   readonly sooner: boolean;
   readonly quicker: boolean;
   readonly thrown: number;
@@ -499,6 +522,9 @@ export function resolveBalance(tuning: BalanceTuning): ResolvedBalance {
     least: tuning.least ?? 0,
     follow: tuning.follow ?? Infinity,
     ahead: tuning.ahead ?? false,
+    halts: tuning.halts ?? tuning.stepwise ?? false,
+    slows: tuning.slows ?? 0,
+    resumes: tuning.resumes ?? false,
     sooner: tuning.sooner ?? false,
     quicker: tuning.quicker ?? false,
     thrown: tuning.thrown ?? Infinity,

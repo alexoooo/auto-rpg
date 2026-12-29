@@ -87,6 +87,25 @@ const RUN_STOPPING = 0.2;
 /** A stop at `RUN_STOPPING`, taken to stop on its place: how the walk and run is braked. */
 const RUN_RATES: GaitStop["rates"] = deepFreeze([{ stopping: RUN_STOPPING, past: 0 }]);
 
+/** How fast a run that begins from a walk (`runMotion`'s `slow`) is braked, m/s²: at 0.2 it slows for most of a way of corners. */
+const FROM_WALK_STOPPING = 0.4;
+
+/** A stop at `FROM_WALK_STOPPING`, taken to stop on its place. */
+const FROM_WALK_RATES: GaitStop["rates"] = deepFreeze([{ stopping: FROM_WALK_STOPPING, past: 0 }]);
+
+/**
+ * How fast the body goes, m/s, for a run that begins from a walk to step by its run's stride: slower, it steps by its walk's.
+ * Run from the first step, 12 of 96 plays of a straight way fell; from here, 1 or 2.
+ */
+const RUNS_FROM = 0.9;
+
+/**
+ * A run that begins from a walk, going more than `within` rad off the way asked, is asked no more than `pace` m/s until it goes that way:
+ * on 48 ways of three legs of 8 to 14 m, 42 with no fall, 33 where it was asked its run through its corners. Slower than `going` m/s
+ * the body goes no way to speak of.
+ */
+const TURNS_ONTO = Object.freeze({ within: 0.4, pace: 1, going: 0.4 });
+
 /**
  * Running, the farthest the face asked may be from the run's heading for it to run on, rad: past
  * it, the run brakes, and the walk turns the body round.
@@ -150,13 +169,14 @@ const RUN_LEFT = fieldsOf(RUN_LEAVES);
  * the stride its walk steps by, `stride` (the balance's own, `BALANCE_STEP`, where none is given).
  * It enters the run at a walking landing or at the first clear lift (`entry`, `handover`). With `walks` its walk carries the body the
  * whole way, a stride that runs past its walk (`StepTuning.flies`), and holds its stop (`Locomotion.holdsStop`): the run never takes
- * the legs.
+ * the legs. With `slow` that way begins and ends at a walk: it steps by `slow` until the body goes `RUNS_FROM`, turns onto a way at
+ * a walk (`TURNS_ONTO`), and says it turns onto its way (`Locomotion.turnsOnto`), so that its pace is read ahead.
  */
 export function runMotion(
   body: Body,
   given: RunSettings = RUN_SETTINGS,
   givenRun: RunCycleSettings = RUN_CYCLE,
-  { braking = givenRun, stride = BALANCE_STEP, envelope, entry = "landing", trim, steer, walks = false }: {
+  { braking = givenRun, stride = BALANCE_STEP, envelope, entry = "landing", trim, steer, walks = false, slow }: {
     readonly braking?: RunCycleSettings;
     readonly stride?: StepTuning;
     readonly envelope?: WalkEnvelope;
@@ -164,6 +184,7 @@ export function runMotion(
     readonly trim?: RunTrim;
     readonly steer?: RunSteering;
     readonly walks?: boolean;
+    readonly slow?: StepTuning;
   } = {},
 ): Locomotion & { readonly state: RunState } {
   if (entry !== "landing" && entry !== "first-lift") throw new Error("run entry is landing or first-lift");
@@ -191,12 +212,15 @@ export function runMotion(
   const measured = body.envelope ? runEnvelope(body.built.spec) : null;
   const cycleEnvelope = envelope ? quickened(envelope, quick) : measured ? quickened(measured, quick) : null;
   const travelStride = scaledStride(stride, k, quick);
+  const slowStride = slow ? scaledStride(slow, k, quick) : travelStride;
+  /** The stride of this step (`RUNS_FROM`), set by each legs goal before the legs read it. */
+  let strideNow = slowStride;
   // A run whose envelope holds it no faster forward than the walk's holds the walk is not run: the walk and run walks.
   const may = cycleEnvelope === null || body.envelope === null || cycleEnvelope.ways.forward.value > body.envelope.ways.forward.value;
   const pacedBy = may ? cycleEnvelope : body.envelope;
   const feet = feetOf(body.built.spec);
   const legs = locomotion(feet, pacedBy, { builtFooting: standingFooting(body.built),
-    stepwise: body.stepwise, gait: () => travelStride });
+    stepwise: body.stepwise, gait: () => strideNow });
   /** Whether the ground bore the foot on `side` in the last step (`FootReading.touching`). */
   const ends = { left: footOn(body.built.spec, "left"), right: footOn(body.built.spec, "right") };
   const touching = (view: BodyView, side: Side): boolean => view.legs.ends[ends[side]]!.touching;
@@ -260,6 +284,17 @@ export function runMotion(
    */
   const walkable = (asked: readonly [number, number] | null): readonly [number, number] | null =>
     may && !walks && asked && asked[0] > settings.run ? [settings.run, asked[1] * settings.run / asked[0]] : asked;
+  /** The walk `asked`, no faster than `TURNS_ONTO.pace` while the body goes another way. */
+  const turnedOnto = (view: BodyView, asked: readonly [number, number] | null): readonly [number, number] | null => {
+    if (!asked) return asked;
+    const v = view.legs.velocity;
+    const speed = Math.sqrt(asked[0] * asked[0] + asked[1] * asked[1]);
+    if (speed <= TURNS_ONTO.pace || Math.sqrt(v.x * v.x + v.z * v.z) <= TURNS_ONTO.going) return asked;
+    const off = wrap(legs.heading + atan2(asked[1], asked[0]) - atan2(v.x, v.z));
+    const share = Math.abs(off) > TURNS_ONTO.within ? TURNS_ONTO.pace / speed : 1;
+    return [asked[0] * share, asked[1] * share];
+  };
+  const rates = slow ? FROM_WALK_RATES : RUN_RATES;
 
   return {
     state,
@@ -267,12 +302,12 @@ export function runMotion(
     get lower() { return legs.lower; },
     envelope: pacedBy,
     // Running, it goes along its heading, turning onto the way asked (`turnToward`): its pace is read along it.
-    get turnsOnto() { return memory.running; },
+    get turnsOnto() { return memory.running || slow !== undefined; },
     // Its two stretches, its walk's under its switch and its run's, are braked as its run is, with no lag: braked as its
     // walk stops under its switch, or after its walk's lag alone, the Warrior's knockouts within 60 s are 0.40 to 0.50 against 0.68,
     // its downs a bout 2.6 to 2.9 against 1.6, most as its walk takes a body backing off at speed from its back step.
     stops: may
-      ? deepFreeze([{ below: settings.run, lag: 0, rates: RUN_RATES }, { below: Infinity, lag: 0, rates: RUN_RATES }])
+      ? deepFreeze([{ below: settings.run, lag: 0, rates }, { below: Infinity, lag: 0, rates }])
       : legs.stops,
     get heading() { return memory.running ? memory.heading : legs.heading; },
     get pace() { return memory.running ? memory.pace : legs.pace; },
@@ -285,7 +320,9 @@ export function runMotion(
     resume: walkOn,
     goal(view, goal, dt): LegsDrive {
       const inputHeading = memory.running ? memory.heading : legs.heading;
-      const asked = goal.walk;
+      const { velocity } = view.legs;
+      strideNow = Math.sqrt(velocity.x * velocity.x + velocity.z * velocity.z) < RUNS_FROM ? slowStride : travelStride;
+      const asked = slow ? turnedOnto(view, goal.walk ?? null) : goal.walk;
       const face = goal.face;
       if (goal.footing) {
         if (memory.running) walkOn(view);

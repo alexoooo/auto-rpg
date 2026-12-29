@@ -5,7 +5,7 @@
  * walk has reached (`paceToward`).
  */
 import type { BalanceGoal, SwingGoal, TransferSwing, WalkSwing } from "./goal.ts";
-import type { Vector3 } from "../../core/math/vector.ts";
+import { Vector3 } from "../../core/math/vector.ts";
 import {
   gravityOf, recovering, type BalanceBody, type BalanceState, type BalanceWork, type Shifting, type StepUnderway, type Taken, type Whose,
 } from "./state.ts";
@@ -13,7 +13,7 @@ import { BALANCE_KNEE_BEND, RUN_BRAKE, type StepTuning, type RecoveryTuning } fr
 import {
   DOWN, bearingOf, clearAcross, clearAlong, landingHeading, legLength, pivotWithin, plantedHeading,
   outwardOf, pressureRegions, soleHeight, turnedOver, turnedToward, withinSupport,
-  type FootState,
+  type FootState, type Sole,
 } from "../support.ts";
 import { askedWay, swingBowToRef } from "../swing-path.ts";
 import { swingSeconds, swingWaySeconds, withinReach, reachableSole, landingLean, reachAt } from "../swing-leg.ts";
@@ -474,11 +474,16 @@ function carriedVelocity(s: StepPiece): Vector3 {
  * ankles of `of`, of its feet, hold (`bearingOf`), m.
  */
 function outside(s: StepPiece, velocity: Vector3, of: readonly FootState[]): number {
+  return offSoles(s, velocity, pressureRegions(of));
+}
+
+/** `outside`, of what `soles` hold. */
+function offSoles(s: StepPiece, velocity: Vector3, soles: readonly Sole[]): number {
   const centre = s.state.reading.centre;
   const w = pendulumRate(gravityOf(s), overSoles(s.feet, centre));
   const xi = centre.x + velocity.x / w;
   const zi = centre.z + velocity.z / w;
-  const [hx, hz] = withinSupport(pressureRegions(of), xi, zi, 0);
+  const [hx, hz] = withinSupport(soles, xi, zi, 0);
   return hypot(xi - hx, zi - hz);
 }
 
@@ -1362,7 +1367,8 @@ export function paceToward(
   const { pace } = state;
   const { stepTuning } = s.work;
   const bend = BALANCE_KNEE_BEND;
-  const [px, pz] = towardWalk(s, pace, [walk?.[0] || 0, walk?.[1] || 0], heading, dt);
+  const from = s.tuning.resumes && walk && pace[0] === 0 && pace[1] === 0 ? goingOn(s, walk) : pace;
+  const [px, pz] = towardWalk(s, from, [walk?.[0] || 0, walk?.[1] || 0], heading, dt);
   pace[0] = px;
   pace[1] = pz;
   const p = hypot(pace[0], pace[1]);
@@ -1470,7 +1476,8 @@ const leads = ({ state: { reading: { velocity: v } } }: StepPiece, pace: readonl
  * the second before from 0.092 to 0.128 a bout. A change more along the facing than across it,
  * taken at the stride's own, started him 0.17 s sooner in his bouts and walked him into the first
  * blow: he landed it 0.087 ± 0.015 a bout less often, and scored 0.060 ± 0.020 lower. A stride that flies (`StepTuning.flies`)
- * goes at its own, its run's stop handed to its walk at 1.5 to 2 m/s: held to `follow`, it stood 0.45 s later.
+ * goes at its own, its run's stop handed to its walk at 1.5 to 2 m/s: held to `follow`, it stood 0.45 s later. A walk asked to stand
+ * slows at `BalanceTuning.slows` where that is faster.
  * Going by its steps (`BalanceTuning.stepwise`), it speeds up so only while the body keeps up with it (`PACE_LEADS`), a pace that
  * goes against the way asked starts again from a stand, and one further aside of it than `SHARP` keeps only what goes along it.
  */
@@ -1493,12 +1500,19 @@ function towardWalk(
     const follow = Math.min(accel, s.tuning.follow);
     const ahead = s.tuning.ahead && hypot(dx - along * fx, dz - along * fz) <= follow * seconds && along > 0
       && pace[0] * fx + pace[1] * fz >= 0 && (!s.tuning.stepwise || leads(s, pace, fx, fz) <= PACE_LEADS);
-    if (!ahead) rate = follow;
+    if (!ahead) rate = asked === 0 ? Math.max(follow, s.tuning.slows) : follow;
   }
   const by = rate * seconds;
   const d = hypot(dx, dz);
   const k = d > by ? by / d : 1;
   return [pace[0] + dx * k, pace[1] + dz * k];
+}
+
+/** The pace a `walk` asked of a body with none goes on from (`BalanceTuning.resumes`): what the body goes along it, no faster than it. */
+function goingOn({ state: { reading: { velocity } } }: StepPiece, walk: readonly [number, number]): [number, number] {
+  const asked = walk[0] * walk[0] + walk[1] * walk[1];
+  const share = asked === 0 ? 0 : Math.max(0, Math.min(1, (velocity.x * walk[0] + velocity.z * walk[1]) / asked));
+  return [walk[0] * share, walk[1] * share];
 }
 
 /**
@@ -1743,11 +1757,11 @@ export function ownStep(s: StepPiece, { heading, facing, hip, halted, walk }: Ow
 }
 
 /**
- * Whether the walk stops at once: `goal` asks so (`BalanceGoal.halt`), or to stand, of a balance that goes by its steps
- * (`BalanceTuning.stepwise`).
+ * Whether the walk stops at once: `goal` asks so (`BalanceGoal.halt`), or to stand, of a balance that stops so
+ * (`BalanceTuning.halts`).
  */
 function haltsAt(s: StepPiece, goal: BalanceGoal | null): boolean {
-  return goal !== null && (goal.halt === true || s.tuning.stepwise && !(goal.walk && (goal.walk[0] || goal.walk[1])));
+  return goal !== null && (goal.halt === true || s.tuning.halts && !(goal.walk && (goal.walk[0] || goal.walk[1])));
 }
 
 /**
@@ -1902,6 +1916,17 @@ export function shiftWeight(s: StepPiece, underway: StepUnderway, height: number
   }
 }
 
+/**
+ * Whether the body has left what the sole bearing `swing` holds with the one it swings, landed where it is asked
+ * (`RecoveryTuning.asked`): its capture point is past that by the margin a recovery steps at.
+ */
+function pastLanding(s: StepPiece, { foot, to }: SwingGoal, recovery: RecoveryTuning): boolean {
+  const swung = named(s.feet, foot);
+  const way = new Vector3(to[0] - swung.middle.x, 0, to[1] - swung.middle.z);
+  const landed = { corners: bearingOf(swung).corners.map((corner) => corner.add(way)) };
+  return offSoles(s, carriedVelocity(s), [bearingOf(otherFoot(s.feet, foot)), landed]) > recovery.margin + assistReach(s);
+}
+
 /** Whether `goal` leaves the balance `s` to step of itself: it stands on all its feet and asks for no step. */
 function stepsOfItself(s: StepPiece, goal: BalanceGoal | null): goal is BalanceGoal {
   return !!goal && s.feet.every((foot) => goal.feet.includes(foot.name)) && !goal.swing;
@@ -1910,12 +1935,16 @@ function stepsOfItself(s: StepPiece, goal: BalanceGoal | null): goal is BalanceG
 /**
  * The step this command takes: a catch of a push under way (`catchStep`), or the goal's, or the
  * balance's own (`ownStep`), or none. A swing unlike the last starts a step, at its weight shift or,
- * asked to, at its swing; one like it goes on, or stays taken. A swing asked of the foot the body stands on, the other in the
+ * asked to, at its swing; one like it goes on, or stays taken. One asked that the body has gone past (`pastLanding`) is a catch
+ * from there. A swing asked of the foot the body stands on, the other in the
  * air of the balance's own step, waits for that one to land, and is taken as it does.
  */
 function chooseStep(s: StepPiece, goal: BalanceGoal | null): StepUnderway {
   const { step } = s.state;
   const underway = step.underway;
+  const { recovery } = s.tuning;
+  if (recovery?.asked && underway.phase === "swing" && underway.whose === "asked" && underway.lifted
+    && pastLanding(s, underway.swing, recovery)) underway.whose = "catch";
   const catching = underway.phase !== "stand" && underway.whose === "catch";
   const caught = goal && !catching ? catchStep(s, goal.heading) : null;
   const asked = goal?.swing ?? null;

@@ -104,16 +104,21 @@ function runRefusal(spec: BodySpec): string | null {
 }
 
 /**
- * The walk and run as `config` and its body's record (`dataOf("run")`) set it, its walk carrying it the whole way where `walks`.
+ * The walk and run as `config` and its body's record (`dataOf("run")`) set it, its walk carrying it the whole way where `walks`,
+ * beginning and ending by the stride `slow` where given (`runMotion`).
  */
-function made(body: Body, config: RunConfig, walks = false) {
+function made(
+  body: Body,
+  config: RunConfig,
+  { walks = false, slow }: { readonly walks?: boolean; readonly slow?: StepTuning } = {},
+) {
   const recorded = dataOf("run")[body.built.spec.model]?.settings;
   const { walk, run, braking, stride, learned, envelope, steered, alone, entry, trim } = tunedOver(recorded ?? DEFAULTS, config);
   // Alone, none of the learned settings: the entry and trim set with the actor are its, the
   // authored run's its own (its record's `entry`).
   const actor = alone ? undefined : learned;
   const motion = runMotion(body, walk, run, {
-    braking, stride, envelope, entry: actor?.entry ?? entry, trim: actor?.trim ?? trim, walks,
+    braking, stride, envelope, entry: actor?.entry ?? entry, trim: actor?.trim ?? trim, walks, ...(slow ? { slow } : {}),
   });
   // Steered with no learned corrections, or alone, there is no actor: the gait runs as it is, and a trainer finds no learner in it.
   return actor && !walks ? learnedRun(body, motion, actor, run.settle, { steered }) : motion;
@@ -143,11 +148,18 @@ const SPRINT: StepTuning = {
   catch: { longest: 1.4, effort: 0.8, reach: 0.1 }, push: 1.5, rise: 0.025, flies: true, accel: 4, heightAtPace: 0.003, retracts: 0.5,
 };
 
-/** The walk and run's variations: the run; and the sprinting run, balance's own steps the whole way (`SPRINT`), holding its stop. */
+/** `config` with the sprinting run's stride (`SPRINT`) under its own. */
+const sprinting = (config: RunConfig): RunConfig =>
+  ({ ...config, tuning: { ...config.tuning, stride: { ...SPRINT, ...config.tuning?.stride } } });
+
+/**
+ * The walk and run's variations: the run; the sprinting run, balance's own steps the whole way (`SPRINT`), holding its stop; and the
+ * jogging run, the sprinting run begun and ended at the balance's walk, which turns its corners.
+ */
 const VARIATIONS = {
   "run": (body: Body, config: RunConfig) => made(body, config),
-  "sprint": (body: Body, config: RunConfig) =>
-    made(body, { ...config, tuning: { ...config.tuning, stride: { ...SPRINT, ...config.tuning?.stride } } }, true),
+  "sprint": (body: Body, config: RunConfig) => made(body, sprinting(config), { walks: true }),
+  "jogging": (body: Body, config: RunConfig) => made(body, sprinting(config), { walks: true, slow: BALANCE_STEP }),
 };
 
 /**

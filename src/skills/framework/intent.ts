@@ -17,6 +17,8 @@ export interface Intent {
    * capped at the body's fastest walk (`Body.envelope`). Null stands.
    */
   readonly move: readonly [forward: number, right: number] | null;
+  /** Standing, stop at once (`LegsGoal.halt`); absent, as the balance slows a walk asked to stand. */
+  readonly halt?: true;
   /** A tactical movement objective, resolved by navigation before the skills read `move`. */
   readonly movement?: MovementRequest;
   /** A movement objective's ceiling on the speed rule's speed (`travelSpeed`), m/s; absent, none. */
