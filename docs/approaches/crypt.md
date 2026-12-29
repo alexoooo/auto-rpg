@@ -93,6 +93,9 @@ Of about 100 s: walking to a kick 32 to 37, kicking 17, walking out 11, down 10,
 - **Were it to meet the trunk each time he would clear 37 s sooner** (25 to 48), by a faked kick. Keeping his feet, faked, was worth 24 s (12 to 36); a quicker pace or a 2 s way up told nothing.
 - From a right place 1 kick in 4 sent at the trunk meets it, and in 55 of 100 his place was not a right one. So neither the place nor the kick alone is to be judged by the Crypt.
 - It takes 2.6 s begun from wide feet for 1.5, most often right after another kick. That is 1.3 s a run.
+- **A foe fallen where no place leaves .05 m to spare about his feet** (a corner, another body beside it) had every kick refused, and
+  he stood by it: 22 of some 2,700 runs, 14 of them not won. *Counted.* Now, where no place leaves `LYING.footRadius`, he takes one that
+  leaves `heldRadius`, his soles' reach. Start 16402, 128 s idle and lost before, is won at 52.9 s. *One start, played again.*
 
 ### How he falls and gets up
 

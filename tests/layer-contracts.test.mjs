@@ -815,6 +815,46 @@ test("a fallen foe with another body lying near it is struck from a place in rea
 });
 
 /**
+ * A skeleton fallen in a corner of the Crypt, lying so, left nowhere to stand with .05 m to spare about the feet: every kick was
+ * refused and the Warrior held 3 m off for 128 s, until the clock ran out. The Arena has no foe lying in a corner.
+ */
+test("a foe fallen in a corner is struck from where the feet clear him by their soles alone, where nowhere leaves more", () => {
+  const lay = [
+    ["head", [-0.255, 0.112, 0.361], [-0.157, 0.096, 0.185], [-0.287, 0.675, 0.678, 0.03]],
+    ["upperTrunk", [-0.083, 0.088, 0.046], [-0.157, 0.096, 0.185], [0.034, 0.67, -0.685, 0.283]],
+    ["middleTrunk", [-0.001, 0.064, -0.118], [-0.073, 0.107, 0.012], [0.034, 0.628, -0.734, 0.258]],
+    ["lowerTrunk", [0.034, 0.07, -0.205], [-0.001, 0.094, -0.143], [0.045, 0.659, -0.71, 0.245]],
+    ["upperArm.left", [0.137, 0.246, 0.196], [0.037, 0.166, 0.194], [0.371, 0.817, -0.187, 0.4]],
+    ["forearm.left", [0.342, 0.464, 0.222], [0.264, 0.362, 0.191], [0.313, 0.835, -0.074, 0.447]],
+    ["hand.left", [0.454, 0.653, 0.246], [0.44, 0.6, 0.238], [-0.12, -0.273, 0.203, -0.933]],
+    ["thigh.left", [0.207, 0.132, -0.418], [0.125, 0.118, -0.214], [0.023, 0.677, -0.702, 0.222]],
+    ["shank.left", [0.324, 0.106, -0.717], [0.261, 0.124, -0.59], [0.042, 0.613, -0.758, 0.219]],
+    ["foot.left", [0.419, 0.094, -0.965], [0.446, 0.02, -0.935], [-0.119, 0.977, -0.114, 0.136]],
+    ["upperArm.right", [-0.358, 0.029, -0.07], [-0.281, 0.035, 0.032], [-0.452, 0.701, -0.55, 0.041]],
+    ["forearm.right", [-0.557, 0.048, -0.297], [-0.458, 0.031, -0.211], [-0.454, 0.758, -0.469, -0.009]],
+    ["hand.right", [-0.707, 0.091, -0.457], [-0.666, 0.076, -0.421], [0.002, 0.526, -0.675, -0.517]],
+    ["thigh.right", [0.038, 0.091, -0.491], [-0.033, 0.067, -0.284], [0.031, 0.696, -0.674, 0.245]],
+    ["shank.right", [0.169, 0.089, -0.786], [0.117, 0.102, -0.653], [0.053, 0.633, -0.734, 0.242]],
+    ["foot.right", [0.275, 0.096, -1.03], [0.28, 0.013, -1.016], [-0.141, 0.938, -0.054, 0.312]],
+  ];
+  const segments = new Map(lay.map(([name, centre, position, turn]) => [name, { centre: new Vector3(...centre),
+    position: new Vector3(...position), velocity: new Vector3(), rotation: new Quaternion(...turn) }]));
+  const foe = { id: "foe", down: true, out: false, spec: modelSpec("skeleton"), centre: segments.get("lowerTrunk").centre, velocity: new Vector3(), segments };
+  const solids = [{ name: "east", kind: "box", centre: [1, 1, 0], size: [1, 3, 9] }, { name: "south", kind: "box", centre: [0, 1, 1], size: [9, 3, 1] }];
+  const navigation = VISIBILITY_NAVIGATION.make(modelSpec("man"), VISIBILITY_NAVIGATION.defaults);
+  const view = { time: 0, reading: { stamp: 0 }, senses: { side: "party", others: [foe], solids },
+    legs: { centre: new Vector3(-2.8, .9, -3.4), velocity: new Vector3(), facing: 0, support: { y: 0 }, ends: {} } };
+  // The toe of his low kick: the time, and how far left and right, up and ahead of him it reaches.
+  const path = [[.36, -.04, .1, .31, .05], [.378, -.04, .1, .3, .06], [.395, -.05, .09, .25, .15], [.412, -.05, .09, .22, .33], [.43, -.05, .09, .27, .58],
+    [.448, -.04, .11, .42, .79], [.465, -.02, .12, .59, .9], [.482, -.01, .13, .69, .93], [.5, -.01, .13, .71, .93]]
+    .map(([time, left, right, up, ahead]) => ({ time, points: [left, (left + right) / 2, right].map((x) => [x, up, ahead]) }));
+  const window = { at: [-.144, .166, -.037], along: [.27, .56], across: [-.164, .164], facing: .45, speed: .6, on: "foe",
+    swing: { path, height: -.103, after: .15, strikes: [...segments.keys()].filter((name) => /Trunk|thigh/.test(name)) } };
+  const spot = windowSpot(view, window, placed(navigation, null));
+  assert.ok(spot, "there is a place to kick him from");
+});
+
+/**
  * Standing in the lane between two dead skeletons, a foot's width too narrow for both feet's lines, the Warrior had no way to the
  * third 2 m off: every kick was refused and he held 89 s in the Crypt until the clock ran out. The Arena has no third body.
  */
