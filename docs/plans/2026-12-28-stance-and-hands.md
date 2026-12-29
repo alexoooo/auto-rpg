@@ -102,7 +102,7 @@ from how far. A sword is never read as a club, nor a weapon as an empty hand. Wh
 The strikes' own predictors go on reading the nearest body whatever it holds, since a punch is a punch with a club in the other hand.
 A strike's training is still kept by the item's name, so a new sword waits on its own.
 
-### 4. One failed turn no longer says he cannot turn
+### 4. One failed turn no longer says he cannot turn: done
 
 The table keeps how many of each speed's 56 turns held at each rate (`turnHeld`), so the fault is in the reading and nothing is measured again.
 
@@ -117,12 +117,11 @@ takes already, and it fills what was given up on: the buckler's 0 at .3 m/s, bet
 
 The Rogue's and the Skeleton's rows read as they do today, and so does the Warrior's sword.
 
-The writer's own top rate (`turns`) is then read by nothing: the script writes the counts alone, and the field leaves the two files, by a script in `.tmp/`.
+The run's turns are read so too: 1.4 rad/s for 1 at .2 m/s with empty hands, and 1 for .7 at .7. The writer keeps the counts alone, and gives a rate up only once too few
+of its turns can still hold.
 
-**What moves:** he no longer slows to 1 m/s because he has a turn to make. The fingerprint names each case it moves, and he is watched in the Arena and in the Crypt. Where he is seen to fall
-more, the commit is taken back; steps 1 to 3 do not rest on it.
-
-*Done when* no speed's turn is 0 because of one or two trials, and a slow speed says nothing against a faster one.
+**What moved:** one case of the fingerprint, two men walking where they are ordered. No other pose did, in the fights or in the Crypt. Where he is seen to fall more, the commit is
+taken back; steps 1 to 3 do not rest on it.
 
 ### 5. The documents, and the plan goes
 

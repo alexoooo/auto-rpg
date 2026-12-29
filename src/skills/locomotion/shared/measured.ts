@@ -2,6 +2,7 @@ import carriagesMeasured from "../../../../assets/skills/locomotion/carriages.js
 import { carriedIn, type Carried } from "../../../core/bodies/items/carried.ts";
 import { SIDES, type Side } from "../../../core/bodies/bilateral.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
+import { handSet } from "../../../core/hand-set.ts";
 import { derive, sourced, type Quantity } from "../../../core/quantity.ts";
 import type { SourceKey } from "../../../core/sources.ts";
 import { deepFreeze } from "../../../core/state.ts";
@@ -138,6 +139,16 @@ function fastestEvery(speeds: readonly number[], trials: number, counts: readonl
 }
 
 /**
+ * How many of a speed's turns at a rate must have held for the body to be taken to turn so. Of the 56 a body holding one thing is
+ * asked, two may fail.
+ */
+export const TURN_HELD_SHARE = handSet({
+  name: "TURN_HELD_SHARE", sort: "own",
+  says: "The share of the turns tried at a speed and a rate that must hold for a body to be read as turning at it.",
+  value: .95,
+});
+
+/**
  * A body's readings in an envelope's asset: its one fastest walk where it measured no way by
  * itself, or each way's trials (`wayHeld`, in the order of `ways`), and its turns.
  */
@@ -151,7 +162,11 @@ interface EnvelopeEntry {
    * reading measured before the asset kept it has none, and is taken to have gone as asked.
    */
   readonly wayWent?: readonly (readonly (number | null)[])[];
-  readonly turns: readonly number[];
+  /**
+   * At each speed up to its fastest walk forward, how many of its turns held at each rate (`EnvelopeTable.rates`),
+   * null where not all were played.
+   */
+  readonly turnHeld: readonly (readonly (number | null)[])[];
 }
 
 /**
@@ -161,12 +176,13 @@ interface EnvelopeEntry {
 type EnvelopeModel = Partial<EnvelopeEntry> & { readonly holds?: Readonly<Record<string, EnvelopeEntry>> };
 
 /** Whether `model` was measured over every thing its right hand can hold. */
-const overEvery = (model: EnvelopeModel): model is EnvelopeModel & EnvelopeEntry => model.turns !== undefined;
+const overEvery = (model: EnvelopeModel): model is EnvelopeModel & EnvelopeEntry => model.turnHeld !== undefined;
 
-/** A reading in an envelope's asset, and where it stands there. */
+/** A reading in an envelope's asset, where it stands there, and whether it is over every thing the asset's bodies held. */
 interface EnvelopeRead {
   readonly entry: EnvelopeEntry;
   readonly at: string;
+  readonly every: boolean;
 }
 
 /**
@@ -175,17 +191,25 @@ interface EnvelopeRead {
  */
 function readWith(model: EnvelopeModel, at: string, carried: Carried | null): EnvelopeRead | null {
   const own = carried === null ? undefined : model.holds?.[carried];
-  if (own) return { entry: own, at: `${at}/holds/${carried}` };
-  return overEvery(model) ? { entry: model, at } : null;
+  if (own) return { entry: own, at: `${at}/holds/${carried}`, every: false };
+  return overEvery(model) ? { entry: model, at, every: true } : null;
 }
 
 /**
  * An envelope's asset, as `research/skills/locomotion/walk/walk-envelope.mjs` writes it: its speeds and ways (degrees
- * to the right of forward), and each model's readings (`EnvelopeModel`).
+ * to the right of forward), the turns it tried, and each model's readings (`EnvelopeModel`).
  */
 interface EnvelopeTable {
   readonly speeds: readonly number[];
   readonly ways: readonly number[];
+  /** The rates it turned at, rad/s, slowest first. */
+  readonly rates: readonly number[];
+  /** What a turn at a speed and a rate was tried over, each with each: to each side, along the way or onto it, begun after each time. */
+  readonly senses: readonly number[];
+  readonly turnings: readonly string[];
+  readonly afters: readonly number[];
+  /** What its bodies held in the right hand, each in turn. */
+  readonly holds: readonly string[];
   /** By the balance variation measured: its bodies' numbers and each model's readings. */
   readonly variations: EnvelopeVariations;
   /**
@@ -215,9 +239,14 @@ function eachHeld(spec: BodySpec): readonly [Held, ...Held[]] {
 }
 
 /** The envelope a reading of `table` says, `table` the asset `source` names. `what` walks, for an error. */
-function envelopeOf(table: EnvelopeTable, source: SourceKey, { entry, at }: EnvelopeRead, what: string): WalkEnvelope {
+function envelopeOf(table: EnvelopeTable, source: SourceKey, { entry, at, every }: EnvelopeRead, what: string): WalkEnvelope {
   const { wayTrials, wayHeld, wayWent } = entry;
-  const turnsRead = entry.turns.map((turn, i) => sourced(turn, "rad/s", source, `${at}/turns/${i}`));
+  const turnsTried = table.senses.length * table.turnings.length * table.afters.length * (every ? table.holds.length : 1);
+  /** The rates enough of the turns at speed `i` held at (`TURN_HELD_SHARE`). */
+  const ratesHeld = entry.turnHeld.map((counts, i) => counts.flatMap((count, j) => count === null ? [] : [derive("rad/s",
+    "the rate, where enough of the turns tried at it held (TURN_HELD_SHARE), else none",
+    [sourced(table.rates[j]!, "rad/s", source, `/rates/${j}`), sourced(count, "1", source, `${at}/turnHeld/${i}/${j}`)],
+    (rate, held) => held >= TURN_HELD_SHARE * turnsTried ? rate : 0)]));
   const speeds = table.speeds.map((speed, i) => sourced(speed, "m/s", source, `/speeds/${i}`));
   const trials = wayTrials === undefined ? null : sourced(wayTrials, "1", source, `${at}/wayTrials`);
   const wayCounts = (degrees: number): readonly Quantity<number>[] => {
@@ -269,13 +298,13 @@ function envelopeOf(table: EnvelopeTable, source: SourceKey, { entry, at }: Enve
         left: wayPaces(CARDINAL.left),
       },
     },
-    turns: turnsRead.map((_, i) => ({
+    turns: ratesHeld.map((_, i) => ({
       speed: sourced(table.speeds[i]!, "m/s", source, `/speeds/${i}`),
       turn: derive(
         "rad/s",
-        "the least turn held at this speed or any slower one (fastestHeld)",
-        turnsRead.slice(0, i + 1),
-        (...turns) => Math.min(...turns),
+        "the fastest turn enough held at this speed or any faster one: a turn held at a walk is held at a slower one",
+        ratesHeld.slice(i).flat(),
+        (...turns) => Math.max(0, ...turns),
       ),
     })),
   };
