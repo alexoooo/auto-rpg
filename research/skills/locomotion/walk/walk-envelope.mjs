@@ -4,7 +4,8 @@
  * the game's rate, the fastest speed it walks each way (forward, right, back, left) at which every
  * trial held, with the pace those walks went there, and walking forward at each speed up to that,
  * the fastest rate its heading turns half round at which every trial held. Each body's readings are
- * over every thing held, and again over each alone (`holds`), which a body holding it reads.
+ * over every thing held, and again over each alone (`holds`), which a body holding it reads. A run
+ * of some of them alone (`--holds`) has no reading over every one.
  *
  * It plays only what that rule reads. Each way searches down from the fastest speed and stops at the
  * first speed whose trials all held; a speed stops at its first trial that did not hold (a fall, or
@@ -28,7 +29,8 @@
  * physique (`Physique`, `src/core/bodies/human/physique.ts`) in place of its own. Each body's readings are kept under its model.
  *
  * `--add` writes the bodies measured into the asset as it stands, each with the day it was measured,
- * and keeps the others: the asset's grid (speeds, ways, rates, holds and the rest) must be this run's.
+ * and keeps the others: the asset's grid (speeds, ways, rates and the rest) must be this run's. With
+ * `--holds` it writes those things held alone, and a body's other readings stay.
  * `--balance` names the balance variation each body walks on (`BALANCE_VARIATIONS`), its own
  * (`push`) where none is named; the asset keeps each variation's bodies apart (`variations`).
  */
@@ -106,13 +108,16 @@ const WINDS = [null, ...(() => {
   return seeds.split(",").map((seed) => ({ rate: Number(rate), strength: Number(strength), seed: Number(seed) }));
 })()];
 const pick = (given, all, what) => {
-  if (!given) return all;
+  if (given === undefined) return all;
   const asked = given.split(",");
   for (const one of asked) if (!all.includes(one)) throw new Error(`no ${what} ${one}`);
   return asked;
 };
 const models = pick(values.models, MODELS, "model"), holds = pick(values.holds, CARRIED, "thing carried");
 const SPEEDS = SPEEDS_OF[grid], RATES = RATES_OF[grid], TIMES = TIMES_OF[grid], hz = PHYSICS_HZ.value;
+
+/** Whether this run holds every thing a hand can, so that what holds over all of them can be read. */
+const everything = CARRIED.every((one) => holds.includes(one));
 
 /** The trials this run has played, by their inputs. */
 const kept = new Map();
@@ -247,6 +252,7 @@ alone = Object.fromEntries(await Promise.all(models.map(async (model) => [model,
 })))])));
 today = new Date().toISOString().slice(0, 10);
 all = Object.fromEntries(await Promise.all(models.map(async (model) => {
+  if (!everything) return [keyOf(model), { holds: alone[model] }];
   const ways = await walksOf(model, holds);
   return [keyOf(model), { ...(values.add ? { measured: today } : {}), ...reading(ways, await turnsOf(model, holds, ways), holds), holds: alone[model] }];
 })));
@@ -270,15 +276,20 @@ if (values.add || gait) {
   // of the balance walk's is kept apart in it (`walks`), every other walk's and body's readings kept: it adds its bodies, or with
   // no `--add` stands for that gait's alone.
   const kept = readData(asset);
-  for (const field of ["legs", "setOff", "rest", "hz", "speeds", "ways", "rates", "senses", "turnings", "holds", "afters", "winds"])
+  for (const field of ["legs", "setOff", "rest", "hz", "speeds", "ways", "rates", "senses", "turnings", "afters", "winds"])
     if (JSON.stringify(kept[field]) !== JSON.stringify(envelope[field])) throw new Error(`the asset's ${field} is not this run's: ${JSON.stringify(kept[field])} against ${JSON.stringify(envelope[field])}`);
+  // Every thing held by some body of the asset: each body's own row says which were (`holds`).
+  envelope.holds = CARRIED.filter((one) => kept.holds.includes(one) || holds.includes(one));
+  // A body measured with some things held alone keeps its readings of the others, and the one over every thing if it has it.
+  const added = (before) => ({ ...before, ...(everything ? all : Object.fromEntries(Object.entries(all).map(([model, row]) =>
+    [model, { ...before?.[model], holds: { ...before?.[model]?.holds, ...Object.fromEntries(Object.entries(row.holds).map(([held, one]) => [held, { measured: today, ...one }])) } }]))) });
   if (gait) {
     const key = `walk/${gait.legs.variation}`, walked = kept.walks?.[key]?.variations;
-    const models = { ...(values.add ? walked?.[variation]?.models : {}), ...all };
-    Object.assign(envelope, { ...kept, walks: { ...kept.walks, [key]: { measured: today, variations: { ...walked, [variation]: { bodies: bodiesOf(models, modelSpec), models } } } } });
+    const models = values.add ? added(walked?.[variation]?.models) : all;
+    Object.assign(envelope, { ...kept, holds: envelope.holds, walks: { ...kept.walks, [key]: { measured: today, variations: { ...walked, [variation]: { bodies: bodiesOf(models, modelSpec), models } } } } });
   } else {
-    const models = { ...kept.variations?.[variation]?.models, ...all };
-    Object.assign(envelope, { ...kept, variations: { ...kept.variations, [variation]: { bodies: bodiesOf(models, modelSpec), models } } });
+    const models = added(kept.variations?.[variation]?.models);
+    Object.assign(envelope, { ...kept, holds: envelope.holds, variations: { ...kept.variations, [variation]: { bodies: bodiesOf(models, modelSpec), models } } });
   }
 }
 console.log(`${CORE_HARNESS}, ${hz} Hz; ${counts.played} trials played, ${counts.reused} kept, ${counts.skipped} not begun, in ${((Date.now() - started) / 1000).toFixed(0)} s`);

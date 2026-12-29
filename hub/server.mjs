@@ -137,7 +137,7 @@
  * it has no bouts of comes from the nearest body's, so a body is measured before its fights are
  * tuned on it. To measure an installed balance on another body, send
  * `{ by, body, balance, fits, write: true }` with its variation and the names of its install
- * measurements. Each updates that body's rows and keeps the trials beside the log.
+ * measurements. Each updates that body's rows with what the fighters worked on hold (`itemsOf`) and keeps the trials beside the log.
  *
  * **The step's time before and after a change** (`POST /step-times { by, before, after, args,
  * hours }`, `hub/step-times.mjs`): `research/step-time.mjs` played on the code before, the code

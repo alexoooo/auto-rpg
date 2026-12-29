@@ -9,6 +9,7 @@ import { balanceOf } from "../src/skills/locomotion/shared/measured.ts";
 import { modelSpec } from "../src/core/bodies/models.ts";
 import { withVariations } from "../src/core/bodies/spec/body.ts";
 import { FIGHT_GATE, FIGHTS } from "./fights.mjs";
+import { itemsOf } from "./focus.mjs";
 
 /**
  * **The referee's files**: what measures, judges and runs a skill, its look, its fights, the forks
@@ -103,17 +104,23 @@ export function stoppedBefore(events, body, variation) {
 const walkedOn = (t) => t.skill === "walk"
   ? ["--legs", t.variation, "--balance", balanceOf({ skills: withVariations(modelSpec(t.body).skills ?? [], t.with) })] : ["--balance", t.variation];
 
+/** What a run measures `body` holding: what the fighters worked on hold (`itemsOf`), or, where the work is on everyone, what its script does. */
+const holding = (body) => {
+  const items = itemsOf(body);
+  return items === null ? [] : ["--holds", items.join()];
+};
+
 export const INSTALL = Object.freeze([
   { run: "fingerprint", after: [], prices: true, does: "What the game computes, a fight of every mind and a trial of every skill's drill: kept as the reference now, compared with it once installed.", keeps: true, final: true, moved: 2, args: (t) => ["scripts/fingerprint.mjs", t.kept ? "--compare" : "--json", t.file] },
   { run: "inventory", after: [], prices: true, does: "What each body's Mind reads to price a fight: kept as the reference now, compared with it once installed.", keeps: true, final: true, args: (t) => ["scripts/inventory.mjs", t.kept ? "--compare" : "--json", t.file] },
   { run: "envelope", after: ["fingerprint", "inventory"], prices: true, of: ["balance", "walk"], does: "The walk's envelope on the variation, measured on the task's body: how fast it walks each way and turns, which its Mind prices travel by.",
-    args: (t) => ["research/skills/locomotion/walk/walk-envelope.mjs", ...walkedOn(t), "--models", t.body, "--add", "--trials", t.file] },
+    args: (t) => ["research/skills/locomotion/walk/walk-envelope.mjs", ...walkedOn(t), "--models", t.body, ...holding(t.body), "--add", "--trials", t.file] },
   { run: "run-envelope", after: ["envelope"], prices: true, of: ["balance"], does: "The walk and run's envelope on the variation, measured on the task's body, straight in calm and gusts, and turning.",
     args: (t) => ["research/skills/locomotion/walk/walk-envelope.mjs", "--legs", "run", "--gusts", "1:5:1,2,3,4", "--balance", t.variation,
-      "--models", t.body, "--add", "--trials", t.file] },
+      "--models", t.body, ...holding(t.body), "--add", "--trials", t.file] },
   { run: "stops", after: ["envelope"], prices: true, of: ["balance", "walk"], does: "Each walk's stops on the variation, measured on the task's body: how far past a place it goes at each rate of braking.",
     args: (t) => ["research/skills/locomotion/walk/walk-stops.mjs", ...(t.skill === "walk" ? ["--gaits", t.variation] : []), ...walkedOn(t).slice(-2),
-      "--models", t.body, "--write", "--trials", t.file] },
+      "--models", t.body, ...holding(t.body), "--write", "--trials", t.file] },
   { run: "bank", after: ["fingerprint", "inventory"], prices: true, own: true, does: "Bouts of the Warrior holding the skill against itself, their states saved to fork from.", args: (t) => ["research/minds/bank.mjs", t.entrant, "--every", "10"] },
   { run: "fork", after: ["bank"], prices: true, own: true, does: "Each banked state where the skill is on offer played on with it taken: what it brings.", args: (t) => ["research/minds/fork-bank.mjs", t.entrant, "--only", `^${t.skill} `] },
   { run: "fit", after: ["fork"], prices: true, own: true, does: "The skill's predictor fitted from its forks: the price the Mind gives it.",
