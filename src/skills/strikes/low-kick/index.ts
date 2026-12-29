@@ -72,7 +72,7 @@ export const LOW_KICK_PART: ExecutorPart<Config> = {
       { least: .1, most: 1.5, step: .05, unit: "rad", preset: .45 }),
     number<Config, "admitSpeed">("admitSpeed", "Begins while moving at up to", { least: 0, most: 2, step: .1, unit: "m/s", preset: .6 }),
     number<Config, "homes">("homes", "Steps its foot back where it stood while that holds him to",
-      { least: 0, most: .5, step: .01, unit: "m", preset: 0 }),
+      { least: 0, most: .5, step: .01, unit: "m", preset: .2 }),
   ],
   slots: [], tuning: Object.keys(LOW_KICK_PATH),
   ...varied({ skill: "low-kick", label: "low kick", variations: VARIATIONS, of: executorOf, fits: [
