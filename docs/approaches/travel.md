@@ -142,6 +142,9 @@ Alone, 1.3 m/s, facing his way. The last two columns: told a new way each .3 to 
 
 ## The walk
 
+- **How fast he turns at a pace is read by the share of the turns that held**, 95 in 100, at that pace or any faster one (`TURN_HELD_SHARE`).
+  Asking that all 56 held let one or two failed trials say that he turns at nothing past 1 m/s, or with a buckler at nothing past .2, so he slowed to 1 m/s
+  whenever he had a turn to make. Read by the share it is .5 rad/s up to 1.7 m/s. His walk's own speeds still ask that every trial held.
 - **Balance's walk catches shoves by capture-point steps** (`af46f126`, `62c7a814`) and turns on the spot, a quarter
   round in 1.7 s, read from the legs' heading and not the trunk's, which a punch's twist upsets (`TURN_STEP`).
 - **Standing feet follow two rules**, the idle footing and a carriage's; one rule for both took the back step from 1 fall

@@ -93,7 +93,8 @@ const amount = (x: number): number => Math.max(0, x);
  * second and its fastest blow are read along its span (`SPAN_RANGES`) at its trials' least, mean
  * and most velocity, closing and across, as a profile's are read from any of its trials' starts.
  * A striker with its right foot ahead reads a strike or a step as its mirror image (`asMeasured`): the `limb` is given as it was
- * measured, and here the side its foe lies on and the way it moves across are turned. A way up has no front foot, and is read as it is.
+ * measured, and here the side its foe lies on and the way it moves across are turned. A way up has no front foot, and is read as it is:
+ * none is fitted by what the body holds, and one that was would have the side the body lies on turned with it.
  */
 export function predictedReading(
   predictor: Predictor,
