@@ -322,6 +322,13 @@ export interface RecoveryTuning {
    * hold (`pastLanding`), the same foot's, aimed from there as every catch is; none, it lands where it was asked, whatever the body does.
    */
   readonly asked?: boolean;
+  /**
+   * How soon, s, a walk's step in the air, or the one that ends a walk, comes down once the body has left what its bearing sole and
+   * its landing hold (`pastLanding`), read by its speed past the walk asked (`pastWalk`): a recovery's from there, its swing whole no
+   * shorter than the balance's least. None, it lands as the walk has it, and the catch waits for that: its leg straight short of a
+   * landing the body has left, it came down more than .13 s late, and a fall followed a fifth to a half of those, 1% of the rest.
+   */
+  readonly braces?: number;
   /** How far past the capture point the foot lands, as a fraction of its distance from the bearing sole's middle. */
   readonly reach: number;
   /** The longest catch, from the bearing sole's middle, as a fraction of the leg; none, a walk's longest step (`StepTuning.longest`). */
