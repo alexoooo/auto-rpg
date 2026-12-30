@@ -98,7 +98,11 @@ The bar is set against what the learner began as, which scores 55% on these star
 One seed goes 1 million decisions in 5.2 hours on the laptop's 8 lanes, so two seeds of 5 million do not fit.
 
 **The first run (`7055f35902`) does not answer this table.** Its best checkpoint scored 61%, at 1 million, and its last 42%, but each of its 15 turns began on the same seed and so played the same starts under the same noise.
-A turn now has starts and noise of its own, and the run is played again with nothing else changed. The one thing the table's second row changes is still to be used.
+A turn now has starts and noise of its own.
+
+**Played again with nothing else changed (`8a44be7a5a`), he learnt to fight worse**: 37% at half a million decisions for the untrained 55%, the reward falling with it, and the run was stopped there. A step of the learner read some 45 bouts, too few to tell a better number from a lucky one.
+On a made-up chooser with some prices wrong, four times the bouts a step (`rollout` 1024, `batch` 16384) got closer to the right picks than the defaults on both seeds; learning only from the Options on offer did not help beside it.
+So that is the one thing changed, and the next run is the second row's.
 
 **No more than 40 hours of the machine in all.** Past that it ends with what it has.
 
