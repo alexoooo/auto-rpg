@@ -90,9 +90,12 @@ From that short run's own observations, before any longer one:
 
 | At 2 million, on the 100 development starts | Then |
 | --- | --- |
-| a checkpoint scores 55% or more | on to 5 million, and a second seed to 5 million |
+| a checkpoint scores 60% or more | a second seed, and both on for as long as the 40 hours last |
 | none does, and he plays differently | one more run with one thing changed, named from what is seen: the noise, the most it adds or the reward |
 | none does, and he plays as the Planner | the learning is at fault: the environment is looked at before anything else |
+
+The bar is set against what the learner began as, which scores 55% on these starts (`GET /trainings/7055f35902`, the reading of no decisions): the starts drawn favour it.
+One seed goes 1 million decisions in 5.2 hours on the laptop's 8 lanes, so two seeds of 5 million do not fit.
 
 **No more than 40 hours of the machine in all.** Past that it ends with what it has.
 
