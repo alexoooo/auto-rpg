@@ -267,14 +267,35 @@ export function routeLength(map: DungeonMap, from: Point, to: Point, radius: num
   return metres;
 }
 
-/** Frontier choice uses only explored cells and their immediate unknown neighbours. */
+/** Whether a cell's middle is seen once somebody stands beside it: not under what stops sight, nor in a battle's shut way out. */
+function seeable(map: DungeonMap, p: Point): boolean {
+  if (!walkable(map, p, 0, false, true)) return false;
+  const gate = map.battle ? map.doors[map.battle.exitDoor]! : null;
+  return !gate || gate.open || Math.abs(p.x - gate.point.x) >= doorHalf(gate, "x") || Math.abs(p.z - gate.point.z) >= doorHalf(gate, "z");
+}
+
+/**
+ * The explored place seen the longest ago, by `seenAt` a cell, and of those the nearest `from`: where to look again for a foe
+ * nobody sees once there is nothing new to see. Null where there is no way to any.
+ */
+export function longestUnseen(
+  map: DungeonMap, from: Point, explored: ReadonlySet<number>, seenAt: Float64Array, radius: number,
+): Point | null {
+  const cells = [...explored].map(key => ({ key, x: key % map.size, z: Math.floor(key / map.size) }))
+    .filter(p => distance(p, from) > 1 && walkable(map, p, radius, true))
+    .sort((a, b) => seenAt[a.key] - seenAt[b.key] || distance(a, from) - distance(b, from));
+  const found = cells.find(p => findPath(map, from, p, radius).length > 0);
+  return found ? { x: found.x, z: found.z } : null;
+}
+
+/** Frontier choice uses only explored cells and their immediate unknown neighbours that can be seen. */
 export function explorationGoal(map: DungeonMap, from: Point, explored: Set<number>, radius: number): Point | null {
   const exit = knownExit(map, explored);
   if (exit) return exit;
   const candidates = [...explored].map(key => ({ x: key % map.size, z: Math.floor(key / map.size) }))
     .filter(p => distance(p, from) > 1 && walkable(map, p, radius) &&
-      [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([x, z]) =>
-        isFloor(map, p.x + x, p.z + z) && !explored.has(cellKey(map, { x: p.x + x, z: p.z + z }))))
+      [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, z]) => ({ x: p.x + x, z: p.z + z })).some(next =>
+        isFloor(map, next.x, next.z) && !explored.has(cellKey(map, next)) && seeable(map, next)))
     .sort((a, b) => distance(a, from) - distance(b, from));
   for (const candidate of candidates) if (findPath(map, from, candidate, radius).length) return candidate;
   // A closed door's near edge is the last visible frontier. Approaching that known door opens it.

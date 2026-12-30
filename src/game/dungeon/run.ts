@@ -20,7 +20,7 @@ import { saveState } from "../../core/state.ts";
 import { createWorld, loadWorld, type World, type WorldSave } from "../../core/world/world.ts";
 import type { MindPlace } from "../../minds/seat/apart.ts";
 import { contactLabels } from "../contact-labels.ts";
-import { atExit, canSee, clearSegment, distance, explorationGoal, findPath, knownExit, reveal, sightIndex, walkable,
+import { atExit, canSee, clearSegment, distance, explorationGoal, longestUnseen, findPath, knownExit, reveal, sightIndex, walkable,
   type DungeonMap, type Point, type SightIndex } from "./map.ts";
 import type { PlayerLead } from "../player-input.ts";
 import { dungeonSolids, type DungeonLevel } from "./solids.ts";
@@ -298,13 +298,31 @@ interface ActorMemory {
   fighter: { readonly body: object; readonly mind: object; readonly pool: object; readonly built: object } | null;
 }
 
+/** What a run remembers from step to step. */
+interface RunMemory {
+  map: DungeonMap | null;
+  world: object | null;
+  senses: object | null;
+  team: object | null;
+  foes: object | null;
+  watch: object | null;
+  readonly actors: Record<string, ActorMemory>;
+  lead: PlayerLead;
+  explored: Set<number>;
+  visible: Set<number>;
+  status: RunStatus;
+  nextPerception: number;
+  readonly given: Map<string, Orders>;
+  /** When the party last saw each cell, s, in a battle of several areas alone: a foe there can be anywhere it is not looking. */
+  seenAt?: Float64Array;
+}
+
 export class DungeonRun {
-  readonly state = {
-    map: null as DungeonMap | null, world: null as object | null, senses: null as object | null,
-    team: null as object | null, foes: null as object | null, watch: null as object | null,
-    actors: {} as Record<string, ActorMemory>, lead: { keys: null, walk: false } as PlayerLead,
-    explored: new Set<number>(), visible: new Set<number>(),
-    status: "playing" as RunStatus, nextPerception: 0, given: new Map<string, Orders>(),
+  readonly state: RunMemory = {
+    map: null, world: null, senses: null, team: null, foes: null, watch: null,
+    actors: {}, lead: { keys: null, walk: false },
+    explored: new Set(), visible: new Set(),
+    status: "playing", nextPerception: 0, given: new Map(),
   };
   get map(): DungeonMap { return this.state.map!; }
   /** Live movement of the controlled party member. */
@@ -369,6 +387,7 @@ export class DungeonRun {
     this.watch = this.lifetime.own(watchBlows(this.world, [], this.rules, options.onBlow));
     this.state.watch = this.watch.state;
     this.level = this.lifetime.own(dungeonSolids(this.map, this.world.physics, (door) => { this.changes.push(door.id); }));
+    if (this.map.battle && this.map.rooms.length > 1) this.state.seenAt = new Float64Array(this.map.size * this.map.size);
     this.groundLevel = this.ground((places) => { this.visible = this.sight(places); });
     const party = options.party ?? this.map.battle?.party ?? RUN_COMMANDERS.party;
     this.team = createTeam(this.groundLevel, createCommander(context.commanders, this.groundLevel, party));
@@ -560,7 +579,16 @@ export class DungeonRun {
     const index = this.sightIndex();
     const visible = new Set<number>();
     for (const at of from) reveal(this.map, at, this.explored, 12, index, visible);
+    const { seenAt } = this.state;
+    if (seenAt) for (const cell of visible) seenAt[cell] = this.clock;
     return visible;
+  }
+
+  /** Where the party goes to see more: the edge of what it has explored, or, with none left, where it looked longest ago in a battle. */
+  private frontier(from: Point, radius: number): Point | null {
+    const { seenAt } = this.state;
+    return explorationGoal(this.map, from, this.explored, radius)
+      ?? (seenAt ? longestUnseen(this.map, from, this.explored, seenAt, radius) : null);
   }
 
   /** The party member the camera follows and the page reports: the hero while it stands, then the first companion that does. */
@@ -628,7 +656,7 @@ export class DungeonRun {
       fits: (at, radius) => walkable(map, at, radius, true),
       passes: (from, to, radius) => clearSegment(map, from, to, radius, true),
       route: (from, to, radius) => findPath(map, from, to, radius),
-      frontier: (from, radius) => explorationGoal(map, from, this.explored, radius),
+      frontier: (from, radius) => this.frontier(from, radius),
       doorway: (from, to, radius) => doorApproach(map, this.level.sensedSolids, from, to, radius),
       open: (door) => map.doors.find((d) => d.id === door)?.open ?? false,
       exit: () => knownExit(map, this.explored),

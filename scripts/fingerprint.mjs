@@ -89,9 +89,10 @@ import { runMap } from "../src/game/dungeon/run.ts";
 import { createMind } from "../src/minds/seat/create-mind.ts";
 import { generateCryptDungeon } from "../src/game/dungeon/crypt-dungeon.ts";
 import { LAYOUTS, robbedShell } from "../src/game/dungeon/robbed/robbed-crypt.ts";
+import { groundOf } from "../src/game/dungeon/robbed/shell.ts";
 import { CryptWeathering } from "../src/app/browser/dungeon/crypt-weathering.ts";
 import { generateLevel } from "../src/game/dungeon/level.ts";
-import { referenceChamber } from "../src/game/dungeon/reference.ts";
+import { REFERENCE_BATTLE, referenceChamber } from "../src/game/dungeon/reference.ts";
 import { clearSegment, distance, findPath, reveal, walkable } from "../src/game/dungeon/map.ts";
 import { cutawayShader, REFERENCE_LOOK } from "../src/app/browser/dungeon/reference-look.ts";
 import { createDungeonRun, crowdFight, defaultFighters, labActor } from "../src/app/node/game.ts";
@@ -424,6 +425,12 @@ function faceToFace(seed, gap) {
     if (walkable(map, at, 0.7, true) && clearSegment(map, spawn, at, 0.35, true)) { map.start = at; return map; }
   }
   throw new Error(`seed ${seed}: no open floor ${gap} m from the first spawn`);
+}
+
+/** A battle in halls joined by arches and columns, with one foe in the camp. */
+function hallsBattle(seed) {
+  const { shell } = admitted(robbedShell(seed, "cut")), camp = shell.rooms[shell.camp].centre;
+  return { ...groundOf(shell, seed), battle: REFERENCE_BATTLE, spawns: [{ x: camp.x, z: camp.z + 1 }] };
 }
 
 /** Do to `run` what a person does to it as its step `i` comes: those of `told`, each a second and what is done then. */
@@ -802,6 +809,10 @@ const CROWD_CASES = [
 const CASES = [
   ...[1, 2].map((seed) => ({ name: `crypt fight, seed ${seed}`, run: () => cryptFight(() => ({ seed, layout: faceToFace(seed, 4) })) })),
   { name: "crypt, the Level-clearer in a battle", run: () => cryptFight(() => ({ seed: 1201, layout: referenceChamber(1201), party: { kind: "clearer" } }), { seconds: 20 }) },
+  // Everything but the way out counts as explored from the start, so he can find the foe only by looking again.
+  { name: "crypt, the Level-clearer in several areas", run: () => cryptFight(() => ({ seed: 6, layout: hallsBattle(6), party: { kind: "clearer" } }), { seconds: 24,
+    told: [[0, (run) => { run.map.floor.forEach((cell, key) => { if (cell && run.map.rooms.some(({ min, max }) => key % run.map.size >= min.x && key % run.map.size <= max.x
+      && key >= min.z * run.map.size && key < (max.z + 1) * run.map.size)) run.explored.add(key); }); }]] }) },
   { name: "crypt, the Level-clearer leading two out", run: () => cryptFight(() => ({ ...ledTwo(admitted(runMap({ seed: 1 }))), party: { kind: "clearer" } }), { seconds: 24 }) },
   { name: "crypt, the Level-clearer outnumbered", run: () => cryptFight(() => ({ seed: 2, layout: faceToFace(2, 4), party: { kind: "clearer" } }), { seconds: 24 }) },
   { name: "crypt, two led by a person", run: () => cryptFight(() => ledTwo(faceToFace(1, 6)), { seconds: 20, told: TOLD }) },
