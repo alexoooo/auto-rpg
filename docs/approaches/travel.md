@@ -288,6 +288,12 @@ measured**: without that table the Rogues stood two minutes without a strike.
 A walk goes round one box drawn about all of a fallen body. `round: "limbs"` in the predictions
 (`ed7537e8c`) lets it go round each limb apart.
 
+**What works**
+
+- **A turn off the way he walks counted at what a turn to a place's facing costs**, .25 m a radian, his only way since 30 December (`fix-mya4k6jo`). Found afresh each step as the shortest, his way to a kick swung by over
+  60 degrees 25 times a run, half of them back within a second; so it swings 15 times. In the Crypt he clears 1.2 s sooner on 144 starts played both ways and in 65.6 s for 69.0 on 288 new ones, half with it, falling .38
+  for .44 and .42 for .51, and winning 285 of 288 for 287: each within luck, every one but the wins his way. In 192 bouts no figure is surely worse, .25 falls for .24. *Shown.*
+
 **Not decided**
 
 - **Round each limb he kills sooner and wins no surer** in the Rootbound Crypt, on two sets of 144 starts, off and on. The

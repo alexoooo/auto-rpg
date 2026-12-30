@@ -45,6 +45,7 @@ Each is every body's only code or his default. Times are with the change less wi
 | `balance/quickening`: from a stand he speeds up at once whichever way he is asked | 16.2 s sooner, surely | .08 fewer | +2 |
 | `homes` .2: a kick's foot steps back to where it stood, not down on the body it kicked; 288 starts | 1.6 s sooner | .37 fewer, surely | +1 |
 | `rests` .07: a kick waits until he would come to rest near the line of his feet; 288 starts | 6.1 s sooner | .29 fewer, surely | +2 |
+| His way past the fallen counts the turn onto it ([travel](travel.md#the-way-past-the-fallen)); 288 starts each | 2.3 s sooner | .08 fewer | −1 |
 
 - **`walk/upright` is out again**: in for a day, no gain shown in the Crypt (4.8 s later, 8.7 sooner to 18.4 later), and 41% of 384 bouts won against himself without it. Deleted since.
 - **He falls more against himself with each of the last two**: .33 a bout for .23 with `balance/stepsround`, then .43 and .40 for .30 with `balance/halting`, for about as many wins (.48 for .52 ± .05).
