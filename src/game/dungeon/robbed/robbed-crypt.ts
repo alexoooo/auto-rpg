@@ -26,6 +26,7 @@ export const ROBBED_BATTLE: DungeonBattle = deepFreeze({
   exitDoor: 0,
   loadout: EMPTY_LOADOUT,
   party: { kind: "clearer" },
+  enemies: { kind: "watch" },
   enemy: null,
 });
 
@@ -35,6 +36,8 @@ const FURNISH_SALT = 0x5f1d3a;
 const ART_SALT = 0x6b77c1;
 /** Buildings drawn before a seed is given up: few have an arch to spare for what happened in them. */
 const TRIES = 200;
+/** This many wait in it, or as many as there are places for (`postsIn`). */
+const FOES = 12;
 /** Tombs this near the camp have been robbed, m. */
 const ROBBED = 14;
 
@@ -95,7 +98,7 @@ function inhabited(shell: Shell, seed: number, events: ReadonlySet<EventName>): 
   }
   if (events.has("robbed tombs") && !furnisher.robbed) return { refused: "no tomb near the camp to rob" };
   plan.placements.push(...furnisher.placements, ...signs(shell, plan.track, events, plan.placements, pick));
-  const waiting = postsIn(map, shell, pick);
+  const waiting = postsIn(map, shell, FOES, pick);
   if (isRefused(waiting)) return waiting;
   map.spawns = waiting.map(({ at }) => at);
   map.posts = waiting.map(({ post }) => post);

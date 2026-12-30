@@ -238,13 +238,14 @@ the map. One who walks is not "waiting" and is never fixed near the party.
 **A new Commander, "Watch"** (`src/minds/command/watch.ts`), for the enemies, beside the Mob and not in its place. It is `pursuit` (`mob.ts`) with another answer to who
 sees a foe:
 
-- ahead, within 60 degrees of the way its legs face (`MemberSense.heading`, which `MemberView` gains): 12 m. Where the heading is null, its post's;
+- ahead, within 60 degrees of the way its legs face (`MemberSense.heading`, which `MemberView` gains): 8 m, so that he sees them, at 12 m, before they notice him. Where the
+  heading is null, its post's. One that is fighting or searching sees so far all round;
 - any other way: 3 m, near enough to be heard;
 - one that notices calls out, and its group knows .8 s later. A shout reaches another group only along a clear line within
   8 m, and only where the two together are 4 or fewer;
 - one that has lost sight goes to where it last saw him, and after `ALERT_SECONDS` returns to its post.
 
-A fixed member is left out of `command` (`team.ts`), so a call that reaches one is told to the run, which lets it go. The objective `hold` gains `face`, which `ordersFor` hands on
+A fixed member is led like any other (`team.ts`): once its objective is no longer to wait, the run lets it go. The objective `hold` gains `face`, which `ordersFor` hands on
 as `Orders.face`. The level names its enemies' Commander, as it does the party's, and the menu can still give it the Mob. The four numbers are its config.
 
 **At the fire** three stand facing it. **On watch** one faces the way in. **On his rounds** one goes between two areas.

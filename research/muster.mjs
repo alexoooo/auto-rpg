@@ -62,8 +62,8 @@ function muster({ fighting, held, lying }) {
   const map = {
     size: SIZE, seed: 1, floor, rooms, doors: [{ id: 0, point: gate, axis: "x", open: false }], obstacles: [],
     start: { x: across(0, party), z: PIT.z - 1.5 }, exit, spawns,
-    posts: spawns.map(({ x, z }) => ({ character: "warrior", toward: { x, z: z - 1 } })),
-    battle: { exitDoor: 0, loadout: EMPTY_LOADOUT, party: { kind: "clearer" }, enemy: null },
+    posts: spawns.map(({ x, z }, i) => ({ character: "warrior", toward: { x, z: z - 1 }, group: `${i}`, does: { kind: "stand" } })),
+    battle: { exitDoor: 0, loadout: EMPTY_LOADOUT, party: { kind: "clearer" }, enemies: { kind: "mob" }, enemy: null },
   };
   return { map, party, foes: foes.length };
 }

@@ -299,8 +299,9 @@ once the Commander has an objective for that member.
 - A [Commander](../src/minds/command/commander.ts) reads its members' positions, health and
   progress, the foes they see (`TeamView`) and the level (`TeamLevel`), and names each member's
   `Objective`: fight some foes, go to a place, hold one or follow a teammate. It is one interface with
-  equal kinds, registered in `COMMANDERS`: Level-clearer, Mob, Independent and Led by you, whose
-  companions keep with the leader. A destination must never track a foe to position a fighter
+  equal kinds, registered in `COMMANDERS`: Level-clearer, Mob, Watch, Independent and Led by you, whose
+  companions keep with the leader. A Watch's members notice only what is ahead of them or close by, and tell
+  their group (`MemberPost.group`). A destination must never track a foe to position a fighter
   for a blow.
 - [PlayerOrders](../src/minds/command/player-orders.ts) keeps what a person told each member:
   sent somewhere, set on a foe, held, turned or steered by the keys. It is no Commander and leads

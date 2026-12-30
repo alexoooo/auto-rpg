@@ -13,7 +13,7 @@ import { createSenses, type SensesHub } from "../../core/world/senses.ts";
 import { watchBlows, type BlowWatch, type LandedBlow } from "../../combat/blows.ts";
 import { levelsOf, stirs, type LevelAsk, type LevelRule } from "../levels.ts";
 import { rulebook } from "../../combat/rulebook.ts";
-import { atan2 } from "../../core/math/real.ts";
+import { atan2, cos, sin } from "../../core/math/real.ts";
 import { seedOf } from "../../core/math/random.ts";
 import { phaseOf } from "../../minds/seat/host.ts";
 import { cryptModel } from "./actors.ts";
@@ -33,7 +33,7 @@ import type { Skills } from "../../skills/framework/skills.ts";
 import type { Orders } from "../../minds/orders.ts";
 import { namesFoe, STAND_ORDERS } from "../../minds/orders.ts";
 import { createCommander, type CommanderConfig } from "../../minds/command/commander.ts";
-import type { MemberSense, SensedBody, TeamLevel, TeamSenses } from "../../minds/command/senses.ts";
+import type { MemberPost, MemberSense, SensedBody, TeamLevel, TeamSenses } from "../../minds/command/senses.ts";
 import { createTeam, type MemberReport, type Team } from "../../minds/command/team.ts";
 
 /** Each side's Commander where a run names none: a party that follows its leader, and a mob. */
@@ -177,7 +177,13 @@ export const WAKE_METRES = 16;
  * lain `settle` seconds, longer than a fall takes to end. Each pair's gap (`wake` and `rest`,
  * `company` and `clear`) keeps a body on the line from being fixed and let go by turns.
  */
-export const LEVELS: LevelRule = Object.freeze({ wake: WAKE_METRES, rest: 18, company: 4, clear: 5, settle: 10 });
+export const LEVELS: LevelRule = Object.freeze({ wake: WAKE_METRES, rest: 18, company: 4, clear: 5, pause: 0, settle: 10 });
+/**
+ * The same in a level that says who waits at each spawn (`DungeonMap.posts`): how near the party is lets nobody go. A foe is held at his
+ * post, in sight or out of it, until his Commander calls him away or somebody walks up to him, and again once he is back and at rest.
+ * `company` is nearer here, so that a fight beside a group which has noticed nothing does not let it go.
+ */
+const POSTED_LEVELS: LevelRule = Object.freeze({ ...LEVELS, wake: 0, rest: 0, company: 2.5, clear: 3.5, pause: 2 });
 /**
  * How much farther than the levels' lines that let a fixed enemy go (`LevelRule.wake`, `company`)
  * an enemy is built, fixed where it waits until they let it go: a second or more before it is
@@ -201,11 +207,11 @@ export interface DungeonRunOptions {
   readonly fighters?: RunFighters;
   /** Hears each blow as it lands. */
   readonly onBlow?: (blow: LandedBlow) => void;
-  /** The levels' rule; `LEVELS` unless given. */
+  /** The levels' rule; the map's own unless given (`LEVELS`, `POSTED_LEVELS`). */
   readonly levels?: LevelRule;
   /** The party's Commander, otherwise the battle's or the person's (`party`). */
   readonly party?: CommanderConfig;
-  /** The enemies' Commander; a mob (`mob`) unless given, and null where nobody leads them: they stand. */
+  /** The enemies' Commander, otherwise the battle's or a mob (`mob`), and null where nobody leads them: they stand. */
   readonly enemies?: CommanderConfig | null;
   /** Where its minds run (`World.minds`); in the world's thread unless given. */
   readonly minds?: MindPlace;
@@ -302,6 +308,8 @@ export interface DungeonSave extends WorldSave {
 
 interface ActorMemory {
   outAt: number | null;
+  /** Since when it has waited at its post, s; null while it does not. */
+  waits: number | null;
   readonly home: Point;
   fighter: { readonly body: object; readonly mind: object; readonly pool: object; readonly built: object } | null;
 }
@@ -370,6 +378,7 @@ export class DungeonRun {
   private readonly foes: Team;
   private readonly groundLevel: TeamLevel;
   private get given(): Map<string, Orders> { return this.state.given; }
+  private readonly rule: LevelRule;
   /** The levels' rule with its lines that let a fixed body go `AHEAD_METRES` farther: where an enemy is built (`wake`). */
   private readonly ahead: LevelRule;
 
@@ -382,8 +391,10 @@ export class DungeonRun {
   constructor(options: AdmittedDungeonRunOptions, context: GameContext) {
     this.context = context;
     this.options = options;
-    const rule = options.levels ?? LEVELS;
-    this.ahead = { ...rule, wake: rule.wake + AHEAD_METRES, company: rule.company + AHEAD_METRES };
+    this.rule = options.levels ?? (options.layout.posts ? POSTED_LEVELS : LEVELS);
+    const { wake, company } = this.rule;
+    // One held in sight is built before he can be seen, however near he is let go.
+    this.ahead = { ...this.rule, wake: Math.max(wake, WAKE_METRES) + AHEAD_METRES, company: company + AHEAD_METRES };
     this.state.map = options.layout;
     const { participants, bodies, homes, headings } = options.prepared;
     this.world = this.lifetime.own(createWorld(options.engine, options.minds ? { minds: options.minds } : {}));
@@ -399,7 +410,7 @@ export class DungeonRun {
     this.groundLevel = this.ground((places) => { this.visible = this.sight(places); });
     const party = options.party ?? this.map.battle?.party ?? RUN_COMMANDERS.party;
     this.team = createTeam(this.groundLevel, createCommander(context.commanders, this.groundLevel, party));
-    const enemies = options.enemies === undefined ? RUN_COMMANDERS.enemies : options.enemies;
+    const enemies = options.enemies === undefined ? this.map.battle?.enemies ?? RUN_COMMANDERS.enemies : options.enemies;
     const theirs = this.ground(() => {});
     this.foes = createTeam(theirs, enemies && createCommander(context.commanders, theirs, enemies));
     this.state.team = this.team.state;
@@ -412,7 +423,7 @@ export class DungeonRun {
       const { model } = character.config;
       const at = homes.get(id) ?? this.map.start;
       const info = cryptModel(model, character.spec);
-      const memory: ActorMemory = { outAt: null, home: { ...at }, fighter: null };
+      const memory: ActorMemory = { outAt: null, waits: null, home: { ...at }, fighter: null };
       this.state.actors[id] = memory;
       const actor: DungeonActor = {
         id,
@@ -496,16 +507,22 @@ export class DungeonRun {
 
   /**
    * What the run says of each built body, for its level: the actors, and their asks in the same
-   * order. A body is out from the step it is found out of the fight, before `levels` marks it.
+   * order. A body is out from the step it is found out of the fight, before `levels` marks it, and waits
+   * from the first asking that finds it waiting.
    */
   private asks(): { actors: DungeonActor[]; asks: LevelAsk[] } {
     const actors = this.actors.filter(actor => actor.fighter);
     return {
       actors,
-      asks: actors.map(actor => ({
-        level: actor.fighter!.body.level, side: actor.side, at: actor.feet(),
-        out: actor.alive ? null : this.clock - (actor.outAt ?? this.clock), waiting: this.waiting(actor),
-      })),
+      asks: actors.map((actor) => {
+        const memory = this.state.actors[actor.id]!;
+        memory.waits = this.waiting(actor) ? memory.waits ?? this.clock : null;
+        return {
+          level: actor.fighter!.body.level, side: actor.side, at: actor.feet(),
+          out: actor.alive ? null : this.clock - (actor.outAt ?? this.clock),
+          waited: memory.waits === null ? null : this.clock - memory.waits,
+        };
+      }),
     };
   }
 
@@ -513,6 +530,14 @@ export class DungeonRun {
   private waiting(actor: DungeonActor): boolean {
     return actor.side === "enemy" && actor.alive && this.foes.waits(actor.id) &&
       distance(actor.feet(), actor.home) < HOME_METRES;
+  }
+
+  /** The post `enemy` keeps: his map's, or, where it says nothing of him, where he was placed, facing any way and with nobody. */
+  private postOf(enemy: DungeonActor): MemberPost {
+    const { id, home, heading } = enemy;
+    const post = this.map.posts?.[this.enemies.indexOf(enemy)];
+    return post ? { at: home, face: { x: sin(heading), z: cos(heading) }, group: post.group, does: post.does }
+      : { at: home, face: null, group: id, does: { kind: "stand" } };
   }
 
   /** `actor`'s body: its character's, holding its loadout (`PreparedDungeonCharacters.bodies`). */
@@ -579,7 +604,7 @@ export class DungeonRun {
       actor.fighter.body.assist.withdraw();
     }
     const { actors, asks } = this.asks();
-    levelsOf(asks, this.options.levels ?? LEVELS).forEach((level, i) => actors[i]!.fighter!.body.setLevel(level));
+    levelsOf(asks, this.rule).forEach((level, i) => actors[i]!.fighter!.body.setLevel(level));
   }
 
   /** What the party sees from where its members stand: every member's cells, one set, a cell one member sees not looked at for the next. */
@@ -692,7 +717,7 @@ export class DungeonRun {
           vitality: actor.vitality,
           radius: actor.radius,
           // An enemy keeps where it was placed. The party sets out from there, and keeps where its person leaves it.
-          home: actor.side === "enemy" ? actor.home : null,
+          post: actor.side === "enemy" ? this.postOf(actor) : null,
           get navigation() { return actor.navigation; },
           get gaits() { return report?.gaits ?? null; },
           get heading() { return report?.heading ?? null; },

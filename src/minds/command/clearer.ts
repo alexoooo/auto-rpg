@@ -212,7 +212,8 @@ function clearLevel(level: TeamLevel, most: number): Commander {
     // The leader's way on is read first: whether it waits for the others is part of what it is doing.
     const on = leads && (state.mode === "explore" || state.mode === "push") ? explore(view, leader, standing) : null;
     const told = { task: `AI · ${task(member, leads)}` };
-    const go = (to: GroundPoint | null): Objective => to ? { ...told, kind: "go", to } : { ...told, kind: "hold", at: member.at };
+    const go = (to: GroundPoint | null): Objective =>
+      to ? { ...told, kind: "go", to } : { ...told, kind: "hold", at: member.at, face: null };
     const followLeader = (): Objective => leads ? go(null) : { ...told, kind: "follow", member: leader.id };
     switch (state.mode) {
       case "explore": case "push": return leads ? go(on) : followLeader();

@@ -1,9 +1,11 @@
 import { shuffle, type Pick } from "../draws.ts";
 import { LEVEL } from "../level.ts";
-import { canSee, distance, isFloor, routeLength, type DungeonMap, type Point, type Post, type Room } from "../map.ts";
+import { canSee, clearSegment, distance, findPath, isFloor, routeLength, sightIndex, walkable,
+  type DungeonMap, type Point, type Post, type Room } from "../map.ts";
 import type { Shell, Way } from "./shell.ts";
 import type { Refused } from "../../../core/refusal.ts";
 import { cos, sin } from "../../../core/math/real.ts";
+import { MOST_CALLED, noticeMetres, WATCHES } from "../../../minds/command/watch.ts";
 
 /** Who waits in a building, and where, set by eye. Lengths in metres. */
 const POSTS = Object.freeze({
@@ -11,62 +13,127 @@ const POSTS = Object.freeze({
   camp: 3,
   fire: 1.6,
   apart: 1.2,
-  /** The places about the fire that are tried. */
+  /** The places about a fire, or about nothing, that are tried. */
   places: 8,
-  /** The least from the start to the one on watch. */
-  watch: 8,
+  /** The least from the start to anybody but those at the fire. */
+  far: 8,
+  /** Those who only talk are two or three, this far from the middle of them. */
+  talk: 0.9,
+  /** The least from one to another of another group. */
+  between: 3,
+  /** The least between the two places one on his rounds goes between. */
+  rounds: 8,
 });
 
-/** One who waits: where he stands, and the rest of what the map says of him. */
-interface Waiting {
-  readonly at: Point;
-  readonly post: Post;
+/** Those who wait together: where each stands, and what the map says of him. */
+type Group = readonly { readonly at: Point; readonly post: Post }[];
+
+const BANDIT = { character: "bandit", does: { kind: "stand" } } as const;
+
+/** The cells of `room` that are floor. */
+function cellsOf(map: DungeonMap, room: Room): Point[] {
+  const cells: Point[] = [];
+  for (let z = room.min.z; z <= room.max.z; z++) for (let x = room.min.x; x <= room.max.x; x++) {
+    if (isFloor(map, x, z)) cells.push({ x, z });
+  }
+  return cells;
 }
 
-/** Whether one can wait at `at`: reached from the start and out of its sight. */
-const waitsUnseen = (map: DungeonMap, at: Point): boolean =>
-  !canSee(map, map.start, at, map.size) && routeLength(map, map.start, at, LEVEL.clearance) !== null;
-
-/** Those at the fire in `room`, facing it. */
-function atFire(map: DungeonMap, { centre }: Room, pick: Pick): Waiting[] {
+/** `most` of `group` about `centre`, `radius` from it and facing it, or as many as there are places one `waits` at. */
+function about(centre: Point, radius: number, most: number, group: string, waits: (at: Point) => boolean, pick: Pick): Group {
   const places = Array.from({ length: POSTS.places }, (_, i) => {
     const angle = 2 * Math.PI * i / POSTS.places;
-    return { x: centre.x + POSTS.fire * cos(angle), z: centre.z + POSTS.fire * sin(angle) };
+    return { x: centre.x + radius * cos(angle), z: centre.z + radius * sin(angle) };
   });
   shuffle(places, pick);
   const taken: Point[] = [];
   for (const at of places) {
-    if (taken.length === POSTS.camp) break;
-    if (waitsUnseen(map, at) && taken.every(other => distance(at, other) >= POSTS.apart)) taken.push(at);
+    if (taken.length === most) break;
+    if (waits(at) && taken.every(other => distance(at, other) >= POSTS.apart)) taken.push(at);
   }
-  return taken.map(at => ({ at, post: { character: "bandit", toward: { ...centre } } }));
+  return taken.map(at => ({ at, post: { ...BANDIT, group, toward: { ...centre } } }));
 }
 
-/** The one on watch: out of sight of the start, in an area that is neither the first nor the camp, facing the way that one from
- * the start comes in by. */
-function onWatch(map: DungeonMap, { rooms, ways, camp }: Shell, pick: Pick): Waiting | null {
-  const walkTo = (at: Point) => routeLength(map, map.start, at, LEVEL.clearance) ?? Infinity;
-  const walks = ways.map(({ at }) => walkTo(at));
-  const wayIn = ({ id }: Room): Way =>
-    ways.reduce((best, way, i) => way.between.includes(id) && (!best.between.includes(id) || walks[i]! < walks[ways.indexOf(best)]!)
-      ? way : best);
-  const places = rooms.filter(({ id }) => id !== camp).flatMap((room) => {
-    const toward = wayIn(room).at;
-    const cells: Waiting[] = [];
-    for (let z = room.min.z; z <= room.max.z; z++) for (let x = room.min.x; x <= room.max.x; x++) {
-      if (isFloor(map, x, z)) cells.push({ at: { x, z }, post: { character: "bandit", toward: { ...toward } } });
-    }
-    return cells;
+/** The way into each of `rooms` that is the shortest walk from the start. */
+function waysIn(map: DungeonMap, { rooms, ways }: Shell): Map<Room, Point> {
+  const walks = new Map(ways.map((way): [Way, number] => [way, routeLength(map, map.start, way.at, LEVEL.clearance) ?? Infinity]));
+  return new Map(rooms.map((room) => {
+    const [first, ...others] = ways.filter(({ between }) => between.includes(room.id));
+    return [room, others.reduce((best, way) => walks.get(way)! < walks.get(best)! ? way : best, first).at];
+  }));
+}
+
+/** One on watch at `at` in `room`, facing the way that one from the start comes in by; null where he would not see it. */
+function onWatch(map: DungeonMap, wayIn: ReadonlyMap<Room, Point>, room: Room, at: Point, group: string): Group | null {
+  const toward = wayIn.get(room)!;
+  return canSee(map, at, toward, map.size) ? [{ at, post: { ...BANDIT, group, toward: { ...toward } } }] : null;
+}
+
+/** One who goes between `at` and `other`, with nothing in his way. */
+const onRounds = (at: Point, other: Point, group: string): Group =>
+  [{ at, post: { ...BANDIT, group, does: { kind: "walk", places: [{ ...other }, { ...at }] }, toward: { ...other } } }];
+
+/** Each place a member of `group` may be, and the way he looks there: along his rounds, both ways. */
+function lookouts(map: DungeonMap, group: Group): { at: Point; way: Point }[] {
+  return group.flatMap(({ at, post: { does, toward } }) => {
+    if (does.kind === "stand") return [{ at, way: { x: toward.x - at.x, z: toward.z - at.z } }];
+    const [end] = does.places;
+    const path = [at, ...findPath(map, at, end, LEVEL.clearance)];
+    return path.slice(1).flatMap((to, i) => {
+      const from = path[i];
+      const steps = Math.max(1, Math.round(distance(from, to)));
+      const way = { x: to.x - from.x, z: to.z - from.z };
+      return Array.from({ length: steps + 1 }, (_, k) => ({ x: from.x + way.x * k / steps, z: from.z + way.z * k / steps }))
+        .flatMap(at => [{ at, way }, { at, way: { x: -way.x, z: -way.z } }]);
+    });
+  }).map(({ at, way }) => {
+    const length = Math.max(0.001, distance({ x: 0, z: 0 }, way));
+    return { at, way: { x: way.x / length, z: way.z / length } };
   });
-  shuffle(places, pick);
-  return places.find(({ at, post }) =>
-    distance(at, map.start) >= POSTS.watch && canSee(map, at, post.toward, map.size) && waitsUnseen(map, at)) ?? null;
 }
 
-/** **Who waits in a building** once it is furnished: three at the camp's fire and one on watch, none of them in sight of the start. */
-export function postsIn(map: DungeonMap, shell: Shell, pick: Pick): Waiting[] | Refused {
-  const camp = atFire(map, shell.rooms[shell.camp]!, pick);
-  const watch = onWatch(map, shell, pick);
-  if (camp.length < POSTS.camp || !watch) return { refused: "no place for those who wait" };
-  return [...camp, watch];
+/** **Who waits in a building** once it is furnished: three at the camp's fire, one on watch, one on his rounds and others who talk in
+ * twos and threes, `most` in all. None is in sight of the start, and nowhere is within the notice of more than `MOST_CALLED`. */
+export function postsIn(map: DungeonMap, shell: Shell, most: number, pick: Pick): Group | Refused {
+  const floor = shell.rooms.flatMap(room => cellsOf(map, room));
+  const index = sightIndex(map);
+  /** How many may notice one who stands at each cell of `floor`. */
+  const noticed = floor.map(() => 0);
+  const waiting: { at: Point; post: Post }[] = [];
+  /** Place `group`, unless it is too near another or too many would notice one at the same place. */
+  const place = (group: Group | null): boolean => {
+    if (!group?.length || waiting.length + group.length > most) return false;
+    if (group.some(({ at }) => waiting.some(other => distance(at, other.at) < POSTS.between))) return false;
+    const eyes = lookouts(map, group);
+    const seen = floor.map(at => eyes.some(({ at: from, way }) => canSee(map, from, at, noticeMetres(WATCHES, from, way, at), index)));
+    if (seen.some((sees, i) => sees && noticed[i] + group.length > MOST_CALLED)) return false;
+    seen.forEach((sees, i) => { if (sees) noticed[i] += group.length; });
+    waiting.push(...group);
+    return true;
+  };
+  const unseen = (at: Point) => walkable(map, at, LEVEL.clearance) && !canSee(map, map.start, at, map.size, index);
+  const camp = about(shell.rooms[shell.camp].centre, POSTS.fire, POSTS.camp, "camp",
+    at => unseen(at) && routeLength(map, map.start, at, LEVEL.clearance) !== null, pick);
+  if (camp.length < POSTS.camp || !place(camp)) return { refused: "no place for those at the fire" };
+  const spots = shell.rooms.filter(({ id }) => id !== shell.camp).flatMap(room => cellsOf(map, room).map(at => ({ at, room })))
+    .filter(({ at }) => distance(at, map.start) >= POSTS.far && unseen(at));
+  shuffle(spots, pick);
+  const wayIn = waysIn(map, shell);
+  if (!spots.some(({ at, room }) => place(onWatch(map, wayIn, room, at, "watch")))) return { refused: "no place for one on watch" };
+  const rounds = spots.some(({ at, room }, i) => {
+    const other = spots.slice(i + 1).find(spot => spot.room !== room && distance(spot.at, at) >= POSTS.rounds);
+    return other !== undefined && place(onRounds(at, other.at, "rounds"));
+  });
+  if (!rounds) return { refused: "no place for one on his rounds" };
+  for (const [i, { at }] of spots.entries()) {
+    if (waiting.length === most) break;
+    const size = Math.min(most - waiting.length, 2 + pick(2));
+    const talkers = about(at, POSTS.talk, size, `talk ${i}`, place => unseen(place) && clearSegment(map, at, place, LEVEL.clearance), pick);
+    if (talkers.length === size) place(talkers);
+  }
+  for (const [i, { at, room }] of spots.entries()) {
+    if (waiting.length === most) break;
+    place(onWatch(map, wayIn, room, at, `watch ${i}`));
+  }
+  return waiting;
 }

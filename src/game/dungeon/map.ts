@@ -3,6 +3,7 @@ import type { AttributeOverrides } from "../../core/bodies/character-attributes.
 import type { BodyModel } from "../../core/bodies/models.ts";
 import type { Loadout } from "../../core/bodies/items/carried.ts";
 import type { CommanderConfig } from "../../minds/command/commander.ts";
+import type { MemberPost } from "../../minds/command/senses.ts";
 
 export interface Point {
   x: number;
@@ -35,12 +36,13 @@ export interface DungeonBattle {
   readonly exitDoor: number;
   readonly loadout: Loadout;
   readonly party: CommanderConfig;
+  readonly enemies: CommanderConfig;
   /** Whom every spawn is; null where the map says who waits at each (`DungeonMap.posts`). */
   readonly enemy: { readonly model: BodyModel; readonly attributes: AttributeOverrides } | null;
 }
 
-/** One who waits at a spawn: his character, and the place he faces. */
-export interface Post {
+/** One who waits at a spawn: his character, the place he faces, whom he is with, and what he does there. */
+export interface Post extends Pick<MemberPost, "group" | "does"> {
   readonly character: string;
   readonly toward: Point;
 }

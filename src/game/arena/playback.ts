@@ -5,7 +5,7 @@ import type { Verdict } from "./fight.ts";
 /** Seconds of physical aftermath shown before the Arena holds its final view. */
 const AFTERMATH_SECONDS = 3;
 /** Defeated bodies stay loose throughout the aftermath; survivors retain their own control. */
-const AFTERMATH_LEVELS = Object.freeze({ wake: 0, rest: 0, company: 0, clear: 0, settle: AFTERMATH_SECONDS });
+const AFTERMATH_LEVELS = Object.freeze({ wake: 0, rest: 0, company: 0, clear: 0, pause: 0, settle: AFTERMATH_SECONDS });
 
 /**
  * The Arena's playback preserves the verdict and lets defeated bodies fall under gravity before
@@ -25,7 +25,7 @@ export function arenaPlayback(duel: Duel, until = Infinity) {
     const { winner, ending } = state.verdict;
     const asks = SIDES.map(side => {
       const { body } = duel.duelists[side];
-      return { side, level: body.level, at: body.physical.centre, waiting: false,
+      return { side, level: body.level, at: body.physical.centre, waited: null,
         out: ending !== "time" && side !== winner ? 0 : null };
     });
     levelsOf(asks, AFTERMATH_LEVELS).forEach((level, i) => duel.duelists[SIDES[i]!].body.setLevel(level));

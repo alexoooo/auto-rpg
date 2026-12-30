@@ -97,7 +97,7 @@ function dungeonSetup(context: ScreenContext): DungeonSetup {
   // The link can override the level's Commander with any registered kind that leads that side.
   const partyCommander = need<HTMLSelectElement>("party-commander");
   const enemyCommander = need<HTMLSelectElement>("enemy-commander");
-  const defaults = () => ({ party: players.terms.battle?.party ?? RUN_COMMANDERS.party, enemies: RUN_COMMANDERS.enemies });
+  const defaults = () => players.terms.battle ?? RUN_COMMANDERS;
   const unknownCommanders: string[] = [];
   const sides = [[partyCommander, "party"], [enemyCommander, "enemies"]] as const;
   for (const [select, side] of sides) {
@@ -116,15 +116,16 @@ function dungeonSetup(context: ScreenContext): DungeonSetup {
   const unread = [...players.unread, ...unknownCommanders];
   if (unread.length > 0) Object.assign(need("setup-error"), { hidden: false, textContent: unread.join(" ") });
   // Keep a level's edits when switching away and back, including a deliberate choice to lead it by hand.
-  const drafts = new Map<typeof players.terms, { players: RunPlayers; party: string }>();
+  const drafts = new Map<typeof players.terms, { players: RunPlayers; party: string; enemies: string }>();
   scenes.addEventListener("change", () => {
     showLevelFields();
     const next = SCENARIOS[scenario()].terms;
     if (next === players.terms) return;
-    drafts.set(players.terms, { players, party: partyCommander.value });
+    drafts.set(players.terms, { players, party: partyCommander.value, enemies: enemyCommander.value });
     const draft = drafts.get(next);
     players = draft?.players ?? new RunPlayers(roster, new URLSearchParams(), next);
     partyCommander.value = draft?.party ?? defaults().party.kind;
+    enemyCommander.value = draft?.enemies ?? defaults().enemies.kind;
     updateParty();
   });
   const writeCommanders = (url: URL) => {

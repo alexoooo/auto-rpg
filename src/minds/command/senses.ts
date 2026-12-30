@@ -13,6 +13,21 @@ export interface SensedBody {
   readonly life: number;
 }
 
+/** What one does at a post: stand there, or go between `places`, in their order and from the last to the first again. */
+export type Duty =
+  | { readonly kind: "stand" }
+  | { readonly kind: "walk"; readonly places: readonly GroundPoint[] };
+
+/** The post a member keeps when nothing calls it away. */
+export interface MemberPost {
+  readonly at: GroundPoint;
+  /** The way it faces there, a direction on the ground; null for any. */
+  readonly face: GroundPoint | null;
+  /** Whom it is with: the members of one group tell each other what they notice. */
+  readonly group: string;
+  readonly does: Duty;
+}
+
 /** A member as its team's host knows it. */
 export interface MemberSense {
   readonly id: string;
@@ -27,7 +42,7 @@ export interface MemberSense {
   /** Its footprint's radius, m: what its routes keep clear by. */
   readonly radius: number;
   /** The post it keeps when nothing calls it away; null for none. */
-  readonly home: GroundPoint | null;
+  readonly post: MemberPost | null;
   readonly navigation: NavigationReport | null;
   /**
    * The limits of each gait its legs go by (`SkillsLegs.gaits`), which the speed rule reads

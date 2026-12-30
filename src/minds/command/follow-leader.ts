@@ -15,11 +15,11 @@ function followLeader(level: TeamLevel): Commander {
       lyingSince(state.down, view, level);
       const foes = view.others.filter((foe) => worthFighting(foe, state.down, view.time));
       const objectives = new Map<string, Objective>();
-      for (const { id, at, home } of view.members) {
+      for (const { id, at, post } of view.members) {
         if (view.look) state.targets[id] = foeUpon(level, at, state.targets[id] ?? null, foes);
         const foe = state.targets[id] ?? null;
         if (foe !== null && view.living.has(foe)) objectives.set(id, { kind: "fight", foes: [foe], task: "fighting" });
-        else if (home) objectives.set(id, { kind: "hold", at: home, task: "holding" });
+        else if (post) objectives.set(id, { kind: "hold", at: post.at, face: post.face, task: "holding" });
         else if (view.leader !== null && id !== view.leader) objectives.set(id, { kind: "follow", member: view.leader, task: "with you" });
       }
       return objectives;

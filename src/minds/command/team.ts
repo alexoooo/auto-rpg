@@ -3,9 +3,10 @@ import { STAND_ORDERS, type Orders } from "../orders.ts";
 import type { Commander, MemberView, Objective } from "./commander.ts";
 import type { Command } from "./commands.ts";
 import { throughDoors, type Opening } from "./doors.ts";
-import { ARRIVAL, follow } from "./goals.ts";
+import { ARRIVAL, distance, follow } from "./goals.ts";
 import { playerOrders } from "./player-orders.ts";
-import type { MemberSense, TeamLevel, TeamSenses } from "./senses.ts";
+import type { GroundPoint } from "../../skills/framework/movement.ts";
+import type { MemberPost, MemberSense, TeamLevel, TeamSenses } from "./senses.ts";
 
 /** What a team says of one member. */
 export interface MemberReport {
@@ -44,9 +45,16 @@ interface Led {
   readonly waits: boolean;
 }
 
-/** `member` as its Commander knows it. */
-const viewOf = ({ id, at, vitality, radius, navigation }: MemberSense, home: MemberView["home"]): MemberView =>
-  ({ id, at, vitality, radius, home, navigation: navigation && { status: navigation.status, goal: navigation.goal } });
+/** The post of a member a person left at `at`: it stands there, facing any way, with nobody. */
+const leftAt = (id: string, at: GroundPoint): MemberPost => ({ at, face: null, group: id, does: { kind: "stand" } });
+
+/** `member` as its Commander knows it. A fixed body's mind does not run, so what it says is not asked for. */
+function viewOf(member: MemberSense, post: MemberPost | null): MemberView {
+  const { id, at, vitality, radius } = member;
+  if (member.fixed) return { id, at, vitality, radius, post, heading: null, navigation: null };
+  const { heading, navigation } = member;
+  return { id, at, vitality, radius, post, heading, navigation: navigation && { status: navigation.status, goal: navigation.goal } };
+}
 
 /** A team on `level` under `commander`, or, where it is null, under nobody but the person who may order it. */
 export function createTeam(level: TeamLevel, commander: Commander | null): Team {
@@ -70,14 +78,18 @@ export function createTeam(level: TeamLevel, commander: Commander | null): Team 
       case "fight":
         door.opening = null;
         return { foes: objective.foes, face: null };
-      case "hold": return { move: throughDoors(door, member, placeMovement(objective.at, ARRIVAL.post), senses, level), face: null };
+      case "hold": return {
+        move: throughDoors(door, member, placeMovement(objective.at, ARRIVAL.post), senses, level),
+        // On its way there it faces the walk.
+        face: distance(member.at, objective.at) <= ARRIVAL.post ? objective.face : null,
+      };
       case "follow": {
         const ahead = senses.members.find(one => one.id === objective.member && one.fighting && one.id !== member.id);
         return ahead ? { move: throughDoors(door, member, follow(ahead.id), senses, level), face: null } : STAND_ORDERS;
       }
       case "go": {
         const move = throughDoors(door, member, placeMovement(objective.to, ARRIVAL.point), senses, level);
-        return { move, face: null, firm: true };
+        return { move, face: null, firm: true, ...objective.walk && { walk: true } };
       }
       default: {
         const unknown: never = objective;
@@ -93,7 +105,10 @@ export function createTeam(level: TeamLevel, commander: Commander | null): Team 
     return commander.command({
       time: senses.time, look,
       leader: senses.members[0]?.id ?? null,
-      members: free.map(member => viewOf(member, person.post(member.id) ?? member.home)),
+      members: free.map((member) => {
+        const left = person.post(member.id);
+        return viewOf(member, left ? leftAt(member.id, left) : member.post);
+      }),
       others: look ? foes.filter(foe => free.some(member => level.sees(member.at, foe.at, commander.sight))) : [],
       living: new Set(foes.map(foe => foe.id)),
     });
@@ -107,9 +122,8 @@ export function createTeam(level: TeamLevel, commander: Commander | null): Team 
       const standing = senses.members.filter(member => member.fighting);
       // With nobody standing the fight is lost, and what the team last saw stands.
       if (looked && standing.length) level.look(standing.map(member => member.at));
-      const able = standing.filter(member => !member.fixed);
-      const busy = able.filter(member => told.get(member.id)?.over === false).map(member => member.id);
-      const free = able.filter(member => !busy.includes(member.id));
+      const busy = standing.filter(member => told.get(member.id)?.over === false).map(member => member.id);
+      const free = standing.filter(member => !busy.includes(member.id));
       // A new order plans only for those given it. A member handed back needs a fresh plan of its Commander.
       const objectives = command(senses, free, senses.look || free.some(member => state.busy.includes(member.id)));
       state.busy = busy;
@@ -124,7 +138,8 @@ export function createTeam(level: TeamLevel, commander: Commander | null): Team 
           if (own) person.drop(id);
           state.led[id] = { task: objective.task, waits: objective.kind === "hold" };
         } else if (own?.notice) state.notice = own.notice;
-        orders.set(id, objective ? ordersFor(objective, member, senses) : own?.orders ?? STAND_ORDERS);
+        // A fixed body is given its orders once it is let go.
+        orders.set(id, objective && !member.fixed ? ordersFor(objective, member, senses) : own?.orders ?? STAND_ORDERS);
       }
       return { orders, looked };
     },
