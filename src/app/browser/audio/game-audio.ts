@@ -1,13 +1,15 @@
 import type { Air } from "../../../game/audio/body-sounds.ts";
-import { CueInbox, soundPlacement, swishStrength, type SoundCue, type SoundKind, type SoundPoint } from "../../../game/audio/cues.ts";
+import {
+  CueInbox, INBOX, soundPlacement, swishStrength, type DueCue, type SoundCue, type SoundKind, type SoundPoint,
+} from "../../../game/audio/cues.ts";
 import type { Substance } from "../../../core/bodies/spec/body.ts";
 import { DRIPS, FIRE, loadRecordings, RECORDINGS, SWINGS } from "./recordings.ts";
 import { VolumeControl } from "./volume-control.ts";
 
 /** A playing sound: its nodes, and the gain it was played at. */
 type Voice = { source: AudioBufferSourceNode; filter: BiquadFilterNode; gain: GainNode; pan: StereoPannerNode; level: number };
-/** A swing under way: its air as the page last gave it, when that was, ms, and its sound; none where there was no room. */
-type Swing = { air: Air; given: number; sound: SwingSound | null };
+/** A swing under way: when it began, ms; its air as last given, and when that was; and its sound, none where there was no room. */
+type Swing = { readonly began: number; air: Air; given: number; sound: SwingSound | null };
 /** A swing's sound: its voice, the most air it has cut, and what its pitch is drawn as. */
 type SwingSound = { readonly voice: Voice; most: number; readonly vary: number };
 /**
@@ -46,6 +48,9 @@ const MIX = Object.freeze({
       metal: { slow: 1, fast: 1.6 }, stone: { slow: .85, fast: 1.3 },
     } satisfies Record<Substance, { slow: number; fast: number }>,
   },
+  /** The longest the sound card is taken to be behind the page, s; and how long before its time a sound is readied beside that, s:
+   * over a frame, as the page readies them once a frame. */
+  behind: .2, ready: .025,
   /** A cue placed quieter than this plays nothing. */
   audible: .001,
   /** A touch's gain before its placement: `floor` and `perStrength` of its strength, and each sound's own share of that. */
@@ -182,16 +187,32 @@ export class GameAudio {
     if (!active) this.reset();
     this.refreshGain();
   }
-  /** Queue a cue the page read (`hearTouches`, `impactCue`, `debrisCues`). */
-  cue(cue: SoundCue | null): void {
-    if (cue && this.ready()) this.inbox.add(cue, performance.now());
+  /** How long before they are due this page is best given its sounds, s: they are then heard on time (`hear`). */
+  get early(): number { return INBOX.coalesce / 1000 + MIX.ready + this.behind; }
+  /** How far what is heard is behind what the page plays, s. */
+  private get behind(): number { return Math.min(MIX.behind, this.context?.outputLatency || 0); }
+  /** When to play what is to be heard at `due`, ms on `performance.now()`'s clock, on the audio clock. */
+  private when(due: number): number {
+    return this.context!.currentTime + Math.max(0, (due - performance.now()) / 1000 - this.behind);
   }
   /**
-   * An extremity cutting the air this frame (`airOf`). Its swing begins with the first frame that gives it, its sound follows it,
-   * and rings out once none does.
+   * What a world sounded of at a step: its cues (`hearTouches`, `impactCue`, `debrisCues`) and the extremities cutting its air
+   * (`airOf`), to be heard at `due`, ms on `performance.now()`'s clock.
    */
-  swish(air: Air): void {
-    if (this.ready()) this.swings.set(air.key, { sound: null, ...this.swings.get(air.key), air, given: performance.now() });
+  hear({ cues, air }: { readonly cues: readonly SoundCue[]; readonly air: readonly Air[] }, due = performance.now()): void {
+    if (!this.ready()) return;
+    for (const cue of cues) this.inbox.add(cue, due);
+    for (const one of air) this.swish(one, due);
+  }
+  /**
+   * An extremity cutting the air at `due`. Its swing begins as it is first given, its sound follows it, and rings out once it is not.
+   */
+  private swish(air: Air, due: number): void {
+    let swing = this.swings.get(air.key);
+    if (!swing || due - swing.given > MIX.swing.lapse) this.swings.set(air.key, swing = { began: due, air, given: due, sound: null });
+    swing.air = air;
+    swing.given = due;
+    this.swing(swing);
   }
   private ready(): boolean { return this.active && this.volume.level > 0 && this.context?.state === "running"; }
   setView(listener: SoundPoint, toward: SoundPoint, torches: readonly SoundPoint[] = []): void {
@@ -209,8 +230,7 @@ export class GameAudio {
       return;
     }
     const now = performance.now();
-    for (const cue of this.inbox.drain(now)) this.impact(cue);
-    for (const [key, swing] of this.swings) this.swing(key, swing, now);
+    for (const due of this.inbox.drain(now, now + (this.behind + MIX.ready) * 1000)) this.impact(due);
     if (!this.dungeon) return;
     if (!this.recordings) return;
     if (!this.ambience.length) {
@@ -237,13 +257,9 @@ export class GameAudio {
       this.nextDrip = now + MIX.drip.next.least + this.random() * MIX.drip.next.spread;
     }
   }
-  /** Begins the sound of `swing`, or follows it as last given; and lets go of one given no more. */
-  private swing(key: string, swing: Swing, now: number): void {
-    const { air, given } = swing;
-    if (now - given > MIX.swing.lapse) {
-      this.swings.delete(key);
-      return;
-    }
+  /** Begins the sound of `swing`, or follows it as last given. */
+  private swing(swing: Swing): void {
+    const { air, given, began } = swing;
     if (!this.recordings) return;
     const strength = swishStrength(air.speed);
     const { gain, seconds, rates, size: { kg, least, most } } = MIX.swing;
@@ -254,17 +270,17 @@ export class GameAudio {
       if (!this.makeRoom(strength * size * gain * place.gain)) return;
       const voice = this.voice(this.recordings.get(this.take(SWINGS))!, { level: 0, pan: place.pan, rate: slow / size });
       swing.sound = { voice, most: 0, vary: this.vary(MIX.vary.rate) };
-      this.shoot(voice);
+      this.shoot(voice, this.when(began));
     }
     const { sound } = swing;
     sound.most = Math.max(sound.most, strength);
     sound.voice.level = sound.most * size * gain * place.gain;
-    const at = this.context!.currentTime;
+    const at = this.when(given);
     sound.voice.gain.gain.setTargetAtTime(sound.voice.level, at, seconds);
     sound.voice.source.playbackRate.setTargetAtTime(slow * (fast / slow) ** sound.most * sound.vary / size, at, seconds);
   }
-  /** Plays `cue`: a recording of each layer of each sound it is of, as loud, as low and as bright as the touch was. */
-  private impact(cue: SoundCue): void {
+  /** Plays `cue`, heard at `due`: a recording of each layer of each sound it is of, as loud, as low and as bright as the touch was. */
+  private impact({ cue, due }: DueCue): void {
     if (!this.recordings) return;
     const place = soundPlacement(cue.point, { listener: this.listener, toward: this.toward, dungeon: this.dungeon });
     if (place.gain <= MIX.audible) return;
@@ -280,7 +296,7 @@ export class GameAudio {
         const recording = this.recordings.get(this.take(layer.files))!;
         const voice = this.voice(recording, { level, pan: place.pan, rate: pitch * this.vary(MIX.vary.rate) });
         voice.filter.frequency.value = tone;
-        this.shoot(voice);
+        this.shoot(voice, this.when(due));
       }
     }
   }
@@ -319,11 +335,11 @@ export class GameAudio {
     };
     return voice;
   }
-  /** Plays `voice` once, heard in the room. */
-  private shoot(voice: Voice): void {
+  /** Plays `voice` once, heard in the room, from `when` on the audio clock. */
+  private shoot(voice: Voice, when = 0): void {
     voice.pan.connect(this.reverb!);
     this.voices.add(voice);
-    voice.source.start();
+    voice.source.start(when);
   }
   /** Plays `buffer` over and over from a place in it drawn at random, from the middle. */
   private loop(buffer: AudioBuffer, level: number): Voice {

@@ -1,6 +1,5 @@
 import type { Scene } from "@babylonjs/core/scene.js";
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
-import type { SoundCue } from "../../../game/audio/cues.ts";
 import { LOOKS } from "../../../game/appearance/models.ts";
 import type { Command } from "../../../minds/command/commands.ts";
 import type { MindConfig } from "../../../minds/catalog/config.ts";
@@ -82,8 +81,6 @@ export class RunView {
   selected: ReadonlySet<string> = new Set();
   /** The bodies the page looks at (`look`), by id, as the run last said. */
   looked: ReadonlyMap<string, LookedNews> = new Map();
-  /** The air of the bodies the party sees, as the run last said. */
-  air: CryptNews["air"] = [];
   /** Why the run's worker failed, or null while it has not. */
   fault: string | null = null;
   /** The camera's elevation and the unit step on the ground toward it, which the cut-away and the keys follow. The page sets them. */
@@ -103,19 +100,18 @@ export class RunView {
   private readonly built: (actor: ViewActor) => void;
   private readonly shade: ContactShade;
   private readonly dresser: (card: CryptCard) => Dresser;
-  private readonly heard: (cue: SoundCue) => void;
   private readonly flashes: DamageFlashes;
   private readonly bars: LifeBars;
 
   /**
    * The run `link` steps, on `map` drawn with `visuals`, its fighters as `prepared`, each dressed by its `dresser` with
    * the page's `shade` under it, its lead `lead` as the run was started with it; `built` is given each body
-   * as it is drawn, and `heard` each cue the run hears.
+   * as it is drawn.
    */
   constructor(scene: Scene, link: WorldLink<CryptCard>, options: {
     readonly map: DungeonMap; readonly visuals: DungeonSurfaces; readonly prepared: PreparedDungeonCharacters;
     readonly shade: ContactShade; readonly dresser: (card: CryptCard) => Dresser; readonly lead: PlayerLead; readonly toward: Point;
-    readonly built: (actor: ViewActor) => void; readonly heard: (cue: SoundCue) => void;
+    readonly built: (actor: ViewActor) => void;
   }) {
     this.scene = scene;
     this.bars = new LifeBars(scene, LIFE_BAR.crowd);
@@ -123,7 +119,6 @@ export class RunView {
     this.built = options.built;
     this.shade = options.shade;
     this.dresser = options.dresser;
-    this.heard = options.heard;
     this.flashes = damageFlashes(scene, new Map(link.roster.map(({ id, card }) => [id, LOOKS[card.model].tint])));
     this.map = options.map;
     this.level = buildDungeonWorld(scene, this.map, options.visuals);
@@ -188,8 +183,6 @@ export class RunView {
     for (const cell of news.explored) this.explored.add(cell);
     if (news.visible) this.visible = new Set(news.visible);
     this.level.opened(news.doors);
-    for (const cue of news.cues) this.heard(cue);
-    this.air = news.air;
     if (news.looked) this.looked = new Map(news.looked.map((said) => [said.id, said]));
     news.actors.forEach((said, k) => {
       const actor = this.actors[k]!;

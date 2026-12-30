@@ -446,13 +446,13 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
         lead,
         toward,
         built,
-        heard: (cue) => audio.cue(cue),
       });
     } catch (error) {
       link.dispose();
       throw error;
     }
     const run = page.run = made;
+    link.listen({ early: () => audio.early, news: ({ crypt }, due) => { if (crypt) audio.hear(crypt, due); } });
     run.pitch = pitch;
     // The look is page code no Node test loads, so the rule that it adds no collider is held here, where it runs.
     const solids = run.level.solids.length;
@@ -899,7 +899,6 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       run.play(!page.paused && playing());
       meter.world(run.received(), !page.paused && playing() ? run.speed : 0);
       if (!page.paused && playing()) {
-        for (const air of run.air) audio.swish(air);
         if (view.view === "world") page.lighting?.burn(seconds);
       }
       run.pose(run.between(performance.now()));

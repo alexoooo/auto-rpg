@@ -650,7 +650,6 @@ class ArenaPage {
         if (inspected) bout.inspected[side] = read[side](inspected);
       }
       this.flashes.add(hits ?? []);
-      for (const cue of duel.cues) this.audio.cue(cue);
       if (duel.trace) this.overlay?.add(duel.trace);
       if (held) this.setPaused(true, "choice");
       if (this.paused || duel.done) this.requestFrame();
@@ -659,6 +658,10 @@ class ArenaPage {
       if (this.bout === bout) this.bootNote.textContent = `The bout stopped: ${message}`;
     };
     bout.link.listen({ news, fault });
+    const hear = ({ duel }: StageNews, due: number): void => {
+      if (this.bout === bout && duel) this.audio.hear(duel, due);
+    };
+    bout.link.listen({ early: () => this.audio.early, news: hear });
   }
 
   /** Shows the fight's screen for `bout`: its HUD, with each side's mind, and the reel's line where it plays the trial `given`. */
@@ -1042,7 +1045,7 @@ class ArenaPage {
     }
   };
 
-  /** Poses `bout`'s bodies at the moment drawn, which is its newest frame where the world is `still`, and plays their air. */
+  /** Poses `bout`'s bodies at the moment drawn, which is its newest frame where the world is `still`. */
   private drawBout(bout: Bout, still: boolean): void {
     const { link, news } = bout;
     const received = link.received();
@@ -1051,8 +1054,6 @@ class ArenaPage {
     const newest = link.newest;
     this.pose(still ? { from: newest, to: newest, share: 1 } : link.between(now));
     if (this.running && !news?.verdict && !news?.done) this.arena.drawing?.sample(this.shownTime, this.speed.scale, received.ms, now);
-    if (still || !bout.news) return;
-    for (const air of bout.news.air) this.audio.swish(air);
   }
 
   /** Takes `steps` steps in the worker, then draws the newest, as a hidden tab needs. */

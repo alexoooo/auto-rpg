@@ -446,8 +446,7 @@ export async function bootLab(address: LabAddress & { readonly scenario: Scenari
     audio.setActive(playing);
     if (time === null) return;
     if (playing) {
-      for (const cue of sounds.passed(current.heardTo, time)) audio.cue(cue);
-      for (const air of sounds.airAt(time)) audio.swish(air);
+      audio.hear({ cues: sounds.passed(current.heardTo, time), air: sounds.airAt(time) });
     }
     current.heardTo = time;
   }

@@ -44,13 +44,13 @@ const CUE = Object.freeze({ joules: 60, floor: .0125 });
 const SWISH = Object.freeze({ from: 6, full: 12 });
 
 /**
- * The inbox's bounds, numeric settings that keep a fast simulation from flooding the audio clock: a
- * cue waits `coalesce` ms for a louder one of its pair, and one older than `stale` ms is dropped
+ * The inbox's bounds, numeric settings that keep a fast simulation from flooding the audio clock: of
+ * a pair's cues within `coalesce` ms of its first the loudest is heard, and one `stale` ms past its time is dropped
  * unplayed; at most `pending` pairs wait, and at most `most` play from one drain. Two bodies that meet touch in a dozen
  * places in half a second, and the ear hears the great ones: a sound of a pair covers any weaker one after it, by a
  * strength that fades with the time constant `shadow`, ms.
  */
-const INBOX = Object.freeze({ coalesce: 60, stale: 200, pending: 64, most: 12, shadow: 150 });
+export const INBOX = Object.freeze({ coalesce: 60, stale: 200, pending: 64, most: 12, shadow: 150 });
 
 /**
  * Where a sound sits, set by ear: its pan is how far it is to
@@ -127,41 +127,48 @@ export function debrisCues(blow: LandedBlow, bodyOf: (fighter: string) => BuiltB
   });
 }
 
-/** A bounded wall-clock inbox: a fast simulation cannot flood the audio clock. */
+/** A cue, and when it is to be heard, ms on the page's clock. */
+export interface DueCue {
+  readonly cue: SoundCue;
+  readonly due: number;
+}
+
+/**
+ * A bounded inbox of cues by when each is due: a fast simulation cannot flood the audio clock. Told of them `INBOX.coalesce` ms
+ * ahead, it holds none past its time: the louder one that follows is known by then.
+ */
 export class CueInbox {
-  private pending = new Map<string, { cue: SoundCue; at: number }>();
-  /** The last sound each pair was heard to make: how strong, and when it was handed out. */
+  /** Each pair's cues within `coalesce` of its first, whose time is `from`: the loudest of them. */
+  private pending: { readonly from: number; loudest: DueCue }[] = [];
+  /** The last sound each pair was heard to make: how strong, and when. */
   private readonly heard = new Map<string, { readonly strength: number; readonly at: number }>();
-  add(cue: SoundCue, now: number): void {
-    const old = this.pending.get(cue.key);
-    if (old && now - old.at <= INBOX.stale) {
-      // Its time stands: a louder one takes its place, and does not postpone it.
-      if (cue.strength > old.cue.strength) old.cue = cue;
+  add(cue: SoundCue, due: number): void {
+    const near = this.pending.find(({ from, loudest }) => loudest.cue.key === cue.key && due - from <= INBOX.coalesce);
+    if (near) {
+      if (cue.strength > near.loudest.cue.strength) near.loudest = { cue, due };
       return;
     }
-    if (this.pending.size >= INBOX.pending) this.pending.delete(this.pending.keys().next().value!);
-    this.pending.set(cue.key, { cue, at: now });
+    if (this.pending.length >= INBOX.pending) this.pending.shift();
+    this.pending.push({ from: due, loudest: { cue, due } });
   }
-  drain(now: number): SoundCue[] {
-    const ready: SoundCue[] = [];
-    for (const [key, entry] of this.pending) {
-      const age = now - entry.at;
-      if (age < INBOX.coalesce) continue;
-      this.pending.delete(key);
-      if (age > INBOX.stale || this.covered(entry.cue, now)) continue;
-      this.heard.set(key, { strength: entry.cue.strength, at: now });
-      ready.push(entry.cue);
-    }
-    return ready.sort((a, b) => b.strength - a.strength).slice(0, INBOX.most);
+  /** The cues to play of those due by `until`, at `now`, the loudest first. */
+  drain(now: number, until: number): DueCue[] {
+    const ready = this.pending.filter(({ from }) => from <= until);
+    this.pending = this.pending.filter(({ from }) => from > until);
+    return ready.map(({ loudest }) => loudest).filter(({ cue, due }) => {
+      if (now - due > INBOX.stale || this.covered(cue, due)) return false;
+      this.heard.set(cue.key, { strength: cue.strength, at: due });
+      return true;
+    }).sort((a, b) => b.cue.strength - a.cue.strength).slice(0, INBOX.most);
   }
   clear(): void {
-    this.pending.clear();
+    this.pending = [];
     this.heard.clear();
   }
-  /** Whether `cue` is weaker than what is left of its pair's last sound (`INBOX.shadow`). */
-  private covered(cue: SoundCue, now: number): boolean {
+  /** Whether `cue`, due at `due`, is weaker than what is left of its pair's last sound (`INBOX.shadow`). */
+  private covered(cue: SoundCue, due: number): boolean {
     const last = this.heard.get(cue.key);
-    return last !== undefined && cue.strength < last.strength * exp((last.at - now) / INBOX.shadow);
+    return last !== undefined && cue.strength < last.strength * exp((last.at - due) / INBOX.shadow);
   }
 }
 
