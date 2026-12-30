@@ -40,7 +40,7 @@ Each is committed on main by itself, no default moved, with the checks AGENTS.md
 
 ### 1. A chooser that adds to the tree's prices
 
-- **A new kind, `corrected`**, beside `tree` in [parts.ts](../../src/minds/option/choosers/parts.ts): the tree's config, with `network` (the data key of a trained one, or none), `most` (the most it adds, life) and `learning` (a trainer answers it).
+- **A new kind, `corrected`**, beside `tree` in [parts.ts](../../src/minds/option/choosers/parts.ts): the tree's config, with `learning` (a trainer answers it). The most it adds is a number of the code's own (`MOST`). A trained network's place in the config comes with the first one worth playing (step 5).
   What makes the tree chooser is split so that both kinds use it. The tree gets no flag.
 - **It adds in one place**: to each offer's `worth`, by its Option and target, where the chooser prices it (`Appraise`).
 - **What the network reads**, all of it known to the Mind already:
@@ -52,9 +52,9 @@ Each is committed on main by itself, no default moved, with the checks AGENTS.md
 | for each Option: whether it runs, and the seconds since it last ended | the set running, and a memory of its own, saved with the Mind |
 
 - **It decides when the Mind does**, every .1 s. What it adds is one decision old at most, in training and in the game alike.
-- **`learning` is set by the trainer alone**, as `steered` is for a gait. With no network and no trainer it adds nothing and asks for nothing.
+- **`learning` is set by the trainer alone**, as `steered` is for a gait. With no trainer it adds nothing and asks for nothing.
 
-*Done when* two `corrected` Warriors with no network play a mirror bout to the last digit as two Planners do, a save made half-way loads and ends the same, and the fingerprint and the inventory move no line.
+*Done when* a `corrected` Warrior plays a bout to the last digit as the Planner does, with no trainer and with every answer nought, a save made half-way loads and ends the same, and the fingerprint moves no line.
 
 ### 2. The fight it learns in
 
@@ -81,7 +81,7 @@ An agent's shell may not start one, and there is no route for it. `POST /trainin
 
 From that short run's own observations, before any longer one:
 
-- **`most`**: the gap between the best and the worst price on offer, as wide as 99 in 100 decisions have it, halved.
+- **The most it adds** (`MOST`): the gap between the best and the worst price on offer, as wide as 99 in 100 decisions have it, halved.
 - **The noise it explores with** (`--log-std`): what changes the pick in about one decision in ten. More would have him change his mind too often to finish a walk.
 - **How fast it goes.** At some 250 decisions a bout and the hub's 2.5 to 2.9 s for one, a million is about three hours. That is reckoned, not measured, and slower than [the guide's](../recipes/training.md#the-run) 45 minutes because the search still runs.
   `--profile` says what is the search's and what could be saved.
@@ -91,7 +91,7 @@ From that short run's own observations, before any longer one:
 | At 2 million, on the 100 development starts | Then |
 | --- | --- |
 | a checkpoint scores 55% or more | on to 5 million, and a second seed to 5 million |
-| none does, and he plays differently | one more run with one thing changed, named from what is seen: the noise, `most` or the reward |
+| none does, and he plays differently | one more run with one thing changed, named from what is seen: the noise, the most it adds or the reward |
 | none does, and he plays as the Planner | the learning is at fault: the environment is looked at before anything else |
 
 **No more than 40 hours of the machine in all.** Past that it ends with what it has.

@@ -30,9 +30,9 @@ export interface Deciding {
   readonly aboveRest?: boolean;
 }
 
-/** **When `deciding` next decides with no event**, deciding at `now` s: the first period's start at least half a period on (`Deciding`). */
-function nextDecision(deciding: Deciding, now: number): number {
-  return deciding.rethink * (Math.floor(now / deciding.rethink + 1 / 2) + 1);
+/** **When what decides every `rethink` s next decides with no event**, at `now` s: the first period's start half a period on or later. */
+export function nextDecision(rethink: number, now: number): number {
+  return rethink * (Math.floor(now / rethink + 1 / 2) + 1);
 }
 
 /**
@@ -236,7 +236,7 @@ export class Selection implements Chooser {
     const exiting = !over && this.exitingOf(now);
     if (!over && event === state.event && now.time < state.next && exiting === state.exiting) return this.decided(now, false);
     this.cue.deciding?.(now);
-    state.next = nextDecision(this.deciding, now.time);
+    state.next = nextDecision(this.deciding.rethink, now.time);
     // A choice over or out of its entry is ended: it may only be begun afresh.
     if (over) state.running = state.running.filter((i) => !this.ended(i, now));
     this.chosen.length = 0;
