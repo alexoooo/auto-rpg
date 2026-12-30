@@ -1,9 +1,9 @@
 # The sounds
 
-What meets in a fight is heard from recordings, in `public/assets/sounds/`, committed as given but for their names. All are
-CC0, from [OpenGameArt](https://opengameart.org). What a touch is heard as is `soundsOf` and `footOf` (`src/game/audio/`); what
-each sound is made of is `RECORDINGS` (`src/app/browser/audio/recordings.ts`); the levels are `MIX`
-(`src/app/browser/audio/game-audio.ts`). The air a limb or a blade moves, the crypt's fire and its drips are synthesized there.
+What a fight and a crypt sound of is recorded, in `public/assets/sounds/`: committed as given but for their names, save the
+fire and the drips, which are cut from longer ones. All are CC0, from [OpenGameArt](https://opengameart.org). What a touch
+is heard as is `soundsOf` and `footOf`, and how loud a swing is, `swishStrength` (`src/game/audio/`); what each sound is made
+of is `RECORDINGS` (`src/app/browser/audio/recordings.ts`); the levels are `MIX` (`src/app/browser/audio/game-audio.ts`). Only the crypt's still air, a low noise, is synthesized there.
 
 | Files | Heard as | Pack | Its author | Given as |
 | --- | --- | --- | --- | --- |
@@ -26,7 +26,13 @@ each sound is made of is `RECORDINGS` (`src/app/browser/audio/recordings.ts`); t
 | `metal-5`, `6` | the same | 100 metal and wood, 75 breaking | rubberduck | `metal_hit_01`, `bfh1_metal_hit_02` |
 | `gore-1`, `2` | flesh cut off | [Impact](https://opengameart.org/content/impact) | qubodup | `qubodupImpactMeat01`, `02` |
 | `scatter-1`, `2` | bones cut off | 80 RPG | rubberduck | `stones_01`, `04` |
+| `swing-1` to `9` | a limb or a blade cutting the air | [Swishes Sound Pack](https://opengameart.org/content/swishes-sound-pack) | qubodup | `swish-1` to `9` |
+| `fire-1` | a torch | [Fireplace Sound loop](https://opengameart.org/content/fireplace-sound-loop) | PagDev | `fire`, 12 s from 5 s in, its end faded into its beginning |
+| `drip-1` to `6` | water in a crypt | [Dripping water loop](https://opengameart.org/content/dripping-water-loop) | qubodup | `atmosbasement`, the drips at 1.5, 5.6, 6.4, 8.5, 9.6 and 15.6 s |
 
 **A recording is chosen by listening, never by its name**: `chainmail1` of a pack is heard as wet tearing, and one of the 37
 punches as a gunshot. A new one needs no editing: as it loads it is cut to where its sound begins, cleared of its rumble and
 brought to the others' loudness (`READY`, `recordings.ts`).
+
+**A level is judged over the music, and never from a recording made louder to be heard**: a swing's was once, and played at
+-60 dB beside steps at -40.

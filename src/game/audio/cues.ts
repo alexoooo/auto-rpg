@@ -36,11 +36,10 @@ export interface Meeting {
 const CUE = Object.freeze({ joules: 60, floor: .0125 });
 
 /**
- * A body's air: none while its fastest point moves at `from`, m/s, or slower, all of it at `full`,
- * and in proportion between. `from` is over the fastest foot of a walk or the Run, and `full` is a
- * club's end in a blow.
+ * The air a body cuts: a thing is heard to swing while it moves faster than `from`, m/s, over what a walk or the Run moves;
+ * and as loud as its speed's square, up to `full`, a hard punch.
  */
-const SWISH = Object.freeze({ from: 5, full: 20 });
+const SWISH = Object.freeze({ from: 8, full: 14 });
 
 /**
  * The inbox's bounds, numeric settings that keep a fast simulation from flooding the audio clock: a
@@ -49,7 +48,7 @@ const SWISH = Object.freeze({ from: 5, full: 20 });
  * places in half a second, and the ear hears the great ones: a sound of a pair covers any weaker one after it, by a
  * strength that fades with the time constant `shadow`, ms.
  */
-const INBOX = Object.freeze({ coalesce: 60, stale: 200, pending: 64, most: 12, shadow: 250 });
+const INBOX = Object.freeze({ coalesce: 60, stale: 200, pending: 64, most: 12, shadow: 150 });
 
 /**
  * Where a sound sits, set by ear: its pan is how far it is to
@@ -104,9 +103,9 @@ export function impactCue(key: string, kinds: readonly SoundKind[], met: Meeting
   return { key, kinds, strength: Math.min(1, strength), kg: met.kg, point: { x: point.x, z: point.z } };
 }
 
-/** How much of its air a body whose fastest point moves at `speed`, m/s, makes, from 0 to 1 (`SWISH`). */
+/** How loud a body whose fastest point moves at `speed`, m/s, cuts the air, from 0 to 1 (`SWISH`). */
 export function swishStrength(speed: number): number {
-  return Math.max(0, Math.min(1, (speed - SWISH.from) / (SWISH.full - SWISH.from)));
+  return speed > SWISH.from ? Math.min(1, square(speed / SWISH.full)) : 0;
 }
 
 /**
@@ -133,11 +132,11 @@ export class CueInbox {
   private readonly heard = new Map<string, { readonly strength: number; readonly at: number }>();
   add(cue: SoundCue, now: number): void {
     const old = this.pending.get(cue.key);
-    if (old && now - old.at < INBOX.coalesce) {
+    if (old && now - old.at <= INBOX.stale) {
+      // Its time stands: a louder one takes its place, and does not postpone it.
       if (cue.strength > old.cue.strength) old.cue = cue;
       return;
     }
-    if (old && now - old.at <= INBOX.stale) return; // Ready for the next drain; do not postpone it.
     if (this.pending.size >= INBOX.pending) this.pending.delete(this.pending.keys().next().value!);
     this.pending.set(cue.key, { cue, at: now });
   }

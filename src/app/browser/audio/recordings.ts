@@ -45,8 +45,8 @@ export const RECORDINGS: Readonly<Record<SoundKind, Recording>> = {
   flesh: {
     bright: 1, kg: .8,
     layers: [
-      { files: [...takes("pat", 2, "ogg"), ...takes("cushion", 1, "wav")], gain: .5, swell: 0 },
-      { files: takes("punch", 8, "flac"), gain: 1.4, swell: 1 },
+      { files: [...takes("pat", 2, "ogg"), ...takes("cushion", 1, "wav")], gain: .65, swell: 0 },
+      { files: takes("punch", 8, "flac"), gain: .65, swell: .25 },
     ],
   },
   bone: {
@@ -59,6 +59,13 @@ export const RECORDINGS: Readonly<Record<SoundKind, Recording>> = {
   gore: { bright: .3, kg: 1, layers: [{ files: takes("gore", 2, "ogg"), gain: 1, swell: 0 }] },
   bones: { bright: .3, kg: .5, layers: [{ files: takes("scatter", 2, "ogg"), gain: 1, swell: 0 }] },
 };
+
+/** What cutting the air sounds of: one is played each time a body swings something fast (`GameAudio.swish`). */
+export const SWINGS = takes("swing", 9, "wav");
+/** A crypt's water dripping. */
+export const DRIPS = takes("drip", 6, "wav");
+/** A torch burning: it loops, its end running into its beginning. */
+export const FIRE = "fire-1.wav";
 
 /** How a recording is made ready: numeric settings, but the loudness, which the mix's levels are set against. */
 const READY = Object.freeze({
@@ -101,7 +108,7 @@ function loudest(samples: Float32Array, length: number): number {
   return Math.sqrt(most / length);
 }
 
-/** `file` decoded, in one channel, cut to its sound and brought to the common loudness (`READY`). */
+/** `file` decoded, in one channel, brought to the common loudness and, unless it loops, cut to its sound (`READY`). */
 async function ready(file: string): Promise<AudioBuffer> {
   const response = await fetch(publicAssetUrl(`/assets/sounds/${file}`));
   if (!response.ok) throw new Error(`${file}: ${response.status}`);
@@ -112,6 +119,10 @@ async function ready(file: string): Promise<AudioBuffer> {
   const mono = clean.getChannelData(0);
   const heard = (await filtered(clean, EAR)).getChannelData(0);
   const gain = READY.loudness / loudest(heard, READY.window * READY.rate);
+  if (file === FIRE) {
+    mono.forEach((sample, i) => { mono[i] = sample * gain; });
+    return clean;
+  }
   const peak = mono.reduce((most, sample) => Math.max(most, Math.abs(sample)), 0);
   const from = Math.max(0, mono.findIndex((sample) => Math.abs(sample) >= peak * READY.begins) - READY.lead * READY.rate | 0);
   let to = mono.length;
@@ -131,6 +142,6 @@ let loading: Promise<ReadonlyMap<string, AudioBuffer>> | null = null;
 
 /** Every recording, ready to play, by its file. */
 export function loadRecordings(): Promise<ReadonlyMap<string, AudioBuffer>> {
-  const files = Object.values(RECORDINGS).flatMap(({ layers }) => layers.flatMap((layer) => layer.files));
+  const files = [...Object.values(RECORDINGS).flatMap(({ layers }) => layers.flatMap((layer) => layer.files)), ...SWINGS, ...DRIPS, FIRE];
   return loading ??= Promise.all(files.map(async (file) => [file, await ready(file)] as const)).then((all) => new Map(all));
 }
