@@ -4,7 +4,7 @@ import { atan2, cos, hypot, sin } from "../../core/math/real.ts";
 import { wrap } from "../../core/math/turn.ts";
 import type { Window } from "../framework/action.ts";
 import type { Vec3 } from "../../core/quantity.ts";
-import { groundRoute, type GroundWay, type RoundName, type WayRules } from "../perception/downed/route.ts";
+import { groundRoute, ROUNDS, type GroundWay, type RoundName, type WayRules } from "../perception/downed/route.ts";
 import { placeMovement, stands, SWAY, type GroundPoint, type MovementRequest } from "../framework/movement.ts";
 import type { BodySense } from "../../core/bodies/senses.ts";
 import type { Clearance } from "../framework/navigation.ts";
@@ -386,6 +386,8 @@ function besideLying(
   // with none, or, `forced`, squeezed between them or over one.
   const wayTo = (x: number, z: number, face: number, radius: number, forced: boolean): GroundWay | null =>
     groundRoute(obstacles, from, [x, y, z], face, forced, { ...rules, radius });
+  // Whether a way is `forced`, each asked where the one before found none.
+  const passes: readonly boolean[] = ROUNDS[round].forced;
   const target = view.senses.others.find((other) => other.id === window.on) ?? lying;
   const { swing } = window;
   // Whether the strike lands from a place on that body as it lies: how a twitch has its parts going now is over once he is there.
@@ -400,7 +402,7 @@ function besideLying(
     const [x, z, face, radius] = kept.place as [number, number, number, number];
     const good = () => room(x, z) && feetClear(x, z, face, LYING.heldRadius) && lands(x, z, face);
     if (stillHeld(kept.held, view.time, Infinity, lying.id, drift, good)) {
-      const way = wayTo(x, z, face, radius, false) ?? wayTo(x, z, face, radius, true);
+      const way = passes.reduce<GroundWay | null>((found, forced) => found ?? wayTo(x, z, face, radius, forced), null);
       if (way) return { offset: { x: x - centre.x, z: z - centre.z, face }, route: way.points, by: lying.id, gap: radius };
     }
   }
@@ -420,9 +422,10 @@ function besideLying(
   // then on either; one walked to clear of every body lying, and where there is none, by whatever way costs least. Where none
   // leaves room to spare about the feet, as by a body lying in a corner, one that leaves their soles' reach alone, as a held one may.
   const sides = side === null ? [true, false] : [true];
-  const tries = [LYING.footRadius, LYING.heldRadius].flatMap((gap) => [false, true].flatMap((forced) =>
+  const tries = [LYING.footRadius, LYING.heldRadius].flatMap((gap) => passes.flatMap((forced) =>
     sides.flatMap((sided) => aims.map((aim) => ({ gap, forced, sided, aim })))));
-  for (const { gap, forced, sided, aim } of tries) for (let ring = 0; !best && (!forced || shut) && ring * LYING.back <= farthest; ring++) {
+  const asked = (forced: boolean): boolean => forced === passes[0] || shut;
+  for (const { gap, forced, sided, aim } of tries) for (let ring = 0; !best && asked(forced) && ring * LYING.back <= farthest; ring++) {
     const back = ring * LYING.back;
     for (let k = 0; k < LYING.bearings; k++) {
       const middle = offsetAt(view, aim, axis + k * 2 * Math.PI / LYING.bearings);
