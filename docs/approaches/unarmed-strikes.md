@@ -123,6 +123,13 @@ bout for .45 and wins 84.3% for 90.0.
 - **Forecasting the swing as far as the foot really goes** (`fb15a8a06`): fewer kicks met nothing, but he stood nearer, his
   leg on the foe before it drove: 36 of 48 crypts won for 44. **A place where the kick meets the heaviest part**
   (`fa4fc56a0`, `96a94e001`) won no more either. *Shown.*
+- **The swing forecast is not the swing thrown.** .07 s into 2,461 drives begun clear, the toe is .04 m up, .27 ahead of the standing sole and .23 to its
+  side, for a forecast .27, .54 and .18: he stands crouched, and the foot, begun at .15 m for .30, skims the floor, where hands and forearms lie. What a kick
+  first meets decides what it takes: the upper trunk .37 of a life, 1 in 10 of them; a head .10, a forearm .10, a hand .08, a foot .05; nothing, 1 in 10.
+  From how all lay as the drive began, the forecast names that part in .25, the foot's mean path in .41. *Counted.*
+- **That mean path as the forecast**, alone or with a place whose swing meets the trunk looked for first, and such a place by today's forecast: .10 to .12 of
+  a life a kick for .11, 70 to 73 s for 67, on 24 starts each. Knowing the part better does not have him meet a better one. *Read, not shown.*
+- **The leg lifted higher in its fold** (`chamberLift` 1.25 for .95): 10 of 14 won. *Read, not shown.*
 - **At a standing foe the step in before the kick is what loses**: −6.1 ±2.4% of a life each for +.93 ±.35 of the rest.
   *Counted.*
 - **Its falls are on the way to it**: with the foe up 1.2% of those walks end in a kick and 11% down. Kept for a fallen foe
