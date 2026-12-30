@@ -191,6 +191,12 @@ export class PlayerSetup {
     return { left: this.hands.left.value as typeof CARRIED[number], right: this.hands.right.value as typeof CARRIED[number] };
   }
 
+  /** Puts `loadout` in its hands, as a person picking it does. */
+  hold(loadout: Loadout): void {
+    for (const hand of SIDES) this.hands[hand].value = loadout[hand];
+    this.refresh();
+  }
+
   /** The foot chosen to be kept ahead; undefined where none is, or the body walks with none ahead. */
   private get front(): Side | undefined {
     const { value } = this.frontPicker;

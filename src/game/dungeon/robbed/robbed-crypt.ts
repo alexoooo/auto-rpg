@@ -8,6 +8,7 @@ import { byHole, closingsOf, columnsOf, groundOf, outsideHole, shellOf, sound, t
 import { Furnisher, kindsOf } from "./furnish.ts";
 import { eventsOf, rootsOver, strewn, trackOf, trail, type EventName } from "./events.ts";
 import { postsIn } from "./posts.ts";
+import { yieldsIn } from "./yields.ts";
 import { dressCryptMap, type CryptPlacement, type CryptRoomPlan } from "../crypt-plan.ts";
 import type { TorchPlacement } from "../dressing.ts";
 import { distance, type DungeonBattle, type DungeonMap, type Point, type Room } from "../map.ts";
@@ -21,9 +22,10 @@ export type Layout = (pick: Pick) => Areas;
 export const LAYOUTS = Object.freeze({ cut, dug, blocks }) satisfies Record<string, Layout>;
 export type LayoutName = keyof typeof LAYOUTS;
 
-/** The Robbed Crypt's battle: its way out opens once all who wait are dead. */
+/** The Robbed Crypt's battle: he may leave before all who wait are dead, with what he has won by then. */
 export const ROBBED_BATTLE: DungeonBattle = deepFreeze({
   exitDoor: 0,
+  leave: "any time",
   loadout: EMPTY_LOADOUT,
   party: { kind: "clearer" },
   enemies: { kind: "watch" },
@@ -102,6 +104,7 @@ function inhabited(shell: Shell, seed: number, events: ReadonlySet<EventName>, d
   if (isRefused(waiting)) return waiting;
   map.spawns = waiting.map(({ at }) => at);
   map.posts = waiting.map(({ post }) => post);
+  map.yields = yieldsIn(shell.rooms, shell.camp, plan.placements, waiting, pick);
   return plan;
 }
 

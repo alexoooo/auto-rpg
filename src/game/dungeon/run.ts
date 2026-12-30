@@ -181,13 +181,18 @@ export const WAKE_METRES = 16;
  * lain `settle` seconds, longer than a fall takes to end. Each pair's gap (`wake` and `rest`,
  * `company` and `clear`) keeps a body on the line from being fixed and let go by turns.
  */
-export const LEVELS: LevelRule = Object.freeze({ wake: WAKE_METRES, rest: 18, company: 4, clear: 5, pause: 0, settle: 10 });
+export const LEVELS: LevelRule = Object.freeze({
+  wake: WAKE_METRES, rest: 18, company: 4, clear: 5, beside: 4, apart: 5, pause: 0, settle: 10,
+});
 /**
  * The same in a level that says who waits at each spawn (`DungeonMap.posts`): a foe is held at his post, in
  * sight or out of it, until his Commander calls him away or one of the party is near enough to strike him, and again once he is back and
- * at rest. A friend lets him go only by coming near enough to run into him. The dead are fixed sooner, and so is one who lies at his post.
+ * at rest. A friend lets him go only by coming near enough to run into him, and a body that lies, by coming near
+ * enough to fall over it. The dead are fixed sooner, and so is one who lies at his post.
  */
-const POSTED_LEVELS: LevelRule = Object.freeze({ ...LEVELS, wake: 2.5, rest: 3.5, company: 1.2, clear: 1.8, pause: 2, settle: 3 });
+const POSTED_LEVELS: LevelRule = Object.freeze({
+  wake: 2.5, rest: 3.5, company: 1.2, clear: 1.8, beside: 2.5, apart: 3.5, pause: 2, settle: 3,
+});
 /**
  * How much farther than the levels' lines that let a fixed enemy go (`LevelRule.wake`, `company`)
  * an enemy is built, fixed where it waits until they let it go: a second or more before it is
@@ -665,10 +670,20 @@ export class DungeonRun {
     return visible;
   }
 
+  /** Whether every foe is dead; one nobody knows of keeps nobody in. */
+  private get cleared(): boolean {
+    return !this.enemies.some(enemy => enemy.alive && enemy.known);
+  }
+
+  /** Whether the party goes for the way out by itself: at any time in an expedition, and in a battle once it is won. */
+  private get leaving(): boolean {
+    return !this.map.battle || this.cleared;
+  }
+
   /** Where the party goes to see more: the edge of what it has explored, or, with none left, where it looked longest ago in a battle. */
   private frontier(from: Point, radius: number): Point | null {
     const { seenAt } = this.state;
-    return explorationGoal(this.map, from, this.explored, radius)
+    return explorationGoal(this.map, from, this.explored, radius, this.leaving)
       ?? (seenAt ? longestUnseen(this.map, from, this.explored, seenAt, radius) : null);
   }
 
@@ -704,8 +719,9 @@ export class DungeonRun {
     }
     this.level.updateDoors({
       actors: this.actors.filter(a => a.fighter && a.alive).map(a => a.feet()),
-      // One nobody knows of keeps nobody in.
-      enemiesAlive: this.enemies.some(enemy => enemy.alive && enemy.known),
+      cleared: this.cleared,
+      leaving: this.map.battle?.leave === "any time"
+        ? this.party.filter(member => member.fighter && member.alive && this.team.told(member.id)).map(member => member.feet()) : [],
     });
     const party = this.team.step(this.partySenses(this.clock >= this.nextPerception));
     if (party.looked) this.nextPerception = this.clock + RUN_TIMING.perceive;
@@ -741,7 +757,7 @@ export class DungeonRun {
       frontier: (from, radius) => this.frontier(from, radius),
       doorway: (from, to, radius) => doorApproach(map, this.level.sensedSolids, from, to, radius),
       open: (door) => map.doors.find((d) => d.id === door)?.open ?? false,
-      exit: () => knownExit(map, this.explored),
+      exit: () => this.leaving ? knownExit(map, this.explored) : null,
     };
   }
 

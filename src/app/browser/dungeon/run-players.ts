@@ -1,4 +1,5 @@
 import { characterNamed, CHARACTERS } from "../../../core/bodies/models.ts";
+import type { Loadout } from "../../../core/bodies/items/carried.ts";
 import type { Refused } from "../../../core/refusal.ts";
 import type { Appearance } from "../../../game/appearance/appearance.ts";
 import { HERO_CHARACTERS } from "../../../game/dungeon/actors.ts";
@@ -139,6 +140,11 @@ export class RunPlayers {
     this.name(slot);
     this.slots.set(id, slot);
     return slot;
+  }
+
+  /** Puts `loadout` in the hero's hands. */
+  arm(loadout: Loadout): void {
+    this.party[0]!.player.hold(loadout);
   }
 
   read(): CryptRoster | Refused {

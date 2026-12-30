@@ -319,7 +319,8 @@ A drill's opponent and its subject are led by no Commander. Each is given its or
 `src/evaluation/scripts/`, registered in `SCRIPTS` and named by a bout's recipe
 (`DuelRecipe.scripts`).
 
-An expedition can bypass a fight. In a battle the last enemy's defeat opens the gate.
+An expedition can bypass a fight. In a battle the last enemy's defeat opens the gate; where its `leave` says "any time", it opens
+before that to a member a person sends or steers to it.
 An upright survivor must cross it to win.
 
 ## One world step

@@ -293,9 +293,11 @@ not so slow as to be funny.
 
 ## Step 8: the haul
 
-- **What there is to take** stands where it is seen: a sword on the rack by the fire, a buckler on a tomb. A place has `yields`, names out of `ITEMS`.
+- **What there is to take** stands where it is seen: a sword on the rack by the fire, a buckler on a tomb or an altar. Each of the map's `yields` names an item, its place and
+  the groups who hold that place. Of 180 levels 173 have both, and somebody holds 152 of the bucklers.
 - **At the end** the panel that says "Crypt cleared" lists what he got. There is nothing to pick up, and nothing on the way asks him to.
-- **He may leave early.** The gate stands open from the start in this level (`DungeonBattle.leave: "any time"`). He gets what lies in the places whose foes are all
+- **He may leave early** (`DungeonBattle.leave: "any time"`). The gate opens to one whom a person sends to it or steers there, and to all once every foe is dead. It does not
+  stand open from the start: a hero shoved through it in a fight would end the level by accident. He gets what lies in the places whose foes are all
   dead, and in those nobody held. If he falls he gets nothing. The verdict is then "Escaped".
 - **The Level-clearer plays as before**, and only a person's order takes him out sooner. While a foe is alive neither `exit` nor `frontier` gives him the way out or any floor
   beyond the gate: `explorationGoal` answers the exit before all else, and one step past the gate ends the level.
@@ -325,7 +327,7 @@ Then [the crypt's art](../art/crypt.md) and [the architecture](../architecture.m
 
 ## What the owner may want to turn round
 
-- The way out opens only when all are dead until step 8, and is open from the start after it.
+- The way out opens before all are dead only to one a person sends or steers to it.
 - The dead that were never stirred do not count as foes left alive.
 - His life is whole again at each new level, as today.
 - All three layouts stay pickable. Which one is best is seen in play.

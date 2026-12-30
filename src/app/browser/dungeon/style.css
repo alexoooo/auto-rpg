@@ -7,6 +7,9 @@
 :where(#screen-root[data-screen="dungeon"]) a { color: #d7c5a2; text-decoration: none; } :where(#screen-root[data-screen="dungeon"]) kbd { color: #8b949b; font: 11px system-ui; margin-left: 12px; }
 :where(#screen-root[data-screen="dungeon"]) progress { display: block; width: 100%; height: 6px; appearance: none; border: 0; background: #292c30; border-radius: 3px; overflow: hidden; }
 :where(#screen-root[data-screen="dungeon"]) progress::-webkit-progress-bar { background: #292c30; } :where(#screen-root[data-screen="dungeon"]) progress::-webkit-progress-value { background: #ba6156; }
+/* What the hero takes on: a picker for each hand and the button, in the end panel's line. */
+:where(#screen-root[data-screen="dungeon"]) #next-level { display: flex; gap: 6px; align-items: center; }
+:where(#screen-root[data-screen="dungeon"]) #next-level select { padding: 6px 8px; min-height: 36px; font-size: 12px; }
 /* The party's members under the leader's figure, each a row that selects it; and its orders, among the column's details. */
 :where(#screen-root[data-screen="dungeon"]) #party-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; width: 100%; max-width: 150px; pointer-events: auto; }
 :where(#screen-root[data-screen="dungeon"]) .is-open > #party-orders { display: flex; flex-wrap: wrap; gap: 6px; pointer-events: auto; }

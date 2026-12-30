@@ -6,6 +6,7 @@ import type { TorchPlacement } from "./dressing.ts";
 /** The Rootbound Crypt's single encounter, shared by setup and the run. */
 export const REFERENCE_BATTLE: DungeonBattle = deepFreeze({
   exitDoor: 0,
+  leave: "cleared",
   loadout: EMPTY_LOADOUT,
   party: { kind: "clearer" },
   enemies: { kind: "mob" },

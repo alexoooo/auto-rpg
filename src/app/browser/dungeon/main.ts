@@ -57,6 +57,9 @@ import type { CryptRoomPlan } from "../../../game/dungeon/crypt-plan.ts";
 import { REFERENCE_TORCHES } from "../../../game/dungeon/reference.ts";
 import { cryptLook, dressReference, REFERENCE_LOOK, type ReferenceDressing, type ReferenceQuality } from "./reference-look.ts";
 import { need as find } from "../dom.ts";
+import { carriedName, type Item } from "../../../core/bodies/items/carried.ts";
+import { haulOf } from "../../../game/dungeon/haul.ts";
+import { nextLevel, type NextLevel } from "./next-level.ts";
 import type { ScreenContext } from "../ui/screen.ts";
 import type { Command } from "../../../minds/command/commands.ts";
 import type { CommanderConfig } from "../../../minds/command/commander.ts";
@@ -70,7 +73,7 @@ const FIGHT_LINGERS_MS = 6000;
 function verdictText(run: RunView): string {
   switch (run.status) {
     case "playing": return "";
-    case "won": return run.map.battle ? "Crypt cleared" : "Escaped";
+    case "won": return run.map.battle && !run.foesLeft ? "Crypt cleared" : "Escaped";
     case "dead": return "Defeat";
     default: {
       const never: never = run.status;
@@ -138,6 +141,12 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     roster: CryptRoster | null;
     selectedScenario: DungeonScenario;
     selectedChoices: LevelChoices;
+    /** What the hero has: what he came with, and what he has won in every level since. */
+    stock: Item[];
+    /** What the run on show won, once it has ended. */
+    haul: readonly Item[] | null;
+    /** The end panel's way on: null until `wireControls` has made it. */
+    next: NextLevel | null;
     selectedQuality: ReferenceQuality;
     /** Each side's Commander (`DungeonRunOptions.party`, `enemies`). */
     commanders: { party: CommanderConfig; enemies: CommanderConfig };
@@ -235,6 +244,9 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       roster: null,
       selectedScenario: "generated",
       selectedChoices: { layout: "cut", dead: 0 },
+      stock: [],
+      haul: null,
+      next: null,
       selectedQuality: "high",
       commanders: { party: { kind: "follow-leader" }, enemies: { kind: "mob" } },
       seed: 0,
@@ -281,6 +293,15 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     need("run-end").hidden = !ended;
     need("run-verdict").textContent = verdictText(run);
     need("run-time").textContent = `${run.clock.toFixed(1)} s`;
+    if (ended && !page.haul) {
+      page.haul = haulOf(run.map, run.status, (spawn) => run.enemies[spawn]!.news.alive);
+      page.stock.push(...page.haul);
+      page.next!.offer(page.stock, page.roster!.party[0]!.fighter.loadout);
+    }
+    // A level where nothing lies says nothing of what was won, and has no next.
+    const yields = run.map.yields !== undefined;
+    need("run-haul").textContent = yields && page.haul ? `Won: ${page.haul.map(carriedName).join(", ") || "nothing"}` : "";
+    need("next-level").hidden = !(yields && run.status === "won");
     need("resume").hidden = ended;
     page.hud.pauseButton.hidden = ended;
     page.hud.showPaused(value);
@@ -381,6 +402,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     teardownRun(page);
     page.seed = seed;
     page.cryptPlan = cryptPlan;
+    page.haul = null;
     const cameraSettings = cameraFor(page);
     engine.setHardwareScalingLevel(cameraSettings.scaling);
 
@@ -459,6 +481,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     const lighting = page.lighting = lightDungeon(scene, camera,
       { map: run.map, torches, azimuth, profile: crypt ? CRYPT_LIGHT : GENERATED_LIGHT });
     run.level.sconces(torches);
+    run.level.yields();
     if (!crypt && stone.dressing) run.level.dress(dressingPlacements(run.map, seed, DRESSING, toward));
     if (crypt) {
       await paint();
@@ -599,6 +622,8 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
         return;
       }
       page.roster = roster;
+      const { left, right } = roster.party[0]!.fighter.loadout;
+      page.stock = [left, right].filter(carried => carried !== "empty");
       page.selectedScenario = setup.scenario;
       page.selectedChoices = setup.choices;
       page.selectedQuality = quality.value === "reduced" ? "reduced" : "high";
@@ -624,6 +649,13 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     need("resume").addEventListener("click", () => setPaused(page, false), { signal });
     need("retry").addEventListener("click", () => void launch(page, page.seed), { signal });
     need("new-run").addEventListener("click", () => void launch(page, randomSeed()), { signal });
+    page.next = nextLevel(need("next-level"), { signal, start(held) {
+      setup.players.arm(held);
+      const roster = setup.players.read();
+      if (isRefused(roster)) throw new Error(roster.refused);
+      page.roster = roster;
+      void launch(page, randomSeed());
+    } });
     need("help-button").addEventListener("click", () => toggleHelp(page), { signal });
     for (const [id, kind] of [["hold-order", "hold"], ["cancel-order", "stop"]] as const) {
       need(id).addEventListener("click", () => {
@@ -811,10 +843,9 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
   /** What a battle asks of the party, and how many of the foes it knows of are down; nothing in an expedition. */
   function goalText(run: RunView): string {
     if (!run.map.battle) return "";
-    const foes = run.enemies.filter(({ news }) => news.known);
-    const defeated = foes.filter(enemy => !enemy.alive).length;
-    const goal = defeated < foes.length ? "Defeat all foes" : "Door open";
-    return `${goal} · ${defeated}/${foes.length}`;
+    const foes = run.enemies.filter(({ news }) => news.known).length;
+    const early = run.map.battle.leave === "any time" ? "Defeat all foes, or go to the gate" : "Defeat all foes";
+    return `${run.foesLeft ? early : "Door open"} · ${foes - run.foesLeft}/${foes}`;
   }
 
   /**

@@ -46,7 +46,7 @@ export function doorApproach(
   let start = from;
   for (const end of route) {
     let found: { door: typeof map.doors[number]; fraction: number } | null = null;
-    for (const door of map.doors.filter(door => !door.open && door.id !== map.battle?.exitDoor)) {
+    for (const door of map.doors.filter(door => !door.open && (door.id !== map.battle?.exitDoor || map.battle.leave === "any time"))) {
       const solid = solids.find(solid => solid.name === `door.${door.id}`);
       if (!solid) continue;
       const fraction = crossing(start, end, solid, radius);

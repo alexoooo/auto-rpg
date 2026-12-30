@@ -35,6 +35,8 @@ export interface Team {
   report(member: string): MemberReport;
   /** Whether nothing calls `member` away from its post: a body its host may fix there. */
   waits(member: string): boolean;
+  /** Whether `member` does what a person told it, or is steered by one. */
+  told(member: string): boolean;
   /** What to tell the person of the walks they asked for, or "". */
   readonly notice: string;
 }
@@ -148,6 +150,7 @@ export function createTeam(level: TeamLevel, commander: Commander | null): Team 
       return { ...person.report(member) ?? { task, forced: false }, selected: person.selected(member) };
     },
     waits: member => state.led[member]?.waits ?? !state.busy.includes(member),
+    told: member => state.busy.includes(member),
     get notice() { return state.notice; },
   };
 }

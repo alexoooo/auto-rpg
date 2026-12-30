@@ -75,6 +75,8 @@ export class RunView {
   /** The bodies one person orders: the hero first, then the companions. */
   readonly party: ViewActor[];
   readonly enemies: ViewActor[];
+  /** How many foes the party knows of still live. */
+  get foesLeft(): number { return this.enemies.filter(enemy => enemy.alive).length; }
   readonly explored = new Set<number>();
   visible: ReadonlySet<number> = new Set();
   status: RunStatus = "playing";

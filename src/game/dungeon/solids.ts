@@ -23,8 +23,11 @@ export interface DungeonLevel {
   readonly solids: readonly DungeonSolid[];
   /** Current detached collision geometry, replaced only when a door opens. */
   readonly sensedSolids: readonly SolidSense[];
-  /** Open ordinary doors by proximity and the exit gate only once its defenders are defeated. */
-  updateDoors(view: { actors: readonly Point[]; enemiesAlive: boolean }): void;
+  /**
+   * Open ordinary doors to whoever is near, and the exit gate once the level is `cleared` of its defenders, or before that to one of
+   * `leaving`, the places of those who may leave sooner.
+   */
+  updateDoors(view: { actors: readonly Point[]; cleared: boolean; leaving: readonly Point[] }): void;
   /** Rebuild detached observations after the owning state is restored. */
   refresh(): void;
   /** Opens the doors of these ids, as a run in another world says it opened them. */
@@ -110,9 +113,10 @@ export function dungeonSolids(map: DungeonMap, physics?: PhysicsWorld, opened: (
   return {
     solids,
     get sensedSolids() { return sensed; },
-    updateDoors({ actors, enemiesAlive }) {
-      open(map.doors.filter(door => door.id === map.battle?.exitDoor ? !enemiesAlive
-        : actors.some(p => hypot(p.x - door.point.x, p.z - door.point.z) < DOOR_OPEN_DISTANCE)));
+    updateDoors({ actors, cleared, leaving }) {
+      const near = (door: Door, those: readonly Point[]) =>
+        those.some(p => hypot(p.x - door.point.x, p.z - door.point.z) < DOOR_OPEN_DISTANCE);
+      open(map.doors.filter(door => door.id === map.battle?.exitDoor ? cleared || near(door, leaving) : near(door, actors)));
     },
     refresh() { sensed = senseSolids(); },
     opened(ids: readonly number[]) { open(map.doors.filter(door => ids.includes(door.id))); },
