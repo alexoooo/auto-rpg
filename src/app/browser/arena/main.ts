@@ -1057,7 +1057,7 @@ class ArenaPage {
     this.pose(still ? { from: newest, to: newest, share: 1 } : link.between(now));
     if (this.running && !news?.verdict && !news?.done) this.arena.drawing?.sample(this.shownTime, this.speed.scale, received.ms, now);
     if (still || !bout.news) return;
-    for (const { side, speed, at } of bout.news.air) this.audio.swish(side, speed, this.airAt.set(at[0], at[1], at[2]));
+    for (const { side, at, ...air } of bout.news.air) this.audio.swish(side, air, this.airAt.set(at[0], at[1], at[2]));
   }
 
   /** Takes `steps` steps in the worker, then draws the newest, as a hidden tab needs. */

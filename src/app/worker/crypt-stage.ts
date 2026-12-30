@@ -6,9 +6,11 @@ import { loadEngine } from "../../core/physics/engines.ts";
 import type { GroundPoint } from "../../skills/framework/movement.ts";
 import { physicalReading, type PhysicalReading } from "../../control/observation.ts";
 import { scopedAsync } from "../../core/construction.ts";
+import type { BuiltBody } from "../../core/bodies/build/build-body.ts";
 import { attachment, type ReadSegment } from "../../core/bodies/read-body.ts";
 import type { Vec3 } from "../../core/quantity.ts";
 import type { GameContext } from "../../game/context.ts";
+import type { Air } from "../../game/audio/body-sounds.ts";
 import { debrisCues, type SoundCue, type SoundPoint } from "../../game/audio/cues.ts";
 import { hearRun } from "../../game/dungeon/hearing.ts";
 import { cellKey, type DungeonMap } from "../../game/dungeon/map.ts";
@@ -104,7 +106,7 @@ export interface CryptNews {
   /** What was heard where the party sees since the last news (`hearRun`, `debrisCues`). */
   readonly cues: readonly SoundCue[];
   /** The air of each body the party sees now (`RunHearing.airs`). */
-  readonly air: readonly { readonly id: string; readonly speed: number; readonly at: SoundPoint }[];
+  readonly air: readonly (Air & { readonly id: string; readonly at: SoundPoint })[];
   /**
    * The bodies the page looks at that are built, as the HUD refreshes them: `LOOKED_HZ` times a
    * second and at once after a look; absent between.
@@ -137,9 +139,10 @@ async function buildCryptRun(context: GameContext, start: CryptStart, { cues, mi
   return scopedAsync(async (scope) => {
     const minds = scope.own(await makeMinds?.());
     const seen = (point: Vec3) => run.visible.has(cellKey(run.map, { x: point[0], z: point[2] }));
+    const builtOf = (id: string): BuiltBody => run.actors.find((actor) => actor.id === id)!.fighter!.built;
     const run: DungeonRun = scope.own(new DungeonRun({ seed: start.seed, layout, prepared, engine: await loadEngine(),
       party: start.party, enemies: start.enemies, ...minds ? { minds } : {},
-      onBlow: (blow) => { if (seen(blow.point)) cues.push(...debrisCues(blow)); } }, context));
+      onBlow: (blow) => { if (seen(blow.point)) cues.push(...debrisCues(blow, builtOf)); } }, context));
     const apply = cryptInput(run);
     apply({ kind: "lead", lead: start.lead });
     return { run, prepared, apply, dispose: scope.dispose };
@@ -256,10 +259,10 @@ export async function cryptStage(
       explored = run.explored.size;
       const seen = run.visible === visible ? null : [...run.visible];
       visible = run.visible;
-      const air: { id: string; speed: number; at: SoundPoint }[] = [];
+      const air: (Air & { id: string; at: SoundPoint })[] = [];
       const told = lookedNow;
       lookedNow = false;
-      hearing.airs((id, speed, at) => { air.push({ id, speed, at: { x: at.x, z: at.z } }); });
+      hearing.airs((id, moved, at) => { air.push({ id, ...moved, at: { x: at.x, z: at.z } }); });
       return {
         clock: run.clock, status: run.status, notice: run.notice, leader: run.leader.id, selected: [...run.selected],
         actors: run.actors.map((actor) => {

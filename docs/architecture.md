@@ -469,5 +469,7 @@ change to it is a change to every one of them; a screen fills it and adds only w
 - **Input, view and sound** are shared by the screens: `src/app/browser/ui/player-controls.ts`
   (orders: the left button or a lone finger), `ui/camera-controls.ts` (orbit and zoom: the middle
   or right button and the wheel, or two fingers), `ui/view-controls.ts` and `src/app/browser/audio/`.
+- **A fight's sounds** are recordings ([their sources](art/sounds.md)): a touch says what met, how hard and how heavy
+  (`src/game/audio/`), and `GameAudio` plays each layer of it, never the same one twice running.
 - **Music** (`src/app/browser/audio/music.ts`) is one player the shell holds across screens. A screen sets its mood,
   calm or a fight; the Dungeon's is a fight while the party sees a standing enemy ([the pieces](art/music.md)).

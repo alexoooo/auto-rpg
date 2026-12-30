@@ -1,5 +1,5 @@
 import { Vector3 } from "../../core/math/vector.ts";
-import { airOf, hearTouches } from "../audio/body-sounds.ts";
+import { airOf, hearTouches, type Air } from "../audio/body-sounds.ts";
 import type { SoundCue, SoundPoint } from "../audio/cues.ts";
 import type { BuiltBody } from "../../core/bodies/build/build-body.ts";
 import { cellKey } from "./map.ts";
@@ -21,11 +21,8 @@ import type { DungeonActor, DungeonRun } from "./run.ts";
  * only reads: a run with it is the same run.
  */
 interface RunHearing {
-  /**
-   * The air of each body the party sees, now: its key, its fastest point's speed, m/s, and where
-   * that point is.
-   */
-  airs(given: (id: string, speed: number, at: SoundPoint) => void): void;
+  /** The air of each body the party sees, now: its key, its air (`airOf`), and where that is. */
+  airs(given: (id: string, air: Air, at: SoundPoint) => void): void;
   dispose(): void;
 }
 
@@ -34,7 +31,7 @@ interface HeardActor {
   readonly id: string;
   readonly built: BuiltBody;
   readonly actor: DungeonActor;
-  readonly air: (at: Vector3) => number;
+  readonly air: (at: Vector3) => Air;
 }
 
 /** Hear `run`: `heard` is given the cue of each touch of a body the party sees. */

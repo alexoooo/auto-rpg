@@ -448,7 +448,7 @@ export async function bootLab(address: LabAddress & { readonly scenario: Scenari
     if (playing) {
       for (const cue of sounds.passed(current.heardTo, time)) audio.cue(cue);
       const air = sounds.airAt(time);
-      if (air) audio.swish(LAB_BODY, air.speed, air.at);
+      if (air) audio.swish(LAB_BODY, air.air, air.at);
     }
     current.heardTo = time;
   }

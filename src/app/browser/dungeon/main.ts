@@ -898,7 +898,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       run.play(!page.paused && playing());
       meter.world(run.received(), !page.paused && playing() ? run.speed : 0);
       if (!page.paused && playing()) {
-        for (const { id, speed, at } of run.air) audio.swish(id, speed, at);
+        for (const { id, at, ...air } of run.air) audio.swish(id, air, at);
         if (view.view === "world") page.lighting?.burn(seconds);
       }
       run.pose(run.between(performance.now()));

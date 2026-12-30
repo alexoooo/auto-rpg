@@ -6,6 +6,7 @@ import type { Command, StrikeChoice } from "../../minds/command/commands.ts";
 import type { MenuEntry } from "../../skills/framework/menu.ts";
 import { physicalReading } from "../../control/observation.ts";
 import { scopedAsync } from "../../core/construction.ts";
+import type { BuiltBody } from "../../core/bodies/build/build-body.ts";
 import { attachment } from "../../core/bodies/read-body.ts";
 
 import type { Vec3 } from "../../core/quantity.ts";
@@ -17,7 +18,7 @@ import { ledSide, type LedSide } from "../../game/arena/led-side.ts";
 import { aimPoint, rayTarget } from "../../game/arena/orders-input.ts";
 import { trialTrace, type TrialTrace } from "../../game/arena/trial-trace.ts";
 import { fighterReading, type FighterReading } from "../../game/arena/fighter-readout.ts";
-import { airOf, hearTouches } from "../../game/audio/body-sounds.ts";
+import { airOf, hearTouches, type Air } from "../../game/audio/body-sounds.ts";
 import { debrisCues, type SoundCue } from "../../game/audio/cues.ts";
 import { createBout } from "../../evaluation/bout.ts";
 import type { BoutTiming } from "../../evaluation/evaluation.ts";
@@ -107,8 +108,8 @@ export interface DuelNews {
   readonly sides: Readonly<Record<Side, SideNews>>;
   /** What was heard since the last news: its touches (`hearTouches`) and what blows took off (`debrisCues`). */
   readonly cues: readonly SoundCue[];
-  /** Each side's air now (`airOf`): its fastest point's speed, m/s, and where it is. */
-  readonly air: readonly { readonly side: Side; readonly speed: number; readonly at: Vec3 }[];
+  /** Each side's air now (`airOf`), and where it is. */
+  readonly air: readonly (Air & { readonly side: Side; readonly at: Vec3 })[];
   /** What the trial's overlays drew since the last news (`trialTrace`). */
   readonly trace: TrialTrace | null;
 }
@@ -164,7 +165,8 @@ export async function duelStage(
   return scopedAsync(async (scope) => {
     const cues: SoundCue[] = [];
     const minds = scope.own(await makeMinds?.());
-    const main = scope.own(await played(context, start, { onBlow: (blow) => { cues.push(...debrisCues(blow)); } }, minds));
+    const builtOf = (side: string): BuiltBody => main.duel.duelists[side as Side].built;
+    const main = scope.own(await played(context, start, { onBlow: (blow) => { cues.push(...debrisCues(blow, builtOf)); } }, minds));
     scope.own(main.playback);
     const { world, duel, playback } = main;
     const hits = damageCues(() => duel.blows, world.time);
@@ -258,8 +260,8 @@ export async function duelStage(
       frame: (into) => packFrame(bodies, into ?? new Float64Array(length), state.taken / world.hz, state.taken),
       news() {
         const air = airs.map(({ side, air }) => {
-          const speed = air(airAt);
-          return { side, speed, at: [airAt.x, airAt.y, airAt.z] as Vec3 };
+          const moved = air(airAt);
+          return { side, ...moved, at: [airAt.x, airAt.y, airAt.z] as Vec3 };
         });
         const news: DuelNews = {
           clock: duel.clock,
