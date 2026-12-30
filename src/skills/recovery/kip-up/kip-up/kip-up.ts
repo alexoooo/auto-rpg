@@ -98,7 +98,7 @@ const TUCK_SECONDS = .34;
 type Phase = "gather" | "curl" | "peel" | "load" | "whip" | "post" | "climb";
 
 /** Spring from the knees. Hand over to balance once the feet take weight under an upright trunk. */
-export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard, presses: boolean): TechniqueRun<Side> {
+export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): TechniqueRun<Side> {
   const spring: Record<string, number> = { ...RELEASE };
   const support = uprightness(own.built);
   const lain = onTrunk(own.spec);
@@ -135,7 +135,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard, press
     if (state.ended === "failed" && g.lie === "front") state.side = state.side === "left" ? "right" : "left";
     else if (state.ended !== "stalled" && Math.abs(bank) > .36) state.side = bank > 0 ? "left" : "right";
     // A turn would throw him flat off the hands and knees he already bears on.
-    if (presses && g.position === "fours") {
+    if (g.position === "fours") {
       enter("post");
       return;
     }

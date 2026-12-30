@@ -23,6 +23,10 @@ Skeleton hold Knee spring (`kip-up`); each can select Rock up. Brace and Flatten
   3,196 falls, ran out of time flattening with all three killed; whether the setting mends each is not known. *Counted.*
   In 1,200 ordinary fights with himself he wins as often (.500) and falls .259 a fight for .250, .280 and .223 over three plays
   without it: no more. *Shown.*
+- **Pushing up from his hands and knees where a try begins there**: Knee spring turned him over from there as off a side, and threw him
+  flat off what he bore on already, on 10 of 204 falls against himself. The hub found nothing worse in 192 starts of ordinary fights;
+  72 crypts each way, 67.5 ± 6.0 s for 72.5 ± 6.1 and .38 ± .16 falls for .57 ± .18, which 72 do not tell apart. On a heap of
+  skeletons a try begins there once in 360 throws: what keeps him down there is the turn off his back stalling, 240 of 360. *Counted.*
 
 **Does not work, and why**
 
