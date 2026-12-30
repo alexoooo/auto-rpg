@@ -10,7 +10,8 @@ import { attachment } from "../../core/bodies/read-body.ts";
 
 import type { Vec3 } from "../../core/quantity.ts";
 import type { GameContext } from "../../game/context.ts";
-import { SIDES, type Duel, type DuelRecipe, type OrdersEntry } from "../../game/arena/duel.ts";
+import { wornBy } from "../../game/appearance/models.ts";
+import { duelBody, SIDES, type Duel, type DuelRecipe, type OrdersEntry } from "../../game/arena/duel.ts";
 import type { Verdict } from "../../game/arena/fight.ts";
 import { arenaPlayback } from "../../game/arena/playback.ts";
 import { ledSide, type LedSide } from "../../game/arena/led-side.ts";
@@ -169,7 +170,9 @@ export async function duelStage(
     scope.own(main.playback);
     const { world, duel, playback } = main;
     const hits = damageCues(() => duel.blows, world.time);
-    const sides = SIDES.map((side) => ({ id: side, built: duel.duelists[side].built }));
+    const sides = SIDES.map((side) => ({
+      id: side, built: duel.duelists[side].built, wears: wornBy(duelBody(start.recipe, side).character),
+    }));
     scope.own(hearTouches(world, sides, (cue) => { cues.push(cue); }));
     const airs = sides.map(airOf);
     const trace = scope.own(start.traced ? trialTrace(duel) : null);

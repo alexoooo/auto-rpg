@@ -24,7 +24,7 @@ import { Vector3, Matrix } from "@babylonjs/core/Maths/math.vector.js";
 import { movementRoutes, type MovementRoutes } from "../render/movement-routes.ts";
 import { Plane } from "@babylonjs/core/Maths/math.plane.js";
 import "@babylonjs/core/Culling/ray.js";
-import { modelLabel } from "../../../core/bodies/models.ts";
+import { characterNamed } from "../../../core/bodies/models.ts";
 import { CONTEXT } from "../context.ts";
 import { rosterOn, type CryptRoster } from "./run-players.ts";
 import { fighterModel } from "../../../game/fighter.ts";
@@ -851,7 +851,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       column.reset();
       if (actor) {
         column.bind(actor.spec, mindInspector(actor.mind, actor.spec, () => run.looked.get(actor.id)?.inspected ?? null));
-        column.label.textContent = modelLabel(actor.model);
+        column.label.textContent = characterNamed(actor.character).label;
       }
     }
     if (!actor) return;

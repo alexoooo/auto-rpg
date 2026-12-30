@@ -7,6 +7,7 @@ import type { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGener
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
+import type { Clothing } from "../../../game/appearance/models.ts";
 import type { ViewMode } from "../../../game/appearance/view.ts";
 import type { ArenaSeat as Side } from "../../../game/arena/seat.ts";
 import type { DuelCard } from "../../worker/duel-stage.ts";
@@ -51,14 +52,15 @@ export class BoutCast {
 
   /**
    * Draws each body of `link`'s world as its worker built it, at the world as it stands before
-   * the first step: `specs` are the bodies' and `dress` gives each side's skin.
+   * the first step: `specs` are the bodies', `dress` gives each side's skin and `wears` its clothing.
    */
-  draw(link: WorldLink<DuelCard>, specs: Readonly<Record<Side, BodySpec>>, dress: ReadonlyMap<Side, Dresser>): void {
+  draw(link: WorldLink<DuelCard>, specs: Readonly<Record<Side, BodySpec>>, dress: ReadonlyMap<Side, Dresser>,
+    wears: Readonly<Record<Side, Clothing>>): void {
     const stage = { scene: this.scene, shade: this.shade, bars: this.bars };
     link.roster.forEach(({ segments, card: { side } }, k) => {
       const { colour } = ARENA_SIDES[side];
       const body = new DrawnFighter(stage, { spec: specs[side], segments, offset: link.offsets[k]!, newest: link.newest,
-        dress: dress.get(side)!, colour, tint: colour });
+        dress: dress.get(side)!, wears: wears[side], colour, tint: colour });
       this.bodies.push(body);
       this.highlights.add(side, [...body.skin.meshes, ...body.shapes!.meshes, ...body.carried.meshes]);
       const head = body.puppet.segments.get("head")?.node ?? null;

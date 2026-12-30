@@ -123,10 +123,11 @@ interface RegistryFile {
   readonly characters: Readonly<Record<string, Omit<Character, "model" | "skills"> & { readonly model: string; readonly skills: unknown }>>;
 }
 
-/** What a body's entry says, all but the last three of it always, and what a character's may: a misspelt word would be read by nobody. */
+/** What a body's entry says, all but the last three of it always, and what a character's may, each word read by the layer it is
+ * for: a misspelt one would be read by nobody. */
 const BODY_WORDS = ["anatomy", "hp", "steadiness", "character", "items", "mind", "art", "tint", "minds", "wears", "crypt"];
 const BODY_MAY = 3;
-const CHARACTER_WORDS = ["model", "label", "portrait", "skills", "attributes", "items", "mind", "front"];
+const CHARACTER_WORDS = ["model", "label", "portrait", "skills", "attributes", "items", "mind", "front", "wears", "foe"];
 
 /** The first word of `entry` that is none of `words`, or null. */
 function strayWord(entry: object, words: readonly string[]): string | null {

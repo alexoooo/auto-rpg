@@ -115,7 +115,9 @@ export interface CryptNews {
 }
 
 /** A body of a Crypt stage as the page draws it: who it is. */
-export type CryptCard = Pick<DungeonActor, "id" | "side" | "model">;
+export interface CryptCard extends Pick<DungeonActor, "id" | "side" | "model"> {
+  readonly character: string;
+}
 
 /** What a Crypt run is built with beside its start: its stage's runtime, and where what a blow takes off is put. */
 interface CryptRuntime extends StageRuntime {
@@ -203,7 +205,7 @@ export async function cryptStage(
     const tape: CryptTapeEntry[] = [];
     const roster = run.actors.map((actor) => ({ id: actor.id,
       segments: prepared.bodies.get(actor.id)!.spec.segments.map((segment) => segment.name),
-      card: { id: actor.id, side: actor.side, model: actor.model } }));
+      card: { id: actor.id, side: actor.side, model: actor.model, character: actor.character.config.character } }));
     const { length } = frameLayout(roster);
     const bodies: FramedBody[] = run.actors.map((actor, k) => {
       const { spec } = prepared.bodies.get(actor.id)!;

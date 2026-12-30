@@ -3,6 +3,7 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
+import type { Clothing } from "../../../game/appearance/models.ts";
 import type { ViewMode } from "../../../game/appearance/view.ts";
 import { bodyBetween, posePuppet, type Between } from "../worker/client.ts";
 import { drawBody, drawCarried, type BodyShapes } from "./body-shapes.ts";
@@ -29,6 +30,7 @@ interface FighterDrawing {
   readonly offset: number;
   readonly newest: Float64Array;
   readonly dress: Dresser;
+  readonly wears: Clothing;
   /** Its bar's colour, and its plain shapes' for the Tactical view; a screen without that view gives none. */
   readonly colour: string;
   readonly tint?: string;
@@ -52,7 +54,7 @@ export class DrawnFighter {
   readonly carried: BodyShapes;
 
   constructor({ scene, shade, bars }: FighterStage, drawing: FighterDrawing) {
-    const { spec, segments, offset, newest, dress, colour, tint, life } = drawing;
+    const { spec, segments, offset, newest, dress, wears, colour, tint, life } = drawing;
     const puppet = this.puppet = puppetBody(spec, scene);
     if ([...puppet.segments.keys()].join() !== segments.join()) {
       puppet.dispose();
@@ -60,7 +62,7 @@ export class DrawnFighter {
     }
     this.offset = offset;
     this.pose({ from: newest, to: newest, share: 1 });
-    this.skin = dress(puppet, { closure: handsOf(puppet.configurations.state).closure });
+    this.skin = dress(puppet, { clothing: wears, closure: handsOf(puppet.configurations.state).closure });
     shade.add(puppet, this.skin.meshes);
     this.shapes = tint === undefined ? null : drawBody(puppet, scene, Color3.FromHexString(tint));
     this.carried = drawCarried(puppet, scene);

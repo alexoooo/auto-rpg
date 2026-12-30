@@ -1,3 +1,4 @@
+import { BARE } from "../../../game/appearance/models.ts";
 import type { DrawnBody } from "./drawn-body.ts";
 import type { Dresser } from "./dress.ts";
 import type { SkinOptions, SkinView } from "./skin-view.ts";
@@ -9,8 +10,7 @@ export interface SkinSlot extends SkinView {
 
 /** The latest request owns the skin. Visibility and clothing also apply while assets are loading. */
 export function skinSlot(built: DrawnBody, changed: () => void = () => {}): SkinSlot {
-  const state = { view: null as SkinView | null, revision: 0, disposed: false, enabled: true,
-    clothing: undefined as SkinOptions["clothing"] };
+  const state = { view: null as SkinView | null, revision: 0, disposed: false, enabled: true, clothing: BARE };
   return {
     get meshes() { return state.view?.meshes ?? []; },
     async replace(loading, options) {

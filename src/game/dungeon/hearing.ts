@@ -1,6 +1,7 @@
 import { airOf, hearTouches, type Air } from "../audio/body-sounds.ts";
 import type { SoundCue, SoundPoint } from "../audio/cues.ts";
 import type { BuiltBody } from "../../core/bodies/build/build-body.ts";
+import { wornBy, type Clothing } from "../appearance/models.ts";
 import { cellKey } from "./map.ts";
 import type { DungeonActor, DungeonRun } from "./run.ts";
 
@@ -25,10 +26,11 @@ interface RunHearing {
   dispose(): void;
 }
 
-/** A built body of the run as its hearing keeps it: its actor's id, its body, the actor, and its air (`airOf`). */
+/** A built body of the run as its hearing keeps it: its actor's id, its body, what it has on, the actor, and its air (`airOf`). */
 interface HeardActor {
   readonly id: string;
   readonly built: BuiltBody;
+  readonly wears: Clothing;
   readonly actor: DungeonActor;
   readonly air: () => Air[];
 }
@@ -43,8 +45,11 @@ export function hearRun(run: DungeonRun, heard: (cue: SoundCue) => void): RunHea
     for (const actor of run.actors) if (actor.fighter) built++;
     if (built === bodies.length) return;
     touches?.dispose();
-    bodies = run.actors.flatMap((actor) =>
-      actor.fighter ? [{ id: actor.id, built: actor.fighter.built, actor, air: airOf({ id: actor.id, built: actor.fighter.built }) }] : []);
+    bodies = run.actors.flatMap((actor): HeardActor[] => {
+      if (!actor.fighter) return [];
+      const heard = { id: actor.id, built: actor.fighter.built, wears: wornBy(actor.character.config.character) };
+      return [{ ...heard, actor, air: airOf(heard) }];
+    });
     touches = hearTouches(run.world, bodies, (cue, touch) => { if (seen(touch.of.body.actor.feet())) heard(cue); });
   };
   listen();

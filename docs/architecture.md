@@ -66,9 +66,9 @@ names a body for everything measured on it.
   is not lent to it, so its strikes wait on its own training. A new anatomy is its own shapes and joints, and its row in
   `ANATOMIES`; new art its row in `ARTS` (`src/app/browser/render/dress.ts`).
 - **A character** (`CharacterConfig`, `resolveCharacter`) is a body plus its skills: a list of each variation of a skill it has,
-  `skill/variation`, several of one skill if it likes, each a skill of its own to its mind. It can have attributes, items
-  and a Mind of its own, each its body's where it says nothing. The characters are in the same file (`characters`); each body
-  has its own. To add one: its entry there.
+  `skill/variation`, several of one skill if it likes, each a skill of its own to its mind. It can have attributes, items,
+  a Mind and clothing (`wornBy`) of its own, each its body's where it says nothing, and one marked `foe` is offered as no hero of
+  the Crypt. The characters are in the same file (`characters`); each body has its own. To add one: its entry there.
 - **An item is one definition** (`ItemSpec`): its shapes and mass, in a frame y along the grip or blade, x across, z out, and its
   `type` (`ItemType`: a club, a sword, a shield), stated and never worked out from its shape. `armedWith` and `withLoadout` arm a body.
   To add one: a file in `src/core/bodies/items/` and its row in `ITEMS` (`carried.ts`), which the loadouts, the pickers and the labs

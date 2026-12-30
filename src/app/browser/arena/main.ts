@@ -9,6 +9,7 @@ import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import type { Vec3 } from "../../../core/quantity.ts";
 import { isRefused } from "../../../core/refusal.ts";
 import { appearanceFor, type Appearance } from "../../../game/appearance/appearance.ts";
+import { wornBy } from "../../../game/appearance/models.ts";
 import { duelBody, duelFighters, duelSpec, entryRules, SIDES, type DuelRecipe } from "../../../game/arena/duel.ts";
 import { endingText, endRuleOf, GAME_ENDS } from "../../../game/arena/end-rule.ts";
 import type { Verdict } from "../../../game/arena/fight.ts";
@@ -625,7 +626,7 @@ class ArenaPage {
     const bout: Bout = { link, recipe, specs, person, news: null, damage, inspected: { left: null, right: null } };
     this.bout = bout;
     this.listen(bout);
-    this.cast.draw(link, specs, new Map(dressers));
+    this.cast.draw(link, specs, new Map(dressers), bySeat((side) => wornBy(duelBody(recipe, side).character)));
     if (given) this.overlay = trialOverlay(this.arena.scene);
     this.rig.reset();
     this.applyView();

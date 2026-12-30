@@ -4,8 +4,7 @@ import { lowsOf } from "../../control/ground.ts";
 import { centreOfToRef, turnOfToRef } from "../../core/bodies/read-motion.ts";
 import { watchTouches, type Touch, type TouchWatch } from "../../combat/touches.ts";
 import type { World } from "../../core/world/world.ts";
-import { wornBy } from "../appearance/models.ts";
-import { isBodyModel } from "../../core/bodies/models.ts";
+import type { Clothing } from "../appearance/models.ts";
 import { standsOn, type Substance } from "../../core/bodies/spec/body.ts";
 import { impactCue, soundsOf, substanceOf, swishStrength, type SoundCue, type SoundKind, type SoundPoint } from "./cues.ts";
 
@@ -26,21 +25,16 @@ import { impactCue, soundsOf, substanceOf, swishStrength, type SoundCue, type So
  * This module has no page-only imports, so the Node stand can run it. A listener only reads: a bout with none is the same bout.
  */
 
-/** A body that is heard: its key in a cue, and what it was built as. */
+/** A body that is heard: its key in a cue, what it was built as, and what it has on. */
 interface Heard {
   readonly id: string;
   readonly built: BuiltBody;
+  readonly wears: Clothing;
 }
 
-/** What a body with no clothing of its own is heard to wear. */
-const NOTHING = Object.freeze({ boots: false, armour: false });
-
-/** What `built` wears, as its body is shown by default (`wornBy`): boots and armour are heard, and weigh nothing. */
-const wearing = ({ spec }: BuiltBody) => isBodyModel(spec.model) ? wornBy(spec.model) : NOTHING;
-
-/** What `built`'s foot sounds of on the ground. */
-function footOf(built: BuiltBody): SoundKind {
-  if (wearing(built).boots) return "boot";
+/** What a body's foot sounds of on the ground. */
+function footOf({ built, wears }: Heard): SoundKind {
+  if (wears.boots) return "boot";
   return built.spec.substance === "bone" ? "boneFoot" : "paw";
 }
 
@@ -66,9 +60,9 @@ export function hearTouches<B extends Heard>(
   const soundsOfTouch = ({ of, on }: Touch<B>): readonly SoundKind[] => {
     const { built } = of.body;
     const sounds = !on && feet.get(of.body)!.has(of.segment.spec.name)
-      ? [footOf(built)]
+      ? [footOf(of.body)]
       : soundsOf(substanceOf(built, of.segment), on ? substanceOf(on.body.built, on.segment) : "stone");
-    const armoured = wearing(built).armour || (on !== null && wearing(on.body.built).armour);
+    const armoured = of.body.wears.armour || (on !== null && on.body.wears.armour);
     return armoured ? [...sounds, "armour"] : sounds;
   };
   const watch: TouchWatch<B> = watchTouches(world, [...place.keys()], {
@@ -102,7 +96,7 @@ export interface Air {
  * segment's velocity, which is its centre of mass's, and its spin across the lever from that centre; and it swings as fast as it
  * moves past the body's own centre of mass, so a body that walks, or falls, swings nothing by that.
  */
-export function airOf({ id, built }: Heard): () => Air[] {
+export function airOf({ id, built }: Pick<Heard, "id" | "built">): () => Air[] {
   const segments = [...built.segments.values()];
   const mass = segments.reduce((sum, { rigid }) => sum + rigid.mass, 0);
   const parents = new Set([...built.joints.values()].map((joint) => joint.parent));

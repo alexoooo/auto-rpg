@@ -1,5 +1,6 @@
 import { characterNamed } from "../../../core/bodies/models.ts";
-import { HERO_CHARACTERS, linkedCompanions, partyCharacter, RunPlayers } from "./run-players.ts";
+import { HERO_CHARACTERS } from "../../../game/dungeon/actors.ts";
+import { linkedCompanions, partyCharacter, RunPlayers } from "./run-players.ts";
 import { COMMANDERS } from "../../registration/commanders.ts";
 import type { CommanderEntry } from "../../../minds/command/commander.ts";
 import { need as find } from "../dom.ts";

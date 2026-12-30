@@ -1,6 +1,6 @@
 import type { Scene } from "@babylonjs/core/scene.js";
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
-import { LOOKS } from "../../../game/appearance/models.ts";
+import { LOOKS, wornBy } from "../../../game/appearance/models.ts";
 import type { Command } from "../../../minds/command/commands.ts";
 import type { MindConfig } from "../../../minds/catalog/config.ts";
 import type { BodyModel } from "../../../core/bodies/models.ts";
@@ -28,6 +28,7 @@ export interface ViewActor {
   readonly id: string;
   readonly name: string;
   readonly model: BodyModel;
+  readonly character: string;
   readonly side: "party" | "enemy";
   readonly spec: BodySpec;
   readonly mind: MindConfig;
@@ -128,7 +129,7 @@ export class RunView {
     const { bodies, participants } = options.prepared;
     this.actors = link.roster.map(({ card }, k): ViewActor => {
       const actor: ViewActor = {
-        id: card.id, name: actorName(card.model), model: card.model, side: card.side,
+        id: card.id, name: actorName(card.character), model: card.model, character: card.character, side: card.side,
         spec: bodies.get(card.id)!.spec, mind: participants.find(({ id }) => id === card.id)!.fighter.mind, offset: link.offsets[k]!,
         news: {
           id: card.id,
@@ -190,8 +191,8 @@ export class RunView {
       if (!said.built || actor.drawn) return;
       const { segments, card } = this.link.roster[k]!;
       actor.drawn = new DrawnFighter({ scene: this.scene, shade: this.shade, bars: this.bars }, {
-        spec: actor.spec, segments, offset: actor.offset, newest: this.link.newest, dress: this.dresser(card),
-        colour: TEAM_COLOURS[actor.side], tint: LOOKS[actor.model].tint,
+        spec: actor.spec, segments, offset: actor.offset, newest: this.link.newest,
+        dress: this.dresser(card), wears: wornBy(card.character), colour: TEAM_COLOURS[actor.side], tint: LOOKS[actor.model].tint,
         life: () => actor.alive && this.shown(actor) ? actor.vitality : 0,
       });
       actor.meshes = actor.drawn.meshes;

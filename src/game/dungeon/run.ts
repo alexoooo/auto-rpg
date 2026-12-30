@@ -5,7 +5,7 @@ import { enlist, type Combatant } from "../combatant.ts";
 import { buildBody } from "../../core/bodies/build/build-body.ts";
 import { builtAngles, createMind, warmApart } from "../../minds/seat/create-mind.ts";
 import type { BodySpec } from "../../core/bodies/spec/body.ts";
-import { modelCharacter, modelLabel, type BodyModel, type ResolvedCharacter } from "../../core/bodies/models.ts";
+import { characterNamed, modelCharacter, type BodyModel, type ResolvedCharacter } from "../../core/bodies/models.ts";
 import { admitFighter, plainFighter, type Fighter, type MadeBody } from "../fighter.ts";
 import { configuredSpawn } from "./attribute-placement.ts";
 import type { MindConfig } from "../../minds/catalog/config.ts";
@@ -79,9 +79,9 @@ export function runMap(options: Pick<DungeonRunOptions, "seed" | "layout">): Dun
   return isRefused(generated) ? generated : generated.map;
 }
 
-/** The body that waits at `map`'s `i`th spawn: its encounter's, else its battle's, else a skeleton. */
-export const spawnModel = (map: DungeonMap, i: number): BodyModel =>
-  map.encounters?.[i]?.model ?? map.battle?.enemy.model ?? "skeleton";
+/** The character that waits at `map`'s `i`th spawn: its encounter's body's own, else its battle's, else the Skeleton. */
+export const spawnCharacter = (map: DungeonMap, i: number): string =>
+  modelCharacter(map.encounters?.[i]?.model ?? map.battle?.enemy.model ?? "skeleton");
 
 /** **Who a run fields**: the party, the hero first, and an enemy for each of its map's spawns, in their order. */
 export interface RunFighters {
@@ -91,13 +91,13 @@ export interface RunFighters {
 
 /**
  * Who a run on `map` fields where nobody says: the `party` of these characters, a Warrior alone unless given, and its spawns'
- * own bodies, each as its character is (`plainFighter`); in a battle, holding the battle's loadout, its enemies with its attributes.
+ * own characters, each as it is (`plainFighter`); in a battle, holding the battle's loadout, its enemies with its attributes.
  */
 export function defaultFighters(context: GameContext, map: DungeonMap, party: readonly string[] = ["warrior"]): RunFighters {
   const plain = (character: string) => plainFighter(context, character, map.battle?.loadout);
   return {
     party: party.map(plain),
-    enemies: map.spawns.map((_, i) => ({ ...plain(modelCharacter(spawnModel(map, i))), attributes: map.battle?.enemy.attributes ?? {} })),
+    enemies: map.spawns.map((_, i) => ({ ...plain(spawnCharacter(map, i)), attributes: map.battle?.enemy.attributes ?? {} })),
   };
 }
 
@@ -122,8 +122,8 @@ export function runParticipants({ party, enemies }: RunFighters): Participant[] 
     ...enemies.map((fighter, i): Participant => ({ id: `enemy-${i}`, side: "enemy", fighter }))];
 }
 
-/** Who stands for each model in the party list and the target panel. */
-export const actorName = (model: BodyModel): string => modelLabel(model).toLowerCase();
+/** What a character is called in the party list and the target panel. */
+export const actorName = (character: string): string => characterNamed(character).label.toLowerCase();
 
 export interface DungeonActor {
   readonly character: ResolvedCharacter;
@@ -408,7 +408,7 @@ export class DungeonRun {
       this.state.actors[id] = memory;
       const actor: DungeonActor = {
         id,
-        name: actorName(model),
+        name: actorName(character.config.character),
         model,
         character,
         mind: fighter.mind,

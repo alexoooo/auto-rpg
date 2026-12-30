@@ -4,6 +4,8 @@ import { impactCue, soundsOf, substanceOf, type SoundCue } from "../../../game/a
 import type { CommandedBody } from "../../../minds/seat/hosted-body.ts";
 import type { BuiltBody, BuiltSegment } from "../../../core/bodies/build/build-body.ts";
 import { contactMass } from "../../../core/bodies/build/contact-mass.ts";
+import { isBodyModel, modelCharacter } from "../../../core/bodies/models.ts";
+import { BARE, wornBy, type Clothing } from "../../../game/appearance/models.ts";
 import type { World } from "../../../core/world/world.ts";
 import { CATCH_UP_MS } from "../../../game/lab/player.ts";
 
@@ -70,6 +72,9 @@ export function createSoundLog(dt: number, seconds: number): SoundLog {
 /** What the lab's body is keyed by in a cue, and its air by. */
 const LAB_BODY = "body";
 
+/** What one of the lab's bodies is heard to wear: its model's own character's clothing, whatever the page shows it in. */
+const wears = ({ spec: { model } }: BuiltBody): Clothing => isBodyModel(model) ? wornBy(modelCharacter(model)) : BARE;
+
 /** What a body a scenario puts beside the lab's is keyed by. */
 const LAB_OTHER = "other";
 
@@ -89,11 +94,11 @@ interface SoundLogging {
  */
 export function logSounds(world: World, body: CommandedBody, log: SoundLog): SoundLogging {
   const heard = (cue: SoundCue | null): void => { if (cue) log.note(body.commanded.view.time, cue); };
-  const own = { id: LAB_BODY, built: body.built };
+  const own = { id: LAB_BODY, built: body.built, wears: wears(body.built) };
   const touches = hearTouches(world, [own], heard);
   const air = airOf(own);
   const airing = world.afterStep(() => log.air(body.commanded.view.time, air()));
-  return { heard, hears: (built) => hearTouches(world, [{ id: LAB_OTHER, built }], heard, [own]), dispose() {
+  return { heard, hears: (built) => hearTouches(world, [{ id: LAB_OTHER, built, wears: wears(built) }], heard, [own]), dispose() {
     touches.dispose();
     airing.dispose();
   } };

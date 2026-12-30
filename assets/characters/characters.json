@@ -51,6 +51,28 @@
         "visibility-navigation/visibility-navigation"
       ]
     },
+    "bandit": {
+      "model": "man", "label": "Bandit", "foe": true, "wears": { "boots": true, "armour": false },
+      "items": "empty,empty", "attributes": { "hp": 2 },
+      "skills": [
+        "straight-punch/moving",
+        "straight-punch/head",
+        "sword-thrust/drive",
+        "club-swing/head",
+        "club-swing/trunk",
+        "low-kick/swing",
+        "cover-guard/cover-guard",
+        "lowered/lowered",
+        "move/move",
+        "walk/turning",
+        "back-step/back-step",
+        "balance/quickening",
+        "flatten/flatten",
+        "brace/brace",
+        "kip-up/kip-up",
+        "visibility-navigation/visibility-navigation"
+      ]
+    },
     "rogue": {
       "model": "woman", "label": "Rogue", "portrait": "/assets/menu/rogue.webp",
       "skills": [
