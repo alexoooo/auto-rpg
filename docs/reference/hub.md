@@ -90,6 +90,17 @@ default unmoved, and the hub started on it: a set plays the commit it begins on,
 A set stopped, or cut short by a restart, goes on with `POST /tasks/<id>/play { by }` or `POST /resume { by }`; its starts already played
 are read from their logs.
 
+## A network trained
+
+`POST /trainings { by, environment, seed, decisions }` trains on main's commit an environment of `research/minds/environments/`
+([the guide](../recipes/training.md)), in turns of about half an hour with the queue's other jobs between.
+
+1. What the learner began as is read first, beside its preset's own chooser: `twins` says how many bouts ended the same, and
+   any that did not is a fault of the environment.
+2. `GET /trainings/<id>` gives the decisions made, the trainer's last lines and a reading a policy kept (every `keep` decisions),
+   each on the same `starts`. Its log is under `.tmp/trainings/`.
+3. `DELETE /trainings/<id> { by }` stops it and `POST /trainings { by, id, decisions }` goes on with it, to more decisions where given.
+
 ## What an opponent costs
 
 The foe-pressure estimate, measured in bouts and fitted (`GET /tasks/pressure`):

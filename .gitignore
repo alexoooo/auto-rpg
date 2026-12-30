@@ -34,6 +34,9 @@ public/assets/generated/
 # The rows each fit reads, a JSON object a line, for another booster to fit the same (hub/predictors.mjs --curves).
 .cache/rows/
 
+# The trainings the hub runs, each its checkout, its models, its log and its readings (hub/trainings.mjs). `npm run clean` leaves them.
+.cache/trainings/
+
 # The forked record's bank of saved states and its forks, by matchup and commit (research/minds/bank.mjs, fork-bank.mjs).
 .cache/bank/
 

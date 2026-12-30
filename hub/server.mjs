@@ -103,6 +103,12 @@
  * files it will write, under `.tmp/strips/`, there once drawn. `{ by, trial, along, from, to, every, scale }` draws a trial of a lone
  * body instead (`trial`: `{ evaluation, protocol, subject, condition }`, `hub/lone.mjs`; `along`, degrees from its forward, 0 unless given).
  *
+ * **A network trained** (`POST /trainings { by, environment, seed, decisions, keep, starts, trainer }`, `hub/trainings.mjs`): on
+ * main's commit, in a checkout of its own, in turns of about half an hour with the queue's other jobs between; each policy
+ * kept is played with no noise on the same starts. `GET /trainings` and `GET /trainings/<id>` say how far it is and what each
+ * policy read; `DELETE /trainings/<id> { by }` stops it; `POST /trainings { by, id, decisions }` goes on with it, and so does
+ * `POST /resume` with one a hub's end cut short.
+ *
  * **Strike opportunities** (`POST /opportunities { by, entrants, variation, limb, compare, count, split, bank }`).
  * Absent a bank, keep six starts each way. Pass the bank commit printed in the log to reuse those starts.
  * Compare the named variation's readiness on the same swings. GET /opportunities reports the running job.
@@ -229,6 +235,7 @@ import { BALANCE_VARIATIONS } from "../src/skills/locomotion/balance/index.ts";
 import { askReplay } from "./replays.mjs";
 import { errorLine, ran } from "./runs.mjs";
 import { askStepTimes } from "./step-times.mjs";
+import { Trainings } from "./trainings.mjs";
 import { fixWorkflow, standing } from "./fix.mjs";
 import { scheduler } from "./schedule.mjs";
 import { freshPanel, frontierSearch, SEARCH_FILE } from "./search.mjs";
@@ -771,6 +778,8 @@ function environmentIn(cwd) {
 const nodeIn = (args, cwd) => spawn(process.execPath, args, { cwd, stdio: ["ignore", "pipe", "pipe"], env: environmentIn(cwd) });
 /** The runs a route starts and logs (`hub/logged-runs.mjs`): a measure, a reading of the step's time, kept rows played again. */
 const logged = new LoggedRuns({ root: ROOT, node: nodeIn, queue: (job, what, fix) => run(job, undefined, fix ? "fixes" : "jobs", fix ?? what), now });
+/** The networks trained for whoever asks (`hub/trainings.mjs`). */
+const trainings = new Trainings({ root: ROOT, runs: logged, now });
 /** The Warrior the Crypt's fights are played with, but for his Mind and his skills. */
 const WARRIOR = { body: "man", physique: {}, attributes: {}, loadout: ["empty", "empty"] };
 /** Why the Crypt's fights do not take the Warrior's `skills` or his `party`'s Commander, or null. */
@@ -1064,8 +1073,8 @@ createServer(async (request, response) => {
       const body = await bodyOf(request);
       if (!named(body.by)) return send(response, 400, WHO);
       // The frontier search goes on with them, where a restart stopped one.
-      const answer = skills.resume(), searching = search.resume(), studied = study.resume();
-      return send(response, answer.status, { ...answer.body, ...searching ? { search: "the frontier search goes on: GET /frontier/search" } : {}, ...studied.length ? { studies: studied } : {} });
+      const answer = skills.resume(), searching = search.resume(), studied = study.resume(), trained = trainings.resume();
+      return send(response, answer.status, { ...answer.body, ...searching ? { search: "the frontier search goes on: GET /frontier/search" } : {}, ...studied.length ? { studies: studied } : {}, ...trained.length ? { trainings: trained } : {} });
     }
     if (path === "/frontier/search") {
       if (request.method === "GET") return send(response, 200, search.shown());
@@ -1092,6 +1101,15 @@ createServer(async (request, response) => {
       const body = await bodyOf(request);
       if (!named(body.by)) return send(response, 400, WHO);
       const answer = askStepTimes(logged, body);
+      return send(response, answer.status, answer.body);
+    }
+    if (first === "trainings") {
+      if (request.method === "GET") return id === undefined ? send(response, 200, trainings.ids().map((one) => trainings.shown(one)))
+        : trainings.ids().includes(id) ? send(response, 200, trainings.shown(id, 20)) : send(response, 404, { error: `no training ${id}` });
+      if (!(request.method === "POST" && id === undefined || request.method === "DELETE" && id !== undefined)) return send(response, 404, { error: "not found" });
+      const body = await bodyOf(request);
+      if (!named(body.by)) return send(response, 400, WHO);
+      const answer = request.method === "POST" ? trainings.open(body) : trainings.stop(id, body.by);
       return send(response, answer.status, answer.body);
     }
     if (request.method === "GET" && path === "/replays") return send(response, 200, logged.running("replays"));
