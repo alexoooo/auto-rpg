@@ -10,8 +10,10 @@
  * trains nothing.
  *
  * Every `keep` decisions the trainer keeps its policy, and the turn then plays it with no noise on starts kept out of the
- * training (`research/minds/choice-read.mjs`), the same ones each time. What the learner began as, every answer nought,
- * is read before the first decision, beside the preset's own chooser: the two play alike, or the environment is wrong.
+ * training, the same ones each time, by the script the environment names as its `reader`:
+ * `<reader> <environment> --policy <file | nought> --starts <n> --out <file>`, which writes `{ starts, bouts, ... }`, the first
+ * starts the same whatever `n`. What the learner began as, every answer nought, is read before the first decision with
+ * `--twin`, beside the preset untouched: the two play alike, or the environment is wrong.
  * The best of several readings is partly luck, so one may be read again on more starts (`more`): the first are those it was
  * read on, and the rest are new to it.
  *
@@ -37,8 +39,8 @@ const EACH = 4;
 const MOST_TURNS = 1000;
 /** The trainer's settings a call may give, each a number. */
 const SETTINGS = Object.freeze(["gamma", "gae-lambda", "lr", "log-std", "rollout", "hidden", "batch"]);
-/** The reader of a policy, and the environment it reads: a mind's whose chooser learns. */
-const READER = "research/minds/choice-read.mjs", ENVIRONMENT = /^research\/minds\/environments\/[\w-]+\.json$/;
+/** An environment's file, and the script that reads its policies, both on the commit trained. */
+const ENVIRONMENT = /^research\/minds\/environments\/[\w-]+\.json$/, READER = /^research\/[\w/-]+\.mjs$/;
 /** The trainer's Python, from the main checkout. */
 const PYTHON = process.platform === "win32" ? ".tools/ai-lab-venv/Scripts/python.exe" : ".tools/ai-lab-venv/bin/python";
 
@@ -110,13 +112,15 @@ export class Trainings {
         + `keep how many between the policies read (${KEEP}), starts how many bouts each is read on (${STARTS}); trainer any of ${SETTINGS.join(", ")}; or { by, id, decisions } to go on with one` } };
     }
     const commit = this.repo.head();
-    try { this.repo.git(["cat-file", "-e", `${commit}:${environment}`]); } catch { return { status: 400, body: { error: `${environment} is not committed on main: a training plays main's commit` } }; }
+    let reader;
+    try { ({ reader } = JSON.parse(this.repo.git(["show", `${commit}:${environment}`]))); } catch { return { status: 400, body: { error: `${environment} is not committed on main: a training plays main's commit` } }; }
+    if (!READER.test(reader)) return { status: 400, body: { error: `${environment} names no \`reader\`, the script of research/ that plays a policy kept` } };
     if (!existsSync(join(this.root, PYTHON))) return { status: 409, body: { error: `the trainer's Python is not at ${PYTHON}` } };
     const since = this.now(), id = createHash("sha1").update(JSON.stringify([asked, since])).digest("hex").slice(0, 10);
     mkdirSync(this.file(id, "readings"), { recursive: true });
     mkdirSync(this.file(id, "run"), { recursive: true });
     this.repo.git(["worktree", "add", "--detach", this.file(id, "tree"), commit]);
-    this.write(id, { id, by, since, commit, environment, seed, decisions, keep, starts, trainer, turns: 0, state: "asked" });
+    this.write(id, { id, by, since, commit, environment, reader, seed, decisions, keep, starts, trainer, turns: 0, state: "asked" });
     this.turn(id);
     return { status: 202, body: { training: this.shown(id), then: `GET /trainings/${id}` } };
   }
@@ -223,9 +227,9 @@ export class Trainings {
 
   /** Whether the policy of `made` decisions was read, into its file. */
   async readPolicy(id, log, made) {
-    const { environment } = this.read(id), starts = this.startsOf(id, made), policy = made === 0 ? "nought" : this.file(id, "run", `policy-${made}.json`);
+    const { environment, reader } = this.read(id), starts = this.startsOf(id, made), policy = made === 0 ? "nought" : this.file(id, "run", `policy-${made}.json`);
     const out = this.file(id, "readings", `${made}.json`);
-    const args = [READER, environment, "--policy", policy, "--starts", String(starts), "--out", `${out}.new`, ...made === 0 ? ["--twin"] : []];
+    const args = [reader, environment, "--policy", policy, "--starts", String(starts), "--out", `${out}.new`, ...made === 0 ? ["--twin"] : []];
     if (await log.play(args, this.file(id, "tree")) !== 0) return false;
     renameSync(`${out}.new`, out);
     return true;

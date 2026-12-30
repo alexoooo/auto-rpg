@@ -2,7 +2,7 @@ import { deepFreeze } from "../../../core/state.ts";
 import { handSet } from "../../../core/hand-set.ts";
 import { choice, MORE_THAN_NONE, NOT_NEGATIVE, number, optionalChoice, WHOLE, type PartField } from "../../../parts/fields.ts";
 import type { ConfigFor, PartLookup } from "../../../parts/lookup.ts";
-import type { ChooserMaking, ChooserPart } from "../contract/parts.ts";
+import type { ChooserPart } from "../contract/parts.ts";
 import { anyBody, slotOne, type PartConfig, type Supplied } from "../../../parts/parts.ts";
 import { whenEmpty } from "../../../parts/tree.ts";
 import { FEW_TERMS_PART } from "./objectives.ts";
@@ -12,7 +12,6 @@ import { randomStream } from "../../../core/math/random.ts";
 import { OBEDIENCE, STEADY } from "./obedience.ts";
 import type { Deciding, Holding } from "./select-set.ts";
 import { chooser, searching } from "./chooser.ts";
-import { CorrectedChooser, Correction } from "./correction.ts";
 import { LEAVES, type LeafName, type TailReach } from "./leaves.ts";
 import { pricedLines, priorLines, COLD, treeSearch, warmStart } from "./tree-search.ts";
 import { search } from "./search.ts";
@@ -200,7 +199,7 @@ const EXPLORATION = handSet({
 });
 
 /**
- * **What a tree chooser is given**, beside its kind: its runs a search (`RUNS` unless given), how far it explores
+ * **The tree chooser's config**: its runs a search (`RUNS` unless given), how far it explores
  * (`EXPLORATION` unless given), what its leaves are worth (`LEAVES`, the tail unless given), how
  * far their tail reaches (`tail`, `TailReach`; whole unless given), and whether a run-again's ends
  * are priced where they land (`ends`; held unless given), whether an Option's first run prices every
@@ -211,7 +210,8 @@ const EXPLORATION = handSet({
  * whether a prior guides its runs (`prior`, PUCT; none unless given), and what every search is
  * given (`SearchConfig`).
  */
-interface TreeSettings extends SearchConfig {
+interface TreeConfig extends SearchConfig {
+  readonly kind: "tree";
   readonly runs?: number;
   readonly exploration?: number;
   readonly leaf?: LeafName;
@@ -222,9 +222,6 @@ interface TreeSettings extends SearchConfig {
   readonly best?: number;
   readonly prior?: PriorTarget
 }
-
-/** **The tree chooser's config** (`TreeSettings`). */
-interface TreeConfig extends TreeSettings { readonly kind: "tree" }
 
 /** The tree's runs a search (`TreeConfig.runs`), `RUNS` written as none. */
 const RUNS_FIELD = number<TreeConfig, "runs">("runs", "Runs", { least: 1, most: 1000, step: 1, unit: "", preset: RUNS, holds: WHOLE });
@@ -293,52 +290,10 @@ const FIRST_FIELD = optionalChoice<TreeConfig, "first">("first", "An Option's fi
 const PRIOR_FIELD = optionalChoice<TreeConfig, "prior">("prior", "Runs are guided by", "Their worths alone", () =>
   [["took", "A prior of what the selection took"]]);
 
-/** What a tree chooser's config may hold beside its kind (`TreeSettings`). */
-const TREE_KEYS = Object.freeze({
-  runs: true, exploration: true, leaf: true, tail: true, ends: true, first: true,
-  keeps: true, best: true, prior: true,
-  horizon: true, carry: true, keep: true, gains: true, beside: true, obedience: true, margin: true, objective: true,
-} as const);
-
-/** The data a tree chooser of `config` reads. */
-const treeReads = (config: TreeSettings) =>
-  [...LEAVES[config.leaf ?? "tail"].reads, ...config.prior ? ["search-order-prior"] as const : []];
-
 /**
- * **The tree search as a chooser is made of it** (`chooser`): each option worth the mean of its runs in a Monte Carlo
- * tree search over its horizon (`treeSearch`), each path priced by its objective (`Objective.worth`), its orders at
- * its obedience; its draws from one stream begun at its seed, kept in its state.
- */
-function treePrices({ config, options, seed, parts, body, exchange, rethink, data }: Omit<ChooserMaking, "config"> & {
-  readonly config: TreeSettings;
-}): Parameters<typeof chooser>[0] {
-  const { obedience, objective } = pricing(config, parts);
-  const horizon = config.horizon ?? HORIZON;
-  const runs = config.runs ?? RUNS;
-  const exploration = config.exploration ?? EXPLORATION;
-  const stream = randomStream(seed);
-  const warm = config.keeps === undefined ? null : warmStart(options, config.keeps);
-  const searched = {
-    options, objective, obedience, horizon, exchange, carry: config.carry ?? 0,
-    lands: config.ends === "landed",
-    runs, exploration,
-    best: config.best ?? 1, stream, everyEnd: config.first === "every", start: warm?.start ?? COLD,
-    leaf: LEAVES[config.leaf ?? "tail"].make(body, config.tail ?? "whole", data),
-    prior: config.prior ? searchOrderPrior(dataAt("search-order-prior", data), config.prior, body) : null,
-  };
-  return {
-    options,
-    appraise: searching((now) => pricedLines(treeSearch(now, searched))),
-    deciding: decidingBy(config, rethink),
-    chance: { margin: config.margin ?? 0, seed },
-    objective,
-    holding: FOE_HOLDING,
-    own: { tree: stream.state, ...(warm ? { warm: warm.state } : {}) },
-  };
-}
-
-/**
- * **By tree**: each option worth what a tree search finds of it (`treePrices`); a running option with
+ * **By tree**: each option worth the mean of its runs in a Monte Carlo tree search over its
+ * horizon (`treeSearch`), each path priced by its objective (`Objective.worth`), its orders at its
+ * obedience; its draws from one stream begun at its seed, kept in its state; a running option with
  * targets keeps the one it runs at as long as its config says (`keep`), `KEEP` s unless given.
  */
 export const TREE_CHOOSER = deepFreeze<ChooserPart<TreeConfig>>({
@@ -350,49 +305,38 @@ export const TREE_CHOOSER = deepFreeze<ChooserPart<TreeConfig>>({
   ],
   slots: OBJECTIVE_SLOTS, supplies: objectiveSupplied,
   defaults: { kind: "tree" },
-  reads: treeReads,
-  keys: { kind: true, ...TREE_KEYS },
+  reads: (config) => [...LEAVES[config.leaf ?? "tail"].reads, ...config.prior ? ["search-order-prior"] as const : []],
+  keys: {
+    kind: true, runs: true, exploration: true, leaf: true, tail: true, ends: true, first: true,
+    keeps: true, best: true, prior: true,
+    horizon: true, carry: true, keep: true, gains: true, beside: true, obedience: true, margin: true, objective: true,
+  },
   fits: anyBody,
   faults: searchFaults,
-  make: (making) => chooser(treePrices(making)),
-});
-
-/** The most the correction adds to a price, either way (`CorrectedConfig.most`). */
-export const MOST = handSet({
-  name: "MOST", sort: "own",
-  says: "The most a learned correction adds to an Option's price or takes from it, life.",
-  value: 8,
-});
-
-/**
- * **The corrected chooser's config**: a tree chooser's settings, and whether a trainer answers its correction (`learning`),
- * which only a learning environment sets.
- */
-interface CorrectedConfig extends TreeSettings {
-  readonly kind: "corrected";
-  readonly learning?: true
-}
-
-/**
- * **By tree, corrected**: the tree chooser, with a learned number added to each of its prices (`Correction`). With no trainer
- * to answer it, it is the tree chooser. Not offered: there is nothing learned to pick yet.
- */
-export const CORRECTED_CHOOSER = deepFreeze<ChooserPart<CorrectedConfig>>({
-  role: "chooser", label: "By tree, corrected", offered: false, fields: [],
-  slots: OBJECTIVE_SLOTS, supplies: objectiveSupplied,
-  defaults: { kind: "corrected" },
-  reads: treeReads,
-  keys: { kind: true, learning: true, ...TREE_KEYS },
-  fits: anyBody,
-  faults: searchFaults,
-  make: (making) => {
-    const priced = treePrices(making);
-    if (!making.config.learning) return chooser(priced);
-    const { options, body, rethink } = making;
-    const correction = new Correction({ options, body, most: MOST, rethink });
-    const appraise = correction.correcting(priced.appraise);
-    const own = { ...priced.own, correction: correction.state };
-    return new CorrectedChooser(chooser({ ...priced, appraise, own }), correction);
+  make: ({ config, options, seed, parts, body, exchange, rethink, data }) => {
+    const { obedience, objective } = pricing(config, parts);
+    const horizon = config.horizon ?? HORIZON;
+    const runs = config.runs ?? RUNS;
+    const exploration = config.exploration ?? EXPLORATION;
+    const stream = randomStream(seed);
+    const warm = config.keeps === undefined ? null : warmStart(options, config.keeps);
+    const searched = {
+      options, objective, obedience, horizon, exchange, carry: config.carry ?? 0,
+      lands: config.ends === "landed",
+      runs, exploration,
+      best: config.best ?? 1, stream, everyEnd: config.first === "every", start: warm?.start ?? COLD,
+      leaf: LEAVES[config.leaf ?? "tail"].make(body, config.tail ?? "whole", data),
+      prior: config.prior ? searchOrderPrior(dataAt("search-order-prior", data), config.prior, body) : null,
+    };
+    return chooser({
+      options,
+      appraise: searching((now) => pricedLines(treeSearch(now, searched))),
+      deciding: decidingBy(config, rethink),
+      chance: { margin: config.margin ?? 0, seed },
+      objective,
+      holding: FOE_HOLDING,
+      own: { tree: stream.state, ...(warm ? { warm: warm.state } : {}) },
+    });
   },
 });
 
@@ -445,7 +389,6 @@ declare module "../contract/parts.ts" {
   interface ChooserConfigs {
     readonly valued: ValuedConfig;
     readonly tree: TreeConfig;
-    readonly corrected: CorrectedConfig;
     readonly unsearched: UnsearchedConfig;
     readonly ranked: RankedConfig;
   }

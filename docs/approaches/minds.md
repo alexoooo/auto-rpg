@@ -120,6 +120,14 @@ their predictors.
 - **Drawing by the search-order prior's chances** (`unsearched`, `5fcd2ee91`) reads an Option by what its first step brings and
   where it leaves the body, never by name. Taking the likeliest instead lies braced for good after his first fall. *Shown.*
 - **A table of prices by an Option's name is dead with the next skill** (`e9d705153`). *Shown.*
+- **A network that adds a number to each of the tree's prices, trained on whole fights, won nothing over the tree** (`corrected`,
+  `e4a609f67`): the empty-handed Warrior against `option-tuned` alone, 2 million decisions of PPO, twice. The eight policies
+  kept scored 42 to 61% on the 100 starts where the tree scored 55. The best of them, on 300 new ones, scored 51% for the
+  tree's 52 (the gain -1 ±7). It overruled the tree in a quarter of its decisions and felled the foe more, .56 times a
+  bout for .43, but learnt to stand off him once down, at 80% of those decisions for the tree's 5. *Shown*, and of one body, one
+  foe and some 11,000 bouts a run: it does not prove there is nothing to win.
+- **A learner that steps on too few bouts learns to fight worse**: 45 a step took that Warrior from 55% to 37 in half a
+  million decisions, and 180 a step kept him level. *Shown.*
 - **Of the networks that learnt whole fights (PPO, NEAT, evolution, cloning), two beat the designed mind on new bouts**, both on
   the earlier golem physics, and the rest did not (`58afe766`, `research/lab/LEARNING-LESSONS.md` at `c83e592dc`): one PPO trained
   on top of the mind, 70.5% for its 53.1 over 144 bouts, and one copy of a searching teacher with twin blades, 80.5% for 68.0

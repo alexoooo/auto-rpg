@@ -93,7 +93,10 @@ are read from their logs.
 ## A network trained
 
 `POST /trainings { by, environment, seed, decisions }` trains on main's commit an environment of `research/minds/environments/`
-([the guide](../recipes/training.md)), in turns of about half an hour with the queue's other jobs between.
+([the guide](../recipes/training.md)), in turns of about half an hour with the queue's other jobs between. The environment names as its
+`reader` the script that plays a policy kept, whose arguments are at the head of [trainings.mjs](../../hub/trainings.mjs).
+There is no such environment now: [the last](../approaches/minds.md#choosing-without-a-search) and its reader,
+`research/minds/choice-read.mjs`, are to be copied from `e4a609f67`.
 
 1. What the learner began as is read first, beside its preset's own chooser: `twins` says how many bouts ended the same, and
    any that did not is a fault of the environment.
