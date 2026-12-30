@@ -1,7 +1,6 @@
 import { PlaybackSpeed } from "../ui/playback-speed.ts";
 import { isSeedText, randomSeed, type DungeonSetup } from "./setup.ts";
-import { SCENARIOS, type DungeonScenario } from "./scenarios.ts";
-import type { LayoutName } from "../../../game/dungeon/robbed/robbed-crypt.ts";
+import { SCENARIOS, type DungeonScenario, type LevelChoices } from "./scenarios.ts";
 import { unhookConsole } from "../console-hook.ts";
 import { playerControls, type PlayerControls } from "../ui/player-controls.ts";
 import { isRefused, type Refused } from "../../../core/refusal.ts";
@@ -138,7 +137,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     /** What the start panel chose for the run. */
     roster: CryptRoster | null;
     selectedScenario: DungeonScenario;
-    selectedLayout: LayoutName;
+    selectedChoices: LevelChoices;
     selectedQuality: ReferenceQuality;
     /** Each side's Commander (`DungeonRunOptions.party`, `enemies`). */
     commanders: { party: CommanderConfig; enemies: CommanderConfig };
@@ -235,7 +234,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       party: null,
       roster: null,
       selectedScenario: "generated",
-      selectedLayout: "cut",
+      selectedChoices: { layout: "cut", dead: 0 },
       selectedQuality: "high",
       commanders: { party: { kind: "follow-leader" }, enemies: { kind: "mob" } },
       seed: 0,
@@ -370,7 +369,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     const art = await loadArtAssets();
     page.signal.throwIfAborted();
     const seed = nextSeed >>> 0;
-    const level = make(seed, page.selectedLayout);
+    const level = make(seed, page.selectedChoices);
     if (isRefused(level)) return level;
     const { map: layout, plan: cryptPlan } = level;
     const { fighters, looks } = rosterOn(layout, page.roster!);
@@ -601,7 +600,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       }
       page.roster = roster;
       page.selectedScenario = setup.scenario;
-      page.selectedLayout = setup.layout;
+      page.selectedChoices = setup.choices;
       page.selectedQuality = quality.value === "reduced" ? "reduced" : "high";
       page.commanders = {
         party: kindOf(COMMANDERS, partyCommander.value)!.defaults,
@@ -809,12 +808,13 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     showBodies(page, run);
   }
 
-  /** What a battle asks of the party, and how many of its foes are down; nothing in an expedition. */
+  /** What a battle asks of the party, and how many of the foes it knows of are down; nothing in an expedition. */
   function goalText(run: RunView): string {
     if (!run.map.battle) return "";
-    const defeated = run.enemies.filter(enemy => !enemy.alive).length;
-    const goal = defeated < run.enemies.length ? "Defeat all foes" : "Door open";
-    return `${goal} · ${defeated}/${run.enemies.length}`;
+    const foes = run.enemies.filter(({ news }) => news.known);
+    const defeated = foes.filter(enemy => !enemy.alive).length;
+    const goal = defeated < foes.length ? "Defeat all foes" : "Door open";
+    return `${goal} · ${defeated}/${foes.length}`;
   }
 
   /**

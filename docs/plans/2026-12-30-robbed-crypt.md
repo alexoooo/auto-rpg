@@ -273,7 +273,8 @@ they have. No two seeds have them in the same place, and most tombs have none.
 - **The run stirs it**, and saves that it has: at a step within 1.5 m, at a blow on it, or at a blow struck within 6 m. Its team is not told of it before.
 - **Nobody is told of one that is not known.** The party's team does not sense it, and the page shows no bar and no name. A person may still walk up to it.
 - **One never stirred does not hold the gate shut.** So a level always ends, and to pass them quietly is worth something.
-- One that stirs moves for .5 s before it can stand, so that a watchful player has a moment's warning. A sound goes with it: the bones' fall, from the sounds there are.
+- **The rise is the warning.** One that is stirred takes some seconds to get to its feet, and its limbs are heard on the floor as it does, so there is no wait and no cue
+  of its own.
 
 **The dead** are the skeleton as he is in the Rootbound Crypt, 2 HP with empty hands. Two in a level to begin with, on 3 by 3 cells of clear floor, 1 m from any tomb or
 wall: a body beside bones or a wall gets up badly (`docs/approaches.md`). They fight on the bandits' side, since a run has two sides.
@@ -282,6 +283,10 @@ wall: a body beside bones or a wall gets up badly (`docs/approaches.md`). They f
 
 **Done when** 20 of each, on bare floor, are up within 30 s in at least 16, read by the hub's `/tasks/robbed`. `--relay 127` holds with one lying, one stirring and
 one up. The starts of step 4 are played again and none sticks. Whichever of the two misses the bar stays out of the default level, and this section says why.
+
+**Read**: the sleeping bandit is up in 20 of 20, in about 5 s, and is in the level. The skeleton is up in 11 of 20 from its back and 6 of 20 from its side, so the dead are
+a choice of the menu, off by default. Its own ways up are what is short, and they are work on the skeleton, which `hub/focus.json` leaves out for now. Each was
+stirred alone, away from everybody, by a script and not by the hub's route, which the running hub does not have yet.
 
 **Look for**: are they taken for bones until they move; is it plain, looking back, that they could have been seen; is getting up slow enough to be frightening and
 not so slow as to be funny.

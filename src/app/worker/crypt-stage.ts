@@ -76,6 +76,9 @@ export interface ActorNews {
   readonly alive: boolean;
   readonly limp: boolean;
   readonly fixed: boolean;
+  /** Whether it lies at its post, not stirred yet, and whether it is seen to be alive there (`DungeonActor.lies`, `known`). */
+  readonly lies: boolean;
+  readonly known: boolean;
   readonly vitality: number;
   /** Where it stands on the ground (`DungeonActor.feet`). */
   readonly feet: GroundPoint;
@@ -273,6 +276,8 @@ export async function cryptStage(
             alive: actor.alive,
             limp: actor.fighter ? actor.limp : false,
             fixed: actor.fixed,
+            lies: actor.lies,
+            known: actor.known,
             vitality: actor.vitality,
             feet: actor.feet(),
             target: actor.target?.id ?? null,

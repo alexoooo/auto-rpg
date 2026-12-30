@@ -9,7 +9,7 @@ import type { ScreenContext } from "../ui/screen.ts";
 import { isSeed } from "../../../core/math/random.ts";
 import { HERO_ID, RUN_COMMANDERS } from "../../../game/dungeon/run.ts";
 import { LAYOUTS, type LayoutName } from "../../../game/dungeon/robbed/robbed-crypt.ts";
-import { SCENARIOS, scenarioNamed, type DungeonScenario } from "./scenarios.ts";
+import { SCENARIOS, scenarioNamed, type DungeonScenario, type LevelChoices } from "./scenarios.ts";
 
 /** A seed drawn at random. */
 export const randomSeed = (): number => crypto.getRandomValues(new Uint32Array(1))[0];
@@ -20,9 +20,9 @@ export const isSeedText = (text: string): boolean => /^\d{1,10}$/.test(text) && 
 export interface DungeonSetup {
   readonly seedInput: HTMLInputElement;
   readonly players: RunPlayers;
-  /** The level chosen, and how it is laid out where it can be laid out in more ways than one. */
+  /** The level chosen, and what is chosen of it where it can be laid out in more ways than one. */
   readonly scenario: DungeonScenario;
-  readonly layout: LayoutName;
+  readonly choices: LevelChoices;
   /** Writes the level, its layout and its quality to `url`, each only where it means something. */
   writeLevel(url: URL): void;
   readonly quality: HTMLSelectElement;
@@ -73,13 +73,15 @@ function dungeonSetup(context: ScreenContext): DungeonSetup {
   const layout = need<HTMLSelectElement>("dungeon-layout");
   scenes.querySelector<HTMLInputElement>(`input[value="${scenarioNamed(setupQuery.get("scene")) ?? "generated"}"]`)!.checked = true;
   quality.value = setupQuery.get("quality") === "reduced" ? "reduced" : "high";
+  const dead = need<HTMLSelectElement>("dungeon-dead");
+  dead.value = setupQuery.get("dead") === "2" ? "2" : "0";
   const linkedLayout = setupQuery.get("layout");
   layout.value = linkedLayout !== null && Object.hasOwn(LAYOUTS, linkedLayout) ? linkedLayout : "cut";
   const scenario = (): DungeonScenario => scenarioNamed(choice(scenes))!;
   const showLevelFields = () => {
     const { crypt, layouts } = SCENARIOS[scenario()];
     quality.parentElement!.hidden = !crypt;
-    layout.parentElement!.hidden = !layouts;
+    for (const field of [layout, dead]) field.parentElement!.hidden = !layouts;
   };
   showLevelFields();
   const roster = need("run-players");
@@ -137,7 +139,12 @@ function dungeonSetup(context: ScreenContext): DungeonSetup {
 
   const writeLevel = ({ searchParams }: URL) => {
     const { crypt, layouts } = SCENARIOS[scenario()];
-    const written = { scene: crypt ? scenario() : null, quality: crypt ? quality.value : null, layout: layouts ? layout.value : null };
+    const written = {
+      scene: crypt ? scenario() : null,
+      quality: crypt ? quality.value : null,
+      layout: layouts ? layout.value : null,
+      dead: layouts && dead.value !== "0" ? dead.value : null,
+    };
     for (const [key, value] of Object.entries(written)) {
       if (value === null) searchParams.delete(key);
       else searchParams.set(key, value);
@@ -154,7 +161,7 @@ function dungeonSetup(context: ScreenContext): DungeonSetup {
   });
   return {
     seedInput, get players() { return players; }, get scenario() { return scenario(); },
-    get layout() { return layout.value as LayoutName; },
+    get choices() { return { layout: layout.value as LayoutName, dead: Number(dead.value) }; },
     writeLevel, quality, partyCommander, enemyCommander, writeCommanders,
   };
 }

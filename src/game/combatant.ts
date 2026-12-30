@@ -29,6 +29,8 @@ export interface Enlistment extends Pick<MindWiring, "name" | "orders" | "contac
   readonly at: Vec3;
   /** Initial yaw in world space; zero faces +z. */
   readonly heading?: number;
+  /** How it is turned as it is built, xyzw, in place of upright toward `heading`. */
+  readonly rotation?: readonly [number, number, number, number];
   readonly rules: Rulebook;
   /** The fight's senses, which carry it (`SensesHub.add`). */
   readonly senses: SensesHub;
@@ -70,7 +72,7 @@ export function combatantRecordingIdentity(
   world: Pick<World, "hz" | "actuation" | "delay"> & {
     readonly physics: Pick<World["physics"], "engine" | "revision" | "gravity">;
   },
-  enlisting: Pick<Enlistment, "id" | "side" | "spec" | "at" | "heading" | "rules" | "steadiness" | "percent" | "recording">,
+  enlisting: Pick<Enlistment, "id" | "side" | "spec" | "at" | "heading" | "rotation" | "rules" | "steadiness" | "percent" | "recording">,
 ): RecordingIdentity {
   const { id, side, spec, rules } = enlisting;
   const heading = enlisting.heading ?? 0;
@@ -82,6 +84,7 @@ export function combatantRecordingIdentity(
     side,
     at: enlisting.at,
     heading,
+    ...(enlisting.rotation ? { rotation: enlisting.rotation } : {}),
     assist,
     body: JSON.parse(JSON.stringify(spec, (key, value: unknown) => key === "provenance" ? undefined : value)) as unknown,
     engine: world.physics.engine,
@@ -106,8 +109,9 @@ export function enlist(world: World, enlisting: Enlistment): Combatant {
   const assist = steadinessCeiling(enlisting.steadiness ?? spec.attributes.steadiness.value, enlisting.percent ?? steadinessPercent(rules));
   const identity = enlisting.record || enlisting.replay ? combatantRecordingIdentity(world, enlisting) : null;
   if (enlisting.replay) requireRecordingIdentity(enlisting.replay.identity, identity!);
+  const rotation = enlisting.rotation ?? (heading ? [0, sin(heading / 2), 0, cos(heading / 2)] as const : null);
   const built = buildBody(spec, world, { position: enlisting.at, joints: builtAngles(enlisting.catalog, spec, mind),
-    ...(heading ? { rotation: [0, sin(heading / 2), 0, cos(heading / 2)] as const } : {}) });
+    ...(rotation ? { rotation } : {}) });
   let completed = false;
   let carried = false;
   try {

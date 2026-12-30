@@ -17,12 +17,12 @@ export type Objective = { readonly task: string } & (
   | { readonly kind: "hold"; readonly at: GroundPoint; readonly face: GroundPoint | null }
   | { readonly kind: "follow"; readonly member: string });
 
-/** A member as its Commander knows it: in the fight and under no order of a person's. One whose body is fixed is among them: an
+/** A member as its Commander knows it: in the fight and under no order of a person's. One whose body is held is among them: an
  * objective that calls it from its post has its host let it go. */
 export interface MemberView extends Pick<MemberSense, "id" | "at" | "vitality" | "radius" | "heading"> {
   /** Where it is to be when nothing calls it away; null for nowhere. */
   readonly post: MemberPost | null;
-  /** How its walk goes, and where to; null too while its body is fixed. */
+  /** How its walk goes, and where to; null too while its body is held. */
   readonly navigation: Pick<NavigationReport, "status" | "goal"> | null;
 }
 

@@ -153,7 +153,7 @@
  * and answers at once with its log, under `.tmp/step-times/`. `{ by, what: "muster" }` times a crowded level instead, on one checkout. `GET /step-times`, the one running
  * now, or none.
  *
- * **Whether the Robbed Crypt's runs come to an end** (`POST /tasks/robbed { by, seeds, layouts, hp, tree }`, `hub/robbed.mjs`): each seed
+ * **Whether the Robbed Crypt's runs come to an end** (`POST /tasks/robbed { by, seeds, layouts, hp, dead, tree }`, `hub/robbed.mjs`): each seed
  * played in each layout, how it ended, what he saw and the longest time nothing happened, in a log under `.tmp/robbed/`.
  *
  * **Kept rows played again on a change** (`POST /replays { by, tree, evaluation, protocol,

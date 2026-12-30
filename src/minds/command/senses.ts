@@ -13,10 +13,14 @@ export interface SensedBody {
   readonly life: number;
 }
 
-/** What one does at a post: stand there, or go between `places`, in their order and from the last to the first again. */
+/**
+ * What one does at a post: stand there, go between `places`, in their order and from the last to the first again, or lie there until
+ * something stirs him, asleep and seen for what he is (`known`) or taken for one of the dead.
+ */
 export type Duty =
   | { readonly kind: "stand" }
-  | { readonly kind: "walk"; readonly places: readonly GroundPoint[] };
+  | { readonly kind: "walk"; readonly places: readonly GroundPoint[] }
+  | { readonly kind: "lie"; readonly known: boolean };
 
 /** The post a member keeps when nothing calls it away. */
 export interface MemberPost {
@@ -35,8 +39,8 @@ export interface MemberSense {
   readonly at: GroundPoint;
   /** Whether it is in the fight. */
   readonly fighting: boolean;
-  /** Whether its body is fixed where it is, with nothing driving it. */
-  readonly fixed: boolean;
+  /** Whether nothing drives its body: it is fixed where it stands, or lies where it was laid. */
+  readonly held: boolean;
   /** What is left of its pool: 1 whole, 0 spent. */
   readonly vitality: number;
   /** Its footprint's radius, m: what its routes keep clear by. */

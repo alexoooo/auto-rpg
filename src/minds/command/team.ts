@@ -48,10 +48,10 @@ interface Led {
 /** The post of a member a person left at `at`: it stands there, facing any way, with nobody. */
 const leftAt = (id: string, at: GroundPoint): MemberPost => ({ at, face: null, group: id, does: { kind: "stand" } });
 
-/** `member` as its Commander knows it. A fixed body's mind does not run, so what it says is not asked for. */
+/** `member` as its Commander knows it. A held body's mind does not run, so what it says is not asked for. */
 function viewOf(member: MemberSense, post: MemberPost | null): MemberView {
   const { id, at, vitality, radius } = member;
-  if (member.fixed) return { id, at, vitality, radius, post, heading: null, navigation: null };
+  if (member.held) return { id, at, vitality, radius, post, heading: null, navigation: null };
   const { heading, navigation } = member;
   return { id, at, vitality, radius, post, heading, navigation: navigation && { status: navigation.status, goal: navigation.goal } };
 }
@@ -138,8 +138,8 @@ export function createTeam(level: TeamLevel, commander: Commander | null): Team 
           if (own) person.drop(id);
           state.led[id] = { task: objective.task, waits: objective.kind === "hold" };
         } else if (own?.notice) state.notice = own.notice;
-        // A fixed body is given its orders once it is let go.
-        orders.set(id, objective && !member.fixed ? ordersFor(objective, member, senses) : own?.orders ?? STAND_ORDERS);
+        // A held body is given its orders once it is let go.
+        orders.set(id, objective && !member.held ? ordersFor(objective, member, senses) : own?.orders ?? STAND_ORDERS);
       }
       return { orders, looked };
     },

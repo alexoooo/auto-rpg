@@ -421,7 +421,7 @@ export function playerOrders(level: TeamLevel): PlayerOrders {
       }
       const told = new Map<string, Told>();
       for (const member of view.members) {
-        if (!member.fighting || member.fixed) continue;
+        if (!member.fighting || member.held) continue;
         const mind = memory(member.id);
         const move = throughDoors(mind, member, movement(view, member, mind), view, level);
         const steers = steering(view, member);

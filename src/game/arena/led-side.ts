@@ -44,7 +44,7 @@ export function ledSide(duel: Duel, side: Side): LedSide {
     return {
       time: duel.clock, look: true, lead: led.lead,
       members: [{
-        id, at, fighting, fixed: false, vitality: life, radius, post: null,
+        id, at, fighting, held: false, vitality: life, radius, post: null,
         navigation: report?.navigation ?? null, gaits: report?.gaits ?? null, heading: report?.heading ?? null,
       }],
       others: [sensedAs(duel, otherSide(side))],

@@ -43,6 +43,7 @@ export interface ViewActor {
   idle: Idle | null;
   /** What is drawn of it, shown while it is in sight, and picked to select or lock it. */
   meshes: readonly AbstractMesh[];
+  /** Whether it stands in the fight, as far as anybody knows: one taken for dead does not. */
   readonly alive: boolean;
   readonly vitality: number;
   /** Where it stands on the ground: where its centre is drawn while it stands, else where the run says. */
@@ -140,6 +141,8 @@ export class RunView {
           alive: true,
           limp: false,
           fixed: false,
+          lies: false,
+          known: true,
           vitality: 1,
           feet: { x: 0, z: 0 },
           target: null,
@@ -148,8 +151,12 @@ export class RunView {
           route: null,
         },
         drawn: null, idle: null, meshes: [],
-        get alive() { return this.news.alive; }, get vitality() { return this.news.vitality; },
-        feet() { return this.drawn && !this.news.limp ? { x: this.drawn.centre.x, z: this.drawn.centre.z } : this.news.feet; },
+        get alive() { return this.news.alive && this.news.known; },
+        get vitality() { return this.news.vitality; },
+        feet() {
+          const { limp, lies, feet } = this.news;
+          return this.drawn && !limp && !lies ? { x: this.drawn.centre.x, z: this.drawn.centre.z } : feet;
+        },
       };
       return actor;
     });
@@ -213,7 +220,7 @@ export class RunView {
       if (!actor.drawn) continue;
       const between = unbuilt(at.from, actor.offset) || unbuilt(at.to, actor.offset) ? { from: newest, to: newest, share: 1 } : at;
       actor.drawn.pose(between);
-      actor.idle?.(actor.alive && actor.news.fixed, time);
+      actor.idle?.(actor.alive && actor.news.fixed && !actor.news.lies, time);
     }
   }
 

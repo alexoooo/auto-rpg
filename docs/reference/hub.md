@@ -126,9 +126,10 @@ wanted; `places: true` keeps each decision's places beside a body lying, the way
 lies. A run still fighting after 180 s is incomplete. `single`, `cover` and `arena` are controls and are
 never counted with the clears. Versions are compared on the same starts, start by start.
 
-`POST /tasks/robbed { by, seeds, layouts?, hp?, tree? }` plays the Robbed Crypt, each seed in each layout, and says how each start ended,
+`POST /tasks/robbed { by, seeds, layouts?, hp?, dead?, tree? }` plays the Robbed Crypt, each seed in each layout, and says how each start ended,
 which areas he saw and the longest time with nobody hurt and no new floor seen; 60 s of that is stuck. `hp` gives the hero enough life to reach
-the far end. It is asked of a change to how a level is laid out or explored.
+the far end. `dead` (0 to 2) is how many lie among the tombs and get up; of all who lie, the log says how many were stirred and were up
+within 30 s. It is asked of a change to how a level is laid out or explored.
 
 **Several changes are read from one set** with `changes: [{ name, mind?, skills?, party? }]`, each what it sets
 of the `mind`, `skills` or `party` the request gives whole. Each is on in half the starts and balanced against the others, by a

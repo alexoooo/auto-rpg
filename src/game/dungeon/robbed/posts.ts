@@ -21,6 +21,10 @@ const POSTS = Object.freeze({
   talk: 0.9,
   /** The least from one to another of another group. */
   between: 3,
+  /** One who lies has this much clear floor about his middle, and no one stands nearer it. */
+  asleep: 1.3,
+  /** One camp in this many has one. */
+  asleepOdds: 3,
   /** The least between the two places one on his rounds goes between. */
   rounds: 8,
 });
@@ -28,6 +32,8 @@ const POSTS = Object.freeze({
 /** Those who wait together: where each stands, and what the map says of him. */
 type Group = readonly { readonly at: Point; readonly post: Post }[];
 
+/** Who lies among the tombs. */
+const DEAD = "skeleton";
 const BANDIT = { character: "bandit", does: { kind: "stand" } } as const;
 
 /** The cells of `room` that are floor. */
@@ -69,6 +75,27 @@ function onWatch(map: DungeonMap, wayIn: ReadonlyMap<Room, Point>, room: Room, a
   return canSee(map, at, toward, map.size) ? [{ at, post: { ...BANDIT, group, toward: { ...toward } } }] : null;
 }
 
+/** Floor in `rooms` for one to lie on, `unseen` from the start and clear of `others`; null where there is none. */
+function lyingSpace(
+  map: DungeonMap, rooms: readonly Room[], others: readonly Point[], unseen: (at: Point) => boolean, pick: Pick,
+): Point | null {
+  const places = rooms.flatMap(room => cellsOf(map, room));
+  shuffle(places, pick);
+  return places.find(place =>
+    walkable(map, place, POSTS.asleep) && unseen(place) && others.every(other => distance(other, place) >= POSTS.asleep)) ?? null;
+}
+
+/** One who sleeps at `at` with his feet to `fire`, among those at it. */
+const asleep = (at: Point, fire: Point): Group[number] =>
+  ({ at, post: { ...BANDIT, group: "camp", does: { kind: "lie", known: true }, toward: { ...fire } } });
+
+/** One of the dead at `at`, lying any way, who gets up. */
+function oneOfTheDead(at: Point, group: string, pick: Pick): Group[number] {
+  const angle = 2 * Math.PI * pick(360) / 360;
+  const toward = { x: at.x + sin(angle), z: at.z + cos(angle) };
+  return { at, post: { character: DEAD, group, does: { kind: "lie", known: false }, toward } };
+}
+
 /** One who goes between `at` and `other`, with nothing in his way. */
 const onRounds = (at: Point, other: Point, group: string): Group =>
   [{ at, post: { ...BANDIT, group, does: { kind: "walk", places: [{ ...other }, { ...at }] }, toward: { ...other } } }];
@@ -76,6 +103,8 @@ const onRounds = (at: Point, other: Point, group: string): Group =>
 /** Each place a member of `group` may be, and the way he looks there: along his rounds, both ways. */
 function lookouts(map: DungeonMap, group: Group): { at: Point; way: Point }[] {
   return group.flatMap(({ at, post: { does, toward } }) => {
+    // One who lies notices nobody from afar.
+    if (does.kind === "lie") return [];
     if (does.kind === "stand") return [{ at, way: { x: toward.x - at.x, z: toward.z - at.z } }];
     const [end] = does.places;
     const path = [at, ...findPath(map, at, end, LEVEL.clearance)];
@@ -92,29 +121,41 @@ function lookouts(map: DungeonMap, group: Group): { at: Point; way: Point }[] {
   });
 }
 
-/** **Who waits in a building** once it is furnished: three at the camp's fire, one on watch, one on his rounds and others who talk in
- * twos and threes, `most` in all. None is in sight of the start, and nowhere is within the notice of more than `MOST_CALLED`. */
-export function postsIn(map: DungeonMap, shell: Shell, most: number, pick: Pick): Group | Refused {
+/**
+ * **Who waits in a building** once it is furnished: three at the camp's fire and sometimes one asleep by it, one on watch, one on his
+ * rounds, others who talk in twos and threes, and guards, `most` in all. None is in sight of the start, and nowhere is within the notice
+ * of more than `MOST_CALLED`. Among the tombs of `burials` lie `dead` more, or as many as there is clear floor for, who get up.
+ */
+export function postsIn(
+  map: DungeonMap, shell: Shell, most: number, { burials, dead }: { readonly burials: readonly Room[]; readonly dead: number }, pick: Pick,
+): Group | Refused {
   const floor = shell.rooms.flatMap(room => cellsOf(map, room));
   const index = sightIndex(map);
   /** How many may notice one who stands at each cell of `floor`. */
   const noticed = floor.map(() => 0);
   const waiting: { at: Point; post: Post }[] = [];
+  /** Everywhere one of `waiting` may be: his place, or all along his rounds, where he would wake whoever stood by. */
+  const taken: Point[] = [];
   /** Place `group`, unless it is too near another or too many would notice one at the same place. */
   const place = (group: Group | null): boolean => {
     if (!group?.length || waiting.length + group.length > most) return false;
-    if (group.some(({ at }) => waiting.some(other => distance(at, other.at) < POSTS.between))) return false;
     const eyes = lookouts(map, group);
+    const places = [...group, ...eyes].map(({ at }) => at);
+    if (places.some(at => taken.some(other => distance(at, other) < POSTS.between))) return false;
     const seen = floor.map(at => eyes.some(({ at: from, way }) => canSee(map, from, at, noticeMetres(WATCHES, from, way, at), index)));
     if (seen.some((sees, i) => sees && noticed[i] + group.length > MOST_CALLED)) return false;
     seen.forEach((sees, i) => { if (sees) noticed[i] += group.length; });
     waiting.push(...group);
+    taken.push(...places);
     return true;
   };
   const unseen = (at: Point) => walkable(map, at, LEVEL.clearance) && !canSee(map, map.start, at, map.size, index);
-  const camp = about(shell.rooms[shell.camp].centre, POSTS.fire, POSTS.camp, "camp",
+  const home = shell.rooms[shell.camp];
+  const camp = about(home.centre, POSTS.fire, POSTS.camp, "camp",
     at => unseen(at) && routeLength(map, map.start, at, LEVEL.clearance) !== null, pick);
-  if (camp.length < POSTS.camp || !place(camp)) return { refused: "no place for those at the fire" };
+  const bed = pick(POSTS.asleepOdds) === 0 ? lyingSpace(map, [home], camp.map(({ at }) => at), unseen, pick) : null;
+  const atCamp = bed ? [...camp, asleep(bed, home.centre)] : camp;
+  if (camp.length < POSTS.camp || !place(atCamp)) return { refused: "no place for those at the fire" };
   const spots = shell.rooms.filter(({ id }) => id !== shell.camp).flatMap(room => cellsOf(map, room).map(at => ({ at, room })))
     .filter(({ at }) => distance(at, map.start) >= POSTS.far && unseen(at));
   shuffle(spots, pick);
@@ -134,6 +175,12 @@ export function postsIn(map: DungeonMap, shell: Shell, most: number, pick: Pick)
   for (const [i, { at, room }] of spots.entries()) {
     if (waiting.length === most) break;
     place(onWatch(map, wayIn, room, at, `watch ${i}`));
+  }
+  for (let i = 0; i < dead; i++) {
+    const at = lyingSpace(map, burials, taken, unseen, pick);
+    if (!at) break;
+    waiting.push(oneOfTheDead(at, `dead ${i}`, pick));
+    taken.push(at);
   }
   return waiting;
 }

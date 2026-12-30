@@ -65,8 +65,8 @@ function signs(shell: Shell, track: readonly Point[], events: ReadonlySet<EventN
   ];
 }
 
-/** `shell` furnished and dressed after what happened in it, with those who wait in it. */
-function inhabited(shell: Shell, seed: number, events: ReadonlySet<EventName>): CryptRoomPlan | Refused {
+/** `shell` furnished and dressed after what happened in it, with those who wait in it and `dead` who lie there. */
+function inhabited(shell: Shell, seed: number, events: ReadonlySet<EventName>, dead: number): CryptRoomPlan | Refused {
   const pick = pickOf((seed ^ FURNISH_SALT) >>> 0);
   const map: DungeonMap = { ...groundOf(shell, seed), battle: ROBBED_BATTLE };
   const archetypes = kindsOf(shell.rooms, shell.camp, pick);
@@ -98,22 +98,23 @@ function inhabited(shell: Shell, seed: number, events: ReadonlySet<EventName>): 
   }
   if (events.has("robbed tombs") && !furnisher.robbed) return { refused: "no tomb near the camp to rob" };
   plan.placements.push(...furnisher.placements, ...signs(shell, plan.track, events, plan.placements, pick));
-  const waiting = postsIn(map, shell, FOES, pick);
+  const waiting = postsIn(map, shell, FOES, { burials, dead }, pick);
   if (isRefused(waiting)) return waiting;
   map.spawns = waiting.map(({ at }) => at);
   map.posts = waiting.map(({ post }) => post);
   return plan;
 }
 
-/** **The Robbed Crypt of `seed`** in the style `layout`: a building furnished, a camp in it, and those who wait. Buildings are drawn
+/** **The Robbed Crypt of `seed`** in the style `layout`: a building furnished, a camp in it, those who wait, and `dead` who lie among
+ * its tombs and get up, or as many as there is floor for. Buildings are drawn
  * until one is sound and has a place for all of that, `TRIES` at the most. */
-export function generateRobbedCrypt(seed: number, layout: LayoutName): CryptRoomPlan | Refused {
+export function generateRobbedCrypt(seed: number, layout: LayoutName, dead: number): CryptRoomPlan | Refused {
   const pick = pickOf(seed);
   const events = eventsOf(pickOf((seed ^ EVENT_SALT) >>> 0));
   let why = "";
   for (let tries = 0; tries < TRIES; tries++) {
     const shell = shellOf(LAYOUTS[layout](pick), events, pick);
-    const one = isRefused(shell) ? shell : sound(shell) ?? inhabited(shell, seed, events);
+    const one = isRefused(shell) ? shell : sound(shell) ?? inhabited(shell, seed, events, dead);
     if (!isRefused(one)) return one;
     why = one.refused;
   }

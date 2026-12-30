@@ -29,7 +29,9 @@ export function noticeMetres(
   const to = direction(at, foe);
   return !way || way.x * to.x + way.z * to.z >= AHEAD_COSINE ? Math.max(ahead, around) : around;
 }
-/** A shout calls no group that would make those called more than this. */
+/** One who lies at his post notices only who comes this near, m. */
+const STIRRED = 1.5;
+/** The most who go after a foe at once; a shout calls no group that would make those called more. */
 export const MOST_CALLED = 4;
 
 /** What a group knows of its foes: where one was last seen and when, and since when it has known, s. */
@@ -47,8 +49,9 @@ function watchful(level: TeamLevel, { ahead, around, word, shout }: Notices) {
   /** A member's group: its post's, or itself alone. */
   const groupOf = ({ id, post }: MemberView): string => post?.group ?? id;
   return {
-    state, sight: Math.max(ahead, around),
+    state, sight: Math.max(ahead, around), most: MOST_CALLED, close: around,
     notices(member: MemberView, foe: { readonly at: GroundPoint }, alert: boolean): boolean {
+      if (!alert && member.post?.does.kind === "lie") return level.sees(member.at, foe.at, STIRRED);
       return level.sees(member.at, foe.at, noticeMetres({ ahead, around }, member.at, alert ? null : looks(member), foe.at));
     },
     tells({ time, members }: { readonly time: number; readonly members: readonly MemberView[] },

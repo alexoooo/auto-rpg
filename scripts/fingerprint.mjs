@@ -427,7 +427,7 @@ function faceToFace(seed, gap) {
 }
 
 /** The Robbed Crypt of halls joined by arches and columns, as it is played. */
-const robbedHalls = (seed) => admitted(generateRobbedCrypt(seed, "cut")).map;
+const robbedHalls = (seed) => admitted(generateRobbedCrypt(seed, "cut", 0)).map;
 
 /** The same with one foe in it, the Rootbound Crypt's, where the first bandit waits at the camp's fire. */
 function hallsBattle(seed) {
@@ -509,7 +509,7 @@ function crypts(seeds) {
 /** Every Robbed Crypt each layout makes of `seeds`, whole. */
 function robbedCrypts(seeds) {
   const hash = createHash("sha256");
-  for (const layout of Object.keys(LAYOUTS)) for (const seed of seeds) hash.update(written(admitted(generateRobbedCrypt(seed, layout))));
+  for (const layout of Object.keys(LAYOUTS)) for (const seed of seeds) hash.update(written(admitted(generateRobbedCrypt(seed, layout, 2))));
   return digestOf(hash);
 }
 

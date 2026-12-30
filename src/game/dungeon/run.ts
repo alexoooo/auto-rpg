@@ -1,7 +1,7 @@
 import { constructionScope } from "../../core/construction.ts";
 import { isRefused, type Refused } from "../../core/refusal.ts";
 import type { PhysicsEngine } from "../../core/physics/engine.ts";
-import { enlist, type Combatant } from "../combatant.ts";
+import { enlist, type Combatant, type Enlistment } from "../combatant.ts";
 import { buildBody } from "../../core/bodies/build/build-body.ts";
 import { builtAngles, createMind, warmApart } from "../../minds/seat/create-mind.ts";
 import type { BodySpec } from "../../core/bodies/spec/body.ts";
@@ -10,7 +10,7 @@ import { admitFighter, plainFighter, type Fighter, type MadeBody } from "../figh
 import { configuredSpawn } from "./attribute-placement.ts";
 import type { MindConfig } from "../../minds/catalog/config.ts";
 import { createSenses, type SensesHub } from "../../core/world/senses.ts";
-import { watchBlows, type BlowWatch, type LandedBlow } from "../../combat/blows.ts";
+import { isClash, watchBlows, type BlowWatch, type LandedBlow } from "../../combat/blows.ts";
 import { levelsOf, stirs, type LevelAsk, type LevelRule } from "../levels.ts";
 import { rulebook } from "../../combat/rulebook.ts";
 import { atan2, cos, sin } from "../../core/math/real.ts";
@@ -148,6 +148,10 @@ export interface DungeonActor {
   readonly limp: boolean;
   /** Whether its body is fixed where it is, with nothing driving it (`LEVELS`). */
   readonly fixed: boolean;
+  /** Whether it lies at its post and nothing has stirred it yet: alive, with nothing driving its muscles. */
+  readonly lies: boolean;
+  /** Whether it is seen for what it is; one that lies among the dead is taken for one of them until it is stirred. */
+  readonly known: boolean;
   /** The run's clock when it was first found out of the fight, s; null while it is in it. */
   outAt: number | null;
   /** Its pool's bar: 1 whole, 0 spent. */
@@ -179,11 +183,11 @@ export const WAKE_METRES = 16;
  */
 export const LEVELS: LevelRule = Object.freeze({ wake: WAKE_METRES, rest: 18, company: 4, clear: 5, pause: 0, settle: 10 });
 /**
- * The same in a level that says who waits at each spawn (`DungeonMap.posts`): how near the party is lets nobody go. A foe is held at his
- * post, in sight or out of it, until his Commander calls him away or somebody walks up to him, and again once he is back and at rest.
- * `company` is nearer here, so that a fight beside a group which has noticed nothing does not let it go.
+ * The same in a level that says who waits at each spawn (`DungeonMap.posts`): a foe is held at his post, in
+ * sight or out of it, until his Commander calls him away or one of the party is near enough to strike him, and again once he is back and
+ * at rest. A friend lets him go only by coming near enough to run into him. The dead are fixed sooner, and so is one who lies at his post.
  */
-const POSTED_LEVELS: LevelRule = Object.freeze({ ...LEVELS, wake: 0, rest: 0, company: 2.5, clear: 3.5, pause: 2 });
+const POSTED_LEVELS: LevelRule = Object.freeze({ ...LEVELS, wake: 2.5, rest: 3.5, company: 1.2, clear: 1.8, pause: 2, settle: 3 });
 /**
  * How much farther than the levels' lines that let a fixed enemy go (`LevelRule.wake`, `company`)
  * an enemy is built, fixed where it waits until they let it go: a second or more before it is
@@ -192,6 +196,24 @@ const POSTED_LEVELS: LevelRule = Object.freeze({ ...LEVELS, wake: 0, rest: 0, co
 const AHEAD_METRES = 2;
 /** How near its home an enemy with nothing to do counts as waiting there, m. */
 const HOME_METRES = 0.5;
+/** How high above the floor one that lies is laid, m: clear of it whatever way its limbs are bent. */
+const LAID_METRES = 0.25;
+
+/** How near a blow that wounds stirs one that lies, m. */
+const STIRRING_METRES = 6;
+
+type Placed = Pick<DungeonActor, "home" | "heading" | "character">;
+/** `actor` on its feet at its home, facing its heading. */
+const standing = ({ home, heading }: Placed): Pick<Enlistment, "at" | "heading"> => ({ at: [home.x, 0, home.z], heading });
+/** `actor` on its back, its middle over its home and its feet toward its heading. */
+function laidOut({ home, heading, character }: Placed): Pick<Enlistment, "at" | "rotation"> {
+  const half = character.spec.stature.value / 2;
+  const back = -Math.PI / 4;
+  // A quarter turn back about its own x, then the turn to its heading.
+  return { at: [home.x + sin(heading) * half, LAID_METRES, home.z + cos(heading) * half],
+    rotation: [sin(back) * cos(heading / 2), cos(back) * sin(heading / 2), -sin(back) * sin(heading / 2), cos(back) * cos(heading / 2)] };
+}
+
 /** Who sees whom is read every `perceive`, s, and at once after a party member's plan is reset. */
 const RUN_TIMING = Object.freeze({ perceive: 0.2 });
 /** A win by the exit or the loss of the party. */
@@ -308,6 +330,8 @@ export interface DungeonSave extends WorldSave {
 
 interface ActorMemory {
   outAt: number | null;
+  /** Since when it has lain at its post, s, the run's start until it is built; null for one that never lay there, or has been stirred. */
+  laid: number | null;
   /** Since when it has waited at its post, s; null while it does not. */
   waits: number | null;
   readonly home: Point;
@@ -423,7 +447,9 @@ export class DungeonRun {
       const { model } = character.config;
       const at = homes.get(id) ?? this.map.start;
       const info = cryptModel(model, character.spec);
-      const memory: ActorMemory = { outAt: null, waits: null, home: { ...at }, fighter: null };
+      const does = side === "enemy" ? this.map.posts?.[this.enemies.length]?.does : undefined;
+      const lying = does?.kind === "lie" ? does : null;
+      const memory: ActorMemory = { outAt: null, laid: lying ? 0 : null, waits: null, home: { ...at }, fighter: null };
       this.state.actors[id] = memory;
       const actor: DungeonActor = {
         id,
@@ -437,13 +463,16 @@ export class DungeonRun {
         set outAt(time) { memory.outAt = time; },
         feet() {
           if (!this.fighter) return { x: this.home.x, z: this.home.z };
-          // A limp body's view is of the step its control left at; its root is where it lies now.
-          const c = this.limp ? this.fighter.body.muscles.dynamics.root.segment.pose.position : this.fighter.body.physical.centre;
+          // A limp or lying body's view is of the step its control left at; its root is where it lies now.
+          const { muscles, physical } = this.fighter.body;
+          const c = this.limp || this.lies ? muscles.dynamics.root.segment.pose.position : physical.centre;
           return { x: c.x, z: c.z };
         },
         get alive() { return this.fighter === null || this.fighter.pool.ending() === null; },
         get limp() { return !this.alive && this.fighter!.body.level !== "full"; },
         get fixed() { return this.fighter?.body.level === "fixed"; },
+        get lies() { return memory.laid !== null && this.alive; },
+        get known() { return !this.lies || lying!.known; },
         get vitality() { return this.fighter?.pool.bar() ?? 1; },
         get target() {
           const id = this.fighter?.minded.report?.focus ?? null;
@@ -481,14 +510,15 @@ export class DungeonRun {
    */
   private build(actor: DungeonActor): void {
     actor.fighter = enlist(this.world, {
-      id: actor.id, side: actor.side, spec: this.specOf(actor), at: [actor.home.x, 0, actor.home.z], heading: actor.heading,
-      rules: this.rules, senses: this.senses, out: () => !actor.alive,
+      id: actor.id, side: actor.side, spec: this.specOf(actor), ...actor.lies ? laidOut(actor) : standing(actor),
+      rules: this.rules, senses: this.senses, out: () => !actor.alive || !actor.known,
       solids: () => this.level.sensedSolids,
       mind: actor.mind, catalog: this.context.catalog, name: `crypt ${actor.side}`, seed: seedOf(this.options.seed, actor.id),
       phase: phaseOf(this.actors.indexOf(actor)),
       contactIdentity: this.labels.touched,
       orders: () => this.given.get(actor.id) ?? STAND_ORDERS,
     });
+    if (actor.lies) this.state.actors[actor.id]!.laid = this.clock;
     this.labels.add(actor.id, actor.fighter.built);
     this.lifetime.own(actor.fighter.body);
     this.changes.push(actor.id);
@@ -519,16 +549,17 @@ export class DungeonRun {
         memory.waits = this.waiting(actor) ? memory.waits ?? this.clock : null;
         return {
           level: actor.fighter!.body.level, side: actor.side, at: actor.feet(),
-          out: actor.alive ? null : this.clock - (actor.outAt ?? this.clock),
+          // One that lies is out of the fight until it is stirred, as the dead are for good.
+          out: actor.alive && !actor.lies ? null : this.clock - (actor.outAt ?? memory.laid ?? this.clock),
           waited: memory.waits === null ? null : this.clock - memory.waits,
         };
       }),
     };
   }
 
-  /** Whether `actor` waits: an enemy in the fight that nothing calls away (`Team.waits`), standing at its home. */
+  /** Whether `actor` waits: an enemy in the fight that nothing calls away (`Team.waits`), standing or laid at its home. */
   private waiting(actor: DungeonActor): boolean {
-    return actor.side === "enemy" && actor.alive && this.foes.waits(actor.id) &&
+    return actor.side === "enemy" && actor.alive && this.foes.waits(actor.id) && (actor.lies || !actor.fighter?.body.down) &&
       distance(actor.feet(), actor.home) < HOME_METRES;
   }
 
@@ -536,8 +567,10 @@ export class DungeonRun {
   private postOf(enemy: DungeonActor): MemberPost {
     const { id, home, heading } = enemy;
     const post = this.map.posts?.[this.enemies.indexOf(enemy)];
-    return post ? { at: home, face: { x: sin(heading), z: cos(heading) }, group: post.group, does: post.does }
-      : { at: home, face: null, group: id, does: { kind: "stand" } };
+    if (!post) return { at: home, face: null, group: id, does: { kind: "stand" } };
+    // One who has been stirred stands from then on.
+    const does = post.does.kind === "lie" && !enemy.lies ? { kind: "stand" } as const : post.does;
+    return { at: home, face: { x: sin(heading), z: cos(heading) }, group: post.group, does };
   }
 
   /** `actor`'s body: its character's, holding its loadout (`PreparedDungeonCharacters.bodies`). */
@@ -588,7 +621,8 @@ export class DungeonRun {
       if (built >= most) return;
       if (enemy.fighter || !stirs(enemy.home, enemy.side, asks, this.ahead)) continue;
       this.build(enemy);
-      enemy.fighter!.body.setLevel("fixed");
+      // One that lies is laid a little above the floor, and is fixed once it has come to rest.
+      enemy.fighter!.body.setLevel(enemy.lies ? "limp" : "fixed");
       built++;
     }
   }
@@ -599,12 +633,26 @@ export class DungeonRun {
    * it, wherever its mind had it.
    */
   private levels(): void {
+    for (const actor of this.actors) if (actor.fighter && actor.lies && this.stirred(actor)) this.state.actors[actor.id]!.laid = null;
     for (const actor of this.actors) if (actor.fighter && actor.outAt === null && !actor.alive) {
       actor.outAt = this.clock;
       actor.fighter.body.assist.withdraw();
     }
     const { actors, asks } = this.asks();
     levelsOf(asks, this.rule).forEach((level, i) => actors[i]!.fighter!.body.setLevel(level));
+  }
+
+  /** Whether `actor`, who lies, is stirred now: his team has something for him, he is hurt, or a blow has just wounded somebody by him. */
+  private stirred(actor: DungeonActor): boolean {
+    if (!this.foes.waits(actor.id) || actor.vitality < 1) return true;
+    const at = actor.feet();
+    // Those of the last step: a blow is listed as it lands, after the step's planning.
+    const since = this.clock - 1.5 * this.world.dt;
+    for (let i = this.blows.length - 1; i >= 0 && this.blows[i]!.time > since; i--) {
+      const { point: [x, , z] } = this.blows[i]!;
+      if (!isClash(this.blows[i]!) && distance(at, { x, z }) < STIRRING_METRES) return true;
+    }
+    return false;
   }
 
   /** What the party sees from where its members stand: every member's cells, one set, a cell one member sees not looked at for the next. */
@@ -656,7 +704,8 @@ export class DungeonRun {
     }
     this.level.updateDoors({
       actors: this.actors.filter(a => a.fighter && a.alive).map(a => a.feet()),
-      enemiesAlive: this.enemies.some(enemy => enemy.alive),
+      // One nobody knows of keeps nobody in.
+      enemiesAlive: this.enemies.some(enemy => enemy.alive && enemy.known),
     });
     const party = this.team.step(this.partySenses(this.clock >= this.nextPerception));
     if (party.looked) this.nextPerception = this.clock + RUN_TIMING.perceive;
@@ -704,6 +753,7 @@ export class DungeonRun {
   /** What a team of `members` is told now: its built members, and every built body of `foes`. */
   private sensed(members: readonly DungeonActor[], foes: readonly DungeonActor[], look: boolean, lead: TeamSenses["lead"]): TeamSenses {
     const built = (actor: DungeonActor) => actor.fighter !== null;
+    const known = (actor: DungeonActor) => built(actor) && actor.known;
     return {
       time: this.clock, look, lead,
       members: members.filter(built).map((actor): MemberSense => {
@@ -713,7 +763,7 @@ export class DungeonRun {
           id: actor.id,
           at: actor.feet(),
           fighting: actor.alive,
-          fixed: actor.fixed,
+          held: actor.fixed || actor.lies,
           vitality: actor.vitality,
           radius: actor.radius,
           // An enemy keeps where it was placed. The party sets out from there, and keeps where its person leaves it.
@@ -723,7 +773,7 @@ export class DungeonRun {
           get heading() { return report?.heading ?? null; },
         };
       }),
-      others: foes.filter(built).map((actor): SensedBody => ({
+      others: foes.filter(known).map((actor): SensedBody => ({
         id: actor.id,
         at: actor.feet(),
         fighting: actor.alive,
