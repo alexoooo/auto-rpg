@@ -66,9 +66,9 @@ names a body for everything measured on it.
   is not lent to it, so its strikes wait on its own training. A new anatomy is its own shapes and joints, and its row in
   `ANATOMIES`; new art its row in `ARTS` (`src/app/browser/render/dress.ts`).
 - **A character** (`CharacterConfig`, `resolveCharacter`) is a body plus its skills: a list of each variation of a skill it has,
-  `skill/variation`, several of one skill if it likes, each a skill of its own to its mind. It can have attributes, items
-  and a Mind of its own, each its body's where it says nothing. The characters are in the same file (`characters`); each body
-  has its own. To add one: its entry there.
+  `skill/variation`, several of one skill if it likes, each a skill of its own to its mind. It can have attributes, items,
+  a Mind and clothing (`wornBy`) of its own, each its body's where it says nothing, and one marked `foe` is offered as no hero of
+  the Crypt. The characters are in the same file (`characters`); each body has its own. To add one: its entry there.
 - **An item is one definition** (`ItemSpec`): its shapes and mass, in a frame y along the grip or blade, x across, z out, and its
   `type` (`ItemType`: a club, a sword, a shield), stated and never worked out from its shape. `armedWith` and `withLoadout` arm a body.
   To add one: a file in `src/core/bodies/items/` and its row in `ITEMS` (`carried.ts`), which the loadouts, the pickers and the labs
@@ -299,8 +299,9 @@ once the Commander has an objective for that member.
 - A [Commander](../src/minds/command/commander.ts) reads its members' positions, health and
   progress, the foes they see (`TeamView`) and the level (`TeamLevel`), and names each member's
   `Objective`: fight some foes, go to a place, hold one or follow a teammate. It is one interface with
-  equal kinds, registered in `COMMANDERS`: Level-clearer, Mob, Independent and Led by you, whose
-  companions keep with the leader. A destination must never track a foe to position a fighter
+  equal kinds, registered in `COMMANDERS`: Level-clearer, Mob, Watch, Independent and Led by you, whose
+  companions keep with the leader. A Watch's members notice only what is ahead of them or close by, and tell
+  their group (`MemberPost.group`). A destination must never track a foe to position a fighter
   for a blow.
 - [PlayerOrders](../src/minds/command/player-orders.ts) keeps what a person told each member:
   sent somewhere, set on a foe, held, turned or steered by the keys. It is no Commander and leads
@@ -318,7 +319,8 @@ A drill's opponent and its subject are led by no Commander. Each is given its or
 `src/evaluation/scripts/`, registered in `SCRIPTS` and named by a bout's recipe
 (`DuelRecipe.scripts`).
 
-An expedition can bypass a fight. In a battle the last enemy's defeat opens the gate.
+An expedition can bypass a fight. In a battle the last enemy's defeat opens the gate; where its `leave` says "any time", it opens
+before that to a member a person sends or steers to it.
 An upright survivor must cross it to win.
 
 ## One world step
@@ -469,3 +471,7 @@ change to it is a change to every one of them; a screen fills it and adds only w
 - **Input, view and sound** are shared by the screens: `src/app/browser/ui/player-controls.ts`
   (orders: the left button or a lone finger), `ui/camera-controls.ts` (orbit and zoom: the middle
   or right button and the wheel, or two fingers), `ui/view-controls.ts` and `src/app/browser/audio/`.
+- **A fight's sounds** are recordings ([their sources](art/sounds.md)): a touch says what met, how hard and how heavy
+  (`src/game/audio/`), and `GameAudio` plays each layer of it, never the same one twice running.
+- **Music** (`src/app/browser/audio/music.ts`) is one player the shell holds across screens. A screen sets its mood,
+  calm or a fight; the Dungeon's is a fight while the party sees a standing enemy ([the pieces](art/music.md)).

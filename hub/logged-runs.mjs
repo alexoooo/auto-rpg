@@ -6,6 +6,7 @@
  * `.tmp/<kind>/`, and the hub ends it once its hours are spent. Nothing of it is written to the
  * hub's record: its log is its answer.
  */
+import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createWriteStream, mkdirSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
@@ -55,6 +56,9 @@ export class RunLog {
     /** The time, in ms, past which the hub ends the run. */
     this.until = Date.now() + hours * 3600e3;
     this.stream = createWriteStream(file);
+    /** The process playing now, or null; and whether the hub ended the run. */
+    this.child = null;
+    this.stopped = false;
   }
 
   /** Writes `line` to the log. */
@@ -64,25 +68,38 @@ export class RunLog {
 
   /**
    * Plays the Node script `args` name in `cwd` to its end, what it prints into the log.
-   * It gives the script's exit code, or null where the hub ended it for its hours.
+   * It gives the script's exit code, or null where the hub ended it (`stop`, or its hours).
    */
-  async play(args, cwd) {
+  play(args, cwd) {
+    return this.follow(() => this.node(args, cwd), `node ${args.join(" ")}`);
+  }
+
+  /** The same of any process: `begin()` starts it, its output piped, and `said` is what it is called. */
+  async follow(begin, said) {
     const left = this.until - Date.now();
-    if (left <= 0) return null;
-    const child = this.node(args, cwd);
+    if (left <= 0 || this.stopped) return null;
+    const child = this.child = begin();
     child.stdout.pipe(this.stream, { end: false });
     child.stderr.pipe(this.stream, { end: false });
-    let late = false;
-    const timer = setTimeout(() => {
-      late = true;
-      this.say(`\nended by the hub: past its ${this.hours} h`);
-      child.kill();
-    }, left);
+    child.on("error", (error) => this.say(`\nnot started: ${error.message}`));
+    const timer = setTimeout(() => this.stop(`past its ${this.hours} h`), left);
     const exit = await new Promise((done) => child.on("close", done));
     clearTimeout(timer);
+    this.child = null;
     this.say(`\nexit ${exit}`);
-    if (exit !== 0) console.error(`a run stopped (exit ${exit}): node ${args.join(" ")}, see ${this.file}`);
-    return late ? null : exit;
+    if (this.stopped) return null;
+    if (exit !== 0) console.error(`a run stopped (exit ${exit}): ${said}, see ${this.file}`);
+    return exit;
+  }
+
+  /** Ends what plays, with every process it started, and plays nothing more; `why` is written. */
+  stop(why) {
+    this.stopped = true;
+    this.say(`\nended by the hub: ${why}`);
+    if (!this.child) return;
+    // Windows leaves a stopped process's own children running.
+    if (process.platform === "win32") spawnSync("taskkill", ["/PID", String(this.child.pid), "/T", "/F"], { stdio: "ignore", windowsHide: true });
+    else this.child.kill();
   }
 
   /** Once everything said so far is in the file. */

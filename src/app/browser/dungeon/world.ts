@@ -3,12 +3,15 @@ import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
-import { Vector4 } from "@babylonjs/core/Maths/math.vector.js";
+import { Quaternion, Vector3, Vector4 } from "@babylonjs/core/Maths/math.vector.js";
+import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import { Constants } from "@babylonjs/core/Engines/constants.js";
 import { PBRMaterial } from "@babylonjs/core/Materials/PBR/pbrMaterial.js";
 import { RawTexture } from "@babylonjs/core/Materials/Textures/rawTexture.js";
 import type { Scene } from "@babylonjs/core/scene.js";
-import { cellKey, isFloor, knownExit, type DungeonMap, type Point } from "../../../game/dungeon/map.ts";
+import { cellKey, isFloor, knownExit, type DungeonMap, type Point, type Yield } from "../../../game/dungeon/map.ts";
+import { carriedItem } from "../../../core/bodies/items/carried.ts";
+import { drawItem } from "../render/body-shapes.ts";
 import { WALL_HEIGHT, wallSurface, type WallFace } from "../../../game/dungeon/fog.ts";
 import { dungeonFog, type DungeonFog } from "./fog-plugin.ts";
 import { flatStone, type DungeonSurfaces } from "./stone.ts";
@@ -17,7 +20,7 @@ import {
   DRESSING, FLOOR_TOP, HUNG_TOP, decalCorners, decalHeight, hungCentre, muralHeight, type Dressing, type TorchPlacement,
 } from "../../../game/dungeon/dressing.ts";
 import { ATLAS, atlasRect, decalAtlas, muralRect } from "../../../game/dungeon/decals.ts";
-import { atan2 } from "../../../core/math/real.ts";
+import { atan2, cos, sin } from "../../../core/math/real.ts";
 import { dungeonSolids, type DungeonSolid } from "../../../game/dungeon/solids.ts";
 
 /** Visible surfaces are merged into one mesh per square of this many cells a side, so that a level is a few dozen
@@ -161,6 +164,16 @@ function fitting(name: string, pieces: Mesh[], x: number, z: number, turn: numbe
   return mesh;
 }
 
+/** How an item that lies somewhere to be won is turned: a hung one hilt up with its flat to the room, a flat one face up. */
+function turnOf({ set, turn }: Yield): Quaternion {
+  const out = new Vector3(sin(turn), 0, cos(turn));
+  switch (set) {
+    case "hung": return Quaternion.RotationQuaternionFromAxis(Vector3.Down().cross(out), Vector3.Down(), out);
+    case "flat": return Quaternion.RotationQuaternionFromAxis(out, Vector3.Up().cross(out), Vector3.Up());
+    default: return set satisfies never;
+  }
+}
+
 /** **The level drawn** (`buildDungeonWorld`). */
 export interface DungeonWorld {
   readonly fog: DungeonFog;
@@ -178,6 +191,8 @@ export interface DungeonWorld {
    * diagonal neighbour is explored: without the gate, the front of a sconce would be drawn without its top.
    */
   sconces(torches: readonly TorchPlacement[]): Mesh[];
+  /** What lies in the level to be won, each hidden until the floor it is over, or before, is explored. */
+  yields(): void;
   /**
    * The level's clutter (`dressingPlacements`), in one atlas painted in code (`decals.ts`), alpha-tested and fogged,
    * and owning no body. Markings, roots and murals are merged a chunk at a time, each set apart; puddles in a glossy
@@ -304,6 +319,21 @@ export function buildDungeonWorld(scene: Scene, map: DungeonMap, look: DungeonSu
     solids: level.solids,
     doorVisuals: doors.flatMap(door => door.leaf.length ? [{ wood: door.leaf[0]!, iron: door.leaf[1]! }] : []),
     opened(ids: readonly number[]) { level.opened(ids); },
+    yields() {
+      for (const one of map.yields ?? []) {
+        const item = carriedItem(one.item)!;
+        const node = new TransformNode(`yield.${one.item}`, scene);
+        // A flat one rests on its grip.
+        node.position.set(one.at.x, one.height + (one.set === "flat" ? item.grip?.value ?? 0 : 0), one.at.z);
+        node.rotationQuaternion = turnOf(one);
+        const floor = cellKey(map, { x: one.at.x + .3 * sin(one.turn), z: one.at.z + .3 * cos(one.turn) });
+        for (const mesh of drawItem(item, node, scene).meshes) {
+          mesh.isPickable = false;
+          mesh.isVisible = false;
+          fittings.push({ mesh, floor });
+        }
+      }
+    },
     sconces(torches: readonly TorchPlacement[]): Mesh[] {
       const S = SCONCE;
       return torches.map((torch, i) => {

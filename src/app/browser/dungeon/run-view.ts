@@ -1,7 +1,6 @@
 import type { Scene } from "@babylonjs/core/scene.js";
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
-import type { SoundCue } from "../../../game/audio/cues.ts";
-import { LOOKS } from "../../../game/appearance/models.ts";
+import { LOOKS, wornBy } from "../../../game/appearance/models.ts";
 import type { Command } from "../../../minds/command/commands.ts";
 import type { MindConfig } from "../../../minds/catalog/config.ts";
 import type { BodyModel } from "../../../core/bodies/models.ts";
@@ -17,6 +16,7 @@ import { CAMERA_PITCH } from "../../../game/dungeon/bearing.ts";
 import type { PlayerLead } from "../../../game/player-input.ts";
 import { cellKey, type DungeonMap, type Point } from "../../../game/dungeon/map.ts";
 import { actorName, HERO_ID, type PreparedDungeonCharacters, type RunStatus } from "../../../game/dungeon/run.ts";
+import { idleOf, type Idle } from "./idle.ts";
 import type { DungeonSurfaces } from "./stone.ts";
 import { buildDungeonWorld, type DungeonWorld } from "./world.ts";
 import { damageFlashes, type DamageFlashes } from "../render/damage-flashes.ts";
@@ -29,6 +29,7 @@ export interface ViewActor {
   readonly id: string;
   readonly name: string;
   readonly model: BodyModel;
+  readonly character: string;
   readonly side: "party" | "enemy";
   readonly spec: BodySpec;
   readonly mind: MindConfig;
@@ -38,8 +39,11 @@ export interface ViewActor {
   news: ActorNews;
   /** Its body drawn, once the run has built it; posed from the frames. */
   drawn: DrawnFighter | null;
+  /** Lays on it, once posed, the small movements of one who stands held (`idleOf`). */
+  idle: Idle | null;
   /** What is drawn of it, shown while it is in sight, and picked to select or lock it. */
   meshes: readonly AbstractMesh[];
+  /** Whether it stands in the fight, as far as anybody knows: one taken for dead does not. */
   readonly alive: boolean;
   readonly vitality: number;
   /** Where it stands on the ground: where its centre is drawn while it stands, else where the run says. */
@@ -71,6 +75,8 @@ export class RunView {
   /** The bodies one person orders: the hero first, then the companions. */
   readonly party: ViewActor[];
   readonly enemies: ViewActor[];
+  /** How many foes the party knows of still live. */
+  get foesLeft(): number { return this.enemies.filter(enemy => enemy.alive).length; }
   readonly explored = new Set<number>();
   visible: ReadonlySet<number> = new Set();
   status: RunStatus = "playing";
@@ -82,8 +88,6 @@ export class RunView {
   selected: ReadonlySet<string> = new Set();
   /** The bodies the page looks at (`look`), by id, as the run last said. */
   looked: ReadonlyMap<string, LookedNews> = new Map();
-  /** The air of each body the party sees, as the run last said. */
-  air: CryptNews["air"] = [];
   /** Why the run's worker failed, or null while it has not. */
   fault: string | null = null;
   /** The camera's elevation and the unit step on the ground toward it, which the cut-away and the keys follow. The page sets them. */
@@ -103,19 +107,18 @@ export class RunView {
   private readonly built: (actor: ViewActor) => void;
   private readonly shade: ContactShade;
   private readonly dresser: (card: CryptCard) => Dresser;
-  private readonly heard: (cue: SoundCue) => void;
   private readonly flashes: DamageFlashes;
   private readonly bars: LifeBars;
 
   /**
    * The run `link` steps, on `map` drawn with `visuals`, its fighters as `prepared`, each dressed by its `dresser` with
    * the page's `shade` under it, its lead `lead` as the run was started with it; `built` is given each body
-   * as it is drawn, and `heard` each cue the run hears.
+   * as it is drawn.
    */
   constructor(scene: Scene, link: WorldLink<CryptCard>, options: {
     readonly map: DungeonMap; readonly visuals: DungeonSurfaces; readonly prepared: PreparedDungeonCharacters;
     readonly shade: ContactShade; readonly dresser: (card: CryptCard) => Dresser; readonly lead: PlayerLead; readonly toward: Point;
-    readonly built: (actor: ViewActor) => void; readonly heard: (cue: SoundCue) => void;
+    readonly built: (actor: ViewActor) => void;
   }) {
     this.scene = scene;
     this.bars = new LifeBars(scene, LIFE_BAR.crowd);
@@ -123,7 +126,6 @@ export class RunView {
     this.built = options.built;
     this.shade = options.shade;
     this.dresser = options.dresser;
-    this.heard = options.heard;
     this.flashes = damageFlashes(scene, new Map(link.roster.map(({ id, card }) => [id, LOOKS[card.model].tint])));
     this.map = options.map;
     this.level = buildDungeonWorld(scene, this.map, options.visuals);
@@ -133,7 +135,7 @@ export class RunView {
     const { bodies, participants } = options.prepared;
     this.actors = link.roster.map(({ card }, k): ViewActor => {
       const actor: ViewActor = {
-        id: card.id, name: actorName(card.model), model: card.model, side: card.side,
+        id: card.id, name: actorName(card.character), model: card.model, character: card.character, side: card.side,
         spec: bodies.get(card.id)!.spec, mind: participants.find(({ id }) => id === card.id)!.fighter.mind, offset: link.offsets[k]!,
         news: {
           id: card.id,
@@ -141,6 +143,8 @@ export class RunView {
           alive: true,
           limp: false,
           fixed: false,
+          lies: false,
+          known: true,
           vitality: 1,
           feet: { x: 0, z: 0 },
           target: null,
@@ -148,9 +152,13 @@ export class RunView {
           forced: false,
           route: null,
         },
-        drawn: null, meshes: [],
-        get alive() { return this.news.alive; }, get vitality() { return this.news.vitality; },
-        feet() { return this.drawn && !this.news.limp ? { x: this.drawn.centre.x, z: this.drawn.centre.z } : this.news.feet; },
+        drawn: null, idle: null, meshes: [],
+        get alive() { return this.news.alive && this.news.known; },
+        get vitality() { return this.news.vitality; },
+        feet() {
+          const { limp, lies, feet } = this.news;
+          return this.drawn && !limp && !lies ? { x: this.drawn.centre.x, z: this.drawn.centre.z } : feet;
+        },
       };
       return actor;
     });
@@ -188,8 +196,6 @@ export class RunView {
     for (const cell of news.explored) this.explored.add(cell);
     if (news.visible) this.visible = new Set(news.visible);
     this.level.opened(news.doors);
-    for (const cue of news.cues) this.heard(cue);
-    this.air = news.air;
     if (news.looked) this.looked = new Map(news.looked.map((said) => [said.id, said]));
     news.actors.forEach((said, k) => {
       const actor = this.actors[k]!;
@@ -197,10 +203,11 @@ export class RunView {
       if (!said.built || actor.drawn) return;
       const { segments, card } = this.link.roster[k]!;
       actor.drawn = new DrawnFighter({ scene: this.scene, shade: this.shade, bars: this.bars }, {
-        spec: actor.spec, segments, offset: actor.offset, newest: this.link.newest, dress: this.dresser(card),
-        colour: TEAM_COLOURS[actor.side], tint: LOOKS[actor.model].tint,
+        spec: actor.spec, segments, offset: actor.offset, newest: this.link.newest,
+        dress: this.dresser(card), wears: wornBy(card.character), colour: TEAM_COLOURS[actor.side], tint: LOOKS[actor.model].tint,
         life: () => actor.alive && this.shown(actor) ? actor.vitality : 0,
       });
+      actor.idle = idleOf(actor.drawn.puppet, k);
       actor.meshes = actor.drawn.meshes;
       this.built(actor);
     });
@@ -208,12 +215,14 @@ export class RunView {
 
   /** Pose every body built between `at`'s two frames; one built after either is posed as the newest frame has it. */
   pose(at: Between): void {
-    this.flashes.update(at.from[0]! + (at.to[0]! - at.from[0]!) * at.share);
+    const time = at.from[0]! + (at.to[0]! - at.from[0]!) * at.share;
+    this.flashes.update(time);
     const newest = this.link.newest;
     for (const actor of this.actors) {
       if (!actor.drawn) continue;
       const between = unbuilt(at.from, actor.offset) || unbuilt(at.to, actor.offset) ? { from: newest, to: newest, share: 1 } : at;
       actor.drawn.pose(between);
+      actor.idle?.(actor.alive && actor.news.fixed && !actor.news.lies, time);
     }
   }
 
@@ -285,10 +294,12 @@ export class RunView {
     }
   }
 
+  /** Whether the party sees an enemy that stands. */
+  get foeInSight(): boolean { return this.enemies.some((actor) => actor.alive && this.shown(actor)); }
+
   /** The enemy standing in sight whose body this mesh belongs to, or null: a click on one attacks it. */
   targetAt(mesh: AbstractMesh): ViewActor | null {
-    return this.enemies.find((actor) => actor.drawn && actor.alive && actor.meshes.includes(mesh) &&
-      this.visible.has(cellKey(this.map, actor.feet()))) ?? null;
+    return this.enemies.find((actor) => actor.drawn && actor.alive && actor.meshes.includes(mesh) && this.shown(actor)) ?? null;
   }
 
   /** The party member whose body this mesh belongs to, standing, or null: a click on one selects it. */

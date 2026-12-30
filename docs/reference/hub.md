@@ -90,6 +90,19 @@ default unmoved, and the hub started on it: a set plays the commit it begins on,
 A set stopped, or cut short by a restart, goes on with `POST /tasks/<id>/play { by }` or `POST /resume { by }`; its starts already played
 are read from their logs.
 
+## A network trained
+
+`POST /trainings { by, environment, seed, decisions }` trains on main's commit an environment of `research/minds/environments/`
+([the guide](../recipes/training.md)), in turns of about half an hour with the queue's other jobs between.
+
+1. What the learner began as is read first, beside its preset's own chooser: `twins` says how many bouts ended the same, and
+   any that did not is a fault of the environment.
+2. `GET /trainings/<id>` gives the decisions made, the trainer's last lines and a reading a policy kept (every `keep` decisions),
+   each on the same `starts`. Its log is under `.tmp/trainings/`.
+3. `DELETE /trainings/<id> { by }` stops it and `POST /trainings { by, id, decisions }` goes on with it, to more decisions where given.
+4. The best of several readings is partly luck. `POST /trainings { by, id, more: { <decisions>: <starts> } }` reads a policy again
+   on more starts, the first of them those it was read on, so only the rest are new. 0 names what the learner began as.
+
 ## What an opponent costs
 
 The foe-pressure estimate, measured in bouts and fitted (`GET /tasks/pressure`):
@@ -112,6 +125,11 @@ starts (`"1112,1147"`), with a Warrior `mind`, his `skills`, the `party`'s Comma
 wanted; `places: true` keeps each decision's places beside a body lying, the ways there and how each body
 lies. A run still fighting after 180 s is incomplete. `single`, `cover` and `arena` are controls and are
 never counted with the clears. Versions are compared on the same starts, start by start.
+
+`POST /tasks/robbed { by, seeds, layouts?, hp?, dead?, tree? }` plays the Robbed Crypt, each seed in each layout, and says how each start ended,
+which areas he saw and the longest time with nobody hurt and no new floor seen; 60 s of that is stuck. `hp` gives the hero enough life to reach
+the far end. `dead` (0 to 2) is how many lie among the tombs and get up; of all who lie, the log says how many were stirred and were up
+within 30 s. It is asked of a change to how a level is laid out or explored.
 
 **Several changes are read from one set** with `changes: [{ name, mind?, skills?, party? }]`, each what it sets
 of the `mind`, `skills` or `party` the request gives whole. Each is on in half the starts and balanced against the others, by a

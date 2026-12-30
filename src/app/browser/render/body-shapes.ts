@@ -12,7 +12,9 @@ import type { Scene } from "@babylonjs/core/scene.js";
 import { loadArtAssets } from "./art-assets.ts";
 import type { DrawnBody, DrawnSegment } from "./drawn-body.ts";
 import { carriedFrame } from "../../../core/bodies/build/rigid.ts";
-import { localDirection, localPoint, type CarriedSpec, type SegmentFrame, type ShapeSpec } from "../../../core/bodies/spec/body.ts";
+import {
+  localDirection, localPoint, type CarriedSpec, type ItemSpec, type SegmentFrame, type ShapeSpec,
+} from "../../../core/bodies/spec/body.ts";
 import { convexHull } from "../../../core/bodies/spec/hull.ts";
 import { length, normalize, sub } from "../../../core/bodies/spec/vec.ts";
 import { acos } from "../../../core/math/real.ts";
@@ -239,6 +241,35 @@ function carriedMaterial(name: string, substance: keyof typeof CARRIED, scene: S
   return material;
 }
 
+/** What `shape` of `item` is made of: the part a hand closes on is of wood, whatever the rest is. */
+const madeOf = (item: ItemSpec, shape: ShapeSpec): keyof typeof CARRIED =>
+  item.substance === "metal" && !(shape.kind === "capsule" && shape.radius.value === item.grip?.value) ? "metal" : "wood";
+
+/** An item's own frame, where nobody holds it. */
+const OWN_FRAME: SegmentFrame = { origin: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
+
+/** Draw `item` where nobody holds it, in its own frame on `parent`. */
+export function drawItem(item: ItemSpec, parent: TransformNode, scene: Scene): BodyShapes {
+  const materials = new Map<string, PBRMaterial>();
+  const meshes = [...item.shapes, ...(item.contacts ?? []).map(({ shape }) => shape)].map((shape, i) => {
+    const mesh = shapeMesh(`${parent.name}.${i}`, OWN_FRAME, shape, scene, "flat");
+    const substance = madeOf(item, shape);
+    let material = materials.get(substance);
+    if (!material) materials.set(substance, material = carriedMaterial(`${parent.name}.${substance}`, substance, scene));
+    mesh.parent = parent;
+    mesh.material = material;
+    return mesh;
+  });
+  groundFaces(meshes);
+  return {
+    meshes,
+    dispose() {
+      for (const mesh of meshes) mesh.dispose(false, false);
+      for (const material of materials.values()) material.dispose(false, true);
+    },
+  };
+}
+
 /**
  * Draw what `built`'s hands hold, as the solver has it: each segment's rigid body is its own shape
  * with its natural regions and carried items (`rigidOf`); carried items and their regions are drawn here.
@@ -254,9 +285,7 @@ export function drawCarried(built: DrawnBody, scene: Scene): BodyShapes {
       const owner = segment.rigid.owners[i + 1]!;
       if (owner.kind !== "carried" && owner.kind !== "carried-region") return;
       const { item } = owner.carried;
-      // The part a hand closes on is of wood, whatever the rest is.
-      const gripped = shape.kind === "capsule" && shape.radius.value === item.grip?.value;
-      const substance = item.substance === "metal" && !gripped ? "metal" : "wood";
+      const substance = madeOf(item, shape);
       let material = materials.get(substance);
       if (!material) {
         material = carriedMaterial(`${built.spec.model}.view.carried.${substance}`, substance, scene);

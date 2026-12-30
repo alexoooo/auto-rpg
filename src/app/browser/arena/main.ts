@@ -2,7 +2,6 @@ import { PlaybackSpeed } from "../ui/playback-speed.ts";
 import { Engine } from "@babylonjs/core/Engines/engine.js";
 // `scene.createPickingRay` is this module's patch: without it the build compiles and the ray is missing.
 import "@babylonjs/core/Culling/ray.js";
-import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { HUMAN_HASTE, hasteText } from "../../../core/bodies/human/attributes.ts";
 import type { SkeletonArt } from "../../../core/bodies/human/skeleton-art.ts";
 import { CHARACTERS, characterNamed, type BodyModel } from "../../../core/bodies/models.ts";
@@ -10,6 +9,7 @@ import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import type { Vec3 } from "../../../core/quantity.ts";
 import { isRefused } from "../../../core/refusal.ts";
 import { appearanceFor, type Appearance } from "../../../game/appearance/appearance.ts";
+import { wornBy } from "../../../game/appearance/models.ts";
 import { duelBody, duelFighters, duelSpec, entryRules, SIDES, type DuelRecipe } from "../../../game/arena/duel.ts";
 import { endingText, endRuleOf, GAME_ENDS } from "../../../game/arena/end-rule.ts";
 import type { Verdict } from "../../../game/arena/fight.ts";
@@ -83,9 +83,9 @@ import { arenaViewSearch, cameraFocuses, normalizeArenaView, readArenaView, type
  * pause on choice, the bout holds at the step where their side has a new one (`choiceWatch`), so a
  * bout plays turn by turn, its orders on its tape.
  *
- * The bout is heard until its verdict: each body's touches and its air
- * (`src/game/audio/body-sounds.ts`), and what a blow takes off (`debrisCues`). The verdict silences
- * it with the cues not played yet, so what decides the bout is not heard.
+ * The bout is heard for as long as it plays, its verdict's aftermath with it, so the blow that
+ * decides it is heard and the fall after it: each body's touches and its air
+ * (`src/game/audio/body-sounds.ts`), and what a blow takes off (`debrisCues`).
  *
  * Setup owns `#curtain`, pause owns `#pause-menu`, the verdict is `#bout-end`.
  *
@@ -222,8 +222,6 @@ class ArenaPage {
   private shownTime = 0;
   /** Whether the next frame drawn is the first after a pause in drawing: it takes no time. */
   private firstFrame = true;
-  /** Where a body's air is heard, written again for each. */
-  private readonly airAt = new Vector3();
 
   constructor(context: ScreenContext, entry: Contenders | null, world: ArenaWorld, reel: PlayedReel | null) {
     this.context = context;
@@ -266,6 +264,7 @@ class ArenaPage {
     context.own(() => context.remember(this.setupAddress()));
 
     this.audio = new GameAudio({ mount: this.need("arena-sound") });
+    this.need("arena-sound").append(context.music.control);
     context.own(() => this.audio.dispose());
     this.cast = new BoutCast(scene, shadows);
     context.own(() => this.cast.dispose());
@@ -459,6 +458,7 @@ class ArenaPage {
     this.show("bout-end", false);
     this.show("curtain", true);
     this.screen = "setup";
+    this.context.music.play("calm");
     for (const side of SIDES) this.sides[side].show(this.matchup[side]);
   }
 
@@ -537,7 +537,7 @@ class ArenaPage {
     this.hud.showChoosing(this.choosing);
     this.hud.frame.pauseButton.hidden = !this.bout || decided;
     this.hud.frame.showPaused(this.paused);
-    this.audio.setActive(!this.paused && this.bout !== null && !decided);
+    this.audio.setActive(!this.paused && this.bout !== null);
     this.sync();
     this.requestFrame();
   }
@@ -626,7 +626,7 @@ class ArenaPage {
     const bout: Bout = { link, recipe, specs, person, news: null, damage, inspected: { left: null, right: null } };
     this.bout = bout;
     this.listen(bout);
-    this.cast.draw(link, specs, new Map(dressers));
+    this.cast.draw(link, specs, new Map(dressers), bySeat((side) => wornBy(duelBody(recipe, side).character)));
     if (given) this.overlay = trialOverlay(this.arena.scene);
     this.rig.reset();
     this.applyView();
@@ -651,7 +651,6 @@ class ArenaPage {
         if (inspected) bout.inspected[side] = read[side](inspected);
       }
       this.flashes.add(hits ?? []);
-      for (const cue of duel.cues) this.audio.cue(cue);
       if (duel.trace) this.overlay?.add(duel.trace);
       if (held) this.setPaused(true, "choice");
       if (this.paused || duel.done) this.requestFrame();
@@ -660,6 +659,10 @@ class ArenaPage {
       if (this.bout === bout) this.bootNote.textContent = `The bout stopped: ${message}`;
     };
     bout.link.listen({ news, fault });
+    const hear = ({ duel }: StageNews, due: number): void => {
+      if (this.bout === bout && duel) this.audio.hear(duel, due);
+    };
+    bout.link.listen({ early: () => this.audio.early, news: hear });
   }
 
   /** Shows the fight's screen for `bout`: its HUD, with each side's mind, and the reel's line where it plays the trial `given`. */
@@ -682,6 +685,7 @@ class ArenaPage {
     this.show("bout-end", false);
     this.setPaused(false);
     this.screen = "fight";
+    this.context.music.play("fight");
   }
 
   private showControl(): void {
@@ -984,7 +988,6 @@ class ArenaPage {
     const decided = verdict ? `${verdict.winner ? `${this.matchupLabel(verdict.winner)} ` : ""}${endingText(verdict.ending)} · ` : "";
     this.need("bout-ending").textContent = `${trial.condition} · ${decided}${news.clock.toFixed(1)} s`;
     this.show("bout-end", true);
-    this.audio.setActive(false);
     this.hud.frame.pauseButton.hidden = true;
     if (reel.auto && !last) this.playNextSoon(reel);
   }
@@ -998,7 +1001,7 @@ class ArenaPage {
     this.need("bout-verdict").textContent = winner ? `${ARENA_SIDES[winner].label} wins${winner === this.you ? " (you)" : ""}` : "Draw";
     this.need("bout-ending").textContent = `${winner ? `${this.matchupLabel(winner)} ` : ""}${endingText(ending)} · ${time.toFixed(1)} s`;
     this.show("bout-end", true);
-    this.audio.setActive(false);
+    this.context.music.play("calm");
   }
 
   private readonly requestFrame = (): void => {
@@ -1043,7 +1046,7 @@ class ArenaPage {
     }
   };
 
-  /** Poses `bout`'s bodies at the moment drawn, which is its newest frame where the world is `still`, and plays their air. */
+  /** Poses `bout`'s bodies at the moment drawn, which is its newest frame where the world is `still`. */
   private drawBout(bout: Bout, still: boolean): void {
     const { link, news } = bout;
     const received = link.received();
@@ -1052,8 +1055,6 @@ class ArenaPage {
     const newest = link.newest;
     this.pose(still ? { from: newest, to: newest, share: 1 } : link.between(now));
     if (this.running && !news?.verdict && !news?.done) this.arena.drawing?.sample(this.shownTime, this.speed.scale, received.ms, now);
-    if (still || !bout.news) return;
-    for (const { side, speed, at } of bout.news.air) this.audio.swish(side, speed, this.airAt.set(at[0], at[1], at[2]));
   }
 
   /** Takes `steps` steps in the worker, then draws the newest, as a hidden tab needs. */

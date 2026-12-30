@@ -1,6 +1,6 @@
 import { lowsOf } from "../../control/ground.ts";
 import characters from "../../../assets/characters/characters.json" with { type: "json" };
-import { BODY_MODELS, plainSpec, type BodyModel } from "../../core/bodies/models.ts";
+import { characterNamed, CHARACTERS, plainSpec, type BodyModel } from "../../core/bodies/models.ts";
 import { deepFreeze } from "../../core/state.ts";
 import { frameOf } from "../../core/bodies/spec/body.ts";
 import type { BodySpec } from "../../core/bodies/spec/body.ts";
@@ -22,8 +22,12 @@ const ENTRIES: Readonly<Record<BodyModel, {
   readonly crypt?: { readonly hero?: boolean; readonly radius?: number };
 }>> = characters.bodies;
 
-/** **The bodies a party can be of**, in their file's order: whom the setup offers as the hero and the companions. */
-export const HEROES: readonly BodyModel[] = Object.freeze(BODY_MODELS.filter((model) => ENTRIES[model].crypt?.hero));
+/** What a character's entry says of the Crypt: whether it is only ever a foe there. */
+const FOES: Readonly<Record<string, { readonly model: string; readonly foe?: boolean }>> = characters.characters;
+
+/** **The characters a party can be of**, in their file's order: whom the setup offers as the hero and the companions. */
+export const HERO_CHARACTERS: readonly string[] =
+  Object.freeze(CHARACTERS.filter((name) => ENTRIES[characterNamed(name).model].crypt?.hero && !FOES[name]!.foe));
 
 /** How far `spec`'s colliders reach from its centre in the floor's plane, m: `docs/reference/reptile.md#encounters`. */
 const reachOf = (spec: BodySpec): number => Math.max(...spec.segments.flatMap(s =>

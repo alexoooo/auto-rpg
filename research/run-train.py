@@ -66,6 +66,7 @@ parser.add_argument('--config', required=True)
 parser.add_argument('--output', required=True)
 parser.add_argument('--algo', choices=('ppo', 'sac'), default='ppo')
 parser.add_argument('--steps', type=int, default=20_000_000, help='decisions to train')
+parser.add_argument('--minutes', type=float, default=math.inf, help='the run ends, short of its steps, with the chunk these are spent in: --resume goes on')
 parser.add_argument('--keep', type=int, default=1_000_000, help='decisions between the policies kept')
 parser.add_argument('--hidden', type=int, default=256)
 parser.add_argument('--rollout', type=int, default=256, help="PPO: decisions each environment gathers per update, a resumed model's too; both: a chunk is 8 of these")
@@ -415,7 +416,7 @@ try:
     chunk = options.rollout * envs.num_envs * 8
     if not squashed: model._setup_learn(options.steps, reset_num_timesteps=False)
     log = (output / 'train.log').open('a')
-    while done < options.steps:
+    while done < options.steps and time.monotonic() - started < options.minutes * 60:
         held = model.num_timesteps < critic_until
         if not held and layers is not None:
             envs.training = True

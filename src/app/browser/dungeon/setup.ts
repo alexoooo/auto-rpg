@@ -1,5 +1,6 @@
 import { characterNamed } from "../../../core/bodies/models.ts";
-import { HERO_CHARACTERS, linkedCompanions, partyCharacter, RunPlayers } from "./run-players.ts";
+import { HERO_CHARACTERS } from "../../../game/dungeon/actors.ts";
+import { linkedCompanions, partyCharacter, RunPlayers } from "./run-players.ts";
 import { COMMANDERS } from "../../registration/commanders.ts";
 import type { CommanderEntry } from "../../../minds/command/commander.ts";
 import { need as find } from "../dom.ts";
@@ -7,40 +8,23 @@ import { publicAssetUrl } from "../asset-url.ts";
 import type { ScreenContext } from "../ui/screen.ts";
 import { isSeed } from "../../../core/math/random.ts";
 import { HERO_ID, RUN_COMMANDERS } from "../../../game/dungeon/run.ts";
-import { REFERENCE_BATTLE } from "../../../game/dungeon/reference.ts";
-
-export type DungeonScenario = "generated" | "reference" | "random-crypt";
+import { LAYOUTS, type LayoutName } from "../../../game/dungeon/robbed/robbed-crypt.ts";
+import { SCENARIOS, scenarioNamed, type DungeonScenario, type LevelChoices } from "./scenarios.ts";
 
 /** A seed drawn at random. */
 export const randomSeed = (): number => crypto.getRandomValues(new Uint32Array(1))[0];
 /** Whether `text`, as a person types a seed or a link carries it, is one: ten digits at most, naming a seed (`isSeed`). */
 export const isSeedText = (text: string): boolean => /^\d{1,10}$/.test(text) && isSeed(Number(text));
 
-/** The scenario `text` names, as the scene's menu and the address write it. */
-export function scenarioOf(text: string): DungeonScenario {
-  if (text === "generated" || text === "reference" || text === "random-crypt") return text;
-  throw new Error(`unknown crypt scenario ${JSON.stringify(text)}`);
-}
-
-/** Whether a scenario is drawn with the reference chamber's look, in place of the generated level's. */
-export function usesReferenceLook(scenario: DungeonScenario): boolean {
-  switch (scenario) {
-    case "generated": return false;
-    case "reference": case "random-crypt": return true;
-    default: {
-      const never: never = scenario;
-      throw new Error(`unknown crypt scenario ${JSON.stringify(never)}`);
-    }
-  }
-}
-
 /** The Dungeon's start panel: what a person chose before the run (`dungeonSetup`). */
 export interface DungeonSetup {
   readonly seedInput: HTMLInputElement;
-  /** The value of the input checked in `group`. */
-  choice(group: HTMLElement): string;
   readonly players: RunPlayers;
-  readonly scenario: HTMLFieldSetElement;
+  /** The level chosen, and what is chosen of it where it can be laid out in more ways than one. */
+  readonly scenario: DungeonScenario;
+  readonly choices: LevelChoices;
+  /** Writes the level, its layout and its quality to `url`, each only where it means something. */
+  writeLevel(url: URL): void;
   readonly quality: HTMLSelectElement;
   readonly partyCommander: HTMLSelectElement;
   readonly enemyCommander: HTMLSelectElement;
@@ -84,16 +68,24 @@ function dungeonSetup(context: ScreenContext): DungeonSetup {
   }
   const companions = linkedCompanions(setupQuery);
   companionCount.querySelector<HTMLInputElement>(`input[value="${companions.length}"]`)!.checked = true;
-  const scenario = need<HTMLFieldSetElement>("dungeon-scene");
+  const scenes = need<HTMLFieldSetElement>("dungeon-scene");
   const quality = need<HTMLSelectElement>("dungeon-quality");
-  const requestedScene = setupQuery.get("scene");
-  const initialScene = requestedScene === "reference" || requestedScene === "random-crypt" ? requestedScene : "generated";
-  scenario.querySelector<HTMLInputElement>(`input[value="${initialScene}"]`)!.checked = true;
+  const layout = need<HTMLSelectElement>("dungeon-layout");
+  scenes.querySelector<HTMLInputElement>(`input[value="${scenarioNamed(setupQuery.get("scene")) ?? "generated"}"]`)!.checked = true;
   quality.value = setupQuery.get("quality") === "reduced" ? "reduced" : "high";
-  quality.parentElement!.hidden = !usesReferenceLook(initialScene);
-  const battle = () => choice(scenario) === "reference" ? REFERENCE_BATTLE : null;
+  const dead = need<HTMLSelectElement>("dungeon-dead");
+  dead.value = setupQuery.get("dead") === "2" ? "2" : "0";
+  const linkedLayout = setupQuery.get("layout");
+  layout.value = linkedLayout !== null && Object.hasOwn(LAYOUTS, linkedLayout) ? linkedLayout : "cut";
+  const scenario = (): DungeonScenario => scenarioNamed(choice(scenes))!;
+  const showLevelFields = () => {
+    const { crypt, layouts } = SCENARIOS[scenario()];
+    quality.parentElement!.hidden = !crypt;
+    for (const field of [layout, dead]) field.parentElement!.hidden = !layouts;
+  };
+  showLevelFields();
   const roster = need("run-players");
-  let players = new RunPlayers(roster, setupQuery, battle());
+  let players = new RunPlayers(roster, setupQuery, SCENARIOS[scenario()].terms);
   players.show(linkedHero, companions);
   const updateParty = () => {
     const hero = choice(heroChoices);
@@ -107,7 +99,7 @@ function dungeonSetup(context: ScreenContext): DungeonSetup {
   // The link can override the level's Commander with any registered kind that leads that side.
   const partyCommander = need<HTMLSelectElement>("party-commander");
   const enemyCommander = need<HTMLSelectElement>("enemy-commander");
-  const defaults = () => ({ party: players.battle?.party ?? RUN_COMMANDERS.party, enemies: RUN_COMMANDERS.enemies });
+  const defaults = () => players.terms.battle ?? RUN_COMMANDERS;
   const unknownCommanders: string[] = [];
   const sides = [[partyCommander, "party"], [enemyCommander, "enemies"]] as const;
   for (const [select, side] of sides) {
@@ -125,16 +117,17 @@ function dungeonSetup(context: ScreenContext): DungeonSetup {
   }
   const unread = [...players.unread, ...unknownCommanders];
   if (unread.length > 0) Object.assign(need("setup-error"), { hidden: false, textContent: unread.join(" ") });
-  // Keep a battle's edits when switching away and back, including a deliberate choice to lead it by hand.
-  const drafts = new Map<typeof players.battle, { players: RunPlayers; party: string }>();
-  scenario.addEventListener("change", () => {
-    quality.parentElement!.hidden = !usesReferenceLook(scenarioOf(choice(scenario)));
-    const next = battle();
-    if (next === players.battle) return;
-    drafts.set(players.battle, { players, party: partyCommander.value });
+  // Keep a level's edits when switching away and back, including a deliberate choice to lead it by hand.
+  const drafts = new Map<typeof players.terms, { players: RunPlayers; party: string; enemies: string }>();
+  scenes.addEventListener("change", () => {
+    showLevelFields();
+    const next = SCENARIOS[scenario()].terms;
+    if (next === players.terms) return;
+    drafts.set(players.terms, { players, party: partyCommander.value, enemies: enemyCommander.value });
     const draft = drafts.get(next);
     players = draft?.players ?? new RunPlayers(roster, new URLSearchParams(), next);
     partyCommander.value = draft?.party ?? defaults().party.kind;
+    enemyCommander.value = draft?.enemies ?? defaults().enemies.kind;
     updateParty();
   });
   const writeCommanders = (url: URL) => {
@@ -144,16 +137,33 @@ function dungeonSetup(context: ScreenContext): DungeonSetup {
     }
   };
 
+  const writeLevel = ({ searchParams }: URL) => {
+    const { crypt, layouts } = SCENARIOS[scenario()];
+    const written = {
+      scene: crypt ? scenario() : null,
+      quality: crypt ? quality.value : null,
+      layout: layouts ? layout.value : null,
+      dead: layouts && dead.value !== "0" ? dead.value : null,
+    };
+    for (const [key, value] of Object.entries(written)) {
+      if (value === null) searchParams.delete(key);
+      else searchParams.set(key, value);
+    }
+  };
+
   context.own(() => {
     const url = new URL(location.href);
     players.write(url.searchParams);
     writeCommanders(url);
     url.searchParams.set("seed", seedInput.value);
-    url.searchParams.set("scene", choice(scenario));
-    url.searchParams.set("quality", quality.value);
+    writeLevel(url);
     context.remember(url.href);
   });
-  return { seedInput, choice, get players() { return players; }, scenario, quality, partyCommander, enemyCommander, writeCommanders };
+  return {
+    seedInput, get players() { return players; }, get scenario() { return scenario(); },
+    get choices() { return { layout: layout.value as LayoutName, dead: Number(dead.value) }; },
+    writeLevel, quality, partyCommander, enemyCommander, writeCommanders,
+  };
 }
 
 /** The 3D runtime is acquired on Start and kept for this screen's retries. */

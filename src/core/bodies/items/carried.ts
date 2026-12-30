@@ -10,8 +10,11 @@ import { pairedSegment, type Side, SIDES } from "../bilateral.ts";
 /** **Every item a hand can hold**, by the name a loadout gives it: a new one is its definition (`ItemSpec`) and a row here. */
 const ITEMS = deepFreeze({ club: woodenClub(), buckler: buckler(), sword: shortSword() });
 
-/** What a hand holds: an item, by its name among `ITEMS`, or nothing. */
-export type Carried = "empty" | keyof typeof ITEMS;
+/** An item, by its name among `ITEMS`. */
+export type Item = keyof typeof ITEMS;
+
+/** What a hand holds: an item, or nothing. */
+export type Carried = "empty" | Item;
 
 /** Everything a hand can hold, nothing first: what the loadouts, the pickers and the labs offer. */
 export const CARRIED: readonly Carried[] = Object.freeze(["empty", ...Object.keys(ITEMS) as (keyof typeof ITEMS)[]]);

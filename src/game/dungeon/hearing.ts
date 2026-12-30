@@ -1,7 +1,7 @@
-import { Vector3 } from "../../core/math/vector.ts";
-import { airOf, hearTouches } from "../audio/body-sounds.ts";
+import { airOf, hearTouches, type Air } from "../audio/body-sounds.ts";
 import type { SoundCue, SoundPoint } from "../audio/cues.ts";
 import type { BuiltBody } from "../../core/bodies/build/build-body.ts";
+import { wornBy, type Clothing } from "../appearance/models.ts";
 import { cellKey } from "./map.ts";
 import type { DungeonActor, DungeonRun } from "./run.ts";
 
@@ -21,20 +21,18 @@ import type { DungeonActor, DungeonRun } from "./run.ts";
  * only reads: a run with it is the same run.
  */
 interface RunHearing {
-  /**
-   * The air of each body the party sees, now: its key, its fastest point's speed, m/s, and where
-   * that point is.
-   */
-  airs(given: (id: string, speed: number, at: SoundPoint) => void): void;
+  /** The air of the bodies the party sees, now (`airOf`). */
+  airs(): Air[];
   dispose(): void;
 }
 
-/** A built body of the run as its hearing keeps it: its actor's id, its body, the actor, and its air (`airOf`). */
+/** A built body of the run as its hearing keeps it: its actor's id, its body, what it has on, the actor, and its air (`airOf`). */
 interface HeardActor {
   readonly id: string;
   readonly built: BuiltBody;
+  readonly wears: Clothing;
   readonly actor: DungeonActor;
-  readonly air: (at: Vector3) => number;
+  readonly air: () => Air[];
 }
 
 /** Hear `run`: `heard` is given the cue of each touch of a body the party sees. */
@@ -47,21 +45,18 @@ export function hearRun(run: DungeonRun, heard: (cue: SoundCue) => void): RunHea
     for (const actor of run.actors) if (actor.fighter) built++;
     if (built === bodies.length) return;
     touches?.dispose();
-    bodies = run.actors.flatMap((actor) =>
-      actor.fighter ? [{ id: actor.id, built: actor.fighter.built, actor, air: airOf(actor.fighter.built) }] : []);
+    bodies = run.actors.flatMap((actor): HeardActor[] => {
+      if (!actor.fighter) return [];
+      const heard = { id: actor.id, built: actor.fighter.built, wears: wornBy(actor.character.config.character) };
+      return [{ ...heard, actor, air: airOf(heard) }];
+    });
     touches = hearTouches(run.world, bodies, (cue, touch) => { if (seen(touch.of.body.actor.feet())) heard(cue); });
   };
   listen();
   // After the run's planning, which builds: a body is heard from the step it is built in.
   const listening = run.world.beforeStep(listen);
-  const at = new Vector3();
   return {
-    airs(given) {
-      for (const { id, actor, air } of bodies) {
-        if (!seen(actor.feet())) continue;
-        given(id, air(at), at);
-      }
-    },
+    airs: () => bodies.flatMap(({ actor, air }) => seen(actor.feet()) ? air() : []),
     dispose() {
       listening.dispose();
       touches?.dispose();

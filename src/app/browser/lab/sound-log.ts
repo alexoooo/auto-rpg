@@ -1,9 +1,11 @@
-import { Vector3 } from "../../../core/math/vector.ts";
-import { airOf, hearTouches } from "../../../game/audio/body-sounds.ts";
-import { impactCue, substanceOf, voiceOf, type SoundCue, type SoundPoint } from "../../../game/audio/cues.ts";
+import type { Vector3 } from "../../../core/math/vector.ts";
+import { airOf, hearTouches, type Air } from "../../../game/audio/body-sounds.ts";
+import { impactCue, soundsOf, substanceOf, type SoundCue } from "../../../game/audio/cues.ts";
 import type { CommandedBody } from "../../../minds/seat/hosted-body.ts";
 import type { BuiltBody, BuiltSegment } from "../../../core/bodies/build/build-body.ts";
 import { contactMass } from "../../../core/bodies/build/contact-mass.ts";
+import { isBodyModel, modelCharacter } from "../../../core/bodies/models.ts";
+import { BARE, wornBy, type Clothing } from "../../../game/appearance/models.ts";
 import type { World } from "../../../core/world/world.ts";
 import { CATCH_UP_MS } from "../../../game/lab/player.ts";
 
@@ -24,15 +26,15 @@ import { CATCH_UP_MS } from "../../../game/lab/player.ts";
 export interface SoundLog {
   /** `cue` sounded at `time`, s. */
   note(time: number, cue: SoundCue): void;
-  /** The body's air at `time`: its fastest point's speed, m/s, and where it is. */
-  air(time: number, speed: number, at: SoundPoint): void;
+  /** The body's air at `time` (`airOf`). */
+  air(time: number, air: readonly Air[]): void;
   /**
    * What is heard as the time shown goes from `last` to `now`: the cues noted after `last`, and
    * after `now` less what one page frame plays (`CATCH_UP_MS`), up to `now`. None going back.
    */
   passed(last: number, now: number): readonly SoundCue[];
-  /** The air at `time`, or null if that step's is not held. */
-  airAt(time: number): { readonly speed: number; readonly at: SoundPoint } | null;
+  /** The air at `time`; none if that step's is not held. */
+  airAt(time: number): readonly Air[];
 }
 
 /** The cues a log holds, the latest: a numeric setting, many times what the longest recording sounds of. */
@@ -44,21 +46,17 @@ export function createSoundLog(dt: number, seconds: number): SoundLog {
   const slots = Math.round(seconds / dt);
   // The air's ring: a step's slot is its step's number, and holds its time, so one rolled past reads as not held.
   const times = new Float64Array(slots).fill(NaN);
-  const speeds = new Float64Array(slots);
-  const xs = new Float64Array(slots);
-  const zs = new Float64Array(slots);
+  const airs: (readonly Air[] | undefined)[] = new Array(slots);
   const slotOf = (time: number): number => ((Math.round(time / dt) % slots) + slots) % slots;
   return {
     note(time, cue) {
       cues.push({ time, cue });
       if (cues.length > CAPACITY) cues.shift();
     },
-    air(time, speed, at) {
+    air(time, air) {
       const slot = slotOf(time);
       times[slot] = time;
-      speeds[slot] = speed;
-      xs[slot] = at.x;
-      zs[slot] = at.z;
+      airs[slot] = air;
     },
     passed(last, now) {
       const from = Math.max(last, now - CATCH_UP_MS / 1000);
@@ -66,13 +64,16 @@ export function createSoundLog(dt: number, seconds: number): SoundLog {
     },
     airAt(time) {
       const slot = slotOf(time);
-      return Math.abs(times[slot]! - time) < dt / 2 ? { speed: speeds[slot]!, at: { x: xs[slot]!, z: zs[slot]! } } : null;
+      return Math.abs(times[slot]! - time) < dt / 2 ? airs[slot]! : [];
     },
   };
 }
 
 /** What the lab's body is keyed by in a cue, and its air by. */
-export const LAB_BODY = "body";
+const LAB_BODY = "body";
+
+/** What one of the lab's bodies is heard to wear: its model's own character's clothing, whatever the page shows it in. */
+const wears = ({ spec: { model } }: BuiltBody): Clothing => isBodyModel(model) ? wornBy(modelCharacter(model)) : BARE;
 
 /** What a body a scenario puts beside the lab's is keyed by. */
 const LAB_OTHER = "other";
@@ -93,12 +94,11 @@ interface SoundLogging {
  */
 export function logSounds(world: World, body: CommandedBody, log: SoundLog): SoundLogging {
   const heard = (cue: SoundCue | null): void => { if (cue) log.note(body.commanded.view.time, cue); };
-  const own = { id: LAB_BODY, built: body.built };
+  const own = { id: LAB_BODY, built: body.built, wears: wears(body.built) };
   const touches = hearTouches(world, [own], heard);
-  const air = airOf(body.built);
-  const at = new Vector3();
-  const airing = world.afterStep(() => log.air(body.commanded.view.time, air(at), at));
-  return { heard, hears: (built) => hearTouches(world, [{ id: LAB_OTHER, built }], heard, [own]), dispose() {
+  const air = airOf(own);
+  const airing = world.afterStep(() => log.air(body.commanded.view.time, air()));
+  return { heard, hears: (built) => hearTouches(world, [{ id: LAB_OTHER, built, wears: wears(built) }], heard, [own]), dispose() {
     touches.dispose();
     airing.dispose();
   } };
@@ -114,6 +114,7 @@ export function shoveSound(built: BuiltBody): (segment: BuiltSegment, impulse: V
   return (segment, impulse, at) => {
     mass.update();
     const kg = mass.along(segment, [at.x, at.y, at.z], [impulse.x, impulse.y, impulse.z]);
-    return impactCue(`${LAB_BODY}:hand`, voiceOf("flesh", substanceOf(built, segment)), impulse.lengthSquared() / (2 * kg), at);
+    const met = { energy: impulse.lengthSquared() / (2 * kg), kg };
+    return impactCue(`${LAB_BODY}:hand`, soundsOf("flesh", substanceOf(built, segment)), met, at);
   };
 }

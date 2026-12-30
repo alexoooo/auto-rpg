@@ -1,5 +1,5 @@
 import { isTactical } from "../render/scene-profile.ts";
-import { CryptWeathering } from "./crypt-weathering.ts";
+import { CryptGround, CryptWeathering } from "./crypt-weathering.ts";
 import { sceneModel } from "../render/asset-cache.ts";
 import "@babylonjs/loaders/glTF/2.0/glTFLoader.js";
 import "@babylonjs/loaders/glTF/glTFFileLoader.js";
@@ -7,7 +7,9 @@ import "@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import { PointLight } from "@babylonjs/core/Lights/pointLight.js";
 import { SpotLight } from "@babylonjs/core/Lights/spotLight.js";
+import type { RenderTargetTexture } from "@babylonjs/core/Materials/Textures/renderTargetTexture.js";
 import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator.js";
 import { MaterialPluginBase } from "@babylonjs/core/Materials/materialPluginBase.js";
 import type { Material } from "@babylonjs/core/Materials/material.js";
@@ -23,12 +25,12 @@ import { REFERENCE_TORCHES } from "../../../game/dungeon/reference.ts";
 import type { DungeonWorld } from "./world.ts";
 import { CRYPT_LIGHT, fireColour } from "./lighting.ts";
 
-import type { CryptRoomPlan } from "../../../game/dungeon/crypt-plan.ts";
+import { hidesFloor, type CryptRoomPlan } from "../../../game/dungeon/crypt-plan.ts";
 import { assembleCryptKit } from "../environment/crypt-kit.ts";
 import type { TorchPlacement } from "../../../game/dungeon/dressing.ts";
 import type { Point } from "../../../game/dungeon/map.ts";
 import { cameraToward } from "../../../game/dungeon/bearing.ts";
-import { nearestLights } from "../render/burning-lights.ts";
+import { nearestTo } from "../render/burning-lights.ts";
 import { valueNoise } from "../render/glsl-noise.ts";
 
 export type ReferenceQuality = "high" | "reduced";
@@ -43,7 +45,8 @@ const DAMP_REACH = Object.freeze({ x: 3.8, z: 2.7 });
 /**
  * A torch's shadowing spot light, set by eye: `lift` m above its light, aimed out along its facing
  * and `down`, its cone `cone` rad wide and falling off by `exponent`, reaching `range` m, its
- * shadow drawn from `near` to `far` m, once in `every` frames: of what throws one, only a door moves.
+ * shadow drawn from `near` to `far` m, once in `every` frames: of what throws one, only a door moves. A fire on the floor has a
+ * light in its place that falls all round.
  */
 const TORCH_SHADOW = Object.freeze({
   lift: .1,
@@ -116,8 +119,9 @@ class CryptDamp extends MaterialPluginBase {
   }
 }
 /** The shader predicate for `plan`'s walls between the camera at `cryptToward` and the floor: each side of a room, and each piece of a
- * passage's walls, where it faces away. A passage's stop at a room's wall, whose stones are cut or left whole with the room's. */
-export function cutawayShader({ map: { rooms }, placements }: CryptRoomPlan): string {
+ * passage's walls or of a wall inside a room's bounds, where it faces away. A passage's stop at a room's wall, whose stones are cut
+ * or left whole with the room's. A piece that faces the camera is cut too where it hides floor close behind it (`hidesFloor`). */
+export function cutawayShader({ map, placements }: CryptRoomPlan): string {
   // Overlapping cuts along one wall form one interval, keeping the shader proportional to wall runs rather than kit pieces.
   const strips = new Map<string, { turn: number; across: number; alongX: boolean; ranges: { from: number; to: number }[] }>();
   const cut = (turn: number, across: number, from: number, to: number) => {
@@ -129,7 +133,7 @@ export function cutawayShader({ map: { rooms }, placements }: CryptRoomPlan): st
     }
     strip.ranges.push({ from, to });
   };
-  const sides = rooms.map(({ min, max }) => ({ x: [min.x - 1.5, max.x + 1.5], z: [min.z - 1.5, max.z + 1.5] } as const));
+  const sides = map.rooms.map(({ min, max }) => ({ x: [min.x - 1.5, max.x + 1.5], z: [min.z - 1.5, max.z + 1.5] } as const));
   for (const { x: [west, east], z: [south, north] } of sides) {
     cut(0, south + .5, west, east);
     cut(Math.PI, north - .5, west, east);
@@ -141,10 +145,14 @@ export function cutawayShader({ map: { rooms }, placements }: CryptRoomPlan): st
     const alongX = Math.abs(Math.cos(turn)) > .5;
     const [along, across] = alongX ? [x, z] : [z, x];
     const reach = WIDE_PIECES.includes(piece) ? CUTAWAY.wide : CUTAWAY.along;
+    const face = { x: Math.round(x), z: Math.round(z), nx: Math.round(Math.sin(turn)), nz: Math.round(Math.cos(turn)) };
+    if (hidesFloor(map, face)) cut(Math.atan2(-face.nx, -face.nz), across, along - reach, along + reach);
     let [from, to] = [along - reach, along + reach];
     for (const side of sides) {
       const [run, depth] = alongX ? [side.x, side.z] : [side.z, side.x];
       if (across < depth[0] || across > depth[1]) continue;
+      const inside = across > depth[0] + .5 && across < depth[1] - .5 && along > run[0] + .5 && along < run[1] - .5;
+      if (inside) continue;
       if (along >= run[0] && along <= run[1]) to = from;
       else if (along < run[0]) to = Math.min(to, run[0]);
       else from = Math.max(from, run[1]);
@@ -232,8 +240,8 @@ interface ChamberLook {
   frontTorch(torch: TorchPlacement, azimuth: number): boolean;
   /** Its pieces set out from the loaded model, before its root is put back to game metres. */
   assemble(container: AssetContainer): void;
-  /** Its floor's material worn as its rooms are. */
-  weather(floor: Material): void;
+  /** Its floor's material worn as its rooms are, and the earth's under it. */
+  weather(floor: Material, earth: Material): void;
 }
 
 /** The reference chamber: one model placed whole, its two near walls cut by its bounds. */
@@ -259,8 +267,6 @@ export const REFERENCE_LOOK: ChamberLook = Object.freeze({
 
 /** A crypt of `plan`: the kit's pieces set out as the plan places them, each wall facing away from the camera cut. */
 export function cryptLook(plan: CryptRoomPlan): ChamberLook {
-  // A niche has a ledge for a fire to stand on; on a plain wall it hangs from a bracket.
-  const stands = ({ cell }: TorchPlacement) => plan.placements.some(p => p.piece === "niche" && p.x === cell.x && p.z === cell.z);
   return {
     model: "crypt-kit/kit.glb",
     // Its rooms are wider than the chamber, and most of its fires hang higher.
@@ -270,10 +276,13 @@ export function cryptLook(plan: CryptRoomPlan): ChamberLook {
     torches: plan.torches,
     damp: plan.damp,
     cutaway: cutawayShader(plan),
-    fitting: torch => stands(torch) ? "basket" : "bracket",
-    frontTorch: (torch, azimuth) => !stands(torch) && facesAway(torch.facing.x, torch.facing.z, azimuth),
+    fitting: ({ kind }) => kind === "bracket" ? "bracket" : "basket",
+    frontTorch: ({ kind, facing }, azimuth) => kind === "bracket" && facesAway(facing.x, facing.z, azimuth),
     assemble: (container) => { assembleCryptKit(container, plan.placements); },
-    weather: (floor) => { new CryptWeathering(floor, plan); },
+    weather: (floor, earth) => {
+      new CryptWeathering(floor, plan);
+      if (plan.track.length > 1) new CryptGround(earth, plan);
+    },
   };
 }
 
@@ -363,13 +372,13 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
   floor.bumpTexture=worn;
   maps.push(worn);
   new CryptDamp(floor,look.damp);
-  look.weather(floor);
   const rootMat=textured("reference.root","#c2ab8c");
   rootMat.roughness=1;
   rootMat.specularIntensity=STONE.dull;
   const earth=textured("reference.earth","#646a6c");
   earth.roughness=1;
   earth.specularIntensity=0;
+  look.weather(floor,earth);
   const moss=mossMaterial(scene,"crypt.moss",mossMap);
   // A coal's corners say how hot it is, past what a lit surface can show, so that it glows.
   const ember=flatStone(scene,"crypt.ember","#ffffff");
@@ -419,7 +428,7 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
       mesh.setEnabled(true);
       return mesh;
     });
-    const shade=look.fitting(torch) === "basket" ? [standingShade(scene,{...torch.flame,y:CUTAWAY.sill},FOOT_SHADE)] : [];
+    const shade=torch.kind === "niche" ? [standingShade(scene,{...torch.flame,y:CUTAWAY.sill},FOOT_SHADE)] : [];
     shades.push(...shade);
     return {torch,meshes:[scene.getMeshByName(`torch.flame.${i}`),...placed,...shade].filter(mesh=>mesh!==null)};
   });
@@ -465,10 +474,16 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
     Object.assign(toward, cameraToward(next));
     showFittings();
   };
-  const lights=torches.map((torch,i)=>{
-    const light=new SpotLight(`reference.shadow.${i}`,new Vector3(torch.light.x,torch.light.y+TORCH_SHADOW.lift,torch.light.z),
-      new Vector3(torch.facing.x,TORCH_SHADOW.down,torch.facing.z).normalize(),TORCH_SHADOW.cone,TORCH_SHADOW.exponent,scene);
-    light.diffuse=fireColour(torch,CRYPT_LIGHT);
+  /** A light that casts shadows, and the torch it is at. */
+  interface Lamp {
+    readonly light: PointLight | SpotLight;
+    readonly map: RenderTargetTexture;
+    at: TorchPlacement | null;
+  }
+  const lampOf=(round: boolean, i: number): Lamp=>{
+    const name=`reference.shadow.${round ? "floor" : "wall"}.${i}`;
+    const light=round ? new PointLight(name,Vector3.Zero(),scene)
+      : new SpotLight(name,Vector3.Zero(),Vector3.Down(),TORCH_SHADOW.cone,TORCH_SHADOW.exponent,scene);
     light.intensity=look.fire;
     light.range=TORCH_SHADOW.range;
     light.shadowMinZ=TORCH_SHADOW.near;
@@ -477,21 +492,43 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
     shadow.usePercentageCloserFiltering=true;
     shadow.bias=.001;
     shadow.normalBias=.018;
-    shadow.getShadowMap()!.refreshRate=TORCH_SHADOW.every;
+    const map=shadow.getShadowMap()!;
+    map.refreshRate=TORCH_SHADOW.every;
     // The ground throws no shadow, and neither does a flame.
     for(const mesh of scene.meshes)if(mesh instanceof Mesh && mesh.getTotalVertices() && mesh.isEnabled() && mesh.isVisible
       && !/^reference\.(floor|earth|moss)$|flame|-shade/.test(mesh.name))shadow.addShadowCaster(mesh);
     shadows.push(shadow);
-    return light;
-  });
-  // Lighting follows the viewed room.
+    return {light,map,at:null};
+  };
+  const moveTo=(lamp: Lamp, torch: TorchPlacement)=>{
+    const {light,map}=lamp;
+    lamp.at=torch;
+    light.position=new Vector3(torch.light.x,torch.light.y+TORCH_SHADOW.lift,torch.light.z);
+    if (light instanceof SpotLight) light.direction=new Vector3(torch.facing.x,TORCH_SHADOW.down,torch.facing.z).normalize();
+    light.diffuse=fireColour(torch,CRYPT_LIGHT);
+    map.resetRefreshCounter();
+  };
+  // The lamps go from torch to torch with the room that is viewed, and none is ever put out or lit: a stone's shader is made for the
+  // kind of light in each place, in the order they were lit, and the stone goes undrawn while it is made again.
+  const kinds=[true,false].map(round=>({round,torches:torches.filter(({kind})=>kind === "floor" === round)}))
+    .filter(({torches: those})=>those.length > 0);
+  const each=SHADOWING_TORCHES / kinds.length;
+  const groups=kinds.map(({round,torches: those})=>({
+    torches: those, lamps: Array.from({length:Math.min(each,those.length)},(_,i)=>lampOf(round,i)),
+  }));
+  const light=(x: number, z: number)=>{
+    for (const {torches: those,lamps} of groups) {
+      const nearest=nearestTo(those.map(({light: at})=>at),{x,z},lamps.length).map(i=>those[i]!);
+      const due=nearest.filter(torch=>!lamps.some(({at})=>at === torch));
+      for (const lamp of lamps) if (!lamp.at || !nearest.includes(lamp.at)) moveTo(lamp,due.shift()!);
+    }
+  };
+  if (torches[0]) light(torches[0].light.x,torches[0].light.z);
   const observer=scene.onBeforeRenderObservable.add(()=>{
     for (const shade of shades) shade.isVisible = !isTactical(scene);
     if (isTactical(scene)) return;
     const target=(scene.activeCamera as import("@babylonjs/core/Cameras/targetCamera.js").TargetCamera | null)?.getTarget();
-    if(!target)return;
-    const nearest=nearestLights(lights,{x:target.x,z:target.z},SHADOWING_TORCHES);
-    lights.forEach((light,i)=>light.setEnabled(nearest.includes(i)));
+    if(target)light(target.x,target.z);
   });
   showFittings();
   return {
@@ -503,7 +540,7 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
     dispose() {
       scene.onBeforeRenderObservable.remove(observer);
       shadows.forEach(shadow=>shadow.dispose());
-      lights.forEach(light=>light.dispose());
+      groups.forEach(({lamps})=>lamps.forEach(lamp=>lamp.light.dispose()));
       shades.forEach(shade=>shade.dispose(false,true));
       container.dispose();
       [...Object.values(materials), doorWood].forEach(material=>material.dispose(false,false));

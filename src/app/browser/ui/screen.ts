@@ -1,3 +1,5 @@
+import type { Music } from "../audio/music.ts";
+
 /** What a screen owns from acquisition until navigation (`screenLifetime`). */
 export interface ScreenLifetime {
   /** Aborted when the screen is left. */
@@ -41,6 +43,8 @@ export interface ScreenContext {
   readonly signal: AbortSignal;
   readonly autostart: boolean;
   readonly busy: boolean;
+  /** The page's music, whose mood the screen sets and whose volume it mounts. */
+  readonly music: Music;
   own(cleanup: () => void): void;
   navigate(href: string, options?: NavigationOptions): void;
   replace(href: string | URL): void;

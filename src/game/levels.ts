@@ -4,7 +4,7 @@ import type { BodyLevel } from "../core/bodies/muscle/driver.ts";
  * **Which bodies run themselves**: one rule for every fight with more bodies than fight at once.
  * A body with nothing to do and nobody near is `fixed`; any other is `full` in the fight and `limp`
  * out of it (`BodyLevel`, `src/core/bodies/muscle/driver.ts`). A body in the fight has nothing to do when
- * it waits; one out of it, once it has lain `settle` seconds.
+ * it has waited `pause` seconds, or is fixed and waits; one out of it, once it has lain `settle` seconds.
  *
  * **Somebody is near** a body when a body going somewhere (in the fight, at `full`, not waiting),
  * itself apart, is nearer than `company` if it is fixed and `clear` if it is not; or, for a body in
@@ -25,8 +25,8 @@ export interface LevelAsk {
   readonly at: { readonly x: number; readonly z: number };
   /** How long it has been out of the fight, for good, s; null while it is in it. */
   readonly out: number | null;
-  /** In the fight with nothing to do where it is: it may be fixed. */
-  readonly waiting: boolean;
+  /** How long it has been in the fight with nothing to do where it is, s; null while it has something to do. */
+  readonly waited: number | null;
 }
 
 /**
@@ -37,11 +37,19 @@ export interface LevelRule {
   readonly wake: number;
   readonly rest: number;
   /**
-   * The same two for a body going somewhere, m: a fixed body is let go with one nearer than
+   * The same two for a body going somewhere, m: a fixed body in the fight is let go with one nearer than
    * `company`, and fixed with every one beyond `clear`.
    */
   readonly company: number;
   readonly clear: number;
+  /**
+   * The same two where the fixed body lies out of the fight, m. It is as long as a body, and one that falls beside it has its limbs
+   * against it from farther off: under a body that does not give he cannot get up.
+   */
+  readonly beside: number;
+  readonly apart: number;
+  /** How long a body in the fight stands waiting before it may be fixed, s: long enough to come to rest, where it may be seen. */
+  readonly pause: number;
   /** How long a body out of the fight lies loose before it may be fixed, s: long enough for its fall to end. */
   readonly settle: number;
 }
@@ -54,7 +62,7 @@ const apart = (a: LevelAsk["at"], b: LevelAsk["at"]): number => {
 };
 
 /** Whether `body` is going somewhere: in the fight, at `full`, and not waiting. */
-const going = (body: LevelAsk): boolean => body.out === null && body.level === "full" && !body.waiting;
+const going = (body: LevelAsk): boolean => body.out === null && body.level === "full" && body.waited === null;
 
 /**
  * Whether anybody of `bodies` but `self` is near a body at `at` on `side`, in the fight or not, by
@@ -76,8 +84,9 @@ export function levelsOf(bodies: readonly LevelAsk[], rule: LevelRule): BodyLeve
   return bodies.map((body) => {
     const fighting = body.out === null;
     const fixed = body.level === "fixed";
-    const idle = fighting ? body.waiting : body.out! >= rule.settle;
-    const nearby = near(body.at, body.side, fighting, body, bodies, fixed ? rule.company : rule.clear, fixed ? rule.wake : rule.rest);
+    const idle = fighting ? body.waited !== null && (fixed || body.waited >= rule.pause) : body.out! >= rule.settle;
+    const [nearer, farther] = fighting ? [rule.company, rule.clear] : [rule.beside, rule.apart];
+    const nearby = near(body.at, body.side, fighting, body, bodies, fixed ? nearer : farther, fixed ? rule.wake : rule.rest);
     return idle && !nearby ? "fixed" : fighting ? "full" : "limp";
   });
 }

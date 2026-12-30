@@ -45,7 +45,7 @@ import { createMindLog, watchHolder, watchSkills, type MindLog } from "./mind-lo
 import { attackScenario } from "./attack-scenario.ts";
 import { locomotionScenario } from "./locomotion-scenario.ts";
 import { reachScenario } from "./reach-scenario.ts";
-import { createSoundLog, LAB_BODY, logSounds, type SoundLog } from "./sound-log.ts";
+import { createSoundLog, logSounds, type SoundLog } from "./sound-log.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import type { MindConfig } from "../../../minds/catalog/config.ts";
 import { treeData, loadData } from "../../catalog.ts";
@@ -446,9 +446,7 @@ export async function bootLab(address: LabAddress & { readonly scenario: Scenari
     audio.setActive(playing);
     if (time === null) return;
     if (playing) {
-      for (const cue of sounds.passed(current.heardTo, time)) audio.cue(cue);
-      const air = sounds.airAt(time);
-      if (air) audio.swish(LAB_BODY, air.speed, air.at);
+      audio.hear({ cues: sounds.passed(current.heardTo, time), air: sounds.airAt(time) });
     }
     current.heardTo = time;
   }

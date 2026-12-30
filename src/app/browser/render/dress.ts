@@ -8,7 +8,7 @@ import { dressSkeleton, loadSkeletonArt } from "./skeleton-skin.ts";
 import { dressBody, loadSkin } from "./skin.ts";
 import { loadArtAssets } from "./art-assets.ts";
 import { appearanceFor, type Appearance } from "../../../game/appearance/appearance.ts";
-import { LOOKS, wornBy, type ArtName } from "../../../game/appearance/models.ts";
+import { LOOKS, type ArtName } from "../../../game/appearance/models.ts";
 import type { HumanModel } from "../../../core/bodies/human/rig.ts";
 import { dressRobot } from "./robot-skin.ts";
 import type { SkinOptions, SkinView } from "./skin-view.ts";
@@ -23,10 +23,9 @@ export type Dresser = (built: DrawnBody, options: SkinOptions) => SkinView;
 /** Loads an art in `scene` as a dresser. */
 type Art = (scene: Scene, options: { readonly skeletonArt?: () => Promise<SkeletonArt> }) => Promise<Dresser>;
 
-/** A human's skin, its clothing as each instance says, else its body's (`wornBy`). */
+/** A human's skin, in the clothing each instance says. */
 const humanSkin = (skin: HumanModel): Art => (scene) => loadSkin(skin, scene)
-  .then(container => (built, { clothing, closure }) => dressBody(built, { skin, container, scene, closure,
-    clothing: clothing ?? wornBy(built.spec.model as BodyModel) }));
+  .then(container => (built, options) => dressBody(built, { ...options, skin, container, scene }));
 
 /** A creature drawn as one skinned mesh (`SKINNED_LOOKS`). */
 const skinned = (model: keyof typeof SKINNED_LOOKS): Art => (scene) => loadSkinnedArt(SKINNED_LOOKS[model])

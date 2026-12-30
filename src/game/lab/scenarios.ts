@@ -2,7 +2,7 @@ import { readViewSettings, viewSearch, type ViewSettings } from "../appearance/v
 import { appearanceFor, type Appearance } from "../appearance/appearance.ts";
 import { playHref } from "../route.ts";
 import { wornBy } from "../appearance/models.ts";
-import { HUMANOID_MODELS, modelLabel, modelSpec, type BodyModel } from "../../core/bodies/models.ts";
+import { HUMANOID_MODELS, modelCharacter, modelLabel, modelSpec, type BodyModel } from "../../core/bodies/models.ts";
 import { CARRIED, type Loadout } from "../../core/bodies/items/carried.ts";
 import type { GameContext } from "../context.ts";
 import { offered, presetFitsModel, type MindPreset } from "../../minds/catalog/controller.ts";
@@ -247,7 +247,7 @@ export function createLabScenarios(context: GameContext) {
     const query = new URLSearchParams(search);
     const attributes = readAttributes(query, "body");
     const model = MODELS.find((m) => m.id === query.get("model"))?.id ?? MODELS[0].id;
-    const worn = wornBy(model);
+    const worn = wornBy(modelCharacter(model));
     const bounded = (key: string, lo: number, hi: number, fallback: number): number => {
       const text = query.get(key);
       const value = text === null || text.trim() === "" ? NaN : Number(text);

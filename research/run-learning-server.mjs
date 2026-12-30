@@ -38,7 +38,7 @@ import { requireLook } from './look-gate.mjs';
  * settings fill in. `cases`: any learnable part of a mind played in an evaluation's cases
  * (`case-learning-environment.mjs`), a mind learnt whole,
  * a gait steered on Move's stock gaits (`gaitLearningMind`), or one Move has not among them added
- * to them by its part's kind, steered (`addedGait`); `travel`: residual control around the retained running gait
+ * to them by its part's kind, steered (`addedGait`), or the numbers a chooser adds to its prices (`learningChooser`); `travel`: residual control around the retained running gait
  * (`skills/locomotion/residual-environment.mjs`), for pretraining and development screens;
  * `travel-orders`: one travel actor through scripted Option Mind orders and physically reached starts.
  */
@@ -47,6 +47,7 @@ const KINDS = {
   'travel-orders': async () => (await import('./skills/locomotion/travel-environment.mjs')).travelEnvironment,
   cases: async () => {
     const { caseEnvironment } = await import('./case-learning-environment.mjs');
+    const { learningChooser } = await import('./minds/learning-chooser.mjs');
     const { gaitLearningMind } = await import('../src/minds/option/index.ts');
     const { withLegs } = await import('../src/minds/option/assembly/config.ts');
     const { GOING } = await import('../src/skills/locomotion/move/index.ts');
@@ -55,8 +56,8 @@ const KINDS = {
     /** `preset` with a gait Move's stock has not, named by its part's kind and steered where asked, beside Move's stock gaits. */
     const addedGait = (preset, { gait, steered }) => preset.kind !== 'option' ? { refused: `${preset.kind} is not an Option Mind` }
       : withLegs(preset, { ...GOING, gaits: [...stockGaits(GAME.partLookup), { name: gait, label: gait, legs: { kind: gait, ...(steered ? { steered: true } : {}) } }] });
-    return configuration => caseEnvironment(configuration, { configureMind: (preset, request) =>
-      stockGaits(GAME.partLookup).some((one) => one.name === request.gait) ? gaitLearningMind(GAME.partLookup, preset, request) : addedGait(preset, request) });
+    return configuration => caseEnvironment(configuration, { configureMind: (preset, request) => request.chooser !== undefined ? learningChooser(preset, request.chooser)
+      : stockGaits(GAME.partLookup).some((one) => one.name === request.gait) ? gaitLearningMind(GAME.partLookup, preset, request) : addedGait(preset, request) });
   },
 };
 

@@ -13,9 +13,18 @@ html, body, #app-root, #screen-root { margin: 0; width: 100%; height: 100%; over
   background-image: linear-gradient(#ffffff40, transparent 45%, #0002);
 }
 #app-loading { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; padding: 28px;
-  background: linear-gradient(#100d0de8, #100d0df5), url("/assets/menu/cathedral.jpg") center / cover;
+  background: #080606;
   color: var(--ui-ink); text-align: center; opacity: 1; transition: opacity 140ms ease; }
 #app-loading.leaving { opacity: 0; }
+#app-loading .painting { --painting: url("/assets/menu/loading.webp"); --shape: 760 / 1032; opacity: .55; }
+/* A screen's painting is as tall as the window and stands at its right, its left edge fading into the floor.
+   The screen names the picture (`--painting`) and its proportions (`--shape`), and isolates the element that holds it. */
+.painting {
+  position: fixed; top: 0; right: 0; z-index: -1; height: 100%; aspect-ratio: var(--shape); pointer-events: none;
+  background: var(--painting) center / cover; mask-image: linear-gradient(90deg, transparent, #000 45%);
+}
+/* A setup's runs past the window's edge, so its figure clears the controls. */
+.setup-painting { --shape: 1122 / 1402; right: -15vh; }
 #screen-root { color: var(--ui-ink); user-select: none; -webkit-user-select: none; caret-color: transparent; }
 :where(#screen-root) :is(input, textarea, [contenteditable]:not([contenteditable="false"])) { user-select: text; -webkit-user-select: text; caret-color: auto; }
 :where(#screen-root) :is(button, select, input) { font: inherit; }

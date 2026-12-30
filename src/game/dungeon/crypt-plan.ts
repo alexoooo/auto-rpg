@@ -1,5 +1,5 @@
 import { CRYPT_ROOM_LOOK, type CryptArchetype } from "./crypt-archetypes.ts";
-import type { DungeonMap, Point } from "./map.ts";
+import { isFloor, type DungeonMap, type Point } from "./map.ts";
 import type { TorchPlacement } from "./dressing.ts";
 import type { KitPlacement } from "../environment/furniture.ts";
 
@@ -16,6 +16,9 @@ export interface CryptRoomPlan {
   torches: TorchPlacement[];
   bounds: { min: Point; max: Point };
   damp: Point[];
+  /** Earth walked in over the floor, along the lines from each point to the next; none where empty. It comes in by a hole in the outer
+   * wall, whose middle is the second point. The first is on bare ground, a cell outside it. */
+  track: Point[];
 }
 
 /** The odds the dressing draws against, where a room's kind does not give its own, set by eye. */
@@ -83,6 +86,14 @@ interface WallFace {
 }
 /** The rock cells that floor touches, in the order the floor first found each. */
 type WallFaces = Map<string, WallFace>;
+/** A wall hides the floor this near behind it from a camera that looks at its face, cells: by its height, at the camera's pitch. */
+const HIDDEN = 5;
+/** Whether the wall cell at (`x`, `z`), whose face looks along (`nx`, `nz`), hides floor behind it: a thin wall, with an area on its
+ * other side. */
+export function hidesFloor(map: DungeonMap, { x, z, nx, nz }: WallFace): boolean {
+  for (let back = 1; back <= HIDDEN; back++) if (isFloor(map, x - nx * back, z - nz * back)) return true;
+  return false;
+}
 const faceKey = (x: number, z: number): string => `${x},${z}`;
 
 /** What the steps of the dressing share: the map, the decoration's one stream of draws, and the pieces placed so
@@ -174,6 +185,7 @@ function niches(d: Dressing, faces: WallFaces): { niches: CryptPlacement[]; take
     const span = [-1, 0, 1].map(i => faces.get(faceKey(x + alongX * i, z + alongZ * i)));
     const straight = !span.some(p => !p || p.nx !== nx || p.nz !== nz || cornerSide(d.map, faces, p) !== 0 || taken.has(faceKey(p.x, p.z)));
     if (!straight || (!guardAlcove(face) && d.art() > (lookAt(d, x, z)?.niches ?? CRYPT_ODDS.corridorNiche))) continue;
+    if (hidesFloor(d.map, face)) continue;
     put(d, "niche", x, z, Math.atan2(nx, nz));
     placed.push(d.placements.at(-1)!);
     for (const p of span) taken.add(faceKey(p!.x, p!.z));
@@ -221,7 +233,8 @@ function roomExtras(d: Dressing, faces: WallFaces): void {
     switch (type.kind) {
       case "guard":
         for (const x of [room.centre.x - CRYPT_DRESS.bannerAside, room.centre.x + CRYPT_DRESS.bannerAside]) {
-          put(d, "banner", x, room.max.z + 1, Math.PI);
+          const face = faces.get(faceKey(Math.round(x), room.max.z + 1));
+          if (face && face.nz === -1 && !hidesFloor(d.map, face)) put(d, "banner", x, room.max.z + 1, Math.PI);
         }
         break;
       case "rootbound": {
@@ -234,7 +247,8 @@ function roomExtras(d: Dressing, faces: WallFaces): void {
         break;
       }
       case "burial":
-      case "chapel": break;
+      case "chapel":
+      case "camp": break;
       default: {
         const never: never = type.kind;
         throw new Error(`Unknown kind of crypt room: ${String(never)}`);
@@ -244,15 +258,16 @@ function roomExtras(d: Dressing, faces: WallFaces): void {
 }
 
 /** Each room's torches, on its -x and +z walls: the wall cells nearest the room's middle that stand far enough
- * apart. They draw nothing. */
+ * apart. A wall with an area close behind it has none, since the camera may have it cut, and a camp has its fire. They draw nothing. */
 function torches(d: Dressing, faces: WallFaces): TorchPlacement[] {
   const all: TorchPlacement[] = [];
   for (const room of d.map.rooms) {
     const { min, max, centre } = room;
     const type = d.archetypes.find(a => a.room === room.id);
+    if (type?.kind === "camp") continue;
     const look = type ? CRYPT_ROOM_LOOK[type.kind] : undefined;
-    const candidates = [...faces.values()].filter(c => (c.x === min.x - 1 && c.nx === 1 && c.z >= min.z && c.z <= max.z)
-      || (c.z === max.z + 1 && c.nz === -1 && c.x >= min.x && c.x <= max.x));
+    const candidates = [...faces.values()].filter(c => ((c.x === min.x - 1 && c.nx === 1 && c.z >= min.z && c.z <= max.z)
+      || (c.z === max.z + 1 && c.nz === -1 && c.x >= min.x && c.x <= max.x)) && !hidesFloor(d.map, c));
     const inNiche = (c: WallFace) => d.placements.some(p=>p.piece==="niche"&&p.x===c.x&&p.z===c.z);
     const fromMiddle = (c: WallFace) => (c.x === min.x - 1 ? Math.abs(c.z - centre.z) : Math.abs(c.x - centre.x) + CRYPT_TORCH.alongX)
       - (inNiche(c) ? max.z-min.z : 0);
@@ -265,6 +280,7 @@ function torches(d: Dressing, faces: WallFaces): TorchPlacement[] {
       const flameOut=recessed ? CRYPT_TORCH.nicheFlameOut : CRYPT_TORCH.flameOut;
       const height=recessed ? CRYPT_TORCH.nicheHeight : CRYPT_TORCH.height;
       chosen.push({
+        kind: recessed ? "niche" : "bracket",
         ...(look ? { color: look.color, intensity: look.intensity, shadowIntensity: look.shadow } : {}),
         room: room.id, cell: { x: c.x, z: c.z }, facing: { x: c.nx, z: c.nz },
         flame: { x: c.x + c.nx * flameOut, y: height, z: c.z + c.nz * flameOut },
@@ -304,5 +320,5 @@ export function dressCryptMap(
     return kind === "guard" || CRYPT_ROOM_LOOK[kind].damp;
   })
     .map(t => ({ x: t.light.x + t.facing.x * CRYPT_TORCH.dampOut, z: t.light.z + t.facing.z * CRYPT_TORCH.dampOut }));
-  return { map, archetypes, placements, torches: lit, bounds: { min, max }, damp };
+  return { map, archetypes, placements, torches: lit, bounds: { min, max }, damp, track: [] };
 }

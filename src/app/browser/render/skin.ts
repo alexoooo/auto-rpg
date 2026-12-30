@@ -1,6 +1,7 @@
 import { carriedAt } from "../../../core/bodies/spec/body.ts";
 import { HAND_CONFIGURATION } from "../../../core/bodies/human/hand-configurations.ts";
-import type { Clothing, SkinOptions, SkinView } from "./skin-view.ts";
+import type { Clothing } from "../../../game/appearance/models.ts";
+import type { SkinOptions, SkinView } from "./skin-view.ts";
 import type { AssetContainer } from "@babylonjs/core/assetContainer.js";
 import { sceneModel } from "./asset-cache.ts";
 // The glTF loader registers itself on import; without it the load finds no plugin for `.glb`.

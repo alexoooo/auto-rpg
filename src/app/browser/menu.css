@@ -23,8 +23,9 @@
   color: #dec7a2; text-shadow: 0 2px 3px #000, 0 0 32px #000;
 }
 .directory-screen nav { display: grid; gap: 14px; width: min(100%, 300px); }
+.directory-screen #menu-music { accent-color: var(--ui-brass); }
 .directory-screen .menu-build { color: #d3c4ae; text-shadow: 0 1px 4px #000; }
-.directory-screen :is(button, .menu-entry) {
+.directory-screen nav :is(button, .menu-entry) {
   position: relative; font: 22px Georgia, serif; letter-spacing: .08em; padding: 16px 24px; cursor: pointer;
   color: #e8dcc0; background: linear-gradient(100deg, #261b19e8, #181313df);
   border: 1px solid #8e70508c; border-radius: 0;
@@ -32,21 +33,21 @@
   text-shadow: 0 1px 4px #000;
   transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
 }
-.directory-screen :is(button, .menu-entry)::before, .directory-screen :is(button, .menu-entry)::after {
+.directory-screen nav :is(button, .menu-entry)::before, .directory-screen nav :is(button, .menu-entry)::after {
   content: ""; position: absolute; top: 50%; width: 4px; height: 4px;
   background: #b29162; transform: translateY(-50%) rotate(45deg);
 }
-.directory-screen :is(button, .menu-entry)::before { left: 12px; }
-.directory-screen :is(button, .menu-entry)::after { right: 12px; }
-.directory-screen :is(button, .menu-entry):first-child {
+.directory-screen nav :is(button, .menu-entry)::before { left: 12px; }
+.directory-screen nav :is(button, .menu-entry)::after { right: 12px; }
+.directory-screen nav :is(button, .menu-entry):first-child {
   background: linear-gradient(100deg, #542824eb, #2c1817e6); border-color: #aa8059;
 }
-.directory-screen :is(button, .menu-entry):hover, .directory-screen :is(button, .menu-entry):focus-visible {
+.directory-screen nav :is(button, .menu-entry):hover, .directory-screen nav :is(button, .menu-entry):focus-visible {
   color: #fff0d6; background: linear-gradient(100deg, #65332cef, #3d221dee); border-color: #d4b17e;
   box-shadow: inset 0 1px #e3bc7440, 0 0 24px #ba59361c;
 }
-.directory-screen :is(button, .menu-entry):focus-visible { outline: 1px solid #d4b17e; outline-offset: 4px; }
-.directory-screen :is(button, .menu-entry):active { box-shadow: inset 0 2px 8px #0008; }
+.directory-screen nav :is(button, .menu-entry):focus-visible { outline: 1px solid #d4b17e; outline-offset: 4px; }
+.directory-screen nav :is(button, .menu-entry):active { box-shadow: inset 0 2px 8px #0008; }
 @media (max-width: 700px) {
   .directory-screen { padding: 40px 24px; }
   .directory-screen::before { background-position: 68% center; }
@@ -58,10 +59,10 @@
   .directory-screen { padding-block: 24px; }
   .directory-screen .menu-content { gap: 24px; }
   .directory-screen h1 { font-size: 48px; }
-  .directory-screen :is(button, .menu-entry) { padding-block: 12px; }
+  .directory-screen nav :is(button, .menu-entry) { padding-block: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .directory-screen :is(button, .menu-entry) { transition: none; }
+  .directory-screen nav :is(button, .menu-entry) { transition: none; }
 }
 .directory-screen .menu-entry { display: block; text-align: center; text-decoration: none; }
 .directory-screen .menu-back { color: #c9b597; text-decoration: none; padding: 8px 12px; }

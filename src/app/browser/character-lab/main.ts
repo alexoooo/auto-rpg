@@ -20,6 +20,7 @@ import "@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent.js";
 import {
   CHARACTERS, clipFor, gripHand, visiblePart, WEAPONS, type CharacterId, type Loadout, type PoseId, type WeaponId,
 } from "../../../game/appearance/characters.ts";
+import { modelCharacter } from "../../../core/bodies/models.ts";
 import { wornBy } from "../../../game/appearance/models.ts";
 import { need } from "../dom.ts";
 
@@ -147,7 +148,7 @@ let pose: PoseId = "loop";
 let ready = false;
 /** Each character keeps the kit it was last given. */
 const loadouts = Object.fromEntries(IDS.map((id) =>
-  [id, { ...wornBy(id), weapon: CHARACTERS[id].weapon }])) as Record<CharacterId, Loadout>;
+  [id, { ...wornBy(modelCharacter(id)), weapon: CHARACTERS[id].weapon }])) as Record<CharacterId, Loadout>;
 const assets = new Map<CharacterId, AssetContainer>();
 let seconds = 0;
 let playing = true;

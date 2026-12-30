@@ -6,8 +6,10 @@ import type { TorchPlacement } from "./dressing.ts";
 /** The Rootbound Crypt's single encounter, shared by setup and the run. */
 export const REFERENCE_BATTLE: DungeonBattle = deepFreeze({
   exitDoor: 0,
+  leave: "cleared",
   loadout: EMPTY_LOADOUT,
   party: { kind: "clearer" },
+  enemies: { kind: "mob" },
   enemy: { model: "skeleton", attributes: { hp: 2 } },
 });
 
@@ -29,6 +31,6 @@ export const REFERENCE_ZOOM=6.5;
 /** The reference chamber's two fires, each in a niche of its wall: the wall cell it stands in, the way it faces, and where its
  * flame and its light stand, m. */
 export const REFERENCE_TORCHES: readonly TorchPlacement[] = [
-  {room:0,cell:{x:3,z:9},facing:{x:1,z:0},flame:{x:3.2,y:1.45,z:9},light:{x:3.6,y:1.5,z:9},intensity:16},
-  {room:0,cell:{x:12,z:14},facing:{x:0,z:-1},flame:{x:12.4,y:1.45,z:13.8},light:{x:12.4,y:1.5,z:13.4},intensity:16},
+  {kind:"niche",room:0,cell:{x:3,z:9},facing:{x:1,z:0},flame:{x:3.2,y:1.45,z:9},light:{x:3.6,y:1.5,z:9},intensity:16},
+  {kind:"niche",room:0,cell:{x:12,z:14},facing:{x:0,z:-1},flame:{x:12.4,y:1.45,z:13.8},light:{x:12.4,y:1.5,z:13.4},intensity:16},
 ];

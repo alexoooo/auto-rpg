@@ -3,22 +3,26 @@ import { configured, kindFaults, type Kind, type Kinds } from "../../parts/kinds
 import type { PartConfig } from "../../parts/parts.ts";
 import type { GroundPoint } from "../../skills/framework/movement.ts";
 import type { NavigationReport } from "../../skills/framework/navigation.ts";
-import type { MemberSense, SensedBody, TeamLevel } from "./senses.ts";
+import type { MemberPost, MemberSense, SensedBody, TeamLevel } from "./senses.ts";
 
 /**
  * **What a member is to accomplish**, and the word or two that says so to a person (`task`): fight
- * foes, go somewhere past any foe, hold a place, or go after a teammate. Which of its foes it fights, and how, is its Mind's:
- * nothing here can name a skill, a limb, a stance or a facing.
+ * foes, go somewhere past any foe, walking where `walk` says so, hold a place, facing the direction `face` there where it is not
+ * null, or go after a teammate. Which of its foes it fights, and how, is its Mind's: nothing here can name a skill, a limb, a
+ * stance or the way it faces a foe.
  */
 export type Objective = { readonly task: string } & (
   | { readonly kind: "fight"; readonly foes: readonly string[] }
-  | { readonly kind: "go"; readonly to: GroundPoint }
-  | { readonly kind: "hold"; readonly at: GroundPoint }
+  | { readonly kind: "go"; readonly to: GroundPoint; readonly walk?: true }
+  | { readonly kind: "hold"; readonly at: GroundPoint; readonly face: GroundPoint | null }
   | { readonly kind: "follow"; readonly member: string });
 
-/** A member as its Commander knows it: in the fight, able to act, and under no order of a person's. */
-export interface MemberView extends Pick<MemberSense, "id" | "at" | "vitality" | "radius" | "home"> {
-  /** How its walk goes, and where to. */
+/** A member as its Commander knows it: in the fight and under no order of a person's. One whose body is held is among them: an
+ * objective that calls it from its post has its host let it go. */
+export interface MemberView extends Pick<MemberSense, "id" | "at" | "vitality" | "radius" | "heading"> {
+  /** Where it is to be when nothing calls it away; null for nowhere. */
+  readonly post: MemberPost | null;
+  /** How its walk goes, and where to; null too while its body is held. */
   readonly navigation: Pick<NavigationReport, "status" | "goal"> | null;
 }
 

@@ -1,25 +1,17 @@
-import { CueInbox, soundPlacement, swishStrength, type SoundCue, type SoundKind, type SoundPoint } from "../../../game/audio/cues.ts";
+import type { Air } from "../../../game/audio/body-sounds.ts";
+import {
+  CueInbox, INBOX, soundPlacement, swishStrength, type DueCue, type SoundCue, type SoundKind, type SoundPoint,
+} from "../../../game/audio/cues.ts";
+import type { Substance } from "../../../core/bodies/spec/body.ts";
+import { DRIPS, FIRE, loadRecordings, RECORDINGS, SWINGS } from "./recordings.ts";
+import { VolumeControl } from "./volume-control.ts";
 
-const STORAGE = "auto-rpg-sound-v1";
 /** A playing sound: its nodes, and the gain it was played at. */
-type Voice = { source: AudioBufferSourceNode; gain: GainNode; pan: StereoPannerNode; level: number };
-/** A body's air: its looping voice, and what the page last gave of it. */
-type Air = { voice: Voice; strength: number; point: SoundPoint; given: boolean };
-/** Everything the page synthesizes: a touch's surface, what a severed part scatters, a body's air, and the crypt's air, fire and drips. */
-type Sound = SoundKind | "air" | "fire" | "drip" | "debris" | "swish";
-/** Each sound's length, s; a loop's is its period. Set by ear. */
-const SOUND_SECONDS: Readonly<Record<Sound, number>> = {
-  bone: .26,
-  body: .26,
-  shield: .26,
-  debris: .4,
-  drip: .26,
-  air: 6,
-  fire: 6,
-  swish: 3,
-};
-/** The sounds that loop: their buffers have no attack or tail, and fade through their seam. */
-const LOOPS: ReadonlySet<Sound> = new Set<Sound>(["air", "fire", "swish"]);
+type Voice = { source: AudioBufferSourceNode; filter: BiquadFilterNode; gain: GainNode; pan: StereoPannerNode; level: number };
+/** A swing under way: when it began, ms; its air as last given, and when that was; and its sound, none where there was no room. */
+type Swing = { readonly began: number; air: Air; given: number; sound: SwingSound | null };
+/** A swing's sound: its voice, the most air it has cut, and what its pitch is drawn as. */
+type SwingSound = { readonly voice: Voice; most: number; readonly vary: number };
 /**
  * The mix, set by ear. A gain is a share of full scale; a time is in seconds unless
  * it says ms.
@@ -29,55 +21,83 @@ const MIX = Object.freeze({
   volume: .5, master: .65, masterSeconds: .025,
   /** The limiter on the master: its threshold, dB, and its ratio. */
   compressor: { threshold: -12, ratio: 8 },
-  /** The crypt's reverb: an impulse of noise this long, decaying at this rate, 1/s, at this level, and mixed in at `wet`. */
-  reverb: { seconds: .7, decay: 9, level: .25, wet: .13 },
-  /** The crypt's air; and the fire of the `fires` nearest torches, each at its placement's gain times `fire`, followed
-   * with the time constant `ambienceSeconds`. */
-  air: .06, fires: 3, fire: .12, ambienceSeconds: .3,
-  /** A drip, and the wait before the first and between two, ms: `least` and a draw of up to `spread` more. */
-  drip: { gain: .065, first: { least: 4000, spread: 5000 }, next: { least: 5000, spread: 8000 } },
-  /** A body's air (`GameAudio.swish`): at full strength its gain is `gain` and its pitch `least` and `spread` of its
-   * buffer's; both follow its strength with the time constant `seconds`. */
-  swish: { gain: .3, least: .7, spread: .8, seconds: .04 },
+  /**
+   * Each room's reverb: an impulse of unit energy, so `wet` is how loud the room is beside a sound itself. It is noise this
+   * long, s, decaying at this rate, 1/s, with `echoes` first reflections off the walls in its first `early` s, each `echo`
+   * times the noise. Stone gives back less of the high the longer it rings: the noise is smoothed by a share that falls
+   * from 1 to `dull` by its end.
+   */
+  reverb: {
+    arena: { seconds: 1.2, decay: 5, wet: .35 }, dungeon: { seconds: 1.6, decay: 4, wet: .55 },
+    echoes: 6, early: .06, echo: 12, dull: .08,
+  },
+  /** The crypt's air, `airSeconds` of noise that loops; and the fire of the `fires` nearest torches, each at its placement's
+   * gain times `fire`, followed with the time constant `ambienceSeconds`. */
+  air: .04, airSeconds: 6, fires: 2, fire: 1, ambienceSeconds: .3,
+  /** A drip's gain, and how far to either side it falls, each at most; and the wait before the first and between two, ms:
+   * `least` and a draw of up to `spread` more. */
+  drip: { gain: .3, pan: .8, first: { least: 4000, spread: 5000 }, next: { least: 5000, spread: 8000 } },
+  /** A swing (`GameAudio.swish`): its gain is `gain` times the most air it has cut, and its recording is played at a rate that
+   * climbs with that from `slow` to `fast`; the thinner the thing, the higher. A thing of more than `kg` is as much larger as
+   * the cube root of its mass, within `least` and `most`: it is that much louder, and lower. All follow with the time constant
+   * `seconds`. One that slows and is fast again within `lapse` ms is one swing. */
+  swing: {
+    gain: 1.2, seconds: .015, lapse: 80, size: { kg: .5, least: .8, most: 1.5 },
+    rates: {
+      flesh: { slow: .85, fast: 1.3 }, bone: { slow: .9, fast: 1.4 }, wood: { slow: .85, fast: 1.3 },
+      metal: { slow: 1, fast: 1.6 }, stone: { slow: .85, fast: 1.3 },
+    } satisfies Record<Substance, { slow: number; fast: number }>,
+  },
+  /** The longest the sound card is taken to be behind the page, s; and how long before its time a sound is readied beside that, s:
+   * over a frame, as the page readies them once a frame. */
+  behind: .2, ready: .025,
   /** A cue placed quieter than this plays nothing. */
   audible: .001,
-  /** A touch's gain before its placement: `floor` and `perStrength` of its strength; what a severed part scatters,
-   * `debris` of the strength. */
-  impact: { floor: .08, perStrength: .5, debris: .18 },
-  /** A voice's playback rate, `least` and a draw of up to `spread` more: a loop's, and a one-shot's. */
-  rate: { loop: { least: .94, spread: .12 }, shot: { least: .9, spread: .2 } },
+  /** A touch's gain before its placement: `floor` and `perStrength` of its strength, and each sound's own share of that. */
+  impact: {
+    floor: .27, perStrength: .96,
+    shares: {
+      boot: .85, paw: 1, boneFoot: 1, fall: 1, boneFall: 1.3, flesh: 1.8, bone: .7, wood: 1, metal: .9, armour: .05, gore: .6, bones: .6,
+    } satisfies Record<SoundKind, number>,
+  },
+  /** What tells one touch from the next of its kind: a draw of up to this share either way of its gain, and of its pitch. */
+  vary: { gain: .35, rate: .1 },
+  /** A touch of more mass than its recording's is played lower, by the mass's power `power`, within `least` and `most`. */
+  pitch: { power: 1 / 6, least: .75, most: 1.4 },
+  /** A touch at no strength is cut above `dull`, Hz, and one as strong as its recording above `bright`, which cuts nothing. */
+  tone: { dull: 1200, bright: 20000 },
+  /** A loop's playback rate: `least` and a draw of up to `spread` more. */
+  loop: { least: .94, spread: .12 },
   /** A voice that is stopped fades with this time constant, and stops after `stop`. */
   fade: .008, stop: .04,
 });
 /** The most one-shot voices at once: a numeric setting, which bounds the work and not the mix. */
-const VOICES = 12;
-/** The volume control's style, in line with what its mount holds. */
-const MOUNTED_STYLE = "display:flex;align-items:center;gap:8px;font:12px system-ui;white-space:nowrap;pointer-events:auto";
+const VOICES = 24;
 
 /** The page's sound: one per browser page. No import from a body, mind or headless harness. */
 export class GameAudio {
   private context: AudioContext | null = null;
   private master: GainNode | null = null;
   private reverb: ConvolverNode | null = null;
-  private buffers = new Map<Sound, AudioBuffer>();
+  /** The recordings by file, once loaded: until then no touch is heard. */
+  private recordings: ReadonlyMap<string, AudioBuffer> | null = null;
+  /** The recordings drawn from together, each set's longest unplayed first. */
+  private readonly unplayed = new Map<readonly string[], string[]>();
   private voices = new Set<Voice>();
   private ambience: Voice[] = [];
-  /** Each body's air, by its key. */
-  private airs = new Map<string, Air>();
+  /** The swings under way, by their key. */
+  private swings = new Map<string, Swing>();
   private inbox = new CueInbox();
   private active = false;
   private disposed = false;
   private failed = false;
-  private muted = false;
-  private volume: number = MIX.volume;
+  private readonly volume: VolumeControl;
   private listener: SoundPoint = { x: 0, z: 0 };
   private toward: SoundPoint = { x: 0, z: 1 };
   private torches: SoundPoint[] = [];
   private nextDrip = 0;
   private readonly dungeon: boolean;
   private readonly abort = new AbortController();
-  private readonly panel: HTMLDivElement;
-  private readonly button: HTMLButtonElement;
   // Own stream: random audio variation cannot perturb any fight's RNG.
   private randomState = 0x71a3b95;
   private random = () => {
@@ -92,64 +112,30 @@ export class GameAudio {
   /** `mount` takes the volume control, in line with what it holds. */
   constructor({ dungeon = false, mount }: { readonly dungeon?: boolean; readonly mount: HTMLElement }) {
     this.dungeon = dungeon;
-    try { const saved = JSON.parse(localStorage.getItem(STORAGE) ?? "null");
-      if (typeof saved?.muted === "boolean") this.muted = saved.muted;
-      if (typeof saved?.volume === "number" && Number.isFinite(saved.volume)) this.volume = Math.max(0, Math.min(1, saved.volume));
-    } catch { /* Storage is optional. */ }
-    this.panel = document.createElement("div");
-    this.panel.className = "game-sound";
-    this.panel.style.cssText = MOUNTED_STYLE;
-    this.button = document.createElement("button");
-    this.button.type = "button";
-    this.button.style.cssText = "font:inherit;color:inherit;background:transparent;border:0;cursor:pointer";
-    const label = document.createElement("label");
-    label.textContent = "Volume ";
-    label.style.cssText = "display:flex;align-items:center;gap:6px";
-    const slider = document.createElement("input");
-    slider.type = "range";
-    slider.min = "0";
-    slider.max = "100";
-    slider.value = String(this.volume * 100);
-    slider.setAttribute("aria-label", "Sound volume");
-    slider.style.width = "80px";
-    label.append(slider);
-    this.panel.append(this.button, label);
-    mount.append(this.panel);
+    this.volume = new VolumeControl({
+      name: "Sound", storage: "auto-rpg-sound-v1", volume: MIX.volume,
+      changed: () => {
+        if (this.volume.level === 0) this.reset();
+        this.refreshGain();
+        void this.unlock();
+      },
+    });
+    mount.append(this.volume.element);
+    void loadRecordings().then((recordings) => { this.recordings = recordings; }, (error: unknown) => this.fail(error));
     const signal = this.abort.signal;
-    this.button.addEventListener("click", () => {
-      this.muted = !this.muted;
-      this.save();
-      void this.unlock();
-      this.button.blur();
-    }, { signal });
-    slider.addEventListener("input", () => {
-      this.volume = Number(slider.value) / 100;
-      this.save();
-      void this.unlock();
-    }, { signal });
-    slider.addEventListener("change", () => slider.blur(), { signal });
-    for (const type of ["pointerdown", "pointermove", "keydown"]) this.panel.addEventListener(type, e => e.stopPropagation(), { signal });
     // Capture unlocks even when a HUD control stops the combat gesture later.
     for (const type of ["pointerdown", "keydown"]) window.addEventListener(type, () => { void this.unlock(); }, { capture: true, signal });
     document.addEventListener("visibilitychange", () => { if (document.hidden) this.setActive(false); }, { signal });
     window.addEventListener("pagehide", () => this.dispose(), { once: true, signal });
-    this.refreshGain();
-  }
-  private save(): void {
-    try { localStorage.setItem(STORAGE, JSON.stringify({ volume: this.volume, muted: this.muted })); } catch { /* Optional. */ }
-    if (this.muted || this.volume === 0) this.reset();
-    this.refreshGain();
   }
   private refreshGain(): void {
-    this.button.textContent = this.failed ? "Sound unavailable" : this.muted ? "Sound off" : "Sound on";
-    this.button.setAttribute("aria-pressed", String(!this.muted && !this.failed));
     if (this.context && this.master) {
-      const gain = this.active && !this.muted && !this.failed ? this.volume * MIX.master : 0;
+      const gain = this.active ? this.volume.level * MIX.master : 0;
       this.master.gain.setTargetAtTime(gain, this.context.currentTime, MIX.masterSeconds);
     }
   }
   private async unlock(): Promise<void> {
-    if (this.disposed || this.failed || this.muted || !this.volume) return;
+    if (this.disposed || this.failed || this.volume.level === 0) return;
     try {
       if (!this.context) {
         const ctx = this.context = new AudioContext();
@@ -160,22 +146,28 @@ export class GameAudio {
         compressor.ratio.value = MIX.compressor.ratio;
         this.master.connect(compressor);
         compressor.connect(ctx.destination);
-        if (this.dungeon) {
-          this.reverb = ctx.createConvolver();
-          const impulse = ctx.createBuffer(2, Math.ceil(ctx.sampleRate * MIX.reverb.seconds), ctx.sampleRate);
-          for (let c = 0; c < 2; c++) {
-            const data = impulse.getChannelData(c);
-            for (let i = 0; i < data.length; i++) {
-              const noise = this.random() * 2 - 1;
-              data[i] = noise * Math.exp(-i / ctx.sampleRate * MIX.reverb.decay) * MIX.reverb.level;
-            }
+        const room = this.dungeon ? MIX.reverb.dungeon : MIX.reverb.arena;
+        this.reverb = new ConvolverNode(ctx, { disableNormalization: true });
+        const impulse = ctx.createBuffer(2, Math.ceil(ctx.sampleRate * room.seconds), ctx.sampleRate);
+        for (let c = 0; c < 2; c++) {
+          const data = impulse.getChannelData(c);
+          let smooth = 0;
+          for (let i = 0; i < data.length; i++) {
+            const noise = this.random() * 2 - 1;
+            smooth += (noise - smooth) * MIX.reverb.dull ** (i / data.length);
+            data[i] = smooth * Math.exp(-i / ctx.sampleRate * room.decay);
           }
-          this.reverb.buffer = impulse;
-          const wet = ctx.createGain();
-          wet.gain.value = MIX.reverb.wet;
-          this.reverb.connect(wet);
-          wet.connect(this.master);
+          for (let echo = 0; echo < MIX.reverb.echoes; echo++) {
+            data[Math.floor(this.random() * MIX.reverb.early * ctx.sampleRate)]! += (this.random() * 2 - 1) * MIX.reverb.echo;
+          }
+          const energy = data.reduce((sum, sample) => sum + sample ** 2, 0);
+          for (let i = 0; i < data.length; i++) data[i]! /= Math.sqrt(energy);
         }
+        this.reverb.buffer = impulse;
+        const wet = ctx.createGain();
+        wet.gain.value = room.wet;
+        this.reverb.connect(wet);
+        wet.connect(this.master);
       }
       if (this.context.state === "suspended") await this.context.resume();
       this.refreshGain();
@@ -183,6 +175,7 @@ export class GameAudio {
   }
   private fail(error: unknown): void {
     this.failed = true;
+    this.volume.fail();
     this.reset();
     this.refreshGain();
     console.warn("Game audio disabled:", error);
@@ -194,30 +187,34 @@ export class GameAudio {
     if (!active) this.reset();
     this.refreshGain();
   }
-  /** Queue a cue the page read (`hearTouches`, `impactCue`, `debrisCues`). */
-  cue(cue: SoundCue | null): void {
-    if (cue && this.ready()) this.inbox.add(cue, performance.now());
+  /** How long before they are due this page is best given its sounds, s: they are then heard on time (`hear`). */
+  get early(): number { return INBOX.coalesce / 1000 + MIX.ready + this.behind; }
+  /** How far what is heard is behind what the page plays, s. */
+  private get behind(): number { return Math.min(MIX.behind, this.context?.outputLatency || 0); }
+  /** When to play what is to be heard at `due`, ms on `performance.now()`'s clock, on the audio clock. */
+  private when(due: number): number {
+    return this.context!.currentTime + Math.max(0, (due - performance.now()) / 1000 - this.behind);
   }
   /**
-   * The air of the body `key` this frame: its fastest point's speed, m/s, and where that is
-   * (`airOf`). A body has one looping voice, made when its air is first heard and stopped at the
-   * next `update` it is not given before, or is given still.
+   * What a world sounded of at a step: its cues (`hearTouches`, `impactCue`, `debrisCues`) and the extremities cutting its air
+   * (`airOf`), to be heard at `due`, ms on `performance.now()`'s clock.
    */
-  swish(key: string, speed: number, point: SoundPoint): void {
+  hear({ cues, air }: { readonly cues: readonly SoundCue[]; readonly air: readonly Air[] }, due = performance.now()): void {
     if (!this.ready()) return;
-    const strength = swishStrength(speed);
-    const air = this.airs.get(key);
-    if (air) {
-      air.strength = strength;
-      air.point = { x: point.x, z: point.z };
-      air.given = true;
-    }
-    else if (strength > 0) {
-      const voice = this.play("swish", 0, 0, true);
-      this.airs.set(key, { voice, strength, point: { x: point.x, z: point.z }, given: true });
-    }
+    for (const cue of cues) this.inbox.add(cue, due);
+    for (const one of air) this.swish(one, due);
   }
-  private ready(): boolean { return this.active && !this.muted && this.volume > 0 && !this.failed && this.context?.state === "running"; }
+  /**
+   * An extremity cutting the air at `due`. Its swing begins as it is first given, its sound follows it, and rings out once it is not.
+   */
+  private swish(air: Air, due: number): void {
+    let swing = this.swings.get(air.key);
+    if (!swing || due - swing.given > MIX.swing.lapse) this.swings.set(air.key, swing = { began: due, air, given: due, sound: null });
+    swing.air = air;
+    swing.given = due;
+    this.swing(swing);
+  }
+  private ready(): boolean { return this.active && this.volume.level > 0 && this.context?.state === "running"; }
   setView(listener: SoundPoint, toward: SoundPoint, torches: readonly SoundPoint[] = []): void {
     // Babylon Vector3 stores coordinates behind prototype getters; spread drops them.
     this.listener = { x: listener.x, z: listener.z };
@@ -233,25 +230,12 @@ export class GameAudio {
       return;
     }
     const now = performance.now();
-    for (const cue of this.inbox.drain(now)) this.impact(cue);
-    for (const [key, air] of this.airs) {
-      const { voice } = air;
-      const at = this.context!.currentTime;
-      if (!air.given || air.strength === 0) {
-        this.stop(voice);
-        this.airs.delete(key);
-        continue;
-      }
-      const place = soundPlacement(air.point, { listener: this.listener, toward: this.toward, dungeon: this.dungeon });
-      voice.gain.gain.setTargetAtTime(MIX.swish.gain * air.strength * place.gain, at, MIX.swish.seconds);
-      voice.source.playbackRate.setTargetAtTime(MIX.swish.least + MIX.swish.spread * air.strength, at, MIX.swish.seconds);
-      voice.pan.pan.setTargetAtTime(place.pan, at, MIX.swish.seconds);
-      air.given = false;
-    }
+    for (const due of this.inbox.drain(now, now + (this.behind + MIX.ready) * 1000)) this.impact(due);
     if (!this.dungeon) return;
+    if (!this.recordings) return;
     if (!this.ambience.length) {
-      this.ambience.push(this.play("air", MIX.air, 0, true));
-      for (let i = 0; i < MIX.fires; i++) this.ambience.push(this.play("fire", 0, 0, true));
+      this.ambience.push(this.loop(this.noise(), MIX.air));
+      for (let i = 0; i < MIX.fires; i++) this.ambience.push(this.loop(this.recordings.get(FIRE)!, 0));
       this.nextDrip = now + MIX.drip.first.least + this.random() * MIX.drip.first.spread;
     }
     const nearby = this.torches
@@ -265,128 +249,116 @@ export class GameAudio {
       voice.pan.pan.setTargetAtTime(place?.pan ?? 0, this.context!.currentTime, MIX.ambienceSeconds);
     }
     if (now >= this.nextDrip) {
-      if (this.voices.size < VOICES) this.play("drip", MIX.drip.gain, 0);
+      const level = MIX.drip.gain * this.random();
+      if (this.makeRoom(level)) {
+        const pan = (this.random() * 2 - 1) * MIX.drip.pan;
+        this.shoot(this.voice(this.recordings.get(this.take(DRIPS))!, { level, pan, rate: this.vary(MIX.vary.rate) }));
+      }
       this.nextDrip = now + MIX.drip.next.least + this.random() * MIX.drip.next.spread;
     }
   }
-  private impact(cue: SoundCue): void {
+  /** Begins the sound of `swing`, or follows it as last given. */
+  private swing(swing: Swing): void {
+    const { air, given, began } = swing;
+    if (!this.recordings) return;
+    const strength = swishStrength(air.speed);
+    const { gain, seconds, rates, size: { kg, least, most } } = MIX.swing;
+    const { slow, fast } = rates[air.thing];
+    const size = Math.max(least, Math.min(most, Math.cbrt(air.kg / kg)));
+    const place = soundPlacement(air.at, { listener: this.listener, toward: this.toward, dungeon: this.dungeon });
+    if (!swing.sound) {
+      if (!this.makeRoom(strength * size * gain * place.gain)) return;
+      const voice = this.voice(this.recordings.get(this.take(SWINGS))!, { level: 0, pan: place.pan, rate: slow / size });
+      swing.sound = { voice, most: 0, vary: this.vary(MIX.vary.rate) };
+      this.shoot(voice, this.when(began));
+    }
+    const { sound } = swing;
+    sound.most = Math.max(sound.most, strength);
+    sound.voice.level = sound.most * size * gain * place.gain;
+    const at = this.when(given);
+    sound.voice.gain.gain.setTargetAtTime(sound.voice.level, at, seconds);
+    sound.voice.source.playbackRate.setTargetAtTime(slow * (fast / slow) ** sound.most * sound.vary / size, at, seconds);
+  }
+  /** Plays `cue`, heard at `due`: a recording of each layer of each sound it is of, as loud, as low and as bright as the touch was. */
+  private impact({ cue, due }: DueCue): void {
+    if (!this.recordings) return;
     const place = soundPlacement(cue.point, { listener: this.listener, toward: this.toward, dungeon: this.dungeon });
     if (place.gain <= MIX.audible) return;
-    const level = this.level(cue) * place.gain;
-    if (this.voices.size >= VOICES) {
-      // Every voice is playing: a louder cue takes the quietest one's place, and a quieter one is dropped.
-      let quietest: Voice | null = null;
-      for (const voice of this.voices) if (!quietest || voice.level < quietest.level) quietest = voice;
-      if (!quietest || level <= quietest.level) return;
-      this.stop(quietest);
-      this.voices.delete(quietest);
-    }
-    this.play(cue.kind, level, place.pan);
-  }
-  /** `cue`'s gain before its placement (`MIX.impact`). */
-  private level(cue: SoundCue): number {
-    switch (cue.kind) {
-      case "bone": case "body": case "shield": return MIX.impact.floor + cue.strength * MIX.impact.perStrength;
-      case "debris": return cue.strength * MIX.impact.debris;
-      default: {
-        const never: never = cue.kind;
-        throw new Error(`no gain for a cue of ${String(never)}`);
+    const loud = (MIX.impact.floor + cue.strength * MIX.impact.perStrength) * place.gain;
+    for (const kind of cue.kinds) {
+      const { layers, bright, kg } = RECORDINGS[kind];
+      const pitch = Math.max(MIX.pitch.least, Math.min(MIX.pitch.most, (kg / cue.kg) ** MIX.pitch.power));
+      const share = Math.min(1, cue.strength / bright);
+      const tone = MIX.tone.dull * (MIX.tone.bright / MIX.tone.dull) ** share;
+      for (const layer of layers) {
+        const level = loud * MIX.impact.shares[kind] * layer.gain * share ** layer.swell * this.vary(MIX.vary.gain);
+        if (!this.makeRoom(level)) continue;
+        const recording = this.recordings.get(this.take(layer.files))!;
+        const voice = this.voice(recording, { level, pan: place.pan, rate: pitch * this.vary(MIX.vary.rate) });
+        voice.filter.frequency.value = tone;
+        this.shoot(voice, this.when(due));
       }
     }
   }
-  private play(kind: Sound, volume: number, pan: number, loop = false): Voice {
+  /** A draw about 1, up to `share` either way. */
+  private vary(share: number): number { return 1 + (this.random() * 2 - 1) * share; }
+  /** One of `files`, drawn from the half of them longest unplayed, so none is heard twice running. */
+  private take(files: readonly string[]): string {
+    let order = this.unplayed.get(files);
+    if (!order) this.unplayed.set(files, order = [...files]);
+    const [file] = order.splice(Math.floor(this.random() * Math.ceil(order.length / 2)), 1);
+    order.push(file!);
+    return file!;
+  }
+  /** Whether a voice at `level` may play: with every voice playing, a louder one takes the quietest one's place. */
+  private makeRoom(level: number): boolean {
+    if (this.voices.size < VOICES) return true;
+    let quietest: Voice | null = null;
+    for (const voice of this.voices) if (!quietest || voice.level < quietest.level) quietest = voice;
+    if (!quietest || level <= quietest.level) return false;
+    this.stop(quietest);
+    this.voices.delete(quietest);
+    return true;
+  }
+  /** A voice on `buffer`, not yet started: its source, a filter that cuts nothing until told, its gain and its pan. */
+  private voice(buffer: AudioBuffer, { level, pan, rate }: { level: number; pan: number; rate: number }): Voice {
     const ctx = this.context!;
-    const source = ctx.createBufferSource();
-    const gain = ctx.createGain();
-    const panner = ctx.createStereoPanner();
-    const rate = loop ? MIX.rate.loop : MIX.rate.shot;
-    source.buffer = this.buffer(kind);
-    source.loop = loop;
-    source.playbackRate.value = rate.least + this.random() * rate.spread;
-    gain.gain.value = volume;
-    panner.pan.value = pan;
-    source.connect(gain);
-    gain.connect(panner);
-    panner.connect(this.master!);
-    if (this.reverb && !loop) panner.connect(this.reverb);
-    const voice = { source, gain, pan: panner, level: volume };
-    if (!loop) this.voices.add(voice);
+    const source = new AudioBufferSourceNode(ctx, { buffer, playbackRate: rate });
+    const filter = new BiquadFilterNode(ctx, { type: "lowpass", frequency: MIX.tone.bright });
+    const gain = new GainNode(ctx, { gain: level });
+    const panner = new StereoPannerNode(ctx, { pan });
+    source.connect(filter).connect(gain).connect(panner).connect(this.master!);
+    const voice = { source, filter, gain, pan: panner, level };
     source.onended = () => {
       this.voices.delete(voice);
-      source.disconnect();
-      gain.disconnect();
-      panner.disconnect();
+      for (const node of [source, filter, gain, panner]) node.disconnect();
     };
-    source.start(0, loop ? this.random() * source.buffer.duration : 0);
     return voice;
   }
-  private buffer(kind: Sound): AudioBuffer {
-    const cached = this.buffers.get(kind);
-    if (cached) return cached;
+  /** Plays `voice` once, heard in the room, from `when` on the audio clock. */
+  private shoot(voice: Voice, when = 0): void {
+    voice.pan.connect(this.reverb!);
+    this.voices.add(voice);
+    voice.source.start(when);
+  }
+  /** Plays `buffer` over and over from a place in it drawn at random, from the middle. */
+  private loop(buffer: AudioBuffer, level: number): Voice {
+    const voice = this.voice(buffer, { level, pan: 0, rate: MIX.loop.least + this.random() * MIX.loop.spread });
+    voice.source.loop = true;
+    voice.source.start(0, this.random() * buffer.duration);
+    return voice;
+  }
+  /** The crypt's air: low noise, faded through its seam over 50 ms. */
+  private noise(): AudioBuffer {
     const ctx = this.context!;
-    const loop = LOOPS.has(kind);
-    const duration = SOUND_SECONDS[kind];
-    const buffer = ctx.createBuffer(1, Math.ceil(duration * ctx.sampleRate), ctx.sampleRate);
+    const buffer = ctx.createBuffer(1, MIX.airSeconds * ctx.sampleRate, ctx.sampleRate);
     const data = buffer.getChannelData(0);
+    const seam = ctx.sampleRate * .05;
     let low = 0;
-    let under = 0;
     for (let i = 0; i < data.length; i++) {
-      const t = i / ctx.sampleRate;
-      const noise = this.random() * 2 - 1;
-      low += (noise - low) * (kind === "air" ? .008 : .12);
-      under += (noise - under) * .02;
-      const attack = Math.min(1, t / .002);
-      const tail = Math.min(1, (duration - t) / .02);
-      let value: number;
-      // Each sound is its own formula, set by ear.
-      switch (kind) {
-        // What wood plays (`voiceOf`): held wood on held wood, damped by the grips and the
-        // bodies behind them. A broad crack and a low thump, with no long, high partials.
-        case "shield":
-          value = noise * .38 * Math.exp(-t * 150) + low * 1.1 * Math.exp(-t * 32)
-          + Math.sin(t * 2 * Math.PI * 145) * .3 * Math.exp(-t * 35)
-          + Math.sin(t * 2 * Math.PI * 273) * .13 * Math.exp(-t * 45)
-          + Math.sin(t * 2 * Math.PI * 527) * .055 * Math.exp(-t * 65);
-          break;
-        case "bone":
-          value = noise * .55 * Math.exp(-t * 65) + Math.sin(t * 2 * Math.PI * 360) * .25 * Math.exp(-t * 32);
-          break;
-        case "body":
-          value = low * Math.exp(-t * 35) + Math.sin(t * 2 * Math.PI * 85) * .5 * Math.exp(-t * 32);
-          break;
-        case "debris":
-          value = noise * .3 * Math.exp(-t * 12) * (.5 + .5 * Math.sin(t * 170));
-          break;
-        case "drip":
-          value = Math.sin(2 * Math.PI * (650 * t + 1800 * t * t)) * .3 * Math.exp(-t * 28);
-          break;
-        case "air":
-          value = low * 2;
-          break;
-        case "fire":
-          value = low * .35 + (this.random() > .997 ? noise * .6 : 0);
-          break;
-        // A body's air: noise between two low-passes, a band a whoosh has and a rumble or a hiss has not.
-        case "swish":
-          value = (low - under) * 1.6;
-          break;
-        default: {
-          const never: never = kind;
-          throw new Error(`no sound ${String(never)}`);
-        }
-      }
-      data[i] = value * (loop ? 1 : attack * tail);
+      low += (this.random() * 2 - 1 - low) * .008;
+      data[i] = low * 2 * Math.min(1, i / seam, (data.length - 1 - i) / seam);
     }
-    // Fade the noise loop through its seam over 50 ms, avoiding a discontinuity.
-    if (loop) {
-      const n = Math.floor(ctx.sampleRate * .05);
-      for (let i = 0; i < n; i++) {
-        const a = i / n;
-        data[i] *= a;
-        data[data.length - 1 - i] *= a;
-      }
-    }
-    this.buffers.set(kind, buffer);
     return buffer;
   }
   /** Fade `voice` out and stop it. */
@@ -400,10 +372,10 @@ export class GameAudio {
   }
   reset(): void {
     this.inbox.clear();
-    for (const voice of [...this.voices, ...this.ambience, ...[...this.airs.values()].map((air) => air.voice)]) this.stop(voice);
+    for (const voice of [...this.voices, ...this.ambience]) this.stop(voice);
     this.voices.clear();
     this.ambience = [];
-    this.airs.clear();
+    this.swings.clear();
   }
   dispose(): void {
     if (this.disposed) return;
@@ -411,8 +383,7 @@ export class GameAudio {
     this.active = false;
     this.reset();
     this.abort.abort();
-    this.panel.remove();
+    this.volume.element.remove();
     void this.context?.close().catch(() => {});
-    this.buffers.clear();
   }
 }

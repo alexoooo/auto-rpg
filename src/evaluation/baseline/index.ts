@@ -6,6 +6,8 @@
  */
 import type { Evaluation, Figure, Json, Table } from "../evaluation.ts";
 import type { BuiltCase } from "../evaluation.ts";
+import type { BuiltBout } from "../bout.ts";
+import { stepBlows } from "../contest.ts";
 import type { FallReading } from "../fall.ts";
 import type { LocomotionCondition } from "../locomotion/cases.ts";
 import type { StrikeCondition } from "../strike/cases.ts";
@@ -37,6 +39,13 @@ const FIGHT_FIGURES: readonly Figure<FightReading & Json>[] = [
   { name: "won", unit: "share of bouts", kind: "rate", better: "higher", of: (r) => r.won },
   { name: "margin", unit: "own life less the other's at the verdict", kind: "mean", better: "higher", of: (r) => r.margin },
 ];
+
+/** What the blows of the step just played in the bout `built` brought the subject of `fight` over its foe, a second (`stepBlows`). */
+function leadOf(built: BuiltBout, { side }: BaselineFight): number {
+  const share = (seat: "left" | "right", life = 0) => life / built.duel.duelists[seat].pool.total;
+  const left = stepBlows(built, (own, other) => share("right", other.wound?.life) - share("left", own.wound?.life));
+  return side === "left" ? left : -left;
+}
 
 /** Each fight's score by opponent and side. */
 function fightSummary({ subjects, cases }: Table<Json, BaselineReading>): { lines: readonly string[]; json: Json } {
@@ -86,6 +95,12 @@ export const createBaselineIndex = perContext((context: GameContext) => {
     defaultProtocol: "walk",
     every: true,
     analysis: {},
+    /**
+     * A learning environment's percept, a second: `lead`, the life the blows of the step just played took of the
+     * foe less what they took of the subject, each a share of its full life, so that summed over a fight it is the
+     * margin, the drain, which takes as much of both, apart.
+     */
+    percepts: { lead: (built, condition) => leadOf(built as BuiltBout, condition as BaselineFight) },
     subjects: (choice) => {
       const chosen = mindSubjects(choice, ["option-standard"]);
       if (chosen.length !== 1) throw new Error("the baseline reads one mind");

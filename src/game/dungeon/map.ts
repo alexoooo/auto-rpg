@@ -1,8 +1,9 @@
 import { hypot } from "../../core/math/real.ts";
 import type { AttributeOverrides } from "../../core/bodies/character-attributes.ts";
 import type { BodyModel } from "../../core/bodies/models.ts";
-import type { Loadout } from "../../core/bodies/items/carried.ts";
+import type { Item, Loadout } from "../../core/bodies/items/carried.ts";
 import type { CommanderConfig } from "../../minds/command/commander.ts";
+import type { MemberPost } from "../../minds/command/senses.ts";
 
 export interface Point {
   x: number;
@@ -33,9 +34,32 @@ export interface DungeonObstacle {
 /** Defeating every foe opens the battle's exit door. Its fighters start with the same equipment. */
 export interface DungeonBattle {
   readonly exitDoor: number;
+  /** Whether the way out opens only once every foe is dead, or before that too, to one whom a person sends to it. */
+  readonly leave: "cleared" | "any time";
   readonly loadout: Loadout;
   readonly party: CommanderConfig;
-  readonly enemy: { readonly model: BodyModel; readonly attributes: AttributeOverrides };
+  readonly enemies: CommanderConfig;
+  /** Whom every spawn is; null where the map says who waits at each (`DungeonMap.posts`). */
+  readonly enemy: { readonly model: BodyModel; readonly attributes: AttributeOverrides } | null;
+}
+
+/** One who waits at a spawn: his character, the place he faces, whom he is with, and what he does there. */
+export interface Post extends Pick<MemberPost, "group" | "does"> {
+  readonly character: string;
+  readonly toward: Point;
+}
+
+/**
+ * What lies somewhere to be won: the item, where it is, how high, m, and how it is turned, hung with its hilt up or laid flat; and the
+ * groups who hold the place it is in (`Post.group`). It goes to a party that leaves with all of them dead (`haulOf`).
+ */
+export interface Yield {
+  readonly item: Item;
+  readonly at: Readonly<Point>;
+  readonly height: number;
+  readonly turn: number;
+  readonly set: "hung" | "flat";
+  readonly held: readonly string[];
 }
 
 export interface DungeonMap {
@@ -51,6 +75,10 @@ export interface DungeonMap {
   spawns: Point[];
   /** Per-spawn models where the level fields more than one kind of foe. */
   encounters?: readonly { readonly room: number; readonly model: BodyModel; readonly point: Point }[];
+  /** Who waits at each spawn, in their order; absent where the encounters or the battle say it, and all of them face +z. */
+  posts?: readonly Post[];
+  /** What lies in it to be won; absent where nothing does. */
+  yields?: readonly Yield[];
 }
 export const distance = (a: Point, b: Point): number => hypot(a.x - b.x, a.z - b.z);
 export const cellKey = (map: DungeonMap, p: Point): number => Math.round(p.z) * map.size + Math.round(p.x);
@@ -61,14 +89,19 @@ export function knownExit(map: DungeonMap, explored: ReadonlySet<number>): Point
   return known ? { ...map.exit } : null;
 }
 
-/** A battle ends across the open doorway. An expedition ends within 1.1 m of its exit sigil. */
-export function atExit(map: DungeonMap, at: Point): boolean {
-  if (!map.battle) return distance(at, map.exit) < 1.1;
+/** Whether `at` is past the doorway a battle ends at; false in an expedition, which has none. */
+function pastGate(map: DungeonMap, at: Point): boolean {
+  if (!map.battle) return false;
   const door = map.doors[map.battle.exitDoor]!;
   const { axis, point } = door;
   const across = axis === "x" ? "z" : "x";
-  return door.open && Math.abs(at[across] - point[across]) <= doorHalf(door, across)
-    && (at[axis] - point[axis]) * (map.exit[axis] - point[axis]) > 0;
+  return Math.abs(at[across] - point[across]) <= doorHalf(door, across) && (at[axis] - point[axis]) * (map.exit[axis] - point[axis]) > 0;
+}
+
+/** A battle ends across the open doorway. An expedition ends within 1.1 m of its exit sigil. */
+export function atExit(map: DungeonMap, at: Point): boolean {
+  if (!map.battle) return distance(at, map.exit) < 1.1;
+  return map.doors[map.battle.exitDoor]!.open && pastGate(map, at);
 }
 export function isFloor(map: DungeonMap, x: number, z: number): boolean {
   return x >= 0 && z >= 0 && x < map.size && z < map.size && map.floor[z * map.size + x] === 1;
@@ -267,14 +300,38 @@ export function routeLength(map: DungeonMap, from: Point, to: Point, radius: num
   return metres;
 }
 
-/** Frontier choice uses only explored cells and their immediate unknown neighbours. */
-export function explorationGoal(map: DungeonMap, from: Point, explored: Set<number>, radius: number): Point | null {
-  const exit = knownExit(map, explored);
+/** Whether a cell's middle is seen once somebody stands beside it: not under what stops sight, nor in a battle's shut way out. */
+function seeable(map: DungeonMap, p: Point): boolean {
+  if (!walkable(map, p, 0, false, true)) return false;
+  const gate = map.battle ? map.doors[map.battle.exitDoor]! : null;
+  return !gate || gate.open || Math.abs(p.x - gate.point.x) >= doorHalf(gate, "x") || Math.abs(p.z - gate.point.z) >= doorHalf(gate, "z");
+}
+
+/**
+ * The explored place seen the longest ago, by `seenAt` a cell, and of those the nearest `from`: where to look again for a foe
+ * nobody sees once there is nothing new to see. Null where there is no way to any.
+ */
+export function longestUnseen(
+  map: DungeonMap, from: Point, explored: ReadonlySet<number>, seenAt: Float64Array, radius: number,
+): Point | null {
+  const cells = [...explored].map(key => ({ key, x: key % map.size, z: Math.floor(key / map.size) }))
+    .filter(p => distance(p, from) > 1 && walkable(map, p, radius, true) && !pastGate(map, p))
+    .sort((a, b) => seenAt[a.key] - seenAt[b.key] || distance(a, from) - distance(b, from));
+  const found = cells.find(p => findPath(map, from, p, radius).length > 0);
+  return found ? { x: found.x, z: found.z } : null;
+}
+
+/**
+ * Frontier choice uses only explored cells and their immediate unknown neighbours that can be seen. The way out comes first for a party
+ * that is `leaving`; one that is not goes nowhere past the gate, open or not, since a step there ends the level.
+ */
+export function explorationGoal(map: DungeonMap, from: Point, explored: Set<number>, radius: number, leaving: boolean): Point | null {
+  const exit = leaving ? knownExit(map, explored) : null;
   if (exit) return exit;
   const candidates = [...explored].map(key => ({ x: key % map.size, z: Math.floor(key / map.size) }))
-    .filter(p => distance(p, from) > 1 && walkable(map, p, radius) &&
-      [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([x, z]) =>
-        isFloor(map, p.x + x, p.z + z) && !explored.has(cellKey(map, { x: p.x + x, z: p.z + z }))))
+    .filter(p => distance(p, from) > 1 && walkable(map, p, radius) && !pastGate(map, p) &&
+      [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, z]) => ({ x: p.x + x, z: p.z + z })).some(next =>
+        isFloor(map, next.x, next.z) && !explored.has(cellKey(map, next)) && !pastGate(map, next) && seeable(map, next)))
     .sort((a, b) => distance(a, from) - distance(b, from));
   for (const candidate of candidates) if (findPath(map, from, candidate, radius).length) return candidate;
   // A closed door's near edge is the last visible frontier. Approaching that known door opens it.

@@ -6,10 +6,12 @@ import { loadEngine } from "../../core/physics/engines.ts";
 import type { GroundPoint } from "../../skills/framework/movement.ts";
 import { physicalReading, type PhysicalReading } from "../../control/observation.ts";
 import { scopedAsync } from "../../core/construction.ts";
+import type { BuiltBody } from "../../core/bodies/build/build-body.ts";
 import { attachment, type ReadSegment } from "../../core/bodies/read-body.ts";
 import type { Vec3 } from "../../core/quantity.ts";
 import type { GameContext } from "../../game/context.ts";
-import { debrisCues, type SoundCue, type SoundPoint } from "../../game/audio/cues.ts";
+import type { Air } from "../../game/audio/body-sounds.ts";
+import { debrisCues, type SoundCue } from "../../game/audio/cues.ts";
 import { hearRun } from "../../game/dungeon/hearing.ts";
 import { cellKey, type DungeonMap } from "../../game/dungeon/map.ts";
 import { DungeonRun, prepareDungeonCharacters, type DungeonActor, type RunFighters, type RunStatus } from "../../game/dungeon/run.ts";
@@ -74,6 +76,9 @@ export interface ActorNews {
   readonly alive: boolean;
   readonly limp: boolean;
   readonly fixed: boolean;
+  /** Whether it lies at its post, not stirred yet, and whether it is seen to be alive there (`DungeonActor.lies`, `known`). */
+  readonly lies: boolean;
+  readonly known: boolean;
   readonly vitality: number;
   /** Where it stands on the ground (`DungeonActor.feet`). */
   readonly feet: GroundPoint;
@@ -103,8 +108,8 @@ export interface CryptNews {
   readonly visible: readonly number[] | null;
   /** What was heard where the party sees since the last news (`hearRun`, `debrisCues`). */
   readonly cues: readonly SoundCue[];
-  /** The air of each body the party sees now (`RunHearing.airs`). */
-  readonly air: readonly { readonly id: string; readonly speed: number; readonly at: SoundPoint }[];
+  /** The air of the bodies the party sees now (`RunHearing.airs`). */
+  readonly air: readonly Air[];
   /**
    * The bodies the page looks at that are built, as the HUD refreshes them: `LOOKED_HZ` times a
    * second and at once after a look; absent between.
@@ -113,7 +118,9 @@ export interface CryptNews {
 }
 
 /** A body of a Crypt stage as the page draws it: who it is. */
-export type CryptCard = Pick<DungeonActor, "id" | "side" | "model">;
+export interface CryptCard extends Pick<DungeonActor, "id" | "side" | "model"> {
+  readonly character: string;
+}
 
 /** What a Crypt run is built with beside its start: its stage's runtime, and where what a blow takes off is put. */
 interface CryptRuntime extends StageRuntime {
@@ -137,9 +144,10 @@ async function buildCryptRun(context: GameContext, start: CryptStart, { cues, mi
   return scopedAsync(async (scope) => {
     const minds = scope.own(await makeMinds?.());
     const seen = (point: Vec3) => run.visible.has(cellKey(run.map, { x: point[0], z: point[2] }));
+    const builtOf = (id: string): BuiltBody => run.actors.find((actor) => actor.id === id)!.fighter!.built;
     const run: DungeonRun = scope.own(new DungeonRun({ seed: start.seed, layout, prepared, engine: await loadEngine(),
       party: start.party, enemies: start.enemies, ...minds ? { minds } : {},
-      onBlow: (blow) => { if (seen(blow.point)) cues.push(...debrisCues(blow)); } }, context));
+      onBlow: (blow) => { if (seen(blow.point)) cues.push(...debrisCues(blow, builtOf)); } }, context));
     const apply = cryptInput(run);
     apply({ kind: "lead", lead: start.lead });
     return { run, prepared, apply, dispose: scope.dispose };
@@ -200,7 +208,7 @@ export async function cryptStage(
     const tape: CryptTapeEntry[] = [];
     const roster = run.actors.map((actor) => ({ id: actor.id,
       segments: prepared.bodies.get(actor.id)!.spec.segments.map((segment) => segment.name),
-      card: { id: actor.id, side: actor.side, model: actor.model } }));
+      card: { id: actor.id, side: actor.side, model: actor.model, character: actor.character.config.character } }));
     const { length } = frameLayout(roster);
     const bodies: FramedBody[] = run.actors.map((actor, k) => {
       const { spec } = prepared.bodies.get(actor.id)!;
@@ -256,10 +264,8 @@ export async function cryptStage(
       explored = run.explored.size;
       const seen = run.visible === visible ? null : [...run.visible];
       visible = run.visible;
-      const air: { id: string; speed: number; at: SoundPoint }[] = [];
       const told = lookedNow;
       lookedNow = false;
-      hearing.airs((id, speed, at) => { air.push({ id, speed, at: { x: at.x, z: at.z } }); });
       return {
         clock: run.clock, status: run.status, notice: run.notice, leader: run.leader.id, selected: [...run.selected],
         actors: run.actors.map((actor) => {
@@ -270,6 +276,8 @@ export async function cryptStage(
             alive: actor.alive,
             limp: actor.fighter ? actor.limp : false,
             fixed: actor.fixed,
+            lies: actor.lies,
+            known: actor.known,
             vitality: actor.vitality,
             feet: actor.feet(),
             target: actor.target?.id ?? null,
@@ -279,7 +287,7 @@ export async function cryptStage(
           };
         }),
         doors: run.map.doors.filter((door) => door.open).map((door) => door.id), explored: cells, visible: seen,
-        cues: cues.splice(0), air,
+        cues: cues.splice(0), air: hearing.airs(),
         ...told || run.world.steps % lookedEvery === 0 ? { looked: looked() } : {},
       };
     };

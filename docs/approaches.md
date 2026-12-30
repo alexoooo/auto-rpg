@@ -40,3 +40,5 @@ What the skills do wrong in the game as it stands (read 2026-12-24).
 - **The woman, the skeleton and the reptile, empty-handed, did not beat the still opponent** in 90 s, one bout each. They were never developed.
 - **The woman and the skeleton under their own Minds do not get up** from the back or the front, one throw each way and 20 s
   to rise in; from a side both did. The skeleton's Options run by rank had it up each way in 10 to 15 s, the woman's in 8 to 17.
+- **A skeleton laid limp on bare floor and then let go gets up about half the time**: 11 of 20 from its back within 30 s, 6 of 20 from its
+  side. Those that rise take about 7 s and most of the others never leave the floor. A bandit, on the man's body, was up in 5 s in 20 of 20.

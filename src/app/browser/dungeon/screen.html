@@ -8,7 +8,8 @@
   <button id="cancel-order" class="action quiet" type="button" title="X">Cancel order</button>
 </div>
 <aside id="pause-panel" class="hud-strip" hidden aria-label="Game paused">
-  <div id="run-end" class="hud-result" role="status" hidden><strong id="run-verdict"></strong><span id="run-time"></span></div>
+  <div id="run-end" class="hud-result" role="status" hidden><strong id="run-verdict"></strong><span id="run-time"></span><span id="run-haul"></span></div>
+  <div id="next-level" hidden></div>
   <button id="resume" class="action" type="button">Resume</button>
   <button id="retry" class="action quiet" type="button">Retry same seed</button>
   <button id="new-run" class="action quiet" type="button">New dungeon</button>
@@ -39,34 +40,42 @@
 </section>
 </div>
 <main id="start-panel" aria-labelledby="start-title">
-  <header class="setup-heading"><a href="./">← Main menu</a><h1 id="start-title">Choose character</h1></header>
-  <fieldset class="hero-lineup" aria-label="Character">
-    <div id="hero-choices"></div>
-  </fieldset>
-  <div class="setup-controls">
-    <div class="setup-map">
-      <fieldset id="dungeon-scene" class="setup-choice level-choice"><legend>Level</legend>
-        <label><input type="radio" name="level" value="generated" checked /><span>Generated depths</span></label>
-        <label><input type="radio" name="level" value="reference" /><span>The Rootbound Crypt</span></label>
-        <label><input type="radio" name="level" value="random-crypt" /><span>Random Crypt</span></label>
-      </fieldset>
-      <fieldset id="companions" class="setup-choice"><legend>Companions</legend>
-        <label><input type="radio" name="companions" value="0" checked /><span>None</span></label>
-        <label><input type="radio" name="companions" value="1" /><span>1</span></label>
-        <label><input type="radio" name="companions" value="2" /><span>2</span></label>
-        <label><input type="radio" name="companions" value="3" /><span>3</span></label>
-      </fieldset>
-    </div>
-    <section id="run-players" aria-label="Players"></section>
-    <div class="setup-bottom">
+  <div class="painting setup-painting"></div>
+  <header class="setup-heading">
+    <a href="./">← Main menu</a>
+    <h1 id="start-title">Choose character</h1>
+    <button id="start" data-initial-focus type="button" disabled>Loading…</button>
+    <p id="setup-error" role="alert" hidden></p>
+  </header>
+  <!-- This part alone scrolls. -->
+  <div class="setup-choices">
+    <fieldset class="hero-lineup" aria-label="Character">
+      <div id="hero-choices"></div>
+    </fieldset>
+    <div class="setup-controls">
+      <div class="setup-map">
+        <fieldset id="dungeon-scene" class="setup-choice level-choice"><legend>Level</legend>
+          <label><input type="radio" name="level" value="generated" checked /><span>Generated depths</span></label>
+          <label><input type="radio" name="level" value="reference" /><span>The Rootbound Crypt</span></label>
+          <label><input type="radio" name="level" value="random-crypt" /><span>Random Crypt</span></label>
+          <label><input type="radio" name="level" value="robbed-crypt" /><span>The Robbed Crypt</span></label>
+        </fieldset>
+        <fieldset id="companions" class="setup-choice"><legend>Companions</legend>
+          <label><input type="radio" name="companions" value="0" checked /><span>None</span></label>
+          <label><input type="radio" name="companions" value="1" /><span>1</span></label>
+          <label><input type="radio" name="companions" value="2" /><span>2</span></label>
+          <label><input type="radio" name="companions" value="3" /><span>3</span></label>
+        </fieldset>
+      </div>
+      <section id="run-players" aria-label="Players"></section>
       <details id="setup-options" class="ui-drawer"><summary>Dungeon options</summary><div class="setup-options-fields">
         <label class="field">Seed <input id="seed" type="text" inputmode="numeric" maxlength="10" /></label>
         <label class="field">Party <select id="party-commander"></select></label>
         <label class="field">Enemies <select id="enemy-commander"></select></label>
+        <label class="field" hidden>Layout <select id="dungeon-layout"><option value="cut">Halls</option><option value="dug">Burrows</option><option value="blocks">Blocks</option></select></label>
+        <label class="field" hidden>The dead <select id="dungeon-dead"><option value="0">Lie still</option><option value="2">Two get up</option></select></label>
         <label class="field" hidden>Quality <select id="dungeon-quality"><option value="high">High</option><option value="reduced">Reduced</option></select></label>
       </div></details>
-      <button id="start" data-initial-focus type="button" disabled>Loading…</button>
     </div>
-    <p id="setup-error" role="alert" hidden></p>
   </div>
 </main>

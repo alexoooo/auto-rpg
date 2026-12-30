@@ -91,7 +91,7 @@ const TRADE = handSet({
 });
 
 /** A state as it is read (`Reading`), its reach's grace (`graceAt`) and its Options' models read by the caller; null without a focus. */
-type ReadsState = (at: Situation, grace: number, offered: readonly Offered[]) => Reading | null;
+export type ReadsState = (at: Situation, grace: number, offered: readonly Offered[]) => Reading | null;
 
 /** **How a body of `spec` reads a state** (`Reading`). */
 export const stateReader = (spec: BodySpec): ReadsState => {

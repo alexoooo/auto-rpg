@@ -1,5 +1,6 @@
 import { isRefused, type Refused } from "../../core/refusal.ts";
-import { cryptFurniture, type CryptArchetype, type CryptRoomKind } from "./crypt-archetypes.ts";
+import { cryptFurniture, type ArrangedKind } from "./crypt-archetypes.ts";
+import { pickOf, shuffle, type Pick } from "./draws.ts";
 import { dressCryptMap, type CryptRoomPlan } from "./crypt-plan.ts";
 import { LEVEL } from "./level.ts";
 import { distance, findPath, walkable, type DungeonMap, type Point, type Room } from "./map.ts";
@@ -40,19 +41,8 @@ const CRYPT_LAYOUT = Object.freeze({
  * move the other's. A numeric setting. */
 const ART_SALT = 0x63727970;
 
-/** A whole number from 0 up to, and not including, `n`, drawn from the layout's stream. */
-type Pick = (n: number) => number;
-
-/** Shuffles `items` in place: one draw an item, from the last down to the second. */
-function shuffle<T>(items: T[], pick: Pick): void {
-  for (let i = items.length - 1; i > 0; i--) {
-    const j = pick(i + 1);
-    [items[i], items[j]] = [items[j], items[i]];
-  }
-}
-
 /** Half a room's size in cells, along x and z. Every kind but the chapel draws each, x first. */
-function halfSize(kind: CryptRoomKind, pick: Pick): Point {
+function halfSize(kind: ArrangedKind, pick: Pick): Point {
   const { least, spread, chapel } = CRYPT_LAYOUT.half;
   switch (kind) {
     case "chapel": return chapel;
@@ -67,7 +57,7 @@ function halfSize(kind: CryptRoomKind, pick: Pick): Point {
 }
 
 /** Opens `room`'s cells in `floor`. A rootbound room keeps its corners as rock. */
-function carveRoom(floor: Uint8Array, room: Room, kind: CryptRoomKind): void {
+function carveRoom(floor: Uint8Array, room: Room, kind: ArrangedKind): void {
   for (let z = room.min.z; z <= room.max.z; z++) for (let x = room.min.x; x <= room.max.x; x++) {
     const fromCorner = Math.min(x - room.min.x, room.max.x - x) + Math.min(z - room.min.z, room.max.z - z);
     if (kind === "rootbound" && fromCorner < CRYPT_LAYOUT.cornerCut) continue;
@@ -130,14 +120,13 @@ function encounter(map: DungeonMap, room: Room, pick: Pick): Point[] | Refused {
 
 /** Four chambers joined by a seeded spanning tree: three encounters beyond the entrance. */
 export function generateCryptDungeon(seed: number): CryptRoomPlan | Refused {
-  const random = mulberry32(seed);
-  const pick: Pick = n => Math.floor(random() * n);
+  const pick = pickOf(seed);
   const { size, first, pitch, variants, companions } = CRYPT_LAYOUT;
 
   // The entrance is a guard room; the other three kinds are shuffled over the other three rooms.
-  const kinds: CryptRoomKind[] = ["burial", "chapel", "rootbound"];
+  const kinds: ArrangedKind[] = ["burial", "chapel", "rootbound"];
   shuffle(kinds, pick);
-  const archetypes: CryptArchetype[] = (["guard", ...kinds] as const)
+  const archetypes = (["guard", ...kinds] as const)
     .map((kind, room) => ({ room, kind, variant: pick(variants), turn: pick(2) * Math.PI }));
 
   const floor = new Uint8Array(size * size);

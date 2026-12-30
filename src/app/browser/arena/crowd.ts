@@ -5,6 +5,7 @@ import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import type { ScreenContext } from "../ui/screen.ts";
 import { need as find } from "../dom.ts";
 import { MENU_HREF } from "../../../game/route.ts";
+import { wornBy } from "../../../game/appearance/models.ts";
 import { dresserFor } from "../render/dress.ts";
 import { DrawnFighter } from "../render/drawn-fighter.ts";
 import { ContactShade } from "../render/contact-shade.ts";
@@ -87,7 +88,8 @@ export async function bootCrowd(context: ScreenContext): Promise<void> {
   });
   const bodies = link.roster.map(({ segments, card: { side, index } }, k) => {
     const drawn = new DrawnFighter({ scene, shade, bars: unitBars }, { spec: specs[side][index]!, segments, offset: link.offsets[k]!,
-      newest: link.newest, dress: dressers.get(fighterModel(recipe[side][index]!))!, colour: ARENA_SIDES[side].colour });
+      newest: link.newest, dress: dressers.get(fighterModel(recipe[side][index]!))!, wears: wornBy(recipe[side][index]!.character),
+      colour: ARENA_SIDES[side].colour });
     for (const mesh of drawn.meshes) shadows.addShadowCaster(mesh);
     context.own(() => drawn.dispose());
     return { side, drawn };
@@ -142,7 +144,11 @@ export async function bootCrowd(context: ScreenContext): Promise<void> {
     left: [teams.left],
     right: [teams.right],
     meter: meter.element,
-    settings: [...viewFields.map((control) => control.element), settingsRow("Seed", need("crowd-seed"))],
+    settings: [
+      ...viewFields.map((control) => control.element),
+      settingsRow("Audio", context.music.control),
+      settingsRow("Seed", need("crowd-seed")),
+    ],
     strips: [strip],
     signal: context.signal,
   });
@@ -174,6 +180,7 @@ export async function bootCrowd(context: ScreenContext): Promise<void> {
       if (!verdict || decided !== null) return;
       const { winner, ending, time } = verdict;
       decided = time;
+      context.music.play("calm");
       if (winner) strip.style.setProperty("--side-colour", ARENA_SIDES[winner].colour);
       need("crowd-verdict").textContent = winner ? `${ARENA_SIDES[winner].label} wins` : "Draw";
       need("crowd-ending").textContent = `${ending === "time" ? "at the bell" : endingText(ending)} · ${time.toFixed(1)} s`;

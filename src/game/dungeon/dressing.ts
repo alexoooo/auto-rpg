@@ -174,12 +174,14 @@ export const hungCentre = (r: { cell: Point; facing: Point; along: number }): Po
   ({ x: r.cell.x + r.facing.x * 0.5 + Math.abs(r.facing.z) * r.along, z: r.cell.z + r.facing.z * 0.5 + Math.abs(r.facing.x) * r.along });
 
 export interface TorchPlacement {
+  /** What holds its fire: a basket on a niche's ledge, a bracket on a wall, or a basket on the floor, whose light falls all round. */
+  kind: "niche" | "bracket" | "floor";
   color?: string;
   intensity?: number;
   shadowIntensity?: number;
-  /** The rock cell the sconce is set into. */
+  /** The rock cell the sconce is set into, or the floor cell a basket stands in. */
   cell: Point;
-  /** Unit step from the rock cell to the floor cell it lights: one of the four axis directions. */
+  /** Unit step from the rock cell to the floor cell it lights: one of the four axis directions, or no step from a basket on the floor. */
   facing: Point;
   flame: { x: number; y: number; z: number };
   light: { x: number; y: number; z: number };
@@ -231,7 +233,7 @@ export function torchPlacements(map: DungeonMap, seed: number): TorchPlacement[]
   for (const { cell, facing, room } of candidates) {
     const flame = at(cell, facing, DRESSING.torchProud);
     if (taken.some(t => Math.hypot(t.flame.x - flame.x, t.flame.z - flame.z) < DRESSING.torchSpacing)) continue;
-    taken.push({ cell, facing, flame, light: at(cell, facing, DRESSING.torchLightProud), room });
+    taken.push({ kind: "bracket", cell, facing, flame, light: at(cell, facing, DRESSING.torchLightProud), room });
   }
   return taken.sort((a, b) => a.room - b.room || a.cell.z - b.cell.z || a.cell.x - b.cell.x ||
     a.facing.z - b.facing.z || a.facing.x - b.facing.x);

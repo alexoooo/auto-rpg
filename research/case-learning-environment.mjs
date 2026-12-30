@@ -97,22 +97,23 @@ const matches = (condition, where = {}) => Object.entries(where).every(([key, va
  * The mind `given` names: `preset`, a mind preset's config as the game holds it (`MINDS`,
  * `src/app/catalog.ts`); with `gait`, the legs going by Move's stock gaits; with `steered`,
  * that gait in learning mode, its settings its body's record's and its trainer steering it (a
- * research `tuning` of `{ steered: true }`). Anything else is refused: a mind written out, or a
- * setting over the record, learns a skill the game does not play.
+ * research `tuning` of `{ steered: true }`); with `chooser`, its chooser's settings on one of that kind
+ * in learning mode. Anything else is refused: a mind written out, or a setting over the record,
+ * learns a skill the game does not play.
  */
 function presetMind(given, configureMind) {
-  const extra = given && typeof given === 'object' ? Object.keys(given).filter((key) => !['preset', 'gait', 'steered'].includes(key)) : [];
+  const extra = given && typeof given === 'object' ? Object.keys(given).filter((key) => !['preset', 'gait', 'steered', 'chooser'].includes(key)) : [];
   if (!given || typeof given.preset !== 'string' || extra.length)
-    throw new Error(`an environment's mind is a preset, its gait, and whether it is steered ({ "preset", "gait", "steered" }), not ${JSON.stringify(given).slice(0, 120)}`);
+    throw new Error(`an environment's mind is a preset, with its gait and whether it is steered, or the chooser that learns ({ "preset", "gait", "steered", "chooser" }), not ${JSON.stringify(given).slice(0, 120)}`);
   const preset = MINDS[given.preset]?.config;
   if (!preset) throw new Error(`no mind preset ${given.preset}: ${Object.keys(MINDS).join(', ')}`);
-  if (given.gait === undefined) {
-    if (given.steered !== undefined) throw new Error('a steered mind names the gait it steers');
-    return preset;
-  }
+  if (given.gait === undefined && given.steered !== undefined) throw new Error('a steered mind names the gait it steers');
+  if (given.gait !== undefined && given.chooser !== undefined) throw new Error('an environment trains a gait or a chooser, not both');
+  if (given.gait === undefined && given.chooser === undefined) return preset;
   if (given.steered !== undefined && given.steered !== true) throw new Error('`steered` is true where given');
-  if (!configureMind) throw new Error(`no configured-gait adapter was supplied for ${given.preset}`);
-  const configured = configureMind(preset, { gait: given.gait, ...(given.steered ? { steered: true } : {}) });
+  if (!configureMind) throw new Error(`no adapter was supplied for the learning part of ${given.preset}`);
+  const { preset: _, ...request } = given;
+  const configured = configureMind(preset, request);
   if (isRefused(configured)) throw new Error(configured.refused);
   return configured;
 }
