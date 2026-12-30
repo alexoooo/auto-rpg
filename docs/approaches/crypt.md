@@ -123,7 +123,7 @@ body, tried again and again, is most of the falls over 15 s; the foot of a kick 
 | The kick placed and priced by what its part is worth (`swings`), or sent where a punch would go (`telling`) | the same parts met |
 | The kick forecast further out, aimed again as it drives (`reaims`), driven past .36 m, sent .8 rad aside | nothing, or later |
 | The kick driven in .11 s for .14 | .34 falls fewer on 192 starts at a lying skeleton, then .04 more on 384; 5.3 s sooner in 144 crypts (17.4 sooner to 6.9 later); 189 of 384 bouts. In .08 s, 4.9 s later at the skeleton |
-| The kick driven .44 m past its target for .32; folded .24 s for .18; begun sooner (`settled` 0, `facing` .7, `admitSpeed` 1): 384 starts at a lying skeleton | he hardly kicks; nothing; .5 falls more, 5.6 s later |
+| The kick driven .44 m past its target for .32; folded .24 s for .18; begun sooner (`settled` 0, `facing` .7, `admitSpeed` 1): 384 starts at a lying skeleton | he hardly kicks; nothing, and in 144 crypts .8 s sooner (6.8 sooner to 5.1 later), folded .21 s 1.4 later, falls .49 for .44 with each; .5 falls more, 5.6 s later |
 | The kick's weight ahead, 3 or 4 cm inside, following the foot (`follows`), `settled` 0 | nothing; past 2 cm inside surely worse |
 | A kick begun further off square, or while moving faster | 6.2 and 7.3 s later |
 | `balance/striding`, deleted since; a pace that climbs faster, before `starting` | 3.6 s later; under its noise |
