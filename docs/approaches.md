@@ -26,8 +26,8 @@ What the skills do wrong in the game as it stands (read 2026-12-24).
 - **The head punch pushes him aside and folds him over**, and most of its falls follow ([the head punch](approaches/unarmed-strikes.md#the-head-punch)).
 - **The low kick**: of 12 tries in its drill 7 landed and 2 fell, on the way to it. He still wins no less with it
   ([the low swing](approaches/unarmed-strikes.md#the-low-swing-at-an-exposed-surface)).
-- **The low kick is given up before it swings** in 13% of the Crypt's kicks, his weight not over the standing foot within the second it is
-  given: 3.3 s a run. Over all he begins there, these too, a kick takes .09 of a skeleton's life.
+- **The low kick is given up before it swings** in 6% of the Crypt's kicks, his weight not over the standing foot within the second it is
+  given: .8 s a run. Over all he begins there, these too, a kick takes .12 of a skeleton's life.
 - **Knee spring does not come up off bones**: with a skeleton's body under him it stands him up in .38 of its tries for .62 on bare floor, and
   .18 with a wall as well. Tried again and again there it has kept him down up to 78 s, going round between its curl and its peel: 10
   times in 34 s on one start, and 28 peels stalled in 78 s on another ([standing up](approaches/standing-up.md#standing-up)).

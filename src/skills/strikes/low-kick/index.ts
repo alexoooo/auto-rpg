@@ -75,7 +75,7 @@ const LOW_KICK_PART: ExecutorPart<Config> = {
     number<Config, "homes">("homes", "Steps its foot back where it stood while that holds him to",
       { least: 0, most: .5, step: .01, unit: "m", preset: .2 }),
     number<Config, "rests">("rests", "Begins only where it would come to rest off the line of its feet by up to",
-      { least: 0, most: .3, step: .01, unit: "m", preset: 0 }),
+      { least: 0, most: .3, step: .01, unit: "m", preset: .07 }),
   ],
   slots: [], tuning: Object.keys(LOW_KICK_PATH),
   ...varied({ skill: "low-kick", label: "low kick", variations: VARIATIONS, of: executorOf, fits: [

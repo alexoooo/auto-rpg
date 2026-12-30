@@ -28,7 +28,7 @@
       "facing": 0.45,
       "admitSpeed": 0.6,
       "homes": 0.2,
-      "rests": 0,
+      "rests": 0.07,
       "chamberSeconds": 0.18,
       "chamberLift": 0.95,
       "chamberKnee": 1.85,
