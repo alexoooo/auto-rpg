@@ -54,21 +54,30 @@ const SHARED = deepFreeze({
   rethink: .1,
 }) satisfies OptionMindConfig;
 
+/** Every Option on offer, in the order registered, each by its defaults but the walk and the flatten, which are as given. */
+const offeredWith = (
+  walk: typeof WALK_OPTION.defaults,
+  flatten: typeof FLATTEN_OPTION.defaults,
+): readonly ConfigFor<"option">[] => deepFreeze([
+  ORDERS_OPTION.defaults,
+  ...Object.values(STRIKE_OPTIONS).map((part) => part.defaults),
+  walk,
+  ...[BACK_STEP_OPTION, BRACE_TUMBLING_OPTION, WAY_UP_OPTION].map((part) => part.defaults),
+  flatten,
+  ...[COVER_OPTION, HOLD_OPTION, GUARD_OPTION, BRACE_OPTION].map((part) => part.defaults),
+]);
+
+/** A walk that leaves a run to orders (`picks` first): among foes a jog falls more, and is priced quicker than it is. */
+const WALKS = deepFreeze({ ...WALK_OPTION.defaults, picks: "first" as const });
+
 /**
- * Every Option on offer, in the order registered, each by its defaults but two. The walk slows into its site no further than the strike
+ * The empty-handed Warrior's Options. His walk slows into its site no further than the strike
  * it goes to may start at (`arrive` entering), and goes facing its way where that gets him there sooner (`turned` sooner). On the balance
  * that slows as it is told (`balance/wheeling`) a walk that closes in a second stood him before his foe, and his punch had no weight.
  * The flatten is not on offer where he lies flat already (`already` not): with no foe left it was worth a hair more to him than getting
  * up, and he lay on.
  */
-const GOING: readonly ConfigFor<"option">[] = deepFreeze([
-  ORDERS_OPTION.defaults,
-  ...Object.values(STRIKE_OPTIONS).map((part) => part.defaults),
-  { ...WALK_OPTION.defaults, arrive: "entering", turned: "sooner" },
-  ...[BACK_STEP_OPTION, BRACE_TUMBLING_OPTION, WAY_UP_OPTION].map((part) => part.defaults),
-  { ...FLATTEN_OPTION.defaults, already: "not" },
-  ...[COVER_OPTION, HOLD_OPTION, GUARD_OPTION, BRACE_OPTION].map((part) => part.defaults),
-]);
+const GOING = offeredWith({ ...WALKS, arrive: "entering", turned: "sooner" }, { ...FLATTEN_OPTION.defaults, already: "not" });
 
 /**
  * `option-tuned`, the empty-handed Warrior's: the strongest setup the hub's search found for its compute. The shared
@@ -100,14 +109,18 @@ const LEAN = deepFreeze({
  * gets up and never attacks.
  *
  * The bodies' defaults are built on the settings every body shares (`option-standard`), each adding only what was
- * chosen for its situation. The empty-handed man's (`option-tuned`) is the hub's search's (`LEAN`). The rat's
- * (`option-aggressive`) presses its attack: each state worth its best line (`best` 1), at aggression 5 and initiative
- * 0.3, so it bites the Warrior more often than it waits.
+ * chosen for its situation. The armed Warrior's (`option-walking`) leaves his jog to orders. The empty-handed man's
+ * (`option-tuned`) is the hub's search's (`LEAN`). The rat's (`option-aggressive`) presses its attack: each state worth its best
+ * line (`best` 1), at aggression 5 and initiative 0.3, so it bites the Warrior more often than it waits.
  */
 export const OPTION_PRESETS: Readonly<Record<string, MindPreset>> = deepFreeze({
   "option-ranked": { label: "Reflex", config: RANKED, offered: false },
   still: { label: "Dummy", config: { ...RANKED, options: RISE_AND_REST }, offered: false },
   "option-standard": { label: "Standard", config: SHARED },
+  "option-walking": {
+    label: "Standard, running only as ordered",
+    config: { ...SHARED, options: offeredWith(WALKS, FLATTEN_OPTION.defaults) },
+  },
   "option-aggressive": {
     label: "Aggressive (tuned on the rat)",
     config: { ...SHARED, chooser: { ...SHARED.chooser, best: 1, objective: { kind: "few-terms", aggression: 5, initiative: .3 } } },

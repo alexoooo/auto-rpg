@@ -62,8 +62,10 @@ stop it; at a corner it is asked a pace it runs at, and running steps shed speed
 quicker out of the Crypt than walking (+.14 ± .51 s). It is at a place 7 m off in 4.3 s and 14 m off in 7.0, walking in 5.5 and 10.1; two legs of 7 m with a corner of 45 or 90 degrees in 9.5 and
 9.9 s, walking in 11.1 and 11.5. Of 48 each it falls 0, 2, 2 and 2 times, and walking never. *Shown on the drill.*
 **Off its way, it steps by its walk up to 1.05 m/s for .9** (`BRAKES_FIRST.from`): at .9 it drifted beside its way for up to 4 s, neither running nor turning. On 74 ways out of the Crypt played again from the
-last kill, 7.0 s for 7.4 walking (-.40 ± .44; the middle one -.44), 4 falls for 4; without it -.11 ± .55. These starts chose it among some ten settings, so fresh ones have to confirm it. Told new ways at random
-it falls .50 times a minute for .30 walking. No help: walking steps held until it goes or faces its way, its walk's width, a slow pace until it faces its way, the foot planted aside.
+last kill, 7.0 s for 7.4 walking (-.40 ± .44; the middle one -.44), 4 falls for 4; without it -.11 ± .55. These starts chose it among some ten settings; on 288 fresh ones he was out .36 s sooner (± .29) and fell as often
+(`fix-myanc2kx`), so it is the Warrior's by default, to be run only where he is ordered. Told new ways at random
+it falls .50 times a minute for .30 walking. No help: walking steps held until it goes or faces its way, its walk's width, a slow pace until it faces its way, the foot planted aside; the walk's and the run's steps swapped only as a foot lands, past a margin, or by his speed over
+.25 s (.52, .52 and .66 falls a minute for .47).
 **On a short way with bends no run was quicker**, before both of these and not played since: three legs of 1.6 to 3.2 m with turns of 15 to 70 degrees, 144 plays, he walks in 6.5 s and never falls; jogging
 he took 6.1 s and fell on 13, and braking first 7.3 s and 2. The Crypt's way out is such a way: 7.3 s for 7.8 with falls on 10 of 68 for 3 (`fix-my8er11k`).
 His Mind prices a jog .5 s too quick over any way: it is priced as at speed at once from a stand or a corner.
