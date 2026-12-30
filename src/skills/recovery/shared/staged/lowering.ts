@@ -65,6 +65,7 @@ function lowering(body: Body, legs: Locomotion): Locomotion {
     get lower() { return legs.lower; },
     get heading() { return legs.heading; },
     get stops() { return legs.stops; },
+    get slows() { return legs.slows; },
     get pace() { return legs.pace; },
     get reference() { return legs.reference; },
     get envelope() { return legs.envelope; },

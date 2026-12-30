@@ -57,14 +57,21 @@ the swing of the arms, the shoulders' twist, a narrower step.
 **Told another way as he runs, he brakes along the way he goes before he turns** (`BRAKES_FIRST`): asked the new way at once, his flying steps took
 him on the old one, faster, and he sank and fell. Told a new way each 1 to 3 s at 2 m/s, 96 runs of 40 s, he falls .25 times a minute for 8.55, as often as
 walking. *Shown on the drill.* Asked to stand instead, 1.1; braked but not facing the way he goes, 4.1; no run begun until he goes his way, 7.6.
-**On a short way with bends no run is quicker**: three legs of 1.6 to 3.2 m with turns of 15 to 70 degrees, 144 plays, he walks in 6.5 s and never falls; jogging
+**It stops hard and takes its corners gently** (`FROM_WALK_STOPPING` .5, `FROM_WALK_CORNERING` .25 m/s²; `Locomotion.slows` beside `stops`): at its place it comes down into its walk's steps, which
+stop it; at a corner it is asked a pace it runs at, and running steps shed speed slowly. Braked at .5 for both it came to a corner of 45 degrees at 2 m/s for 1.5 at most; at .25 for both it was no
+quicker out of the Crypt than walking (+.14 ± .51 s). It is at a place 7 m off in 4.3 s and 14 m off in 7.0, walking in 5.5 and 10.1; two legs of 7 m with a corner of 45 or 90 degrees in 9.5 and
+9.9 s, walking in 11.1 and 11.5. Of 48 each it falls 0, 2, 2 and 2 times, and walking never. *Shown on the drill.*
+**Off its way, it steps by its walk up to 1.05 m/s for .9** (`BRAKES_FIRST.from`): at .9 it drifted beside its way for up to 4 s, neither running nor turning. On 74 ways out of the Crypt played again from the
+last kill, 7.0 s for 7.4 walking (-.40 ± .44; the middle one -.44), 4 falls for 4; without it -.11 ± .55. These starts chose it among some ten settings, so fresh ones have to confirm it. Told new ways at random
+it falls .50 times a minute for .30 walking. No help: walking steps held until it goes or faces its way, its walk's width, a slow pace until it faces its way, the foot planted aside.
+**On a short way with bends no run was quicker**, before both of these and not played since: three legs of 1.6 to 3.2 m with turns of 15 to 70 degrees, 144 plays, he walks in 6.5 s and never falls; jogging
 he took 6.1 s and fell on 13, and braking first 7.3 s and 2. The Crypt's way out is such a way: 7.3 s for 7.8 with falls on 10 of 68 for 3 (`fix-my8er11k`).
-His Mind prices the jog the quicker on every such way, and .5 s too quick over any: it is priced as at speed at once from a stand or a corner.
+His Mind prices a jog .5 s too quick over any way: it is priced as at speed at once from a stand or a corner.
 
 - **A flight planned on no push from the ground, which there is none of** (`rootRows`, how every body's flight is solved): the solve let a flight miss that to bring its feet where they
   were asked, and a jog's planned on 29 N m from nowhere, so its legs' swing threw the pelvis back at 79 rad/s² where it was to go forward at 48. Planned on none, and the trunk brought
   upright in stance within .16 m of the way and .07 s for .3 and .1 (`RUN_TILT_TIME`), his chest rides 10, 14 and 13 degrees forward at 1.8, 2.4 and 3 m/s, where it rode 15 and 4 back
-  and 6 forward; no jog of 72 fell straight on. Leaning on, he sheds his speed less, so he is braked at .25 m/s² for .3 (`FROM_WALK_STOPPING`): two legs of 7 m with a corner of 45 or 90
+  and 6 forward; no jog of 72 fell straight on. Leaning on, he sheds his speed less, so he was braked at .25 m/s² for .3, as he now is for a corner (`FROM_WALK_CORNERING`): two legs of 7 m with a corner of 45 or 90
   degrees between, 10.7 and 11.6 s for 11.1 and 11.7, and 2 falls in 192 for 7. *Repeated.*
   Before it, his trunk was leant .08 rad for each m/s past 1 and held in the air (`fix-my91wbn0`): that brought his head ahead of his hips, and his chest still rode back. It is taken out.
 - **The trunk's tilt brought sooner than its heading** (`turnRoot`): brought as soon, the stance foot twisted him over it, 28 of 768 jogs begun off his facing down; the heading left at the

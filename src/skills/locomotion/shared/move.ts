@@ -107,6 +107,7 @@ export function move(gaits: readonly MoveGait[], otherwise: number): Locomotion 
     get envelope() { return now().envelope; },
     get turnsOnto() { return now().turnsOnto; },
     get stops() { return now().stops; },
+    get slows() { return now().slows; },
     get heading() { return now().heading; },
     get pace() { return now().pace; },
     get reference() { return now().reference; },

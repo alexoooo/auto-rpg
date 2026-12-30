@@ -86,7 +86,7 @@ export function stoppingWithin({ rates }: GaitStop, near: number): number {
 }
 
 /**
- * The speed a gait comes down from to `end` m/s within `distance` m, coming no farther past than
+ * The speed a gait of `stops` comes down from to `end` m/s within `distance` m, coming no farther past than
  * `near` m, m/s: in each stretch of its speeds (`GaitStop`), going on at `on` m/s, the speed it has
  * the way it goes, for that stretch's lag first, then slowing at the rate the stretch is braked at
  * for `near` (`stoppingWithin`), no faster than the stretch goes; `on` null, going on at the speed
@@ -96,11 +96,11 @@ export function stoppingWithin({ rates }: GaitStop, near: number): number {
  * state no stop. A body still goes on nothing, so a walk from a stand is asked what it stops from,
  * and comes to its place.
  */
-function slowFrom(gait: GaitLimits, distance: number, on: number | null, near: number, end = 0): number {
+function slowFrom(stops: readonly GaitStop[], distance: number, on: number | null, near: number, end = 0): number {
   if (distance === Infinity) return Infinity;
   let speed = end;
   let below = 0;
-  for (const stop of gait.stops) {
+  for (const stop of stops) {
     const stopping = stoppingWithin(stop, near);
     // Held, the speed v is gone on at for the lag before it is braked: v² = end² + 2 stopping (distance - v lag).
     const held = on === null ? stopping * stop.lag : 0;
@@ -140,20 +140,20 @@ export interface Going {
  * - the speed it stops from in the m it has left, coming no farther past than it stands near its
  *   end, by how its gait stops (`Locomotion.stops`, `slowFrom`); its end moving (`drift`), the
  *   speed it stops from against it, and its end's;
- * - for each corner ahead, the speed it slows from to that corner's (`cornerSpeed`) by the corner, the
- *   same way: each one past the m it has gone along the way, that much nearer;
+ * - for each corner ahead, the speed it slows from to that corner's (`cornerSpeed`) by the corner, by
+ *   how its gait slows for one (`Locomotion.slows`): each one past the m it has gone along the way, that much nearer;
  * - its ceiling, the goal's own.
  */
 export function travelSpeed(gait: GaitLimits, { way, left, corners, gone, on, ceiling, near, drift = 0 }: Readonly<Going>): number {
   const envelope = gait.envelope;
   const against = on === null ? null : on - drift;
-  const stop = drift === 0 ? slowFrom(gait, left, on, near) : Math.max(0, slowFrom(gait, left, against, near) + drift);
+  const stop = drift === 0 ? slowFrom(gait.stops, left, on, near) : Math.max(0, slowFrom(gait.stops, left, against, near) + drift);
   let speed = Math.min(ceiling, envelope ? gaitPace(envelope, way[0], way[1], gait.turnsOnto) : Infinity, stop);
   for (let k = 0; k < corners.length; k++) {
     const corner = corners[k]!;
     if (!(corner.distance > gone)) continue;
     const at = cornerSpeed(gait, corner.halfTurn, corner.room);
-    if (at < speed) speed = Math.min(speed, slowFrom(gait, corner.distance - gone, on, near, at));
+    if (at < speed) speed = Math.min(speed, slowFrom(gait.slows, corner.distance - gone, on, near, at));
   }
   return speed;
 }
