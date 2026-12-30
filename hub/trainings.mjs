@@ -11,6 +11,8 @@
  * Every `keep` decisions the trainer keeps its policy, and the turn then plays it with no noise on starts kept out of the
  * training (`research/minds/choice-read.mjs`), the same ones each time. What the learner began as, every answer nought,
  * is read before the first decision, beside the preset's own chooser: the two play alike, or the environment is wrong.
+ * The best of several readings is partly luck, so one may be read again on more starts (`more`): the first are those it was
+ * read on, and the rest are new to it.
  *
  * What it keeps is under `.cache/trainings/<id>/`: `training.json` (what was asked, its commit, its state), `tree` (the
  * checkout), `run` (the trainer's models, policies and `train.log`) and `readings/` (a file a policy read).
@@ -118,13 +120,20 @@ export class Trainings {
     return { status: 202, body: { training: this.shown(id), then: `GET /trainings/${id}` } };
   }
 
-  goOn({ id, decisions }) {
+  /** Whether `more` names policies the training `id` has kept, nought among them, each with more starts than it was read on. */
+  mayRead(id, more) {
+    return more && typeof more === "object" && !Array.isArray(more) && Object.entries(more).every(([made, starts]) =>
+      whole(starts) && this.kept(id).includes(Number(made)) && starts > this.startsRead(id, made));
+  }
+
+  goOn({ id, decisions, more = {} }) {
     if (!this.ids().includes(id)) return { status: 404, body: { error: `no training ${id}` } };
     if (decisions !== undefined && !whole(decisions)) return { status: 400, body: { error: "decisions: how many it trains in all, a whole number" } };
     if (this.turns.has(id)) return { status: 409, body: { error: `${id} is under way` } };
-    const wanted = decisions ?? this.read(id).decisions;
-    if (this.made(id) >= wanted && this.unread(id).length === 0) return { status: 409, body: { error: `${id} has made its ${wanted} decisions: name more` } };
-    this.write(id, { decisions: wanted, state: "asked", failed: undefined });
+    if (!this.mayRead(id, more)) return { status: 400, body: { error: `more: { decisions: starts }, a policy ${id} kept (${this.kept(id).join(", ")}) to read on more starts than it was` } };
+    const { decisions: asked, more: before } = this.read(id), wanted = decisions ?? asked, reading = { ...before, ...more };
+    if (this.made(id) >= wanted && this.unread(id, reading).length === 0) return { status: 409, body: { error: `${id} has made its ${wanted} decisions: name more` } };
+    this.write(id, { decisions: wanted, more: reading, state: "asked", failed: undefined });
     this.turn(id);
     return { status: 202, body: { training: this.shown(id), then: `GET /trainings/${id}` } };
   }
@@ -146,11 +155,22 @@ export class Trainings {
     return cut;
   }
 
-  /** The policies kept and not read, by their decisions. */
-  unread(id) {
-    return readdirSync(this.file(id, "run")).map((name) => /^policy-(\d+)\.json$/.exec(name)?.[1]).filter((made) => made && !existsSync(this.file(id, "readings", `${made}.json`)))
-      .map(Number).sort((a, b) => a - b);
+  /** The policies kept, by their decisions: what the learner began as, at 0, and each the trainer kept. */
+  kept(id) {
+    return [0, ...readdirSync(this.file(id, "run")).map((name) => /^policy-(\d+)\.json$/.exec(name)?.[1]).filter(Boolean).map(Number).sort((a, b) => a - b)];
   }
+
+  /** How many starts the policy of `made` decisions was read on, 0 where it was not. */
+  startsRead(id, made) {
+    const file = this.file(id, "readings", `${made}.json`);
+    return existsSync(file) ? readJson(file).starts : 0;
+  }
+
+  /** How many starts the policy of `made` decisions is to be read on, `more` naming those asked for again. */
+  startsOf(id, made, more = this.read(id).more) { return more?.[made] ?? this.read(id).starts; }
+
+  /** The policies kept and not yet read on the starts wanted of each, by their decisions. */
+  unread(id, more = this.read(id).more) { return this.kept(id).filter((made) => this.startsRead(id, made) < this.startsOf(id, made, more)); }
 
   /** Asks for the next turn of the training `id`. */
   turn(id) {
@@ -170,10 +190,11 @@ export class Trainings {
     });
   }
 
-  /** One turn: what the learner began as read where it was not, the network trained, each policy kept read. It gives what failed, or null. */
+  /** One turn: each policy kept and unread is read, what the learner began as the first of them, the network trained, and what that kept read. It gives what failed, or null. */
   async played(id, log) {
     const { environment, decisions, keep, trainer } = this.read(id);
-    if (!existsSync(this.file(id, "readings/0.json")) && !await this.readPolicy(id, log, "nought", 0)) return "what it began as was not read";
+    const failed = await this.readAll(id, log);
+    if (failed) return failed;
     const left = decisions - this.made(id);
     if (left > 0) {
       const run = this.file(id, "run"), flags = Object.entries(trainer).flatMap(([name, value]) => [`--${name}`, String(value)]);
@@ -183,13 +204,19 @@ export class Trainings {
       const exit = await log.follow(() => spawn(join(this.root, PYTHON), args, { cwd: this.file(id, "tree"), stdio: ["ignore", "pipe", "pipe"], env: this.environment(), windowsHide: true }), `python ${args.join(" ")}`);
       if (exit !== 0) return "the trainer stopped";
     }
-    for (const made of this.unread(id)) if (!await this.readPolicy(id, log, this.file(id, "run", `policy-${made}.json`), made)) return `the policy of ${made} decisions was not read`;
+    return this.readAll(id, log);
+  }
+
+  /** Reads each policy unread. It gives what failed, or null. */
+  async readAll(id, log) {
+    for (const made of this.unread(id)) if (!await this.readPolicy(id, log, made)) return `the policy of ${made} decisions was not read`;
     return null;
   }
 
-  /** Whether `policy`, kept at `made` decisions, was read, into its file. */
-  async readPolicy(id, log, policy, made) {
-    const { environment, starts } = this.read(id), out = this.file(id, "readings", `${made}.json`);
+  /** Whether the policy of `made` decisions was read, into its file. */
+  async readPolicy(id, log, made) {
+    const { environment } = this.read(id), starts = this.startsOf(id, made), policy = made === 0 ? "nought" : this.file(id, "run", `policy-${made}.json`);
+    const out = this.file(id, "readings", `${made}.json`);
     const args = [READER, environment, "--policy", policy, "--starts", String(starts), "--out", `${out}.new`, ...made === 0 ? ["--twin"] : []];
     if (await log.play(args, this.file(id, "tree")) !== 0) return false;
     renameSync(`${out}.new`, out);

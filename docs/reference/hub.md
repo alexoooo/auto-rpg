@@ -100,6 +100,8 @@ are read from their logs.
 2. `GET /trainings/<id>` gives the decisions made, the trainer's last lines and a reading a policy kept (every `keep` decisions),
    each on the same `starts`. Its log is under `.tmp/trainings/`.
 3. `DELETE /trainings/<id> { by }` stops it and `POST /trainings { by, id, decisions }` goes on with it, to more decisions where given.
+4. The best of several readings is partly luck. `POST /trainings { by, id, more: { <decisions>: <starts> } }` reads a policy again
+   on more starts, the first of them those it was read on, so only the rest are new. 0 names what the learner began as.
 
 ## What an opponent costs
 
