@@ -59,15 +59,15 @@
       </fieldset>
     </div>
     <section id="run-players" aria-label="Players"></section>
-    <div class="setup-bottom">
-      <details id="setup-options" class="ui-drawer"><summary>Dungeon options</summary><div class="setup-options-fields">
-        <label class="field">Seed <input id="seed" type="text" inputmode="numeric" maxlength="10" /></label>
-        <label class="field">Party <select id="party-commander"></select></label>
-        <label class="field">Enemies <select id="enemy-commander"></select></label>
-        <label class="field" hidden>Quality <select id="dungeon-quality"><option value="high">High</option><option value="reduced">Reduced</option></select></label>
-      </div></details>
-      <button id="start" data-initial-focus type="button" disabled>Loading…</button>
-    </div>
-    <p id="setup-error" role="alert" hidden></p>
+    <details id="setup-options" class="ui-drawer"><summary>Dungeon options</summary><div class="setup-options-fields">
+      <label class="field">Seed <input id="seed" type="text" inputmode="numeric" maxlength="10" /></label>
+      <label class="field">Party <select id="party-commander"></select></label>
+      <label class="field">Enemies <select id="enemy-commander"></select></label>
+      <label class="field" hidden>Quality <select id="dungeon-quality"><option value="high">High</option><option value="reduced">Reduced</option></select></label>
+    </div></details>
   </div>
+  <footer class="setup-launch">
+    <p id="setup-error" role="alert" hidden></p>
+    <button id="start" data-initial-focus type="button" disabled>Loading…</button>
+  </footer>
 </main>
