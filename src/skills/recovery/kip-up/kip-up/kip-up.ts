@@ -46,44 +46,52 @@ const UNHOOK = { left: UNHOOK_LEFT, right: mirrorPosture(UNHOOK_LEFT) };
 const REACH = { "shoulder.left flexion": 3, "shoulder.right flexion": 3,
   "hip.left flexion": -.2, "hip.right flexion": 1.25, "hip.right abduction": .5, "knee.right flexion": .2,
   "lumbar flexion": -.25, "thoracic flexion": -.2 };
-const SWEEP_LEFT = { ...REACH, "hip.right flexion": -.42, "hip.right abduction": .8, "hip.left abduction": .25,
-  "lumbar rotation right": .18, "thoracic rotation right": .55, "shoulder.right flexion": 2 };
+const SWEEP_LEFT = { ...REACH, "hip.left flexion": -.58, "hip.right flexion": -.4, "hip.right abduction": .8, "hip.left abduction": .25,
+  "lumbar flexion": -.21, "lumbar rotation right": .18, "thoracic rotation right": .55, "shoulder.right flexion": 2.26 };
 const SWEEP = { left: SWEEP_LEFT, right: mirrorPosture(SWEEP_LEFT) };
-const CURL_LEFT = { ...TWIST, "hip.left flexion": 1.2, "hip.left abduction": 1.25, "knee.left flexion": .1,
-  "hip.right flexion": 1.25, "hip.right abduction": -.46, "knee.right flexion": .1, "thoracic rotation right": .52,
-  "lumbar rotation right": .2, "lumbar lateral flexion right": -.35, "thoracic lateral flexion right": -.4,
-  "lumbar flexion": .65, "thoracic flexion": .55 };
+/** Off the back onto a side: the trunk curled up and twisted that way, the thigh on that side drawn half up. */
+const CURL_LEFT = { ...TWIST, "shoulder.right flexion": 2.02, "hip.left flexion": 1.2, "hip.left abduction": 1.25, "knee.left flexion": .1,
+  "hip.right flexion": .83, "hip.right abduction": -.47, "knee.right flexion": .1, "thoracic rotation right": .93,
+  "lumbar rotation right": .2, "lumbar lateral flexion right": -.51, "thoracic lateral flexion right": -.4,
+  "lumbar flexion": .91, "thoracic flexion": 1 };
 const CURL = { left: CURL_LEFT, right: mirrorPosture(CURL_LEFT) };
 const CLEAR = { left: REACH, right: mirrorPosture(REACH) };
 
 /** Spread the thighs and lift the shins clear before the hands catch the floor. */
 const LOAD = bothSides({
-  "shoulder.@ flexion": 2.95, "shoulder.@ abduction": .35, "elbow.@ flexion": .1, "wrist.@ flexion": -1.2,
+  "shoulder.@ flexion": 2.95, "shoulder.@ abduction": -.14, "elbow.@ flexion": .1, "wrist.@ flexion": -1.2,
   "hip.@ abduction": .42, "knee.@ flexion": .9, "ankle.@ dorsiflexion": .48, "neck flexion": -.35,
 });
 
 /** Push a low chest up on straight arms with the legs still behind, to level the hips. */
 const PLANT = bothSides({
-  ...LOAD, "shoulder.@ flexion": 2.25, "shoulder.@ abduction": .45, "elbow.@ flexion": .05,
-  "hip.@ abduction": .48, "knee.@ flexion": 1, "ankle.@ dorsiflexion": .79, "lumbar flexion": .05,
+  ...LOAD, "shoulder.@ flexion": 2.44, "shoulder.@ abduction": .45, "elbow.@ flexion": .05,
+  "hip.@ flexion": .07, "hip.@ abduction": .28, "knee.@ flexion": .73, "ankle.@ dorsiflexion": .79,
+  "lumbar flexion": -.35, "thoracic flexion": .11,
 });
 
 /** Pull the knees toward the elbows as the straight arms sweep down. */
 const WHIP = bothSides({
+  ...LOAD, "shoulder.@ flexion": 1.57, "shoulder.@ abduction": .01, "elbow.@ flexion": .16,
+  "hip.@ flexion": 2.87, "hip.@ abduction": .06, "knee.@ flexion": 2.4, "ankle.@ dorsiflexion": .79,
+  "lumbar flexion": -.45,
+});
+/** The same from hands and shins, the hips folded less: pressed up from there, a low chest rises more often. */
+const TUCK = bothSides({
   ...LOAD, "shoulder.@ flexion": 1.65, "shoulder.@ abduction": .45, "elbow.@ flexion": .05,
   "hip.@ flexion": 2.2, "hip.@ abduction": .21, "knee.@ flexion": 2.4, "ankle.@ dorsiflexion": .79,
   "lumbar flexion": .05,
 });
 const SPRING = bothSides({
-  ...WHIP, "lumbar flexion": .25, "thoracic flexion": .12, "shoulder.@ flexion": .78,
-  "shoulder.@ abduction": .2, "knee.@ flexion": 2.26,
+  ...TUCK, "lumbar flexion": .25, "thoracic flexion": .12, "shoulder.@ flexion": .67,
+  "shoulder.@ abduction": .2, "elbow.@ flexion": .16, "knee.@ flexion": 2.11,
 });
 const RELEASE = bothSides({
   ...SPRING, "shoulder.@ flexion": .1, "elbow.@ flexion": 0, "knee.@ flexion": 2.56,
   "lumbar flexion": -.2, "thoracic flexion": -.14, "ankle.@ dorsiflexion": .8,
 });
-const SHORT = bothSides({ ...LOAD, "shoulder.@ flexion": 2.73, "shoulder.@ abduction": .32, "elbow.@ flexion": .2 });
-const REPLANT = bothSides({ ...WHIP, "wrist.@ flexion": .6, "shoulder.@ abduction": .85,
+const SHORT = bothSides({ ...LOAD, "shoulder.@ flexion": 2.73, "shoulder.@ abduction": -.17, "elbow.@ flexion": .2 });
+const REPLANT = bothSides({ ...TUCK, "wrist.@ flexion": .6, "shoulder.@ abduction": .85,
   "lumbar flexion": -.2, "thoracic flexion": -.14, "knee.@ flexion": 2 });
 const SNAP = { within: .065, top: 10, activation: 1 };
 const TUCK_SECONDS = .34;
@@ -184,7 +192,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
           else if (state.time > .6 && (g.spin < .35 || state.time > 1.12)) enter("whip");
           break;
         case "whip":
-          if (state.time < .65) drive(control.muscles, state.time < .36 ? PLANT : WHIP, SNAP);
+          if (state.time < .77) drive(control.muscles, state.time < .17 ? PLANT : WHIP, { ...SNAP, top: 8 });
           else drive(control.muscles, SPRING, { within: .15, top: 4, activation: 1 });
           if (state.time > 1.25 || (state.time > .3 && g.lie !== "front" && g.upright < .1)) state.ended = "failed";
           // On hands and shins the chest may still be low. Press from there
@@ -193,7 +201,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
           break;
         case "post":
           if (!seated && state.time < .17) drive(control.muscles, SPRING, SNAP);
-          else if (g.upright < 0 && state.time > .9 && state.time < 1.28) drive(control.muscles, WHIP, SNAP);
+          else if (g.upright < 0 && state.time > .9 && state.time < 1.28) drive(control.muscles, TUCK, SNAP);
           else if (g.upright >= 0 && state.time > .48 && state.time < .83 && g.upright < .4) drive(control.muscles, REPLANT, SNAP);
           else {
             // Keep the hips folded until both soles turn toward the ground.

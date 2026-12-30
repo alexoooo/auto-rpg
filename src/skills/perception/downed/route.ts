@@ -66,12 +66,18 @@ interface Round {
   readonly envelopes: (colliders: readonly Envelope[]) => readonly Envelope[];
   /** Whether a way may turn at a corner inside another envelope: of many that overlap, those outside them all are enough. */
   readonly inside: boolean;
+  /** Whether a way costs the turn onto it from the way the body walks already (`WayRules.begins`). */
+  readonly turns: boolean;
 }
 
-/** **What a way past a body lying goes round** (`groundRoute`): one box round all of it, or a box round each of its limbs. */
+/**
+ * **What a way past a body lying goes round** (`groundRoute`): one box round all of it, alone or with the turn onto a way
+ * counted, or a box round each of its limbs.
+ */
 export const ROUNDS = {
-  body: { label: "All of it", envelopes: (colliders) => [around(colliders)], inside: true },
-  limbs: { label: "Each limb", envelopes: (colliders) => colliders, inside: false },
+  body: { label: "All of it", envelopes: (colliders) => [around(colliders)], inside: true, turns: false },
+  steady: { label: "All of it, a turn off its way counted", envelopes: (colliders) => [around(colliders)], inside: true, turns: true },
+  limbs: { label: "Each limb", envelopes: (colliders) => colliders, inside: false, turns: false },
 } as const satisfies Readonly<Record<string, Round>>;
 
 /** What a way goes round, by name (`ROUNDS`). */
@@ -125,12 +131,15 @@ export interface WayRules {
   readonly room: (x: number, z: number) => boolean;
   /** What a way goes round (`ROUNDS`). */
   readonly round: RoundName;
+  /** What setting off toward a ground point costs besides the way there, m. */
+  readonly begins: (x: number, z: number) => number;
 }
 
 /**
  * Bounded visibility search around the envelopes of the bodies lying, `foes` (`sensedObstacle`), each all of a body or one
- * limb (`WayRules.round`): from `from` to `to` by each envelope's corners and, where `to` is inside one, by the point where
- * the line straight back from `to`, as a body standing there faces (`facing`, rad), leaves it. A place between a body's
+ * limb (`WayRules.round`): from `from`, setting off as dear as it is (`WayRules.begins`), to `to` by each envelope's
+ * corners and, where `to` is inside one, by the point where the line straight
+ * back from `to`, as a body standing there faces (`facing`, rad), leaves it. A place between a body's
  * limbs is open the way it faces, and no corner of the whole body's sees into it. An envelope is
  * grown by the foot's radius and by its spread, so the nearer foot of a walk along its side clears it. Every
  * edge checks every body's actual colliders along the feet's lines either side of it
@@ -145,7 +154,7 @@ export function groundRoute(
   to: Vec3,
   facing: number,
   forced: boolean,
-  { radius, column, spread, room, round }: WayRules,
+  { radius, column, spread, room, round, begins }: WayRules,
 ): GroundWay | null {
   const line: FootClearance = (a, b, r) => foes.every((foe) => foe.clear(a, b, r));
   const feet = feetClearance(line, spread);
@@ -155,7 +164,7 @@ export function groundRoute(
   const toll = (a: Vec3, b: Vec3): number => clear(feet, a, b) ? 0 : !forced ? Infinity : clear(line, a, b) ? TIGHT : OVER;
   const length = (a: Vec3, b: Vec3): number => hypot(a[0] - b[0], a[2] - b[2]);
   if (!clear(line, to, to)) return null;
-  if (clear(feet, from, to)) return { points: [to], cost: length(from, to) };
+  if (clear(feet, from, to)) return { points: [to], cost: length(from, to) + begins(to[0], to[2]) };
   const rule: Round = ROUNDS[round];
   const margin = spread + ROUTE_MARGIN;
   const envelopes = foes.flatMap(({ bounds }) => rule.envelopes(bounds.map((one) => envelopeOf(one, radius, margin))));
@@ -184,7 +193,8 @@ export function groundRoute(
   const previous = nodes.map(() => -1);
   const leave = (by: number, cost: number): void => {
     for (let k = 1; k < nodes.length; k++) if (previous[k]! < 0) {
-      const there = cost + length(nodes[by]!, nodes[k]!);
+      const [x, , z] = nodes[k]!;
+      const there = cost + length(nodes[by]!, nodes[k]!) + (by === 0 ? begins(x, z) : 0);
       meet({ by, begun: cost, to: k, cost: there, least: there + length(nodes[k]!, to), tolled: false });
     }
   };

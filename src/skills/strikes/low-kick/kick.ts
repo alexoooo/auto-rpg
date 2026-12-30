@@ -102,6 +102,11 @@ const KICK_STAGES = Object.freeze({
    * the drive left out ahead as one that holds, and presses it down there, on the body it kicked.
    */
   homes: 0,
+  /**
+   * How far from the line between both feet the centre, let go on as it goes, may come to rest for the kick to begin, m: further
+   * out, the weight is seldom brought onto the one foot.
+   */
+  rests: .07,
   /** How long a stage's end holds before the next. */
   hold: .03,
   /** How far the pelvis is lowered on the standing leg. */
@@ -130,6 +135,7 @@ export type LowKickTuning = { readonly [K in keyof typeof LOW_KICK_PATH]: number
 const validStages = (tuning: StageTuning): boolean => Object.values(tuning).every(Number.isFinite)
   && [
     tuning.transferLimit, tuning.setLimit, tuning.recenterLimit, tuning.transferSeconds, tuning.transferSlow, tuning.across, tuning.facing,
+    tuning.rests,
   ].every((v) => v > 0)
   && [tuning.hold, tuning.lower, tuning.follow, tuning.admitSpeed, tuning.capture, tuning.homes].every((v) => v >= 0)
   && [
@@ -370,24 +376,38 @@ export function lowKickExecutor(
     live.motion.held = 0;
     live.motion.reached = null;
   };
+  /** Where the centre comes to rest over `sole`, let go on as it goes: its capture point, x and z. */
+  const captured = (view: BodyView, sole: Vector3): readonly [number, number] => {
+    const { centre, velocity } = view.legs;
+    const rate = pendulumRate(-body.built.physics.gravity[1], centre.y - sole.y);
+    return [centre.x + velocity.x / rate, centre.z + velocity.z / rate];
+  };
+  /** How far (`x`, `z`) is over the ground from the line from `from` to (`toX`, `toZ`), m. */
+  const offLine = (from: Vector3, toX: number, toZ: number, x: number, z: number): number => {
+    const lx = toX - from.x;
+    const lz = toZ - from.z;
+    const ex = x - from.x;
+    const ez = z - from.z;
+    const share = Math.min(1, Math.max(0, (ex * lx + ez * lz) / Math.max(lx * lx + lz * lz, Number.EPSILON)));
+    return hypot(ex - share * lx, ez - share * lz);
+  };
+  /** Whether the centre would come to rest within `rests` of the line between the feet (`captured`). */
+  const comesToRest = (view: BodyView): boolean => {
+    const { middle: left } = view.legs.ends[nameOf("left")]!;
+    const { middle: right } = view.legs.ends[nameOf("right")]!;
+    const [x, z] = captured(view, left);
+    return offLine(left, right.x, right.z, x, z) <= tuning.rests;
+  };
   /**
    * Whether the body, falling about the standing sole over the step back's time, would then be within `homes` of the line between
    * the standing foot and where the kicking one stood (`to`).
    */
   const holdsHome = (view: BodyView, standing: FootState, to: readonly [number, number]): boolean => {
-    const { centre, velocity } = view.legs;
-    const rate = pendulumRate(-body.built.physics.gravity[1], centre.y - standing.middle.y);
-    const x = centre.x + velocity.x / rate;
-    const z = centre.z + velocity.z / rate;
+    const rate = pendulumRate(-body.built.physics.gravity[1], view.legs.centre.y - standing.middle.y);
+    const [x, z] = captured(view, standing.middle);
     const [px, pz] = withinSupport([standing], x, z);
     const grow = exp(rate * HOMING.seconds);
-    const { middle: from } = standing;
-    const lx = to[0] - from.x;
-    const lz = to[1] - from.z;
-    const ex = px + (x - px) * grow - from.x;
-    const ez = pz + (z - pz) * grow - from.z;
-    const share = Math.min(1, Math.max(0, (ex * lx + ez * lz) / Math.max(lx * lx + lz * lz, Number.EPSILON)));
-    return hypot(ex - share * lx, ez - share * lz) <= tuning.homes;
+    return offLine(standing.middle, to[0], to[1], px + (x - px) * grow, pz + (z - pz) * grow) <= tuning.homes;
   };
   /** End the stroke before its leg has left the ground as `ending`: both feet are down, and it only stands quiet again. */
   const release = (live: Kick, ending: ActionEnding) => {
@@ -429,7 +449,8 @@ export function lowKickExecutor(
       // walk to a body lying had the other foot kick, and the place it walked to changed with it.
       if (swing.kind !== "ready" && swing.kind !== "position") return swing;
       const reason = tuning.landed === 1 && view.legs.own?.foot === standing ? "its standing foot is in a step"
-        : !bears(view, bearing.x, bearing.z) ? "a wall holds its weight off its standing foot" : null;
+        : !bears(view, bearing.x, bearing.z) ? "a wall holds its weight off its standing foot"
+        : swing.kind === "ready" && !comesToRest(view) ? "it is going away from both feet" : null;
       if (reason === null) return swing;
       return swing.window ? { kind: "position", window: swing.window, reason } : { kind: "waiting", reason };
     },

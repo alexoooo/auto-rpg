@@ -4,7 +4,7 @@ import { atan2, cos, hypot, sin } from "../../core/math/real.ts";
 import { wrap } from "../../core/math/turn.ts";
 import type { Window } from "../framework/action.ts";
 import type { Vec3 } from "../../core/quantity.ts";
-import { groundRoute, type GroundWay, type RoundName, type WayRules } from "../perception/downed/route.ts";
+import { groundRoute, ROUNDS, type GroundWay, type RoundName, type WayRules } from "../perception/downed/route.ts";
 import { placeMovement, stands, SWAY, type GroundPoint, type MovementRequest } from "../framework/movement.ts";
 import type { BodySense } from "../../core/bodies/senses.ts";
 import type { Clearance } from "../framework/navigation.ts";
@@ -12,6 +12,7 @@ import { struckBy, swungFrom } from "../perception/sweep.ts";
 import { lyingAxis } from "../perception/targets.ts";
 import { ownShapesOf, sensedNearest, stepObstacle } from "../locomotion/shared/navigation/sensed-bounds.ts";
 import { CROWD } from "../locomotion/shared/navigation/crowd.ts";
+import { WAYPOINT } from "../locomotion/shared/travel.ts";
 import { hold, stillHeld, unheld, type Drift, type Held } from "../../control/held.ts";
 
 /** Braking begins one second before the centre would enter its window. */
@@ -35,7 +36,7 @@ export const approachPace = (ceiling: number, distance: number, drift = 0): numb
  * read at its foot, middle and top), how many bearings about the window's target it tries for a
  * place where both feet are clear of them, and, where none is in the window's middle, how far back
  * from it a place is tried at a time and at most, m (a lying body is about 1.8 m long); what a turn
- * of the body's facing to a place's costs beside the walk there, m a radian, how far ahead of
+ * of the body's facing to a place's, or, where counted, off the way it walks, costs beside the walk there, m a radian, how far ahead of
  * the body's motion the walk is reckoned from, s, so a place the body has turned or set off toward
  * stays its choice, and how long after finding none it looks for a place again, s.
  */
@@ -381,7 +382,13 @@ function besideLying(
     }
     return feet.length > 0 || stands(x, z, radius);
   };
-  const rules: Omit<WayRules, "radius"> = { column: LYING.column, spread, room, round };
+  // The way it walks already: toward the first point ahead of it that it has not come to.
+  const ahead = going?.kind === "place" && ROUNDS[round].turns
+    ? going.points.find((point) => hypot(point.x - centre.x, point.z - centre.z) > WAYPOINT) : undefined;
+  const bearing = (px: number, pz: number): number => atan2(px - centre.x, pz - centre.z);
+  const begins = (px: number, pz: number): number => ahead && hypot(px - centre.x, pz - centre.z) > WAYPOINT
+    ? LYING.turn * Math.abs(wrap(bearing(px, pz) - bearing(ahead.x, ahead.z))) : 0;
+  const rules: Omit<WayRules, "radius"> = { column: LYING.column, spread, room, round, begins };
   // The way from where the body is carried to in to a place (`x`, `z`) facing `face`, round every body lying (`groundRoute`); null
   // with none, or, `forced`, squeezed between them or over one.
   const wayTo = (x: number, z: number, face: number, radius: number, forced: boolean): GroundWay | null =>

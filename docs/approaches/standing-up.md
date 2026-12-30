@@ -21,6 +21,8 @@ Skeleton hold Knee spring (`kip-up`); each can select Rock up. Brace and Flatten
 - **No flatten where he lies flat already** (`already`: not, the man's default): another .76 s sooner (±.57), 2 of the 390 not up in 65 s for 9.
   With no foe left a way up is worth 0 to him and a flatten a hair more, so he lay on. *Shown.* In the Crypt 8 runs, of
   3,196 falls, ran out of time flattening with all three killed; whether the setting mends each is not known. *Counted.*
+  In 1,200 ordinary fights with himself he wins as often (.500) and falls .259 a fight for .250, .280 and .223 over three plays
+  without it: no more. *Shown.*
 
 **Does not work, and why**
 
@@ -41,6 +43,16 @@ Skeleton hold Knee spring (`kip-up`); each can select Rock up. Brace and Flatten
   loses 9 to 13% of a life in 4 s, for .2 to .3% a second lying. *Shown.*
 - **Rock up offered beside Knee spring keeps him down longer among bodies**: 10.8 s a fall for 7.8 on two skeletons. A way
   up is priced from falls on bare floor, and is marked down only by his own failed tries. *Shown.*
+  Thrown onto a lying skeleton 168 times, the empty-handed Warrior was 2.6 ± 1.5 s longer down with both to choose from, and 9.5 ± 2.6 s with Rock up
+  alone, 13 of them still down at the end. *Counted.*
+- **The turn off the back curled up further and twisted harder** (`CURL_LEFT`): of 24 sets of its angles drawn at random, the best three were tried again on 308 new falls onto a
+  lying skeleton, and all three got him up .6 to 1.0 s sooner; the one kept, .94 ± .37 s, .64 of its turns over for .51. On bare floor, 480 falls, .11 ± .08 s sooner,
+  .98 for .86. *Repeated.*
+- **The push off the front begun sooner, arms in and knees driven further up** (`WHIP`): of 24 sets of angles and times drawn at random, one was sooner again on new throws.
+  As it stands, .53 ± .30 s sooner over five lying skeletons and .43 ± .11 on bare floor, 392 throws each. No more of the pushes bring his knees under him, .76 for .73,
+  and .78 for .75 the other way on others: he is up sooner, not surer. The press up from hands and shins kept its own angles (`TUCK`): given the push's, .94 of them rose for .97. *Repeated.*
+  On the same 144 crypts he is down 5.0 s a run for 5.5 to 6.8 before; in ordinary bouts he falls .27 times (± .03), as before. 24 more sets drawn about it gave none surely sooner,
+  the best .40 ± .83 s over 96 throws.
 - **What a fallen man touches is what holds him**: of 2,967 tries at Knee spring .62 stood him up touching neither body
   nor wall, .38 on a body, .33 on a wall and .18 on both. *Counted.*
 - **What a wall held was his foot, under its edge** (`addSolid`): thrown down by a wall 86 times, .30 of his turns went over and
@@ -54,6 +66,19 @@ Skeleton hold Knee spring (`kip-up`); each can select Rock up. Brace and Flatten
 
 - **Another choice of side for Knee spring's turn off the back, among bodies**, is no sooner: 320 throws over limp skeletons, the nearer side and
   keeping to the other after a stall within .3 s of today's, by his bank 1 s later, always the fuller side 2 s later. *Shown.*
+  In a corner beside one skeleton, keeping to the other side after a stalled turn is as slow (.18 s later, ±.42). *Shown.*
+- **A shorter curl for Knee spring** in the same corner: cut from 1.65 s to .8 he is up .57 s later (±.25), to 1.1 s .06 later (±.13),
+  to 1.4 s .08 sooner (±.10). *Shown.*
+- **It is a body under him that stops his turn there**: of the turns that failed, 63% had a body against him and no wall. With trunk and
+  leg both on it .24 go over, with the trunk alone .45, with the arms alone .63. *Counted.*
+- **What he can tell of a try that will fail did not say what to do instead.** Over a heap of skeletons he fails the same way again
+  and again (the Crypt: 163 of 854 falls hold a get-up that pitched him back, the longest 51 in a row). His whip from the front gets
+  his knees under him .88 of the time with his chest up as it starts, 1 in 35 with his head the lower; and still on his back as his
+  curl ends, he goes over 5 times in 81, on a side by then .75. *Counted.* Thrown on five limp skeletons, 168 throws, none of these is
+  sooner: after a failed whip the same side again, the side with more room, the whip again in place, no whip with his head low, a
+  whip at a higher rate; pulling himself headward, .2 to .7 s later; and, still on his back as the curl ends, the other side at
+  once 1.1 s later (±.6), giving up there 5.7 later (±2.2), 14 never up: the reach that turns nothing over still moves him.
+  Pushing his chest up for .6 s of a whip and not .36 was .7 s sooner on the throws it was picked by and .1 later (±.3) on 336 others. *Shown.*
 
 **Not yet tried**
 

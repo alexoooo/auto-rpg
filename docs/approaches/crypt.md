@@ -44,6 +44,7 @@ Each is every body's only code or his default. Times are with the change less wi
 | `balance/easing`: he slows between blows, and stops at once only where ordered to stand | 2.1 s sooner | .14 fewer | +3 |
 | `balance/quickening`: from a stand he speeds up at once whichever way he is asked | 16.2 s sooner, surely | .08 fewer | +2 |
 | `homes` .2: a kick's foot steps back to where it stood, not down on the body it kicked; 288 starts | 1.6 s sooner | .37 fewer, surely | +1 |
+| `rests` .07: a kick waits until he would come to rest near the line of his feet; 288 starts | 6.1 s sooner | .29 fewer, surely | +2 |
 
 - **`walk/upright` is out again**: in for a day, no gain shown in the Crypt (4.8 s later, 8.7 sooner to 18.4 later), and 41% of 384 bouts won against himself without it. Deleted since.
 - **He falls more against himself with each of the last two**: .33 a bout for .23 with `balance/stepsround`, then .43 and .40 for .30 with `balance/halting`, for about as many wins (.48 for .52 ± .05).
@@ -62,7 +63,8 @@ Of about 100 s: walking to a kick 32 to 37, kicking 17, walking out 11, down 10,
   Of 2204 kicks 40 in 100 take under .02 of a life, the middle one .036, one in ten over .36; harm goes with the square of the foot's speed.
 - **A run or a jog gains nothing on the way out.** `run/jogging` falls no more than his walk now, told new ways (.25 a minute for 8.55 before): it slows sooner for corners, turns them as his walk does, and brakes along the way it goes before it
   turns. But the way out is 5.5 m with a bend or two, where it is slower than walking (7.3 s for 6.5 alone); in the Crypt, before it braked first, he was out in 7.3 s for 7.8 and fell on 10 of 68 ways
-  for 3 (`fix-my8er11k`, dropped). Braking first he falls no more there, 6 of 71 ways for 6 of 70, and is out in 7.4 s for 6.8: the Crypt and 192 bouts level (`fix-my8j2l76`, dropped). Only its straight ways would gain, .2 s a run together. It stays a setting, for places with ways of 6 m and more; there his Mind has first to price how a run comes up
+  for 3 (`fix-my8er11k`, dropped). Braking first he falls no more there, 6 of 71 ways for 6 of 70, and is out in 7.4 s for 6.8: the Crypt and 192 bouts level (`fix-my8j2l76`, dropped). His chest forward and his legs planned on no push in flight, he is out in 7.2 s for 7.9 (± .5 and .9), 3 falls on the way for 8, and
+  clears in 75.4 s for 73.5 (8 sooner to 12 later) over 144; in 192 bouts he never jogs, his foe too near (`fix-my9o0297`, dropped as level). Only its straight ways would gain, .2 s a run together. It stays a setting, for places with ways of 6 m and more; there his Mind has first to price how a run comes up
   to speed. `walk-to`'s `picks: first` keeps a run out of his moves among foes.
   **Instead, a quicker start** (`balance/quickening`), **his default since 29 December** (`fix-my8hmxx8`): he clears 16 s sooner (8 to 25) over two sets of 144, 20 and then 12, and falls about as often. The gain is among his foes, where most of his
   walks are starts; the way out is no quicker, 7 s. A quick start felled him where he still went across or against the new way, and from a stand it is safe any way: .33 m in his first
@@ -97,6 +99,10 @@ Of about 100 s: walking to a kick 32 to 37, kicking 17, walking out 11, down 10,
   he stood by it: 22 of some 2,700 runs, 14 of them not won. *Counted.* Now, where no place leaves `LYING.footRadius`, he takes one that
   leaves `heldRadius`, his soles' reach. Start 16402, 128 s idle and lost before, is won at 52.9 s. *One start, played again.*
 
+- **His place beside the fallen is let go .3 s after he takes it**, half the time, 13 times a run for one over .5 m off: the kick would miss from there now (35 in 100), a foot would stand on a limb
+  (29), or no way leads there (12). The body's middle has moved under 10 cm in 82 of 100, but the limb that moved most .32 m. A place lost is good again .3 s later 1 time in 5, and one with 8 cm
+  to spare every way lasts .5 s. So neither waiting nor room to spare mends it. *Counted, 10 crypts.*
+
 ### How he falls and gets up
 
 - Of 478 falls 309 began as the kicking foot was set down, and 82 after a kick given up as the weight went over. With nothing under the foot he falls 2 times in 100, with a body there 17 to 52.
@@ -127,6 +133,8 @@ body, tried again and again, is most of the falls over 15 s; the foot of a kick 
 | A kick only at a foe that stands (`foe: standing`), 144 starts | won .139 for .958: he hardly fought, .06 kicks a run for 11.3; why is not found, so it says nothing of waiting |
 | `chooser.keeps` 1.5 for .5, 432 starts | 13.9 and 5.2 s sooner, then 6.2 later: 4.3 sooner (11 sooner to 2.5 later); 379 of 768 bouts against himself |
 | `chooser.carry` 1 for .5; `chooser.best` .3 for 0; `rethink` .2 s for .1; 144 starts | 7.1 s later (4.6 sooner to 18.7 later); .8 later; .9 sooner |
+| His way round each limb of the fallen, or squeezing between them ([travel](travel.md#the-way-past-the-fallen)) | level; nothing |
+| His place beside the fallen held while he is over .3, .6 or 1 m from it, whatever its limbs do; 10 or 11 crypts each, not the hub's | it moves as often, and he walks longer to a kick |
 | Which foe he fights picked among them | no better than one handed to him |
 
 **Counted and too small to build for:** a body on his way, 2% of the gaps; his way turning about, no cause shown; where his weight is as the kick drives, 2.4 s; how far apart his feet stand as he

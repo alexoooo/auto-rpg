@@ -56,18 +56,16 @@ export interface Carried {
 export const PELVIS_LEAN = 1 / 3;
 
 /**
- * A run's root turn (`turnRoot`): asked over the time the run takes to cover `travel` m, no shorter than `least` s, and no
+ * A run's root tilt (`turnRoot`): asked over the time the run takes to cover `travel` m, no shorter than `least` s, and no
  * longer than the balance's own (`BALANCE_SECONDS.turn`), at which its upper trunk rode 9 deg behind the upright it asked
  * at mid-stance. Numeric settings, paired on the dash over five draws a trial against the balance's own: 2 m/s on time,
  * 0.23 m/s faster at the stop's order, 14 of 32 cells to 3.6 m/s where 9, its feet crossing the line 7 times a trial
  * where 11 and landing outside their side 9 where 13; and 0.07 of its trials more down, in the stop, which falls more
- * the faster it starts from. Asked at 0.1 s from the first flying step, 2 m/s 0.09 s later; at 0.08 s, 45 of 160 down
- * where 16, at 0.05 s, all.
+ * the faster it starts from. Those were at 0.3 m and 0.1 s for its heading too, its flight planned on a push from nowhere
+ * (`WEIGHT`, `solve.ts`), and the chest rode 15 deg back jogging at 1.8 m/s and 4 at 2.4. At these it rides 10 deg forward at
+ * 1.8 m/s, 14 at 2.4 and 13 at 3, no jog of 72 down; at 0.18 m and 0.08 s, 2 back to 4 forward; at 0.06 s, 26 at 3 m/s.
  */
-export const RUN_TURN_TIME = { travel: 0.3, least: 0.1 };
-
-/** The speed a run's lean (`StepTuning.leans`) grows from, m/s: about a walk's. */
-const RUN_LEAN_FROM = 1;
+const RUN_TILT_TIME = { travel: 0.16, least: 0.07 };
 
 /**
  * **The plan, this command**: the feet `bearing` bear the body; a plan of other feet, or gone from the
@@ -600,23 +598,26 @@ function pushOf(s: CarryPiece, goal: BalanceGoal, balance: readonly FootState[])
 }
 
 /**
- * The root's angular acceleration: toward upright at `heading`, critically damped at the turn's constant (`turnToRef`), or
- * running, its run's (`RUN_TURN_TIME`), leaning the way it goes (`StepTuning.leans`); and there turning on about up at `spin`, rad/s.
+ * The root's angular acceleration: toward upright at `heading`, critically damped at the turn's constant (`turnToRef`), its
+ * tilt running at its run's (`RUN_TILT_TIME`); and there turning on about up at `spin`, rad/s. Its heading asked as soon as its
+ * tilt, the stance twisted him over it: 28 of 768 jogs begun off his facing down, where 4 with its heading left at the turn's.
  */
-function turnRoot(s: CarryPiece, heading: number, pushed: number, spin: number): void {
+function turnRoot(s: CarryPiece, heading: number, lean: number, spin: number): void {
   const { pelvis } = s;
   const { target, pelvisSpin } = s.scratch;
   const { velocity } = s.state.reading;
-  const { running } = s.state.step;
-  const along = velocity.x * sin(heading) + velocity.z * cos(heading);
-  const lean = pushed + (running ? (s.work.stepTuning.leans ?? 0) * Math.max(along - RUN_LEAN_FROM, 0) : 0);
-  const run = Math.max(RUN_TURN_TIME.least, RUN_TURN_TIME.travel / hypot(velocity.x, velocity.z));
-  const seconds = running ? Math.min(s.tuning.seconds.turn, run) : s.tuning.seconds.turn;
   turnAboutToRef(Vector3.UpReadOnly, heading, target).multiplyInPlace(pelvis.rest);
   // Leaning into the push: tipped forward about the heading's right (a turn about it by a positive angle tips the top forward).
   if (lean !== 0) target.copyFrom(turnAboutToRef(RIGHT.set(cos(heading), 0, -sin(heading)), lean, LEANED).multiplyInPlace(target));
   pelvis.body.angularVelocityToRef(pelvisSpin).y -= spin;
-  turnToRef(pelvis.pose.rotation, target, seconds, pelvisSpin, s.work.dt, s.work.aim.spin);
+  const { turn } = s.tuning.seconds;
+  const aimed = s.work.aim.spin;
+  turnToRef(pelvis.pose.rotation, target, turn, pelvisSpin, s.work.dt, aimed);
+  if (!s.state.step.running) return;
+  const round = aimed.y;
+  const tilt = Math.min(turn, Math.max(RUN_TILT_TIME.least, RUN_TILT_TIME.travel / hypot(velocity.x, velocity.z)));
+  turnToRef(pelvis.pose.rotation, target, tilt, pelvisSpin, s.work.dt, aimed);
+  aimed.y = round;
 }
 
 /**

@@ -25,7 +25,8 @@ import { STRIKE_OUTCOMES, strikeOutcomes, validStrikeOutcome } from "./strike-ou
  * default) or by its own steps (`own`, `SWAYS`). A strike is priced until its limb is back at
  * its guard (`back`, the default) or until its exit, where its Option ends (`exit`, `STRIKES_TO`).
  * A walk's way past a body lying goes round all of it (the default) or round each of its limbs
- * (`limbs`, `ROUNDS`). A walk is timed by its gait's reckoning alone (the default) or arrives as the record's walks did
+ * (`limbs`), or round all of it, turned off the way it walks only for one worth the turn (`steady`, `ROUNDS`).
+ * A walk is timed by its gait's reckoning alone (the default) or arrives as the record's walks did
  * (`measured`, `walkArrivalTime`), where they measured its gait for its body and foe. A strike is
  * priced by its skill's predictor (the default), or by one model of all it brought from the stance it started in
  * (`measured`, `strikeOutcomes`), where they are fitted for its skill, body and foe. A second down
@@ -88,7 +89,7 @@ export const MEASURED_PREDICTIONS = deepFreeze<PredictionsPart<MeasuredConfig>>(
     optionalChoice<MeasuredConfig, "walkStart">("walkStart", "A walk starts at", WALK_STARTS.speed.label, () => STARTED),
     optionalChoice<MeasuredConfig, "round">(
       "round", "A way past a fallen body goes round", ROUNDS.body.label,
-      () => [["limbs", ROUNDS.limbs.label]],
+      () => [["limbs", ROUNDS.limbs.label], ["steady", ROUNDS.steady.label]],
     ),
     optionalChoice<MeasuredConfig, "sways">(
       "sways", "A sway leaves the body", "Where its trials ended",
