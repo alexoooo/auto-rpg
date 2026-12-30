@@ -48,7 +48,7 @@ interface Memory {
  * In a battle it treats every living foe as a possible target and heads through
  * the exit when it opens.
  */
-function clearLevel(level: TeamLevel, most: number): Commander {
+function clearLevel(level: TeamLevel, most: number, through: boolean): Commander {
   const battle = level.objective === "battle";
   const state = {
     members: {} as Record<string, Memory>,
@@ -212,12 +212,12 @@ function clearLevel(level: TeamLevel, most: number): Commander {
     // The leader's way on is read first: whether it waits for the others is part of what it is doing.
     const on = leads && (state.mode === "explore" || state.mode === "push") ? explore(view, leader, standing) : null;
     const told = { task: `AI · ${task(member, leads)}` };
-    const go = (to: GroundPoint | null): Objective =>
-      to ? { ...told, kind: "go", to } : { ...told, kind: "hold", at: member.at, face: null };
+    const go = (to: GroundPoint | null, on = false): Objective =>
+      to ? { ...told, kind: "go", to, ...on && { through: on } } : { ...told, kind: "hold", at: member.at, face: null };
     const followLeader = (): Objective => leads ? go(null) : { ...told, kind: "follow", member: leader.id };
     switch (state.mode) {
       case "explore": case "push": return leads ? go(on) : followLeader();
-      case "exit": return go(level.exit());
+      case "exit": return go(level.exit(), through);
       case "retreat": return go(state.rally);
       case "fight": {
         if (member.vitality < POLICY.hurt && state.rally) return go(state.rally);
@@ -259,7 +259,10 @@ function clearLevel(level: TeamLevel, most: number): Commander {
 }
 
 /** A level-clearer (`clearLevel`), whose members a person may order at any time, as under any Commander (`Team`). */
-export const CLEARER = commanderEntry<{ readonly kind: "clearer" } & Sharing>({
-  label: "Level-clearer (AI + your orders)", sides: ["party"], defaults: { kind: "clearer" }, keys: { kind: true, foes: true },
-  faults: sharingFaults, create: (level, { foes = 1 }) => clearLevel(level, foes),
+export const CLEARER = commanderEntry<{ readonly kind: "clearer"; readonly through?: boolean } & Sharing>({
+  label: "Level-clearer (AI + your orders)", sides: ["party"], defaults: { kind: "clearer" },
+  keys: { kind: true, foes: true, through: true },
+  faults: ({ through, ...sharing }) => [...sharingFaults(sharing),
+    ...through === undefined || typeof through === "boolean" ? [] : ["through: whether it goes on through the exit"]],
+  create: (level, { foes = 1, through = false }) => clearLevel(level, foes, through),
 });

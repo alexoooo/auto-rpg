@@ -548,7 +548,9 @@ export function routeWalker(spec: BodySpec): Navigator {
     // It brakes for the place itself and arrives once within `near` on the way: braked for the edge of
     // its reach, a walk that stops a little short of that edge is outside it, and steps again. It may
     // come as far past the place as it stands within, so its gait is braked at the rate that stops so near.
-    const walk = steered(next.x - here.x, next.z - here.z, going(next.x - here.x, next.z - here.z, remaining, corners, near));
+    // A place gone through is not braked for.
+    const left = request.kind === "place" && request.through ? Infinity : remaining;
+    const walk = steered(next.x - here.x, next.z - here.z, going(next.x - here.x, next.z - here.z, left, corners, near));
     return { move: walk.move, face: walk.face ?? atan2(next.x - here.x, next.z - here.z), destination: remaining };
   };
   return { state, get report() { return reported(); }, ...stock,

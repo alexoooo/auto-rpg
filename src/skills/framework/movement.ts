@@ -11,7 +11,7 @@ export type MovementRequest =
    * `by`, the body lying it is a place by: navigation keeps off no fallen body besides
    * (`fallenSolids`); the points are the way round them all. `drift`, how fast the place moves along the
    * way to it, m/s (away more than none): the speed rule brakes to stop at it as it moves
-   * (`Going.drift`).
+   * (`Going.drift`). `through`, that it is gone through: the speed rule brakes for its corners and not for its end.
    */
   | {
     readonly kind: "place";
@@ -19,6 +19,7 @@ export type MovementRequest =
     readonly near: number;
     readonly by?: string;
     readonly drift?: number;
+    readonly through?: boolean;
   }
   | { readonly kind: "range"; readonly focus: string; readonly near: number; readonly far: number; readonly side?: -1 | 0 | 1 };
 
@@ -33,10 +34,12 @@ export function isMovement(value: unknown): value is MovementRequest {
   const keys = (...allowed: string[]) => Object.keys(request).every(key => allowed.includes(key));
   switch (request.kind) {
     case "direct": return keys("kind", "direction") && point(request.direction);
-    case "place": return keys("kind", "points", "near", "by", "drift") && Array.isArray(request.points) && request.points.length > 0
+    case "place": return keys("kind", "points", "near", "by", "drift", "through")
+      && Array.isArray(request.points) && request.points.length > 0
       && request.points.every(point) && typeof request.near === "number" && Number.isFinite(request.near) && request.near >= 0
       && (request.by === undefined || typeof request.by === "string" && request.by.length > 0)
-      && (request.drift === undefined || typeof request.drift === "number" && Number.isFinite(request.drift));
+      && (request.drift === undefined || typeof request.drift === "number" && Number.isFinite(request.drift))
+      && (request.through === undefined || typeof request.through === "boolean");
     case "range": return keys("kind", "focus", "near", "far", "side") && typeof request.focus === "string" && request.focus.length > 0
       && typeof request.near === "number" && Number.isFinite(request.near) && request.near >= 0
       && typeof request.far === "number" && Number.isFinite(request.far) && request.far >= request.near
@@ -52,7 +55,7 @@ export function sameMovement(a: MovementRequest | null, b: MovementRequest | nul
   switch (a.kind) {
     case "direct": return b.kind === "direct" && same(a.direction, b.direction);
     case "place":
-      return b.kind === "place" && a.near === b.near && a.by === b.by && a.drift === b.drift
+      return b.kind === "place" && a.near === b.near && a.by === b.by && a.drift === b.drift && a.through === b.through
         && a.points.length === b.points.length && a.points.every((point, i) => same(point, b.points[i]!));
     case "range": return b.kind === "range" && a.focus === b.focus && a.near === b.near && a.far === b.far && a.side === b.side;
     default: {
@@ -73,6 +76,7 @@ export function copyMovement(request: MovementRequest): MovementRequest {
         near: request.near,
         ...(request.by === undefined ? {} : { by: request.by }),
         ...(request.drift === undefined ? {} : { drift: request.drift }),
+        ...(request.through === undefined ? {} : { through: request.through }),
       };
     case "range":
       return {
@@ -110,5 +114,6 @@ export const SWAY = .03;
  */
 export const stands = (distance: number, near: number, stood: boolean): boolean => distance <= near + (stood ? SWAY : 0);
 
-/** One destination, or the next of a drawn route, is a physical place with an arrival tolerance. */
-export const placeMovement = (at: GroundPoint, near = .2): MovementRequest => ({ kind: "place", points: [{ x: at.x, z: at.z }], near });
+/** One destination, or the next of a drawn route, is a physical place with an arrival tolerance; `through`, one it goes on through. */
+export const placeMovement = (at: GroundPoint, near = .2, through = false): MovementRequest =>
+  ({ kind: "place", points: [{ x: at.x, z: at.z }], near, ...through && { through } });
