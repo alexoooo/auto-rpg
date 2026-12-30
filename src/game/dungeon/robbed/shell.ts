@@ -1,17 +1,23 @@
 import type { Refused } from "../../../core/refusal.ts";
 import { shuffle, type Pick } from "../draws.ts";
 import { cryptFurnishing } from "../../environment/furniture.ts";
+import { closed, type EventName } from "./events.ts";
 import { LEVEL } from "../level.ts";
 import { canSee, distance, routeLength, walkable, type DungeonMap, type Point, type Room } from "../map.ts";
 import { ROCK, type Areas } from "./areas.ts";
 
-/** A way from one area to another, `width` cells wide across `axis`, the way it is walked. Every kind can be walked. */
+/** A way from one area to another, `width` cells wide across `axis`, the way it is walked. A breach is a wall broken through. */
 export interface Way {
   readonly between: readonly [number, number];
-  readonly kind: "arch" | "columns";
+  readonly kind: "arch" | "columns" | "breach";
   readonly at: Point;
   readonly axis: "x" | "z";
   readonly width: number;
+}
+
+/** An arch that can no longer be walked, and what closes it (`closed`). */
+export interface ShutWay extends Way {
+  readonly by: "rubble" | "barricade";
 }
 
 /** **A building with nobody in it**: its floor, its areas, the ways between them, and its two ends. */
@@ -20,9 +26,12 @@ export interface Shell {
   readonly floor: Uint8Array;
   readonly rooms: readonly Room[];
   readonly ways: readonly Way[];
+  readonly shut: readonly ShutWay[];
   /** The area the camp goes in. */
   readonly camp: number;
   readonly start: Point;
+  /** The hole in an outer wall that he came in by, before the start. */
+  readonly hole: Point;
   /** The way out: a gate in an outer wall, and the place beyond it. */
   readonly gate: { readonly at: Point; readonly axis: "x" | "z" };
   readonly exit: Point;
@@ -45,6 +54,8 @@ const SHELL = Object.freeze({
   /** An arch's width, a door's own, and the floor beyond the gate. */
   arch: 3,
   beyond: 3,
+  /** Cells the hole goes through the outer wall: the wall's own, and the one its rubble lies on. */
+  hole: 2,
   /** Columns stand this far apart in a wide way, and as far from its sides. */
   columns: 3,
   /** Rows of columns are one or two long. */
@@ -154,6 +165,18 @@ function joins(areas: Areas, pick: Pick): Pair[] | Refused {
   return taken;
 }
 
+/** One of `joined` to close and another to open in its place, neither joined nor `shut`, with every area still reached; null where
+ * there is none. */
+function exchange(
+  areas: Areas, joined: readonly Pair[], shut: readonly Way[], pick: Pick,
+): { readonly close: Pair; readonly open: Pair } | null {
+  const others = pairs(areas).filter(({ between: [a, b] }) => ![...joined, ...shut].some(({ between: [c, d] }) => a === c && b === d));
+  if (others.length === 0) return null;
+  const open = others[pick(others.length)];
+  const closing = joined.filter(close => waysApart([...joined.filter(pair => pair !== close), open], ...close.between) < Infinity);
+  return closing.length > 0 ? { close: closing[pick(closing.length)], open } : null;
+}
+
 /** Opens every rock cell of a way through `areas` in `floor`, as far as the areas either side. */
 function open(areas: Areas, floor: Uint8Array, { axis, line, low, width }: Site): void {
   for (let across = low; across < low + width; across++) for (const side of [-1, 1]) {
@@ -217,6 +240,15 @@ function beyond({ at, axis, out }: Outer, cells: number): Point {
   return axis === "x" ? { x: at.x + out * cells, z: at.z } : { x: at.x, z: at.z + out * cells };
 }
 
+/** Opens the three cells across `opening`, `out` cells from its line. */
+function openAt(floor: Uint8Array, size: number, opening: Outer, out: number): void {
+  for (let aside = -1; aside <= 1; aside++) {
+    const at = beyond(opening, out);
+    at[other(opening.axis)] += aside;
+    floor[at.z * size + at.x] = 1;
+  }
+}
+
 /** The columns that stand in a building's wide ways, each as an obstacle and as a piece of the kit. */
 export function columnsOf(ways: readonly Way[]) {
   return ways.filter(way => way.kind === "columns").flatMap((way, i) => {
@@ -230,16 +262,24 @@ export function columnsOf(ways: readonly Way[]) {
   });
 }
 
-/** A building as a map nobody is on, its gate shut and door 0, and every arch an open door. */
+/** What closes a building's shut ways and the hole he came in by, as `columnsOf` gives its columns. */
+export function closingsOf({ shut, hole, start }: Shell) {
+  // The start is two cells inside the hole, and its rubble one cell out.
+  const rubble = cryptFurnishing("cluster", "hole.cluster", hole.x + (hole.x - start.x) / 2, hole.z + (hole.z - start.z) / 2);
+  return [rubble, ...shut.flatMap((way, i) => closed(way, `shut.${i}`))];
+}
+
+/** A building as a map nobody is on, its gate shut and door 0, and every arch an open door, whatever is heaped in it. */
 export function groundOf(shell: Shell, seed: number): DungeonMap {
-  const arches = shell.ways.filter(way => way.kind === "arch");
+  const arches = [...shell.ways.filter(way => way.kind === "arch"), ...shell.shut];
   return {
     seed, size: shell.size, floor: shell.floor, rooms: shell.rooms.map(room => ({ ...room })),
     doors: [
       { id: 0, point: { ...shell.gate.at }, axis: shell.gate.axis, open: false },
       ...arches.map((way, i) => ({ id: i + 1, point: { ...way.at }, axis: way.axis, open: true })),
     ],
-    start: { ...shell.start }, exit: { ...shell.exit }, spawns: [], obstacles: columnsOf(shell.ways).map(column => column.obstacle),
+    start: { ...shell.start }, exit: { ...shell.exit }, spawns: [],
+    obstacles: [...columnsOf(shell.ways), ...closingsOf(shell)].map(({ obstacle }) => obstacle),
   };
 }
 
@@ -271,7 +311,7 @@ function roomAt(shell: Shell, at: Point): number | null {
 export function sound(shell: Shell): Refused | null {
   const ground = groundOf(shell, 0);
   const no = (refused: string): Refused => ({ refused });
-  const inside = shell.floor.reduce((cells, cell) => cells + cell, 0) - SHELL.arch * (SHELL.beyond + 1);
+  const inside = shell.floor.reduce((cells, cell) => cells + cell, 0) - SHELL.arch * (SHELL.beyond + 1 + SHELL.hole);
   if (inside < SHELL.floor.least || inside > SHELL.floor.most) return no(`${inside} m² of floor`);
   for (const { id, min, max } of shell.rooms) {
     let cells = 0;
@@ -296,26 +336,40 @@ export function sound(shell: Shell): Refused | null {
 
 /**
  * **A building made of areas**: joins them, and draws its two ends and the place for its camp. The start stands two
- * cells inside an outer wall; the gate is in
- * another area, far enough to walk; the camp is in a third.
+ * cells inside a hole in an outer wall; the gate is in another area, far enough to walk; the camp is in a third.
+ * A collapse and a barricade in `events` each close an arch, and another way is open in its place.
  */
-export function shellOf(areas: Areas, pick: Pick): Shell | Refused {
+export function shellOf(areas: Areas, events: ReadonlySet<EventName>, pick: Pick): Shell | Refused {
   const joined = joins(areas, pick);
   if ("refused" in joined) return joined;
   const floor = Uint8Array.from(areas.of, area => area === ROCK ? 0 : 1);
-  const ways = joined.map(({ between, arches, columns }): Way => {
-    const kind = columns.length > 0 && pick(SHELL.columnsOdds) === 0 ? "columns" : "arch";
+  const wayAt = ({ between, arches, columns }: Pair, kind: Way["kind"]): Way => {
     const from = kind === "columns" ? columns : arches;
     const site = from[pick(from.length)];
     open(areas, floor, site);
     return { between, kind, at: pointOf(site.axis, site.line, middleOf(site)), axis: site.axis, width: site.width };
-  });
+  };
+  const shut: ShutWay[] = [];
+  const opened: Way[] = [];
+  let standing: Pair[] = joined;
+  for (const [event, by, kind] of [["collapse", "rubble", "breach"], ["barricade", "barricade", "arch"]] as const) {
+    if (!events.has(event)) continue;
+    const change = exchange(areas, standing, shut, pick);
+    if (!change) return { refused: `no place for a ${event}` };
+    shut.push({ ...wayAt(change.close, "arch"), by });
+    opened.push(wayAt(change.open, kind));
+    standing = standing.filter(pair => pair !== change.close);
+  }
+  const kindOf = ({ columns }: Pair) => columns.length > 0 && pick(SHELL.columnsOdds) === 0 ? "columns" : "arch";
+  const ways = [...standing.map(pair => wayAt(pair, kindOf(pair))), ...opened];
   const rooms = roomsOf(areas);
   const openings = outers(areas);
   if (openings.length === 0) return { refused: "no straight outer wall" };
   const entry = openings[pick(openings.length)];
   const start = beyond(entry, -2);
-  const ends = { size: areas.size, floor, rooms, ways, camp: 0, start, gate: { at: start, axis: entry.axis }, exit: start };
+  for (let n = 0; n < SHELL.hole; n++) openAt(floor, areas.size, entry, n);
+  const gate = { at: start, axis: entry.axis };
+  const ends = { size: areas.size, floor, rooms, ways, shut, camp: 0, start, hole: entry.at, gate, exit: start };
   const ground = groundOf(ends, 0);
   const walks = rooms.map(({ centre }) => routeLength(ground, start, centre, LEVEL.clearance) ?? 0);
   const far = openings.filter(({ area, at }) => area !== entry.area && walks[area] + distance(rooms[area].centre, at) >= SHELL.walk);
@@ -323,10 +377,6 @@ export function shellOf(areas: Areas, pick: Pick): Shell | Refused {
   const way = far[pick(far.length)];
   const camps = rooms.filter(room => room.id !== entry.area && room.id !== way.area && campsite(ground, areas, room));
   if (camps.length === 0) return { refused: "nowhere for the camp" };
-  for (let n = 0; n <= SHELL.beyond; n++) for (let aside = -1; aside <= 1; aside++) {
-    const at = beyond(way, n);
-    at[other(way.axis)] += aside;
-    floor[at.z * areas.size + at.x] = 1;
-  }
+  for (let n = 0; n <= SHELL.beyond; n++) openAt(floor, areas.size, way, n);
   return { ...ends, camp: camps[pick(camps.length)].id, gate: { at: way.at, axis: way.axis }, exit: beyond(way, 2) };
 }

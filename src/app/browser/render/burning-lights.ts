@@ -56,12 +56,14 @@ function fadeAtRange(scene: Scene): void {
   scene.onNewMaterialAddedObservable.add(fade);
 }
 
-/** The indices of the `count` of `lights` nearest `at` on the ground. */
-export const nearestLights = (
-  lights: readonly { readonly position: Vector3 }[], at: { readonly x: number; readonly z: number }, count: number,
-): number[] =>
-  lights
-    .map((light, i) => ({ i, d: Math.hypot(light.position.x - at.x, light.position.z - at.z) }))
+interface Ground {
+  readonly x: number;
+  readonly z: number;
+}
+/** The indices of the `count` of `places` nearest `at` on the ground. */
+export const nearestTo = (places: readonly Ground[], at: Ground, count: number): number[] =>
+  places
+    .map(({ x, z }, i) => ({ i, d: Math.hypot(x - at.x, z - at.z) }))
     .sort((a, b) => a.d - b.d)
     .slice(0, count)
     .map(o => o.i);
@@ -128,7 +130,7 @@ export class BurningLights {
   /** Where the lights are not clustered, keeps on the few nearest `at`. */
   keepNearest(at: { readonly x: number; readonly z: number }): void {
     if (this.clustered) return;
-    const kept = nearestLights(this.lights, at, FALLBACK_LIGHTS);
+    const kept = nearestTo(this.lights.map(({ position }) => position), at, FALLBACK_LIGHTS);
     this.lights.forEach((light, i) => {
       const on = this.lit && kept.includes(i);
       if (light.isEnabled() !== on) light.setEnabled(on);

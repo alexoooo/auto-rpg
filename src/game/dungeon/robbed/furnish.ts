@@ -2,6 +2,7 @@ import { CRYPT_ROOM_LOOK, type CryptArchetype, type CryptRoomKind } from "../cry
 import type { CryptPlacement } from "../crypt-plan.ts";
 import type { TorchPlacement } from "../dressing.ts";
 import { shuffle, type Pick } from "../draws.ts";
+import { cos, sin } from "../../../core/math/real.ts";
 import { CRYPT_FURNITURE, cryptFurnishing } from "../../environment/furniture.ts";
 import { LEVEL } from "../level.ts";
 import { cellKey, isFloor, walkable, type DungeonMap, type DungeonObstacle, type Point, type Room } from "../map.ts";
@@ -21,6 +22,8 @@ const FURNISH = Object.freeze({
   through: 3,
   /** A burial area has a tomb to this much floor, m². */
   tomb: 20,
+  /** A robbed tomb is turned this far from its wall, rad. */
+  askew: .3,
   /** The benches stand this far from the camp's fire, and nothing else nearer than `clear`. */
   bench: 2.1,
   clear: 3,
@@ -89,6 +92,8 @@ function reachedFrom(map: DungeonMap): ReadonlySet<number> {
 /** **A building's furniture as it is stood**: each piece on the map as an obstacle and with the kit as a placement. */
 export class Furnisher {
   readonly placements: CryptPlacement[] = [];
+  /** Whether a tomb stands askew. */
+  robbed = false;
   private readonly map: DungeonMap;
   private readonly pick: Pick;
   /** What is kept clear: the ways, the gate and the start. */
@@ -111,11 +116,21 @@ export class Furnisher {
     this.fires = torches.map(({ cell }) => ({ ...cell, width: 1, depth: 1 }));
   }
 
-  /** Stands `kind`'s pieces with their backs to the walls of `room`. One that finds no place is left out. */
-  furnish(room: Room, kind: CryptRoomKind): void {
+  /** Stands `kind`'s pieces with their backs to the walls of `room`, or, where it was `robbed`, its tombs askew. One that finds no
+   * place is left out. */
+  furnish(room: Room, kind: CryptRoomKind, robbed: boolean): void {
     const floor = cellsOf(room).filter(({ x, z }) => isFloor(this.map, x, z)).length;
     for (const piece of piecesOf(kind, floor)) {
       const [width, depth] = CRYPT_FURNITURE[piece];
+      if (robbed && piece === "tomb") {
+        const askew = (this.pick(2) * 2 - 1) * FURNISH.askew;
+        const [c, s] = [cos(askew), Math.abs(sin(askew))];
+        const spot = this.wallSpot(room, c * width + s * depth, s * width + c * depth);
+        if (!spot) continue;
+        this.stand(room, piece, spot.at, turnTo(spot.out) + askew);
+        this.robbed = true;
+        continue;
+      }
       const spot = this.wallSpot(room, width, depth);
       if (spot) this.stand(room, piece, spot.at, turnTo(spot.out));
     }

@@ -9,6 +9,7 @@ import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import { PointLight } from "@babylonjs/core/Lights/pointLight.js";
 import { SpotLight } from "@babylonjs/core/Lights/spotLight.js";
+import type { RenderTargetTexture } from "@babylonjs/core/Materials/Textures/renderTargetTexture.js";
 import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator.js";
 import { MaterialPluginBase } from "@babylonjs/core/Materials/materialPluginBase.js";
 import type { Material } from "@babylonjs/core/Materials/material.js";
@@ -29,7 +30,7 @@ import { assembleCryptKit } from "../environment/crypt-kit.ts";
 import type { TorchPlacement } from "../../../game/dungeon/dressing.ts";
 import type { Point } from "../../../game/dungeon/map.ts";
 import { cameraToward } from "../../../game/dungeon/bearing.ts";
-import { nearestLights } from "../render/burning-lights.ts";
+import { nearestTo } from "../render/burning-lights.ts";
 import { valueNoise } from "../render/glsl-noise.ts";
 
 export type ReferenceQuality = "high" | "reduced";
@@ -470,41 +471,61 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
     Object.assign(toward, cameraToward(next));
     showFittings();
   };
-  const lights=torches.map((torch,i)=>{
-    const at=new Vector3(torch.light.x,torch.light.y+TORCH_SHADOW.lift,torch.light.z);
-    const name=`reference.shadow.${i}`;
-    const light=torch.kind === "floor" ? new PointLight(name,at,scene) : new SpotLight(name,at,
-      new Vector3(torch.facing.x,TORCH_SHADOW.down,torch.facing.z).normalize(),TORCH_SHADOW.cone,TORCH_SHADOW.exponent,scene);
-    light.diffuse=fireColour(torch,CRYPT_LIGHT);
+  /** A light that casts shadows, and the torch it is at. */
+  interface Lamp {
+    readonly light: PointLight | SpotLight;
+    readonly map: RenderTargetTexture;
+    at: TorchPlacement | null;
+  }
+  const lampOf=(round: boolean, i: number): Lamp=>{
+    const name=`reference.shadow.${round ? "floor" : "wall"}.${i}`;
+    const light=round ? new PointLight(name,Vector3.Zero(),scene)
+      : new SpotLight(name,Vector3.Zero(),Vector3.Down(),TORCH_SHADOW.cone,TORCH_SHADOW.exponent,scene);
     light.intensity=look.fire;
     light.range=TORCH_SHADOW.range;
     light.shadowMinZ=TORCH_SHADOW.near;
-    // A stone's shader is made for the kind of light in each place, so those on the floor always come first.
-    light.renderPriority=torch.kind === "floor" ? 1 : 0;
     light.shadowMaxZ=TORCH_SHADOW.far;
     const shadow=new ShadowGenerator(shadowMapSize(quality),light);
     shadow.usePercentageCloserFiltering=true;
     shadow.bias=.001;
     shadow.normalBias=.018;
-    shadow.getShadowMap()!.refreshRate=TORCH_SHADOW.every;
+    const map=shadow.getShadowMap()!;
+    map.refreshRate=TORCH_SHADOW.every;
     // The ground throws no shadow, and neither does a flame.
     for(const mesh of scene.meshes)if(mesh instanceof Mesh && mesh.getTotalVertices() && mesh.isEnabled() && mesh.isVisible
       && !/^reference\.(floor|earth|moss)$|flame|-shade/.test(mesh.name))shadow.addShadowCaster(mesh);
     shadows.push(shadow);
-    return light;
-  });
-  // Lighting follows the viewed room, with as many lit of each kind wherever that is: were a light of one kind to take the place of
-  // the other, every stone would go undrawn while its shader was made again.
-  const kinds=[true,false].map(round=>lights.filter(light=>light instanceof PointLight === round)).filter(({length})=>length > 0);
+    return {light,map,at:null};
+  };
+  const moveTo=(lamp: Lamp, torch: TorchPlacement)=>{
+    const {light,map}=lamp;
+    lamp.at=torch;
+    light.position=new Vector3(torch.light.x,torch.light.y+TORCH_SHADOW.lift,torch.light.z);
+    if (light instanceof SpotLight) light.direction=new Vector3(torch.facing.x,TORCH_SHADOW.down,torch.facing.z).normalize();
+    light.diffuse=fireColour(torch,CRYPT_LIGHT);
+    map.resetRefreshCounter();
+  };
+  // The lamps go from torch to torch with the room that is viewed, and none is ever put out or lit: a stone's shader is made for the
+  // kind of light in each place, in the order they were lit, and the stone goes undrawn while it is made again.
+  const kinds=[true,false].map(round=>({round,torches:torches.filter(({kind})=>kind === "floor" === round)}))
+    .filter(({torches: those})=>those.length > 0);
+  const each=SHADOWING_TORCHES / kinds.length;
+  const groups=kinds.map(({round,torches: those})=>({
+    torches: those, lamps: Array.from({length:Math.min(each,those.length)},(_,i)=>lampOf(round,i)),
+  }));
+  const light=(x: number, z: number)=>{
+    for (const {torches: those,lamps} of groups) {
+      const nearest=nearestTo(those.map(({light: at})=>at),{x,z},lamps.length).map(i=>those[i]!);
+      const due=nearest.filter(torch=>!lamps.some(({at})=>at === torch));
+      for (const lamp of lamps) if (!lamp.at || !nearest.includes(lamp.at)) moveTo(lamp,due.shift()!);
+    }
+  };
+  if (torches[0]) light(torches[0].light.x,torches[0].light.z);
   const observer=scene.onBeforeRenderObservable.add(()=>{
     for (const shade of shades) shade.isVisible = !isTactical(scene);
     if (isTactical(scene)) return;
     const target=(scene.activeCamera as import("@babylonjs/core/Cameras/targetCamera.js").TargetCamera | null)?.getTarget();
-    if(!target)return;
-    for (const kind of kinds) {
-      const nearest=nearestLights(kind,{x:target.x,z:target.z},SHADOWING_TORCHES / kinds.length);
-      kind.forEach((light,i)=>light.setEnabled(nearest.includes(i)));
-    }
+    if(target)light(target.x,target.z);
   });
   showFittings();
   return {
@@ -516,7 +537,7 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
     dispose() {
       scene.onBeforeRenderObservable.remove(observer);
       shadows.forEach(shadow=>shadow.dispose());
-      lights.forEach(light=>light.dispose());
+      groups.forEach(({lamps})=>lamps.forEach(lamp=>lamp.light.dispose()));
       shades.forEach(shade=>shade.dispose(false,true));
       container.dispose();
       [...Object.values(materials), doorWood].forEach(material=>material.dispose(false,false));
