@@ -273,13 +273,6 @@ export interface StepTuning {
    * simple control model for stable running"). None, the held sole moves with the body.
    */
   readonly retracts?: number;
-  /**
-   * Where set, with `flies`, how far a flying stride leans the trunk the way it goes, rad for each m/s it goes past `RUN_LEAN_FROM`
-   * (`turnRoot`), the trunk held there through its flight too (`WholeBodyAsk.turn`). None, its trunk is asked upright and in flight
-   * turned by its legs' swing alone, which tips it back: at 2.4 m/s his head rode 10 deg behind his hips. At 0.08 it rides 2 deg
-   * ahead of them, and 8 at 2.7 m/s; told new ways, 192 runs of 40 s, he falls as often (0.20 of them, 0.18 without); at 0.12, 0.25.
-   */
-  readonly leans?: number;
 }
 
 /** The settings of a step taken to catch a push. */
@@ -433,7 +426,7 @@ export function validStepTuning(value: unknown): value is StepTuning {
   const keys = ["seconds", "lift", "width", "longest", "reserve", "effort", "clearance", "accel", "crouch", "horizon", "transfer"] as const;
   const optional = [
     "preswing", "fallsToStart", "launch", "holdsHeading", "standsAsLanded", "recoveryLever", "catch", "push", "rise", "flies",
-    "heightAtPace", "retracts", "leans",
+    "heightAtPace", "retracts",
   ] as const;
   if (Object.keys(step).some(key => ![...keys, ...optional].some(known => known === key))) return false;
   if (!keys.every(key => Number.isFinite(step[key]))) return false;
@@ -455,8 +448,7 @@ export function validStepTuning(value: unknown): value is StepTuning {
     && (step.rise === undefined || Number.isFinite(step.rise) && step.rise >= 0)
     && (step.flies === undefined || step.flies === true)
     && (step.heightAtPace === undefined || Number.isFinite(step.heightAtPace))
-    && (step.retracts === undefined || Number.isFinite(step.retracts) && step.retracts >= 0)
-    && (step.leans === undefined || Number.isFinite(step.leans) && step.leans >= 0);
+    && (step.retracts === undefined || Number.isFinite(step.retracts) && step.retracts >= 0);
 }
 
 /** A recovery's own catch (`StepTuning.catch`): its keys known, its reach not negative, the rest positive, effort at most 1. */

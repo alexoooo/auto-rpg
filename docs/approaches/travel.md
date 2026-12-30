@@ -61,12 +61,16 @@ walking. *Shown on the drill.* Asked to stand instead, 1.1; braked but not facin
 he took 6.1 s and fell on 13, and braking first 7.3 s and 2. The Crypt's way out is such a way: 7.3 s for 7.8 with falls on 10 of 68 for 3 (`fix-my8er11k`).
 His Mind prices the jog the quicker on every such way, and .5 s too quick over any: it is priced as at speed at once from a stand or a corner.
 
-- **A run leant into, its trunk held through the flight** (`StepTuning.leans`, how `run/sprint` and `run/jogging` run): asked upright and held by nothing in the air, the trunk was tipped back by the legs'
-  swing, his head 10 degrees behind his hips at a jog of 2.4 m/s and 6 behind at 2.7. Leant .08 rad for each m/s past 1 and held in flight as on the ground, it rides 2 and 8 degrees
-  ahead, at the same speed. It is not why his run falls: told new ways, 192 runs of 40 s, he falls in .198 of them for .182 (.016 ± .082 more); leant .12, .245. In 384 bouts he falls no more, .234, and in 144 Crypt
-  starts .90 a run for .75 (.15 ± .33), won .97 for .97 (`fix-my91wbn0`). *Shown.*
-  His pelvis still rides about 20 degrees back. In the air it turns back 170 rad/s² harder than the solve finds, with nothing touching him; the torque that would explain it is
-  too scattered to name (17 N m at the lumbar joint, sd 125, 173 steps). Neither his joints' stops nor his leg's sweep is the cause. *Counted.*
+- **A flight planned on no push from the ground, which there is none of** (`rootRows`, how every body's flight is solved): the solve let a flight miss that to bring its feet where they
+  were asked, and a jog's planned on 29 N m from nowhere, so its legs' swing threw the pelvis back at 79 rad/s² where it was to go forward at 48. Planned on none, and the trunk brought
+  upright in stance within .16 m of the way and .07 s for .3 and .1 (`RUN_TILT_TIME`), his chest rides 10, 14 and 13 degrees forward at 1.8, 2.4 and 3 m/s, where it rode 15 and 4 back
+  and 6 forward; no jog of 72 fell straight on. Leaning on, he sheds his speed less, so he is braked at .25 m/s² for .3 (`FROM_WALK_STOPPING`): two legs of 7 m with a corner of 45 or 90
+  degrees between, 10.7 and 11.6 s for 11.1 and 11.7, and 2 falls in 192 for 7. *Repeated.*
+  Before it, his trunk was leant .08 rad for each m/s past 1 and held in the air (`fix-my91wbn0`): that brought his head ahead of his hips, and his chest still rode back. It is taken out.
+- **The trunk's tilt brought sooner than its heading** (`turnRoot`): brought as soon, the stance foot twisted him over it, 28 of 768 jogs begun off his facing down; the heading left at the
+  balance's own time, 6, where 10 before. The quicker tilt without the flight's fix, 135. *Repeated.*
+- **His pelvis still rides 18 to 23 degrees back**, thrown so in mid-stance as the other thigh swings up. Lifting the swing foot less with speed (`rise` .006 for .025) takes 4 to 7 degrees
+  off his thighs and 2 to 5 off his pelvis, and told new ways he falls on 70 runs of 192 for 47. *Shown.* A firmer spine only takes the chest back to the pelvis. *Shown.*
 - **A run begun once a walk goes .9 m/s** (`RUNS_FROM`): begun from the first step, 12 of 96 straight ways fell, from there 1 or 2. *Repeated.*
 - **A new way turned onto at a walk's pace, by the run's steps** (`TURNS_ONTO`): 42 of 48 for 33 asked its run through its corners. *Shown.*
   By the walk's steps, 38 of 96 for 84; at .7 m/s, 75. *Shown.*
@@ -82,7 +86,7 @@ His Mind prices the jog the quicker on every such way, and .5 s too quick over a
   *Shown.*
 - **Pitch steered through the line the push passes the centre by** (`RUN_LINE`), never through the root's spin or the
   pressure point. *Shown.*
-- **Steps landed further out by the sideways drift** (`RUN_SWAY`), the trunk turned toward travel (`RUN_TURN_TIME`). *Shown.*
+- **Steps landed further out by the sideways drift** (`RUN_SWAY`), the trunk turned toward travel (`turnRoot`). *Shown.*
 - **A stop is a run's stance, damped more and aimed no further ahead** (`RUN_BRAKE`): 6 falls of 160 for 29. It hands its
   last 1.5 m/s to a walk whose pace does not follow the body's. *Shown.*
 

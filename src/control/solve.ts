@@ -65,8 +65,8 @@ export interface WholeBodyAsk {
   lever: number;
   /**
    * The weight the root's spin first asked keeps once the root is held to the wrench the ground gives: a running stance's
-   * trunk held at its lean by its bearing hip, as a runner's is (Raibert 1986), or in flight against its legs' swing. None, it is
-   * aimed at the turn that wrench gives the body moving rigidly, beneath every task (`WEIGHT.spin`).
+   * trunk held upright by its bearing hip, as a runner's is (Raibert 1986). None, it is aimed at the turn that wrench gives the
+   * body moving rigidly, beneath every task (`WEIGHT.spin`). With nothing bearing, nothing holds it.
    */
   turn: number;
   /**
@@ -235,7 +235,9 @@ export function makeWholeBody(count: number, limbs: number, free = 0): WholeBody
  * strength: a push's, or a freedom's pinned at its strength) is not an ask but what the muscle
  * will give, so it ranks above everything: a solve that bends it plans the rest of the body against
  * a torque that never comes, and a strike's chamber with its trunk pinned turns the pelvis faster
- * than planned. Numeric settings, not anatomy.
+ * than planned. So does the root's wrench with nothing bearing, which is none: at `root`'s weight a jog's flight was planned
+ * on 29 N m from nowhere to bring its feet where they were asked, and the pelvis they swing from went back at 79 rad/s^2
+ * where the plan had it go forward at 48. Numeric settings, not anatomy.
  *
  * The root held to the wrench the ground gives aims its spin beneath every task (`spin`) at the
  * turn that wrench gives the body moving rigidly (`rigidTurn`): the body's momentum is then what
@@ -324,9 +326,9 @@ export function solveBody(
     let rows = base;
     // The root held to a wrench: its rows stand in for the aims' (the first six), its spin's
     // aimed at the turn the wrench given makes (`rigidTurn`) beneath every task (`WEIGHT.spin`),
-    // and with nothing bearing, nothing; or at the spin asked, at the weight it is asked (`WholeBodyAsk.turn`).
-    for (let r = 0; r < 6; r++) b.w[r] = rootToWrench ? (r < 3 ? ask.turn || (bearing.length ? WEIGHT.spin : 0) : 0) : WEIGHT.aim;
-    if (rootToWrench) rows = rootRows(b, rows, R, ask.lever);
+    // or at the spin asked, at the weight it is asked (`WholeBodyAsk.turn`); and with nothing bearing, nothing.
+    for (let r = 0; r < 6; r++) b.w[r] = rootToWrench ? (r < 3 && bearing.length ? ask.turn || WEIGHT.spin : 0) : WEIGHT.aim;
+    if (rootToWrench) rows = rootRows(b, rows, R, ask.lever, bearing.length ? WEIGHT.root : WEIGHT.torque);
     else if (ask.pitch.on) rows = pitchRow(b, rows, R, ask);
     for (let i = 0; i < n; i++) if (!Number.isNaN(pinned[i]!)) {
       known[6 + i] = NaN;
@@ -640,16 +642,16 @@ function torqueRow(b: WholeBodyWork, rows: number, muscles: MuscleReading, i: nu
 
 /**
  * The root's rows held to the wrench `given`: root.mass a_root + coupling u' = given + gravity -
- * bias, each in the body's weight, a moment's at `lever`.
+ * bias, each in the body's weight, a moment's at `lever`, and weighed at `weighed`.
  */
-function rootRows(b: WholeBodyWork, rows: number, R: MuscleReading["dynamics"]["root"], lever: number): number {
+function rootRows(b: WholeBodyWork, rows: number, R: MuscleReading["dynamics"]["root"], lever: number, weighed: number): number {
   const n = b.count;
   const { A, given } = b;
   const g = R.gravity;
   const weight = Math.sqrt(g[3]! * g[3]! + g[4]! * g[4]! + g[5]! * g[5]!);
   for (let r = 0; r < 6; r++) {
     const scale = 1 / (r < 3 ? weight * lever : weight);
-    const at = openRow(b, rows++, (given[r]! + R.gravity[r]! - R.bias[r]!) * scale, WEIGHT.root);
+    const at = openRow(b, rows++, (given[r]! + R.gravity[r]! - R.bias[r]!) * scale, weighed);
     for (let c = 0; c < 6; c++) A[at + c] = R.mass[r]![c]! * scale;
     const coupling = R.coupling[r]!;
     for (let i = 0; i < n; i++) A[at + 6 + i] = coupling[i]! * scale;

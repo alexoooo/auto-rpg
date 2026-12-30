@@ -89,10 +89,10 @@ const RUN_STOPPING = 0.2;
 const RUN_RATES: GaitStop["rates"] = deepFreeze([{ stopping: RUN_STOPPING, past: 0 }]);
 
 /**
- * How fast a run that begins from a walk (`runMotion`'s `slow`) is braked, m/s²: at 0.4 it came to its corners at 1.7 m/s, asked 1;
- * at 0.2 it slows for most of a way of corners.
+ * How fast a run that begins from a walk (`runMotion`'s `slow`) is braked, m/s²: at 0.3 it comes to a corner of 45 degrees at 1.7 m/s,
+ * asked 1, and here at 1.3; two legs of 7 m with it between take 10.2 s, 10.7 here, and 11.4 at 0.2, falling 1, 2 and 2 times in 96.
  */
-const FROM_WALK_STOPPING = 0.3;
+const FROM_WALK_STOPPING = 0.25;
 
 /** A stop at `FROM_WALK_STOPPING`, taken to stop on its place. */
 const FROM_WALK_RATES: GaitStop["rates"] = deepFreeze([{ stopping: FROM_WALK_STOPPING, past: 0 }]);

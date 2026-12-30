@@ -168,9 +168,7 @@ export function balanceControl(built: ReadBody, tuning: BalanceTuning, assist: A
       // A flying step's stance holds the trunk at its lean by its bearing hip (`WholeBodyAsk.turn`).
       const under = s.state.step.underway;
       const running = under.phase === "swing" && fliesOn(under.swing) && !under.flown;
-      // One that leans (`StepTuning.leans`) holds it there in the air too, against its legs' swing.
-      const leans = stepTuning.leans !== undefined && under.phase === "swing" && fliesOn(under.swing);
-      s.ask.turn = running ? RUN_TURN : leans ? FLIGHT_TURN : 0;
+      s.ask.turn = running ? RUN_TURN : 0;
       // And it asks the ground's moment that brings the body's pitch momentum to a run's at its speed (`RUN_PITCH`).
       const { velocity: v, momentum: L, centre } = s.state.reading;
       const speed = hypot(v.x, v.z);
@@ -211,9 +209,6 @@ export function balanceControl(built: ReadBody, tuning: BalanceTuning, assist: A
 
 /** The weight a running stance holds the trunk's spin at (`WholeBodyAsk.turn`): a numeric setting. */
 const RUN_TURN = 10;
-
-/** The weight a leaning run holds it at in flight (`StepTuning.leans`): beside its swinging leg's, not over it. A numeric setting. */
-const FLIGHT_TURN = 1e-4;
 
 /** The weight a running stance asks the ground's pitching moment at (`WholeBodyAsk.pitch`): a numeric setting. */
 const RUN_PITCH_WEIGHT = 10;
