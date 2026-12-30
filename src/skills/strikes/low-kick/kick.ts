@@ -103,10 +103,10 @@ const KICK_STAGES = Object.freeze({
    */
   homes: 0,
   /**
-   * How far from the line between both feet the centre, let go on as it goes, may come to rest for the kick to begin, m; at 0,
-   * anywhere. Further out, the weight is seldom brought onto the one foot.
+   * How far from the line between both feet the centre, let go on as it goes, may come to rest for the kick to begin, m: further
+   * out, the weight is seldom brought onto the one foot.
    */
-  rests: 0,
+  rests: .07,
   /** How long a stage's end holds before the next. */
   hold: .03,
   /** How far the pelvis is lowered on the standing leg. */
@@ -135,8 +135,9 @@ export type LowKickTuning = { readonly [K in keyof typeof LOW_KICK_PATH]: number
 const validStages = (tuning: StageTuning): boolean => Object.values(tuning).every(Number.isFinite)
   && [
     tuning.transferLimit, tuning.setLimit, tuning.recenterLimit, tuning.transferSeconds, tuning.transferSlow, tuning.across, tuning.facing,
+    tuning.rests,
   ].every((v) => v > 0)
-  && [tuning.hold, tuning.lower, tuning.follow, tuning.admitSpeed, tuning.capture, tuning.homes, tuning.rests].every((v) => v >= 0)
+  && [tuning.hold, tuning.lower, tuning.follow, tuning.admitSpeed, tuning.capture, tuning.homes].every((v) => v >= 0)
   && [
     tuning.landed, tuning.trunk, tuning.middle, tuning.follows, tuning.lands, tuning.nears, tuning.reaims, tuning.settled,
   ].every((v) => v === 0 || v === 1)
@@ -449,7 +450,7 @@ export function lowKickExecutor(
       if (swing.kind !== "ready" && swing.kind !== "position") return swing;
       const reason = tuning.landed === 1 && view.legs.own?.foot === standing ? "its standing foot is in a step"
         : !bears(view, bearing.x, bearing.z) ? "a wall holds its weight off its standing foot"
-        : tuning.rests > 0 && swing.kind === "ready" && !comesToRest(view) ? "it is going away from both feet" : null;
+        : swing.kind === "ready" && !comesToRest(view) ? "it is going away from both feet" : null;
       if (reason === null) return swing;
       return swing.window ? { kind: "position", window: swing.window, reason } : { kind: "waiting", reason };
     },

@@ -111,7 +111,7 @@ bout for .45 and wins 84.3% for 90.0.
   clear ground 96 times in 100 and came down on the body 66, where he fell 7.3 times in 100 for 2.6. Falls .49 a start fewer at a lying skeleton (.30 to
   .68, 384 starts), .37 a run in 288 crypts (about .16 to .58), time level (1.6 s sooner, 9 sooner to 6 later), 192 of 384 bouts. Always stepped back,
   before it stood so well (`b207cee32`), it fell more in fights. *Shown.*
-- **Begun only where he would come to rest near the line of his feet** (`rests` .07, his default): his capture point within .07 m of that line, or he goes
+- **Begun only where he would come to rest near the line of his feet** (`rests` .07): his capture point within .07 m of that line, or he goes
   on settling at his place. Of 5,360 kicks in 576 crypts .15 were given up as the weight went over, 1.5 s each, with a fall after .15 of them for .02 of
   the rest. Of the tenth begun with that point furthest off, over .12 m, .78 were given up, half of all that were; of the tenth begun fastest .25. Falls
   .47 a run for .76 on 288 new crypts (.10 to .49 fewer), 3.5 s less of them down (.6 to 6.4), 6.1 s sooner (13.1 sooner to .9 later), 144 of 144 won for
