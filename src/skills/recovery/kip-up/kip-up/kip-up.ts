@@ -46,13 +46,14 @@ const UNHOOK = { left: UNHOOK_LEFT, right: mirrorPosture(UNHOOK_LEFT) };
 const REACH = { "shoulder.left flexion": 3, "shoulder.right flexion": 3,
   "hip.left flexion": -.2, "hip.right flexion": 1.25, "hip.right abduction": .5, "knee.right flexion": .2,
   "lumbar flexion": -.25, "thoracic flexion": -.2 };
-const SWEEP_LEFT = { ...REACH, "hip.right flexion": -.42, "hip.right abduction": .8, "hip.left abduction": .25,
-  "lumbar rotation right": .18, "thoracic rotation right": .55, "shoulder.right flexion": 2 };
+const SWEEP_LEFT = { ...REACH, "hip.left flexion": -.58, "hip.right flexion": -.4, "hip.right abduction": .8, "hip.left abduction": .25,
+  "lumbar flexion": -.21, "lumbar rotation right": .18, "thoracic rotation right": .55, "shoulder.right flexion": 2.26 };
 const SWEEP = { left: SWEEP_LEFT, right: mirrorPosture(SWEEP_LEFT) };
-const CURL_LEFT = { ...TWIST, "hip.left flexion": 1.2, "hip.left abduction": 1.25, "knee.left flexion": .1,
-  "hip.right flexion": 1.25, "hip.right abduction": -.46, "knee.right flexion": .1, "thoracic rotation right": .52,
-  "lumbar rotation right": .2, "lumbar lateral flexion right": -.35, "thoracic lateral flexion right": -.4,
-  "lumbar flexion": .65, "thoracic flexion": .55 };
+/** Off the back onto a side: the trunk curled up and twisted that way, the thigh on that side drawn half up. */
+const CURL_LEFT = { ...TWIST, "shoulder.right flexion": 2.02, "hip.left flexion": 1.2, "hip.left abduction": 1.25, "knee.left flexion": .1,
+  "hip.right flexion": .83, "hip.right abduction": -.47, "knee.right flexion": .1, "thoracic rotation right": .93,
+  "lumbar rotation right": .2, "lumbar lateral flexion right": -.51, "thoracic lateral flexion right": -.4,
+  "lumbar flexion": .91, "thoracic flexion": 1 };
 const CURL = { left: CURL_LEFT, right: mirrorPosture(CURL_LEFT) };
 const CLEAR = { left: REACH, right: mirrorPosture(REACH) };
 

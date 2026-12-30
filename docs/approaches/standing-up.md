@@ -43,6 +43,11 @@ Skeleton hold Knee spring (`kip-up`); each can select Rock up. Brace and Flatten
   loses 9 to 13% of a life in 4 s, for .2 to .3% a second lying. *Shown.*
 - **Rock up offered beside Knee spring keeps him down longer among bodies**: 10.8 s a fall for 7.8 on two skeletons. A way
   up is priced from falls on bare floor, and is marked down only by his own failed tries. *Shown.*
+  Thrown onto a lying skeleton 168 times, the empty-handed Warrior was 2.6 ± 1.5 s longer down with both to choose from, and 9.5 ± 2.6 s with Rock up
+  alone, 13 of them still down at the end. *Counted.*
+- **The turn off the back curled up further and twisted harder** (`CURL_LEFT`): of 24 sets of its angles drawn at random, the best three were tried again on 308 new falls onto a
+  lying skeleton, and all three got him up .6 to 1.0 s sooner; the one kept, .94 ± .37 s, .64 of its turns over for .51. On bare floor, 480 falls, .11 ± .08 s sooner,
+  .98 for .86. *Repeated.*
 - **What a fallen man touches is what holds him**: of 2,967 tries at Knee spring .62 stood him up touching neither body
   nor wall, .38 on a body, .33 on a wall and .18 on both. *Counted.*
 - **What a wall held was his foot, under its edge** (`addSolid`): thrown down by a wall 86 times, .30 of his turns went over and
