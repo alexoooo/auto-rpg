@@ -16,6 +16,7 @@ import { CAMERA_PITCH } from "../../../game/dungeon/bearing.ts";
 import type { PlayerLead } from "../../../game/player-input.ts";
 import { cellKey, type DungeonMap, type Point } from "../../../game/dungeon/map.ts";
 import { actorName, HERO_ID, type PreparedDungeonCharacters, type RunStatus } from "../../../game/dungeon/run.ts";
+import { idleOf, type Idle } from "./idle.ts";
 import type { DungeonSurfaces } from "./stone.ts";
 import { buildDungeonWorld, type DungeonWorld } from "./world.ts";
 import { damageFlashes, type DamageFlashes } from "../render/damage-flashes.ts";
@@ -38,6 +39,8 @@ export interface ViewActor {
   news: ActorNews;
   /** Its body drawn, once the run has built it; posed from the frames. */
   drawn: DrawnFighter | null;
+  /** Lays on it, once posed, the small movements of one who stands held (`idleOf`). */
+  idle: Idle | null;
   /** What is drawn of it, shown while it is in sight, and picked to select or lock it. */
   meshes: readonly AbstractMesh[];
   readonly alive: boolean;
@@ -144,7 +147,7 @@ export class RunView {
           forced: false,
           route: null,
         },
-        drawn: null, meshes: [],
+        drawn: null, idle: null, meshes: [],
         get alive() { return this.news.alive; }, get vitality() { return this.news.vitality; },
         feet() { return this.drawn && !this.news.limp ? { x: this.drawn.centre.x, z: this.drawn.centre.z } : this.news.feet; },
       };
@@ -195,6 +198,7 @@ export class RunView {
         dress: this.dresser(card), wears: wornBy(card.character), colour: TEAM_COLOURS[actor.side], tint: LOOKS[actor.model].tint,
         life: () => actor.alive && this.shown(actor) ? actor.vitality : 0,
       });
+      actor.idle = idleOf(actor.drawn.puppet, k);
       actor.meshes = actor.drawn.meshes;
       this.built(actor);
     });
@@ -202,12 +206,14 @@ export class RunView {
 
   /** Pose every body built between `at`'s two frames; one built after either is posed as the newest frame has it. */
   pose(at: Between): void {
-    this.flashes.update(at.from[0]! + (at.to[0]! - at.from[0]!) * at.share);
+    const time = at.from[0]! + (at.to[0]! - at.from[0]!) * at.share;
+    this.flashes.update(time);
     const newest = this.link.newest;
     for (const actor of this.actors) {
       if (!actor.drawn) continue;
       const between = unbuilt(at.from, actor.offset) || unbuilt(at.to, actor.offset) ? { from: newest, to: newest, share: 1 } : at;
       actor.drawn.pose(between);
+      actor.idle?.(actor.alive && actor.news.fixed, time);
     }
   }
 
