@@ -120,8 +120,10 @@ their predictors.
 - **Drawing by the search-order prior's chances** (`unsearched`, `5fcd2ee91`) reads an Option by what its first step brings and
   where it leaves the body, never by name. Taking the likeliest instead lies braced for good after his first fall. *Shown.*
 - **A table of prices by an Option's name is dead with the next skill** (`e9d705153`). *Shown.*
-- **A whole-fight learned policy (PPO, NEAT, evolution, cloning) never passed a bar against a designed mind** (`58afe766`,
-  `c83e592d`), on the earlier golem physics. *Repeated.*
+- **Of the networks that learnt whole fights (PPO, NEAT, evolution, cloning), two beat the designed mind on new bouts**, both on
+  the earlier golem physics, and the rest did not (`58afe766`, `research/lab/LEARNING-LESSONS.md` at `c83e592dc`): one PPO trained
+  on top of the mind, 70.5% for its 53.1 over 144 bouts, and one copy of a searching teacher with twin blades, 80.5% for 68.0
+  over 128. *Shown.*
 
 ## The frontier of the empty-handed man
 

@@ -113,7 +113,7 @@ From that short run's own observations, before any longer one:
 
 ### 6. Written down
 
-What it came to goes in [the approaches](../approaches/minds.md#choosing-without-a-search), and the line there that no whole-fight learned policy ever passed a bar is put right: one did, on the golems. This plan is deleted.
+What it came to goes in [the approaches](../approaches/minds.md#choosing-without-a-search). This plan is deleted.
 With no room found, `corrected`, its environment and its networks go with it, being settings added for a test. The hub's route stays.
 
 ## If there is room
