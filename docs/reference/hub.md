@@ -126,6 +126,10 @@ wanted; `places: true` keeps each decision's places beside a body lying, the way
 lies. A run still fighting after 180 s is incomplete. `single`, `cover` and `arena` are controls and are
 never counted with the clears. Versions are compared on the same starts, start by start.
 
+`POST /tasks/robbed { by, seeds, layouts?, hp?, tree? }` plays the Robbed Crypt, each seed in each layout, and says how each start ended,
+which areas he saw and the longest time with nobody hurt and no new floor seen; 60 s of that is stuck. `hp` gives the hero enough life to reach
+the far end. It is asked of a change to how a level is laid out or explored.
+
 **Several changes are read from one set** with `changes: [{ name, mind?, skills?, party? }]`, each what it sets
 of the `mind`, `skills` or `party` the request gives whole. Each is on in half the starts and balanced against the others, by a
 start's place in the set, so each is read from all of them: eight cost what one does. The log ends with each change's wins, time to

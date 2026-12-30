@@ -150,8 +150,11 @@
  * after and the code before again, so the reading after is set against the band between the two
  * before. `before` and `after` each name a checkout: `.` the main one, or a worktree's path. It
  * refuses while a file is changed and not committed in either, and a worktree on no commit of main's. It is the hub's one job at a time
- * and answers at once with its log, under `.tmp/step-times/`. `GET /step-times`, the one running
+ * and answers at once with its log, under `.tmp/step-times/`. `{ by, what: "muster" }` times a crowded level instead, on one checkout. `GET /step-times`, the one running
  * now, or none.
+ *
+ * **Whether the Robbed Crypt's runs come to an end** (`POST /tasks/robbed { by, seeds, layouts, hp, tree }`, `hub/robbed.mjs`): each seed
+ * played in each layout, how it ended, what he saw and the longest time nothing happened, in a log under `.tmp/robbed/`.
  *
  * **Kept rows played again on a change** (`POST /replays { by, tree, evaluation, protocol,
  * subjects, minutes }`, `hub/replays.mjs`): the evaluation's cases played in `tree`, a worktree
@@ -234,6 +237,7 @@ import { characterNamed, HUMANOID_MODELS, modelCharacter } from "../src/core/bod
 import { BALANCE_VARIATIONS } from "../src/skills/locomotion/balance/index.ts";
 import { askReplay } from "./replays.mjs";
 import { errorLine, ran } from "./runs.mjs";
+import { askRobbed, ROBBED_STEPS } from "./robbed.mjs";
 import { askStepTimes } from "./step-times.mjs";
 import { Trainings } from "./trainings.mjs";
 import { fixWorkflow, standing } from "./fix.mjs";
@@ -989,6 +993,15 @@ createServer(async (request, response) => {
         if (past !== undefined) return /^[0-9a-f]{12}$/.test(past) && await recordCrypt(past, by) ? send(response, 200, facts().find((e) => e.type === "crypt" && e.set === past))
           : send(response, 400, { error: `record: a log of a set played to its end with its reading, not ${past}` });
         const answer = started(askCrypt(asked));
+        return send(response, answer.status, answer.body);
+      }
+    }
+    if (path === "/tasks/robbed") {
+      if (request.method === "GET") return send(response, 200, { id: "robbed", running: logged.running("robbed"), steps: ROBBED_STEPS });
+      if (request.method === "POST") {
+        const asked = await bodyOf(request);
+        if (!named(asked.by)) return send(response, 400, WHO);
+        const answer = askRobbed(logged, asked);
         return send(response, answer.status, answer.body);
       }
     }
