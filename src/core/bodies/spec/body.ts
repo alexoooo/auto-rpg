@@ -1,3 +1,4 @@
+import type { Side } from "../bilateral.ts";
 import type { Quantity, Vec3 } from "../../quantity.ts";
 import { add, cross, dot, normalize, orthogonalTo, scale, sub } from "./vec.ts";
 
@@ -108,6 +109,8 @@ export interface BodySpec {
   readonly substance: Substance;
   /** Items carried rigidly in a segment, such as a club in a hand; absent, nothing. */
   readonly held?: readonly CarriedSpec[];
+  /** The foot it keeps ahead in a stance that has one ahead; absent, by what it holds (`frontOf`). */
+  readonly front?: Side;
   /**
    * The skills its character has (`SkillChoices`): each variation of a skill it may use, as
    * `skill/variation`. A skill none of whose variations it names, it does not have; absent, none.

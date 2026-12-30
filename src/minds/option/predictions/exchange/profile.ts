@@ -1,6 +1,7 @@
 import { turnAt } from "../../../../control/balance/walk-envelope.ts";
 import { walkEnvelope } from "../../../../skills/locomotion/shared/measured.ts";
 import { hypot } from "../../../../core/math/real.ts";
+import { asMeasured, frontOf } from "../../../../core/bodies/front.ts";
 import type { BodySpec } from "../../../../core/bodies/spec/body.ts";
 import { startVelocity } from "../../../../skills/framework/profile/numbers.ts";
 import type { BodySense } from "../../../../core/bodies/senses.ts";
@@ -204,13 +205,14 @@ export class ProfileExchange implements ExchangePredictor {
    * **What a second costs the body down in `posture`**, own life, against a foe of `foe` as it is
    * (`sensedPosture`; standing with no focus), as the foe's pressure reads it: the blows of the foe
    * over it (`PressureFields.peak`: its limbs' strikes guessed over a body lying, in the phase down; a foe
-   * lying deals none, `placingAt`). What a second on its feet brings is priced by the Options that
+   * lying deals none, `placingAt`). Where bouts measured it, it is read by the side the body lies on as it was measured
+   * (`asMeasured`). What a second on its feet brings is priced by the Options that
    * begin there, as the search reaches them.
    */
   private downCostOf(seen: Seen, foe: BodySpec, posture: Position): DownCost {
     const pair = this.measuredAgainst(seen);
     if (pair?.model.down) {
-      const exposure = pair.model.down[posture] ?? pair.model.down.any;
+      const exposure = pair.model.down[asMeasured(frontOf(seen.spec), posture)] ?? pair.model.down.any;
       if (exposure) return { rate: exposure.rate, source: pair.source };
     }
     const foeAt = seen.focus ? sensedPosture(seen.focus) : "standing";

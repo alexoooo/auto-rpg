@@ -15,6 +15,16 @@ export const readFocus = () => JSON.parse(readFileSync(FILE, "utf8"));
 export const inFocus = ({ body, loadout }, { fighters } = readFocus()) => !fighters.length
   || fighters.some((one) => one.body === body && (loadout === undefined || one.loadout.join() === loadout.join()));
 
+/**
+ * What the fighters worked on hold on `body`, by its name, an empty hand only where both are; null where the work is on everyone. A
+ * measurement of a body with each thing it may hold plays these alone.
+ */
+export const itemsOf = (body, { fighters } = readFocus()) => !fighters.length ? null
+  : [...new Set(fighters.filter((one) => one.body === body).flatMap(({ loadout }) => {
+    const items = loadout.filter((item) => item !== "empty");
+    return items.length ? items : ["empty"];
+  }))];
+
 /** A fighter as an entrant names it, `mind/body/left,right`, before any `+skill/variation`. */
 const ENTRANT = /^[^/]+\/([^/]+)\/([^/,+]+),([^/,+]+)(?:\+|$)/;
 

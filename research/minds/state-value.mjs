@@ -2,7 +2,7 @@
  * **The value fitted to what followed** (`StateValueFit`, `src/minds/option/predictions/value/state-value.ts`;
  * `assets/minds/state-value.json`): the life a body dealt and the life it took over each of
  * `HORIZONS` s after the states the game's Mind decided at, each fitted by boosted regression trees
- * to those states as the fitted leaf reads one (`readingAt`, `featuresOf`).
+ * to those states as the fitted leaf reads one (`stateReader`, `featuresOf`).
  *
  *   node research/minds/state-value.mjs collect <protocol> <from> <to> <dir> [<mind.json>]
  *   node research/minds/state-value.mjs fit <dir>... [--write [--asset <name>]]
@@ -19,6 +19,7 @@
 import { register } from "node:module";
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { execSync } from "node:child_process";
+import { withFront } from "./record.mjs";
 import { fitValue, valueAsset } from "./value-fit.mjs";
 import { followed, HORIZONS } from "./rows.mjs";
 import { COMPACT, withinBudget } from "./compact.mjs";
@@ -42,8 +43,8 @@ async function collect(protocol, from, to, dir, mindPath) {
   const { DEFAULT_ENGINE } = await import("../../src/core/physics/engines.ts");
   const { isRefused } = await import("../../src/core/refusal.ts");
   const { graceAt } = await import("../../src/minds/option/situation/reach-memory.ts");
-  const { offeredOf, readingAt } = await import("../../src/minds/option/predictions/value/state-value.ts");
-  const { bodyWords, measuredBody } = await import("../../src/skills/framework/profile/measured-body.ts");
+  const { offeredOf, stateReader } = await import("../../src/minds/option/predictions/value/state-value.ts");
+  const { measuredBody } = await import("../../src/skills/framework/profile/measured-body.ts");
   const { playedBy } = await import("../skills/profile-origin.mjs");
   const { SIDES } = await import("../../src/game/arena/duel.ts");
   const evaluation = EVALUATIONS.match, cases = evaluation.protocols[protocol], [subject] = evaluation.subjects(mindPath ? [mindPath, mindPath].map((path, k) => ({ id: `mind${k}`, label: "mind", value: JSON.parse(readFileSync(path, "utf8")) })) : ["option-standard", "option-standard"]);
@@ -56,10 +57,11 @@ async function collect(protocol, from, to, dir, mindPath) {
     let duel = null; const states = [], lives = [], bodies = new Map();
     globalThis.__searchRoot = (root, at) => {
       if (!duel || !root.focus) return;
-      bodies.set(bodyWords(measuredBody(root.focus.spec)), measuredBody(root.focus.spec));
+      bodies.set(JSON.stringify(measuredBody(root.focus.spec)), measuredBody(root.focus.spec));
       const offered = [];
       for (const pair of at.pairsAt(root)) { const terms = at.modelAt(pair, root); if (terms) offered.push(offeredOf(pair.option.kind, pair.option.open === true, terms)); }
-      states.push({ side: root.focus.side === "left" ? "right" : "left", t: duel.clock, reading: readingAt(root, graceAt(root), offered) });
+      const side = root.focus.side === "left" ? "right" : "left", read = stateReader(duel.duelists[side].body.built.spec);
+      states.push({ side, t: duel.clock, reading: read(root, graceAt(root), offered) });
     };
     const played = await playCase(world, cases.seconds, (built) => {
       duel = built.duel; const reader = cases.read(built, condition);
@@ -81,7 +83,6 @@ async function fitAll(dirs, out) {
   const { drainOf, GAME_ENDS } = await import("../../src/game/arena/end-rule.ts");
   // The tournament's bouts are played under the game's end rules.
   const drained = drainOf(GAME_ENDS);
-  const { bodyWords } = await import("../../src/skills/framework/profile/measured-body.ts");
   const states = [], bouts = new Set(), bodies = new Map();
   for (const dir of dirs) for (const name of readdirSync(dir).filter((file) => /^states-.*\.jsonl$/.test(file)).sort())
     for (const line of readFileSync(`${dir}/${name}`, "utf8").split("\n")) {
@@ -89,9 +90,9 @@ async function fitAll(dirs, out) {
       const { bout, end, lives, states: roots, ...row } = JSON.parse(line);
       if (!Array.isArray(row.bodies) || row.bodies.some((body) => typeof body !== "object")) throw new Error(`${bout}: no bodies kept as numbers; collect it again`);
       if (!Array.isArray(row.played)) throw new Error(`${bout}: the Minds that played it were not kept; collect it again`);
-      bouts.add(bout); for (const body of row.bodies) bodies.set(bodyWords(body), body);
+      bouts.add(bout); for (const body of row.bodies) bodies.set(JSON.stringify(body), body);
       for (const { side, t, reading } of roots)
-        states.push({ x: featuresOf(reading), held: HELD(bout), weight: 1, after: HORIZONS.map((h) => followed(lives, end, side, t, h, drained)) });
+        states.push({ x: featuresOf(withFront(reading)), held: HELD(bout), weight: 1, after: HORIZONS.map((h) => followed(lives, end, side, t, h, drained)) });
     }
   console.log(`${states.length} states of ${bouts.size} bouts: ${states.filter((s) => !s.held).length} fitted, ${states.filter((s) => s.held).length} held out`);
   const fit = await fitValue(states, FEATURES.length);

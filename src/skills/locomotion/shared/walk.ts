@@ -1,5 +1,6 @@
 import type { Body } from "../../../control/body.ts";
 import { feetOf, standingFooting } from "../../../control/support.ts";
+import { frontOf } from "../../../core/bodies/front.ts";
 import type { StepTuning } from "../../../control/balance/tuning.ts";
 import type { GaitStop } from "../../framework/locomotion-part.ts";
 import { locomotion, type CarriageName } from "./locomotion.ts";
@@ -30,6 +31,7 @@ export const balanceWalk = (body: Body, settings: WalkSettings, steps?: StepTuni
     turnStep: settings.turnStep,
     turns: settings.turns,
     carriage: settings.carriage,
+    front: frontOf(body.built.spec),
     stands: settings.stands,
     builtFooting: standingFooting(body.built),
     stepwise: body.stepwise,

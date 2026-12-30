@@ -17,6 +17,7 @@ import { BALANCE_STEP, validStepTuning, type StepTuning } from "../../../../cont
 import { deepFreeze } from "../../../../core/state.ts";
 import { ALL_MET, fieldsOf, maskOf, setIn, type LegsField } from "../../../framework/skill.ts";
 import type { Side } from "../../../../core/bodies/bilateral.ts";
+import { frontOf } from "../../../../core/bodies/front.ts";
 import { handover, RUN_SWITCH, RUN_WAY, type HandoverMemory } from "./handover.ts";
 
 /** **The walk and run's settings** (`runMotion`): when it runs, and how its heading turns running. */
@@ -234,7 +235,7 @@ export function runMotion(
   const byWalk = slow && cycleEnvelope && body.envelope ? { ...cycleEnvelope, turns: body.envelope.turns } : cycleEnvelope;
   const pacedBy = may ? byWalk : body.envelope;
   const feet = feetOf(body.built.spec);
-  const legs = locomotion(feet, pacedBy, { builtFooting: standingFooting(body.built),
+  const legs = locomotion(feet, pacedBy, { front: frontOf(body.built.spec), builtFooting: standingFooting(body.built),
     stepwise: body.stepwise, gait: () => strideNow });
   /** Whether the ground bore the foot on `side` in the last step (`FootReading.touching`). */
   const ends = { left: footOn(body.built.spec, "left"), right: footOn(body.built.spec, "right") };

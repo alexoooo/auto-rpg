@@ -755,6 +755,18 @@ const RUNG_CASES = [
   return { name: `rung man ${action} ${loadoutKey(loadout)}, strike/${protocol}`, full: true,
     run: () => readingPlayed({ body: "man", loadout, skill }, { drill: "strike", protocol, subject, judge: "strike", hit }) };
 });
+/**
+ * The thrust and the club swing at the head thrown by a left-handed Warrior, who stands with his right foot ahead: the mirror image
+ * the table has no cell of. Each is played as a cell's reading is (`readingPlayed`), under a name as the table's have.
+ */
+const LEFT_HANDED_CASES = [
+  ["thrust", "sword", "sword-thrust", "still", "point"], ["club-swing-head", "club", "club-swing", "walk", "energy"],
+].map(([skill, held, kind, protocol, hit]) => {
+  const loadout = { left: held, right: "empty" };
+  const subject = `option-ranked/${kind}@${loadoutKey(loadout)}${kind === "club-swing" ? "+club-swing/head" : ""}`;
+  return { name: `table man ${skill} ${loadoutKey(loadout)}, strike/${protocol}`,
+    run: () => readingPlayed({ body: "man", loadout, skill }, { drill: "strike", protocol, subject, judge: "strike", hit }) };
+});
 const DATA_CASES = [
   { name: "data: straight-punch", run: () => {
     const option = MINDS["option-standard"].config, mind = { ...option,
@@ -801,6 +813,7 @@ const CASES = [
   { name: "tape: man v man, empty, ordered", run: () => taped() },
   ...TABLE_CASES,
   ...RUNG_CASES,
+  ...LEFT_HANDED_CASES,
   { name: "fought man v man, empty", full: true, run: () => fought() },
   { name: "bare: seeded nonzero network", run: () => arena(seededBareRecipe()) },
   ...entrantRecipes().map(({ name, recipe }) => ({ name, run: () => arena(recipe) })),

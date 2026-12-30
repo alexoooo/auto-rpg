@@ -19,9 +19,9 @@ export interface WalkEnvelope {
   readonly ways: { readonly [W in Way]: Quantity<number> };
   /**
    * At each speed of the gait battery up to its fastest walk forward (`ways.forward`), slowest
-   * first: the fastest the heading turned while the body walked forward at that speed, and held,
-   * rad/s (the asset's, by `fastestHeld`), and no faster than it turned at every slower speed: a
-   * turn held at a speed a slower one did not hold does not count.
+   * first: the fastest the heading turned while the body walked forward at that speed or a faster one, and
+   * held enough of the times it was tried, rad/s. A turn held at a walk is held at a slower one, so
+   * a slow speed at which a turn failed says nothing against a faster one.
    */
   readonly turns: readonly { readonly speed: Quantity<number>; readonly turn: Quantity<number> }[];
   /**

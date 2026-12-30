@@ -116,6 +116,8 @@ export interface DuelRecipe {
   readonly recoverySeconds?: number | null;
   /** What each hand of each fighter holds (`duelBody`). */
   readonly loadouts?: Readonly<Record<Side, Loadout>>;
+  /** The foot each side keeps ahead, for those that chose one (`Fighter.front`). */
+  readonly fronts?: Readonly<Partial<Record<Side, Side>>>;
   /** The arena's rules with these in their place (`rulebook`'s override): an experiment's. */
   readonly rules?: RulebookOverride;
   /** For each segment named, what its surface's stiffness is times, on both sides: a sensitivity sweep's. */
@@ -156,8 +158,9 @@ function characterIn(recipe: DuelRecipe, side: Side): string {
 
 /**
  * `side`'s body in a bout of `recipe`: the recipe's steadiness, haste and attributes over its character's own, its skills where
- * the recipe names them, and what the recipe says it carries; else, where the recipe names no mind for it either, its
- * character's own items (`characterLoadout`), which its character's mind fights with; else empty hands.
+ * the recipe names them, the foot it keeps ahead where the recipe names one, and what the recipe says it carries; else, where the
+ * recipe names no mind for it either, its character's own items (`characterLoadout`), which its character's mind fights with;
+ * else empty hands.
  */
 export const duelBody = (recipe: DuelRecipe, side: Side): FighterBody => ({
   character: characterIn(recipe, side),
@@ -168,6 +171,7 @@ export const duelBody = (recipe: DuelRecipe, side: Side): FighterBody => ({
   },
   skills: recipe.skills?.[side] ?? null,
   loadout: recipe.loadouts?.[side] ?? (recipe.minds?.[side] ? EMPTY_LOADOUT : characterLoadout(characterIn(recipe, side))),
+  ...(recipe.fronts?.[side] ? { front: recipe.fronts[side] } : {}),
 });
 
 /** **The two fighters of a bout of `recipe`**: each side's body (`duelBody`) under the recipe's mind, else its own (`defaultMind`). */
@@ -196,11 +200,12 @@ export function duelOf(fighters: Readonly<Record<Side, Fighter>>, { level, gap, 
   };
   const characters = of((side) => fighters[side].character === modelCharacter(models[side]) ? null : fighters[side].character);
   const skills = of((side) => fighters[side].skills);
+  const fronts = of((side) => fighters[side].front ?? null);
   return {
     ...models, ...characters ? { characters } : {}, ...level === undefined ? {} : { level }, minds: bySeat((side) => fighters[side].mind),
     attributes: bySeat((side) => fighters[side].attributes), ...gap === undefined ? {} : { gap },
     ...capSeconds === undefined ? {} : { capSeconds }, loadouts: bySeat((side) => fighters[side].loadout),
-    ...seed === undefined ? {} : { seed }, ...skills ? { skills } : {},
+    ...seed === undefined ? {} : { seed }, ...skills ? { skills } : {}, ...fronts ? { fronts } : {},
   };
 }
 

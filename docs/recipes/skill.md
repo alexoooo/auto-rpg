@@ -25,6 +25,8 @@ decides what to keep.
   used one way.
 - **No body is named in control code.** A body's own way of doing a skill is a variation
   (`Part.variations`), its settings a record per body, and per item where it is thrown with one (`SkillRecord`).
+- **A weapon's strike is trained in the back hand first, then in the front**, each a record of its own (`research/skills/skill-records.mjs`,
+  `--hand`). A hand with no record for its place does not throw it, and says so.
 - **Tuned to its own body, it works on any opponent it can reach**, read as sensed. Where the
   opponent is out of its reach it is not offered.
 - **What the body can do is found first**, its muscles pushed flat out. A body that cannot do the

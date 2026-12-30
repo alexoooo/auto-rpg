@@ -3,17 +3,17 @@
  * (`ProfileReading`), answered by the skill's predictor (`Predictor`) collapsed once for the two
  * bodies, how they stand and the phase (`formOf`), so a question asked costs a few sums.
  */
+import { asMeasured, frontOf, senseMeasured } from "../../../core/bodies/front.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import { remembered } from "../../../core/remembered.ts";
 import { handSet } from "../../../core/hand-set.ts";
 import { STRUCK_SPANS, HELD_SPANS } from "../profile/nearest.ts";
-import { bodySide, type MeasuredBody } from "../profile/measured-body.ts";
-import { holdsAlike } from "../profile/numbers.ts";
+import { bodySide, heldApart, measuredBody, type MeasuredBody } from "../profile/measured-body.ts";
 import { changes, type Settings } from "../profile/lookup.ts";
 import { EXIT_KEYS, type Asked, type Exit, type Postures } from "../profile/profile.ts";
 import type { Expected, ProfileReading } from "../profile/reading.ts";
 import { measuredFrom, type Change, type Side, type Source } from "../profile/source.ts";
-import { bodyOf, END, formAt, formOf, carriedOf, holdsOf, numbersOf, type Form, type Predictor } from "./predictor.ts";
+import { END, formAt, formOf, carriedOf, holdsOf, numbersOf, type Form, type Predictor } from "./predictor.ts";
 
 /** How many ranges a reading reads along its span to find the most it takes a second and its fastest blow. */
 const SPAN_RANGES = handSet({
@@ -46,8 +46,7 @@ const settingsAt = (predictor: Predictor, now: Settings): Settings =>
 
 /**
  * **Of `bodies`, the nearest `now`** by stature and mass, the farther of the two in its span
- * (`STRUCK_SPANS`); of those as near, the first that holds as `now` does, else the first; null
- * with none.
+ * (`STRUCK_SPANS`); of those as near, the first whose hold is nearest what `now` holds (`heldApart`); null with none.
  */
 function nearestOf(bodies: readonly MeasuredBody[], now: MeasuredBody): MeasuredBody | null {
   const apart = (body: MeasuredBody): number => Math.max(
@@ -57,7 +56,7 @@ function nearestOf(bodies: readonly MeasuredBody[], now: MeasuredBody): Measured
   let near: MeasuredBody | null = null;
   for (const body of bodies) {
     const nearer = !near || apart(body) < apart(near)
-      || apart(body) === apart(near) && !holdsAlike(near.held, now.held) && holdsAlike(body.held, now.held);
+      || apart(body) === apart(near) && heldApart(body.held, now.held) < heldApart(near.held, now.held);
     if (nearer) near = body;
   }
   return near;
@@ -69,11 +68,11 @@ function nearestOf(bodies: readonly MeasuredBody[], now: MeasuredBody): Measured
  * what it holds where only that differs.
  */
 function sideOf(bodies: readonly MeasuredBody[], spec: BodySpec): Side {
-  const now = bodyOf(spec);
+  const now = measuredBody(spec);
   const near = nearestOf(bodies, now);
   if (!near) return { own: false, of: "no body", by: "numbers", gaps: [] };
   const side = bodySide(near, spec);
-  if (!side.own || holdsAlike(near.held, now.held)) return side;
+  if (!side.own || heldApart(near.held, now.held) < Infinity) return side;
   const was = carriedOf(near.held).mass;
   const is = carriedOf(now.held).mass;
   const gap = { number: "mass held, kg", measured: was, asked: is, spans: Math.abs(was - is) / HELD_SPANS.mass };
@@ -93,6 +92,9 @@ const amount = (x: number): number => Math.max(0, x);
  * that is its outcomes' to say, and past it, it is expected to bring nothing (null). Its most a
  * second and its fastest blow are read along its span (`SPAN_RANGES`) at its trials' least, mean
  * and most velocity, closing and across, as a profile's are read from any of its trials' starts.
+ * A striker with its right foot ahead reads a strike or a step as its mirror image (`asMeasured`): the `limb` is given as it was
+ * measured, and here the side its foe lies on and the way it moves across are turned. A way up has no front foot, and is read as it is:
+ * none is fitted by what the body holds, and one that was would have the side the body lies on turned with it.
  */
 export function predictedReading(
   predictor: Predictor,
@@ -103,13 +105,15 @@ export function predictedReading(
   limb: string | null,
 ): ProfileReading {
   const own = striker.wounds.hp.value;
-  const body = bodyOf(striker);
-  const target = struck ? bodyOf(struck) : null;
+  const body = measuredBody(striker);
+  const target = struck ? measuredBody(struck) : null;
   const stature = body.stature;
+  const front = predictor.table === "edges" ? "left" : frontOf(striker);
+  const sense = senseMeasured(front);
   const inputs = {
     numbers: numbersOf(body, target, settingsAt(predictor, at)),
     own: postures.own,
-    target: postures.target,
+    target: asMeasured(front, postures.target),
     limb,
     holds: holdsOf(body.held),
   };
@@ -126,7 +130,7 @@ export function predictedReading(
   const within = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x));
   const rhoOf = (range: number): number => within(range / stature, low, high);
   const velocityOf = (v: readonly [number, number] | undefined): readonly [number, number] =>
-    v ? [within(v[0], closingLeast, closingMost), within(v[1], acrossLeast, acrossMost)] : [closing, across];
+    v ? [within(v[0], closingLeast, closingMost), within(sense * v[1], acrossLeast, acrossMost)] : [closing, across];
   const forms = remembered((phase: string): Form => formOf(predictor, inputs, phase));
   /** What `form`'s outcome `name` reads at `rho` and the velocity, 0 where it has none. */
   const read = (form: Form, name: string, rho: number, velocity: readonly [number, number]): number => {

@@ -9,6 +9,8 @@ import type { Situation } from "../../contract/situation.ts";
 import { POSITIONS } from "../../../../control/ground-reading.ts";
 import type { Terms } from "../../contract/terms.ts";
 import { keyedForests, sharedTrees, validKeyed, validTrees, type KeyedTrees, type Trees } from "./boosted-trees.ts";
+import type { Side } from "../../../../core/bodies/bilateral.ts";
+import { asMeasured, frontOf, senseMeasured } from "../../../../core/bodies/front.ts";
 import type { BodySpec } from "../../../../core/bodies/spec/body.ts";
 import type { Origin, CarriageNumbers } from "../../../../skills/framework/profile/profile.ts";
 import type { BodyShape } from "../../../../skills/perception/body-shape.ts";
@@ -20,6 +22,8 @@ import type { BodyShape } from "../../../../skills/perception/body-shape.ts";
  * reads a recorded state as the leaf reads one (`research/minds/state-value.mjs`).
  */
 export interface Reading {
+  /** The foot the body keeps ahead (`frontOf`): what lies to either side is read as measured with the left one there (`asMeasured`). */
+  readonly front: Side;
   readonly range: number;
   readonly apart: number;
   readonly down: boolean;
@@ -86,17 +90,23 @@ const TRADE = handSet({
   value: 2,
 });
 
-/**
- * `at` as it is read (`Reading`), `grace` its reach's (`graceAt`, read by the caller), `offered` its Options' models; null without a focus.
- */
-export function readingAt(at: Situation, grace: number, offered: readonly Offered[]): Reading | null {
+/** A state as it is read (`Reading`), its reach's grace (`graceAt`) and its Options' models read by the caller; null without a focus. */
+type ReadsState = (at: Situation, grace: number, offered: readonly Offered[]) => Reading | null;
+
+/** **How a body of `spec` reads a state** (`Reading`). */
+export const stateReader = (spec: BodySpec): ReadsState => {
+  const front = frontOf(spec);
+  return (at, grace, offered) => readingAt(front, at, { grace, offered });
+};
+
+function readingAt(front: Side, at: Situation, { grace, offered }: Pick<Reading, "grace" | "offered">): Reading | null {
   const focus = at.focus;
   if (!focus) return null;
   const carriage = (s: CarriageNumbers | null | undefined) => s ? [s.stagger, s.width, s.height] as const : [0, 0, 0] as const;
   const shapeOf = (s: BodyShape | null) =>
     s ? [s.lift, s.tilt, s.along, s.across, s.closing, Math.min(s.reach, FARTHEST)] as const : [0, 1, 0, 0, 0, FARTHEST] as const;
   return {
-    range: at.range, apart: at.apart, down: at.down, posture: at.posture, foePosture: at.foePosture, phase: at.phase,
+    front, range: at.range, apart: at.apart, down: at.down, posture: at.posture, foePosture: at.foePosture, phase: at.phase,
     incoming: !!at.incoming, ward: !!at.ward, contact: Math.min(at.contact, LONGEST), rising: !!at.rising,
     tumbled: at.tumbled, around: at.around, lead: at.lead, lateness: at.lateness,
     life: at.sight.view.senses.life, foeLife: focus.life, grace: Math.min(grace, LONGEST),
@@ -226,7 +236,7 @@ const readsMore = remembered((set: readonly string[]): boolean => placesOf(set).
 export function featuresOf(r: Reading, set: readonly string[] = FEATURES): number[] {
   const numbers = numbersOf(r);
   if (set === FEATURES) return numbers;
-  if (readsMore(set)) numbers.push(r.foeDown ? 1 : 0, ...r.foeShape, r.focusIncoming ? 1 : 0, r.facing);
+  if (readsMore(set)) numbers.push(r.foeDown ? 1 : 0, ...r.foeShape, r.focusIncoming ? 1 : 0, senseMeasured(r.front) * r.facing);
   return placesOf(set).map((k) => numbers[k]!);
 }
 
@@ -280,8 +290,10 @@ function numbersOf(r: Reading): number[] {
   return [
     Math.min(r.range, FARTHEST), Math.min(r.apart, FARTHEST), rvx * ux + rvz * uz, Math.abs(-rvx * uz + rvz * ux),
     hypot(...r.velocity), hypot(...r.foeVelocity),
-    r.down ? 1 : 0, code(POSITIONS, r.posture), code(POSITIONS, r.foePosture), code(PHASES, r.phase), r.phase === "striking" ? 1 : 0,
-    r.incoming ? 1 : 0, r.ward ? 1 : 0, r.contact, r.rising ? 1 : 0, r.around, r.life, r.foeLife, r.lead, r.lateness,
+    r.down ? 1 : 0, code(POSITIONS, asMeasured(r.front, r.posture)), code(POSITIONS, asMeasured(r.front, r.foePosture)),
+    code(PHASES, r.phase), r.phase === "striking" ? 1 : 0,
+    r.incoming ? 1 : 0, r.ward ? 1 : 0, r.contact, r.rising ? 1 : 0,
+    senseMeasured(r.front) * r.around, r.life, r.foeLife, r.lead, r.lateness,
     ...r.carriage, ...r.foeCarriage,
     finite(bestRate), bestStrikeDealt, finite(bestStrikeRate), finite(bestWalkRate), r.offered.length, strikes, openTakenMax,
     finite(runTakenMin), runTakenMax,
@@ -419,7 +431,7 @@ function fittedBy(value: StateValueFit, x: readonly number[], seconds: number): 
 
 /**
  * **A state value as a search asks it** (`ValuePredictor`), for a body of `body`, found by its numbers (`fittedOn`):
- * `value` read at a state as its features (`readingAt`, `featuresOf`) over the seconds asked
+ * `value` read at a state as its features (`stateReader`, `featuresOf`) over the seconds asked
  * (`fittedBy`). It has a reader for a search whose body and focus are both bodies it was
  * fitted on (`fittedOn`), and no reading of a state without a focus. An error where `value` is
  * no state value over today's features (`validFitted`).
@@ -428,6 +440,7 @@ export function stateValue(value: unknown, body: BodySpec): ValuePredictor {
   if (!validFitted(value)) throw new Error("state-value: not a value over today's features");
   const set = stateSetOf(value.features)!;
   const offers = set.some((name) => OFFER_FEATURES.includes(name));
+  const readingAt = stateReader(body);
   const read: ValueReader = (at, grace, offered, seconds) => {
     const reading = readingAt(at, grace, offered);
     return reading ? fittedBy(value, featuresOf(reading, set), seconds) : null;

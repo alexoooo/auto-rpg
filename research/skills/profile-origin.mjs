@@ -62,11 +62,12 @@ const SPEC_DIGESTS = new WeakMap();
  * **A body's spec's digest** (`digestOf`): where a profile measured on it came from
  * (`Origin.spec`). Its wounds are left out: they are how the rules read a blow on it
  * (`src/combat/pool.ts`), not how it moves; its skills: a strike's digest names the variation
- * it runs (`skillDigest`); and what it holds, which each trial records (`Start.held`).
+ * it runs (`skillDigest`); what it holds, which each trial records (`Start.held`); and the front foot it chose, whose trials
+ * are kept as the left's (`asMeasured`).
  */
 export const specDigest = (spec) => {
   let digest = SPEC_DIGESTS.get(spec);
-  if (digest === undefined) SPEC_DIGESTS.set(spec, digest = digestOf({ ...spec, wounds: undefined, skills: undefined, held: undefined }));
+  if (digest === undefined) SPEC_DIGESTS.set(spec, digest = digestOf({ ...spec, wounds: undefined, skills: undefined, held: undefined, front: undefined }));
   return digest;
 };
 

@@ -2,6 +2,7 @@ import carriagesMeasured from "../../../../assets/skills/locomotion/carriages.js
 import { carriedIn, type Carried } from "../../../core/bodies/items/carried.ts";
 import { SIDES, type Side } from "../../../core/bodies/bilateral.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
+import { handSet } from "../../../core/hand-set.ts";
 import { derive, sourced, type Quantity } from "../../../core/quantity.ts";
 import type { SourceKey } from "../../../core/sources.ts";
 import { deepFreeze } from "../../../core/state.ts";
@@ -80,9 +81,12 @@ export const balanceOf = (spec: Pick<BodySpec, "skills">): string =>
  */
 const MEASURED_AS: Readonly<Record<string, string>> = Object.freeze({ wheeling: "thrown",
   catching: "wheeling", righting: "catching", easing: "righting", quickening: "easing" });
-/** What `kept` holds of the balance variation `balance`: its own measurements, or those it reads until they are taken. */
-const measuredOn = <R>(kept: ReadonlyMap<string, R> | undefined, balance: string): R | undefined =>
-  kept?.get(balance) ?? (balance in MEASURED_AS ? measuredOn(kept, MEASURED_AS[balance]!) : undefined);
+/** The balance variations `balance` reads the measurements of, in order: its own, then those it reads until its own are taken. */
+const readsOf = (balance: string): readonly string[] =>
+  balance in MEASURED_AS ? [balance, ...readsOf(MEASURED_AS[balance]!)] : [balance];
+/** What `kept` holds of each balance variation `balance` reads (`readsOf`), in that order. */
+const measuredOn = <R>(kept: ReadonlyMap<string, R> | undefined, balance: string): readonly R[] =>
+  readsOf(balance).map((one) => kept?.get(one)).filter((held) => held !== undefined);
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -135,6 +139,16 @@ function fastestEvery(speeds: readonly number[], trials: number, counts: readonl
 }
 
 /**
+ * How many of a speed's turns at a rate must have held for the body to be taken to turn so. Of the 56 a body holding one thing is
+ * asked, two may fail.
+ */
+export const TURN_HELD_SHARE = handSet({
+  name: "TURN_HELD_SHARE", sort: "own",
+  says: "The share of the turns tried at a speed and a rate that must hold for a body to be read as turning at it.",
+  value: .95,
+});
+
+/**
  * A body's readings in an envelope's asset: its one fastest walk where it measured no way by
  * itself, or each way's trials (`wayHeld`, in the order of `ways`), and its turns.
  */
@@ -148,19 +162,54 @@ interface EnvelopeEntry {
    * reading measured before the asset kept it has none, and is taken to have gone as asked.
    */
   readonly wayWent?: readonly (readonly (number | null)[])[];
-  readonly turns: readonly number[];
+  /**
+   * At each speed up to its fastest walk forward, how many of its turns held at each rate (`EnvelopeTable.rates`),
+   * null where not all were played.
+   */
+  readonly turnHeld: readonly (readonly (number | null)[])[];
 }
 
-/** A model's readings in an envelope's asset: over every thing its right hand held, the least, with each one's own where measured. */
-type EnvelopeModel = EnvelopeEntry & { readonly holds?: Readonly<Record<string, EnvelopeEntry>> };
+/**
+ * A model's readings in an envelope's asset: over every thing its right hand can hold, the least, with each one's own where
+ * measured. A model measured with some of them alone has no reading over every one.
+ */
+type EnvelopeModel = Partial<EnvelopeEntry> & { readonly holds?: Readonly<Record<string, EnvelopeEntry>> };
+
+/** Whether `model` was measured over every thing its right hand can hold. */
+const overEvery = (model: EnvelopeModel): model is EnvelopeModel & EnvelopeEntry => model.turnHeld !== undefined;
+
+/** A reading in an envelope's asset, where it stands there, and whether it is over every thing the asset's bodies held. */
+interface EnvelopeRead {
+  readonly entry: EnvelopeEntry;
+  readonly at: string;
+  readonly every: boolean;
+}
+
+/**
+ * What `model`, which stands at `at`, read with `carried` in the right hand: that thing's own reading, or the one over every thing
+ * where it was not measured apart; null where the model has neither, so no hand reads what another held.
+ */
+function readWith(model: EnvelopeModel, at: string, carried: Carried | null): EnvelopeRead | null {
+  const own = carried === null ? undefined : model.holds?.[carried];
+  if (own) return { entry: own, at: `${at}/holds/${carried}`, every: false };
+  return overEvery(model) ? { entry: model, at, every: true } : null;
+}
 
 /**
  * An envelope's asset, as `research/skills/locomotion/walk/walk-envelope.mjs` writes it: its speeds and ways (degrees
- * to the right of forward), and each model's readings (`EnvelopeModel`).
+ * to the right of forward), the turns it tried, and each model's readings (`EnvelopeModel`).
  */
 interface EnvelopeTable {
   readonly speeds: readonly number[];
   readonly ways: readonly number[];
+  /** The rates it turned at, rad/s, slowest first. */
+  readonly rates: readonly number[];
+  /** What a turn at a speed and a rate was tried over, each with each: to each side, along the way or onto it, begun after each time. */
+  readonly senses: readonly number[];
+  readonly turnings: readonly string[];
+  readonly afters: readonly number[];
+  /** What its bodies held in the right hand, each in turn. */
+  readonly holds: readonly string[];
   /** By the balance variation measured: its bodies' numbers and each model's readings. */
   readonly variations: EnvelopeVariations;
   /**
@@ -189,27 +238,15 @@ function eachHeld(spec: BodySpec): readonly [Held, ...Held[]] {
   return first ? [first, ...rest] : [{ hand: "right", carried: "empty" }];
 }
 
-/**
- * The envelope of the model `key` in `table`, the asset `source` names, with what `spec` holds (`eachHeld`): each item's own,
- * the left hand's mirrored, and the slower of the two with both hands full. `what` walks, for an error.
- */
-function envelopeIn(table: EnvelopeTable, source: SourceKey, root: string, key: string, model: EnvelopeModel, spec: BodySpec,
-  what: string): WalkEnvelope {
-  const [first, ...rest] = eachHeld(spec).map(({ hand, carried }) => {
-    const own = envelopeHolding(table, source, root, key, model, carried, what);
-    return hand === "right" ? own : mirroredEnvelope(own);
-  });
-  return rest.reduce(slowerEnvelope, first!);
-}
-
-/** The envelope measured with `carried` in the right hand, or over everything carried where the asset did not measure that apart. */
-function envelopeHolding(table: EnvelopeTable, source: SourceKey, root: string, key: string, model: EnvelopeModel, carried: Carried | null,
-  what: string): WalkEnvelope {
-  const own = carried === null ? undefined : model.holds?.[carried];
-  const entry = own ?? model;
-  const at = root + (own ? `/models/${key}/holds/${carried}` : `/models/${key}`);
+/** The envelope a reading of `table` says, `table` the asset `source` names. `what` walks, for an error. */
+function envelopeOf(table: EnvelopeTable, source: SourceKey, { entry, at, every }: EnvelopeRead, what: string): WalkEnvelope {
   const { wayTrials, wayHeld, wayWent } = entry;
-  const turnsRead = entry.turns.map((turn, i) => sourced(turn, "rad/s", source, `${at}/turns/${i}`));
+  const turnsTried = table.senses.length * table.turnings.length * table.afters.length * (every ? table.holds.length : 1);
+  /** The rates enough of the turns at speed `i` held at (`TURN_HELD_SHARE`). */
+  const ratesHeld = entry.turnHeld.map((counts, i) => counts.flatMap((count, j) => count === null ? [] : [derive("rad/s",
+    "the rate, where enough of the turns tried at it held (TURN_HELD_SHARE), else none",
+    [sourced(table.rates[j]!, "rad/s", source, `/rates/${j}`), sourced(count, "1", source, `${at}/turnHeld/${i}/${j}`)],
+    (rate, held) => held >= TURN_HELD_SHARE * turnsTried ? rate : 0)]));
   const speeds = table.speeds.map((speed, i) => sourced(speed, "m/s", source, `/speeds/${i}`));
   const trials = wayTrials === undefined ? null : sourced(wayTrials, "1", source, `${at}/wayTrials`);
   const wayCounts = (degrees: number): readonly Quantity<number>[] => {
@@ -261,13 +298,13 @@ function envelopeHolding(table: EnvelopeTable, source: SourceKey, root: string, 
         left: wayPaces(CARDINAL.left),
       },
     },
-    turns: turnsRead.map((_, i) => ({
+    turns: ratesHeld.map((_, i) => ({
       speed: sourced(table.speeds[i]!, "m/s", source, `/speeds/${i}`),
       turn: derive(
         "rad/s",
-        "the least turn held at this speed or any slower one (fastestHeld)",
-        turnsRead.slice(0, i + 1),
-        (...turns) => Math.min(...turns),
+        "the fastest turn enough held at this speed or any faster one: a turn held at a walk is held at a slower one",
+        ratesHeld.slice(i).flat(),
+        (...turns) => Math.max(0, ...turns),
       ),
     })),
   };
@@ -287,7 +324,9 @@ const walkOf = (spec: Pick<BodySpec, "skills">): string | undefined => {
  * An envelope's asset as a lookup: the envelope of the body nearest a spec measured on the balance
  * variation asked (`balanceOf` the spec's where none is), walking the walk it holds where the asset
  * measured that walk on that variation (`walkOf`, `EnvelopeTable.walks`), and the balance's own
- * where not; null where that variation measured none.
+ * where not. What each hand holds (`eachHeld`) is read on the first of the variations the balance reads
+ * (`readsOf`) that measured it (`readWith`), the left hand's mirrored, and the slower of the two holds with both
+ * hands full; null where none measured one of them.
  */
 function envelopes(table: EnvelopeTable, source: SourceKey, what: string): (spec: BodySpec, variation?: string) => WalkEnvelope | null {
   const lookup = (variations: EnvelopeVariations, root: string, of: string) =>
@@ -298,10 +337,21 @@ function envelopes(table: EnvelopeTable, source: SourceKey, what: string): (spec
     [walk, lookup(variations, `/walks/${walk.replaceAll("~", "~0").replaceAll("/", "~1")}`, `walking ${walk} `)]));
   return (spec, variation = balanceOf(spec)) => {
     const walk = walkOf(spec);
-    const measured = (walk === undefined ? undefined : measuredOn(byWalk.get(walk), variation)) ?? measuredOn(own, variation);
-    if (measured === undefined) return null;
-    const found = nearest(measured.bodies, spec);
-    return found ? envelopeIn(table, source, measured.root, found.key, found.row, spec, what) : null;
+    const measured = [...(walk === undefined ? [] : measuredOn(byWalk.get(walk), variation)), ...measuredOn(own, variation)];
+    const envelopeHolding = ({ hand, carried }: Held): WalkEnvelope | null => {
+      for (const { root, bodies } of measured) {
+        const holding = bodies.flatMap(({ stature, mass, row: { key, row } }) => {
+          const read = readWith(row, `${root}/models/${key}`, carried);
+          return read ? [{ stature, mass, row: read }] : [];
+        });
+        const found = nearest(holding, spec);
+        if (!found) continue;
+        const envelope = envelopeOf(table, source, found, what);
+        return hand === "right" ? envelope : mirroredEnvelope(envelope);
+      }
+      return null;
+    };
+    return eachHeld(spec).map(envelopeHolding).reduce((a, b) => a && b && slowerEnvelope(a, b));
   };
 }
 
@@ -396,7 +446,7 @@ const stopOf = ({ lag, past, fell }: Curve): GaitStop => ({ below: Infinity, lag
  * was not measured walking by them on that variation.
  */
 export function measuredStops(spec: BodySpec, key: string): readonly GaitStop[] | null {
-  const row = nearest(measuredOn(STOPPED, balanceOf(spec)) ?? [], spec)?.row;
+  const row = nearest(measuredOn(STOPPED, balanceOf(spec))[0] ?? [], spec)?.row;
   const stops: GaitStop[] = [];
   for (const { carried } of eachHeld(spec)) {
     const one = carried === null ? undefined : row?.[carried]?.[key];

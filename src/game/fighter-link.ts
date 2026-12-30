@@ -1,4 +1,5 @@
 import type { AttributeOverrides } from "../core/bodies/character-attributes.ts";
+import { isSide, type Side } from "../core/bodies/bilateral.ts";
 import { EMPTY_LOADOUT, loadoutKey, readLoadout, type Loadout } from "../core/bodies/items/carried.ts";
 import { characterNamed, modelHolding, modelHolds, readCharacter, type BodyModel } from "../core/bodies/models.ts";
 import type { SkillChoices } from "../core/bodies/spec/body.ts";
@@ -22,6 +23,7 @@ import { readSkills, writeSkills } from "./skill-link.ts";
  * - `<scope>.<attribute>` each attribute it has over its character's (`readAttributes`);
  * - `<scope>.skills` its skills in place of its character's (`readSkills`);
  * - `<scope>.loadout` what its hands hold, the left's first (`loadoutKey`);
+ * - `<scope>.front` the foot it keeps ahead, `left` or `right`, where that is chosen and not by what it holds;
  * - `<scope>.control` the preset its Mind is, or was changed from, and `<scope>.mind` its Mind's whole tree where it was changed;
  * - `<scope>.appearance` its look, which is no part of the fighter.
  */
@@ -61,12 +63,12 @@ export function writeAppearance(query: URLSearchParams, scope: string, model: Bo
 }
 
 /**
- * Another character picked for `scope` in `query`: it starts from its own looks, skills and Mind, holding its own items where it
- * has any and else what the hands held, with the attributes that were set.
+ * Another character picked for `scope` in `query`: it starts from its own looks, skills, front foot and Mind, holding its own
+ * items where it has any and else what the hands held, with the attributes that were set.
  */
 export function pickCharacter(query: URLSearchParams, scope: string, character: string, start: FighterStart): void {
   const own = characterNamed(character).items === undefined ? linkedLoadout(query, scope, start) : characterLoadout(character);
-  for (const key of ["skills", "control", "mind", "appearance"]) query.delete(`${scope}.${key}`);
+  for (const key of ["skills", "front", "control", "mind", "appearance"]) query.delete(`${scope}.${key}`);
   query.set(`${scope}.character`, character);
   query.set(`${scope}.loadout`, loadoutKey(own));
 }
@@ -82,6 +84,8 @@ export interface FighterChoices {
   /** Undefined keeps its character's own. */
   readonly skills: SkillChoices | undefined;
   readonly loadout: Loadout;
+  /** The foot it keeps ahead (`Fighter.front`); undefined where none is chosen. */
+  readonly front: Side | undefined;
   /** The preset its Mind is, or was changed from; null for a Mind of no preset, read again as its body's default changed. */
   readonly control: Control | null;
   readonly mind: MindConfig;
@@ -129,9 +133,10 @@ export function createFighterLinks(context: Pick<GameContext, "catalog" | "defau
   }
 
   /** The fighter `choices` make. */
-  const chosenFighter = ({ character, attributes, skills, loadout, control, mind }: FighterChoices): Fighter =>
+  const chosenFighter = ({ character, attributes, skills, loadout, front, control, mind }: FighterChoices): Fighter =>
     ({
-      character, attributes: control === null ? attributes : controlCharacter(control, attributes), skills: skills ?? null, loadout, mind,
+      character, attributes: control === null ? attributes : controlCharacter(control, attributes), skills: skills ?? null, loadout,
+      ...front ? { front } : {}, mind,
     });
 
   /**
@@ -144,7 +149,10 @@ export function createFighterLinks(context: Pick<GameContext, "catalog" | "defau
     const loadout = linkedLoadout(query, scope, start);
     const attributes = readAttributes(query, scope);
     const skills = readSkills(query, scope);
-    const bodyWith = (over: AttributeOverrides) => fighterBody({ character, attributes: over, skills: null, loadout });
+    const foot = query.get(`${scope}.front`);
+    const front = isSide(foot) ? foot : undefined;
+    const bodyWith = (over: AttributeOverrides) =>
+      fighterBody({ character, attributes: over, skills: null, loadout, ...front ? { front } : {} });
     const named = query.get(`${scope}.control`);
     const control = named !== null && Object.hasOwn(MINDS, named) ? named
       : defaultControl(model, loadout, character, isRefused(bodyWith(attributes)) ? undefined : attributes);
@@ -154,7 +162,7 @@ export function createFighterLinks(context: Pick<GameContext, "catalog" | "defau
     const text = query.get(`${scope}.mind`);
     const read = parseMind(text, isRefused(body) ? modelHolding(model, EMPTY_LOADOUT) : body.spec, FIGHT_ENTRY);
     return {
-      character, attributes, skills, loadout, control, appearance: linkedAppearance(query, scope, model),
+      character, attributes, skills, loadout, front, control, appearance: linkedAppearance(query, scope, model),
       mind: read?.config ?? preset,
       faults: isRefused(body) ? [body.refused] : read?.faults ?? [],
       unread: text !== null && read === null ? `The link's ${scope} mind is no mind this build has; its preset is shown.` : null,
@@ -168,11 +176,13 @@ export function createFighterLinks(context: Pick<GameContext, "catalog" | "defau
   function writeFighter(
     query: URLSearchParams, scope: string, choices: Omit<FighterChoices, "mind"> & { readonly mind: MindConfig | null },
   ): void {
-    const { character, attributes, skills, loadout, control, mind, appearance } = choices;
+    const { character, attributes, skills, loadout, front, control, mind, appearance } = choices;
     query.set(`${scope}.character`, character);
     writeAttributes(query, scope, attributes);
     writeSkills(query, scope, skills);
     query.set(`${scope}.loadout`, loadoutKey(loadout));
+    if (front === undefined) query.delete(`${scope}.front`);
+    else query.set(`${scope}.front`, front);
     if (control === null) query.delete(`${scope}.control`);
     else query.set(`${scope}.control`, control);
     const text = mind && writeMind(mind);

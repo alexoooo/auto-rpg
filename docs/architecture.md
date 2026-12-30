@@ -153,13 +153,18 @@ beneath, executors running discrete actions over them. What a mind holds is one 
 - **Skills live in an area** of `src/skills/` (`guard/`, `locomotion/`, `strikes/`, `recovery/`), a folder a
   skill: its part names its variations, and what skills share is in the area's `shared/`.
 - **Tuned per body**: a skill that reads a record has its settings as its body's record (`SkillRecord`),
-  read as mind data by model from `assets/skills/`, and by the item held too where a strike is thrown with one.
+  read as mind data by model from `assets/skills/`, and by the item held and the hand it is in,
+  front or back, where a strike is thrown with one.
   A body with no record does not use the skill, and says what it is not tuned for.
-- **Neither hand is special.** What one hand does is stored for the right, whichever hand it was trained on, and the left does its mirror
+- **Neither side is special; front and back are.** A fighter has a front foot (`frontOf`): the one he chose, else a shield goes in front and
+  a lone weapon behind. One with the right foot ahead is the mirror image of the one everything was measured on, and what is stored is
+  written and read for him with the sides swapped (`asMeasured`). What one hand does is stored for the right, and the left does its mirror
   (`handed`, `src/skills/strikes/shared/hands.ts`). A walk's limits are read for what each hand holds, the left's mirrored, and the slower
-  of the two holds. What an item is in one hand it is mirrored in the other, a shield's face
-  off the back of either. One thing is no mirror: a staggered stance keeps the left foot ahead whichever hand strikes. A stop is
-  measured with empty hands alone; a body holding anything reads the unmeasured one.
+  of the two holds. What an item is in one hand it is mirrored in the other, a shield's face off the back of either. A way up has no front
+  foot: it is measured lying on either side. A stop is measured with empty hands alone; a body holding anything reads the unmeasured one.
+- **An item is read as the nearest of its type** (`heldApart`): what was measured with a sword in the front hand is read for any sword held there,
+  by its mass and its reach, and says from how far. A sword is never read as a club, nor a weapon as an empty hand. A strike's own training is
+  kept by the item's name, and is read for no other.
 - **Locomotion** (`Locomotion`): legs take one goal (`LegsGoal`) and say what they left undone (`LegsUnmet`).
   `move` goes by the gait its goal names, else by its config's `otherwise`. A new way of walking is a
   record of a walk's settings, not new code. A skill shapes the legs only through the goal's physical

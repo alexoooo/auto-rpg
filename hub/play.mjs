@@ -25,7 +25,7 @@
  * one on a listed version does; the game itself refuses it.
  *
  * A configuration (`hub/server.mjs`): `{ body, physique, attributes, loadout: [left, right],
- * skills, mind }`, `mind` a preset's name (`MINDS`) or a Mind's config itself. A bout is the Arena's
+ * skills, front, mind }`, `front` the foot it keeps ahead, absent where none is chosen, `mind` a preset's name (`MINDS`) or a Mind's config itself. A bout is the Arena's
  * from its link (`builtBout`, `hub/bout.mjs`), which carries a mind of its own whole, so the link plays it again.
  */
 import { isMainThread, parentPort, workerData } from "node:worker_threads";

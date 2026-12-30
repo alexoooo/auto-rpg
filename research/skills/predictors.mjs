@@ -33,7 +33,8 @@ const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const hypot = Math.hypot;
 
 await import("../../tests/harness/preload-data.mjs");
-const { bodyOf, CATEGORIES, END, holdsOf, numbersOf, NUMBERS, QUANTITIES } = await import("../../src/skills/framework/predictor/predictor.ts");
+const { CATEGORIES, END, holdsOf, numbersOf, NUMBERS, QUANTITIES } = await import("../../src/skills/framework/predictor/predictor.ts");
+const { measuredBody } = await import("../../src/skills/framework/profile/measured-body.ts");
 const { asWritten, startVelocity, trialExit } = await import("../../src/skills/framework/profile/numbers.ts");
 const { skillsOf } = await import("../../src/minds/option/assembly/skills.ts");
 const { optionsOf } = await import("../../src/minds/option/assembly/config.ts");
@@ -43,6 +44,7 @@ const { strikeSkill, techniqueSkill } = await import("../../src/skills/framework
 const { BACK_STEP_PART } = await import("../../src/skills/locomotion/back-step/index.ts");
 const { bankFor, gameOf } = await import("../minds/record.mjs");
 const { EVALUATIONS } = await import("../../src/app/node/evaluation.ts");
+const { asMeasured, frontOf, senseMeasured } = await import("../../src/core/bodies/front.ts");
 const { characterSkills, modelHoldingChecked } = await import("../../src/core/bodies/models.ts");
 const { COMMAND_DELAY, PHYSICS_HZ } = await import("../../src/core/world/world.ts");
 
@@ -72,7 +74,7 @@ const LIES = Object.freeze(["back", "front", "left", "right"]);
 /**
  * **What each Option of a Mind of `mind` on a body of `spec` is an act of**, by the Option's name
  * as a fork names it (`fork-bank.mjs`): the table its predictor is in, the skill it asks for, the
- * limb it is thrown with (`OutcomeModel.act`) and the settings it asks at, of the Mind's
+ * limb it is thrown with, as it was measured (`asMeasured`, `OutcomeModel.act`) and the settings it asks at, of the Mind's
  * `settings` (`Settings`); and whether a run of it was done; null for an Option no predictor
  * reads. A strike is named for its action and limb (`straight-punch hand.right`, its support after
  * it), its skill as the body holds it (`strikeSkill`), done where it dealt any life; the back step
@@ -85,7 +87,7 @@ export function actsOf(spec, mind, settings) {
   const { executors, actions } = skillsOf(partLookup, spec, optionsOf(mind, partLookup)), acts = new Map();
   const aims = (action) => partLookup.of("executor", executors.find((one) => one.name === action.executor)).aims;
   for (const action of actions.filter(aims)) for (const limb of action.effectors)
-    acts.set(`${action.name} ${limb}`, { table: "strikes", skill: strikeSkill(spec, executors, limbAction(action, limb)), limb, settings, done: (run) => run.dealt > 0 });
+    acts.set(`${action.name} ${limb}`, { table: "strikes", skill: strikeSkill(spec, executors, limbAction(action, limb)), limb: asMeasured(frontOf(spec), limb), settings, done: (run) => run.dealt > 0 });
   acts.set("back step", { table: "steps", skill: techniqueSkill(spec, BACK_STEP_PART.defaults), limb: null, settings, done: (run) => run.to !== null && !downAt(run.to.posture) });
   const { rate: _, ...ground } = settings, over = (run) => run.ended === "over" && run.to !== null;
   for (const option of optionsOf(mind, partLookup)) {
@@ -110,7 +112,8 @@ const downAt = (posture) => posture !== "standing";
  * is asked at. A line forked with a skill added (`added`) gives only that skill's forks. A row is
  * its inputs (`numbersOf`: the striker's numbers, the body struck's, the settings), where its start
  * is (`rho`, the range over the striker's stature, and its velocity), its categories
- * (`CATEGORIES`), and its outcomes by name, each absent where its run recorded none.
+ * (`CATEGORIES`), and its outcomes by name, each absent where its run recorded none. A striker with its right foot ahead gives
+ * its row as the mirror image it is read as (`asMeasured`).
  *
  * Its start is where the run began (`run.from`): the range centre to centre as a Mind asks a strike
  * at (`apart`), the velocity closing and across (`startVelocity`), the phase, the body's posture and
@@ -133,15 +136,15 @@ export function forkRowsOf(lines, skill, sideOf = boutSides()) {
     const { actOf, own, foe } = sideOf(line), act = actOf(fork.name), run = fork.run, key = `${line.file} ${fork.trial} ${fork.name}`;
     if (!act || act.skill !== skill || !run || line.added && line.added !== act.skill || seen.has(key)) continue;
     seen.add(key);
-    const striker = bodyOf(own), target = bodyOf(foe), from = run.from, to = run.to, at = from.foe, lying = act.table === "edges", struck = lying ? null : target, settings = act.settings;
-    const [closing, across] = at && !lying ? startVelocity({ x: at.x - from.x, z: at.z - from.z }, { x: from.vx - at.vx, z: from.vz - at.vz }) : [0, 0];
+    const striker = measuredBody(own), target = measuredBody(foe), from = run.from, to = run.to, at = from.foe, lying = act.table === "edges", struck = lying ? null : target, settings = act.settings;
+    const front = lying ? "left" : frontOf(own), [closing, turned] = at && !lying ? startVelocity({ x: at.x - from.x, z: at.z - from.z }, { x: from.vx - at.vx, z: from.vz - at.vz }) : [0, 0], across = senseMeasured(front) * turned;
     const sway = act.table === "steps" && to ? { ...at ? { own: asWritten(hypot(to.x - at.x, to.z - at.z) - hypot(from.x - at.x, from.z - at.z)) } : {}, striking: +(to.phase === "striking") } : {};
     const exit = to && !lying ? { ...trialExit({ range: to.range, apart: to.apart }, from.apart), ...sway } : {};
     const done = act.done(run), rho = lying ? 0 : from.apart / striker.stature;
     rows.push({ striker, struck, own, foe, settings, end: lying && !done && to ? to.posture : null, fold: drawn(line.file), picked: !!line.pick && line.pick[2] === fork.name,
       values: { rho, rho2: rho * rho, closing, across, ...numbersOf(striker, struck, settings) },
       levels: lying ? { phase: "clear", own: from.posture, target: "none", limb: null, holds: holdsOf(striker.held) }
-        : { phase: from.phase, own: from.posture, target: fork.predicted?.reading?.foePosture ?? "standing", limb: act.limb, holds: holdsOf(striker.held) },
+        : { phase: from.phase, own: from.posture, target: asMeasured(front, fork.predicted?.reading?.foePosture ?? "standing"), limb: act.limb, holds: holdsOf(striker.held) },
       outcomes: { done: +done, dealt: run.dealt * foe.wounds.hp.value, taken: run.taken * own.wounds.hp.value, seconds: run.seconds,
         ...to ? { down: +downAt(to.posture) } : {}, ...Object.fromEntries(Object.entries(exit).map(([name, value]) => [`exit.${name}`, value])) } });
   }

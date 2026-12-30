@@ -8,7 +8,7 @@
 
 [`hub/focus.json`](../../hub/focus.json) names the fighters being worked on, a body and what it holds. The hub refuses every request that
 names another, by configuration, by entrant or by the record's id, and draws no other as an opponent; `scripts/fingerprint.mjs` plays
-that file's `cases` where `--only` names none. It is the owner's to change, and is read afresh each time. The Crypt keeps its own foes.
+that file's `cases` where `--only` names none. A walk is measured with what those fighters hold and nothing else. It is the owner's to change, and is read afresh each time. The Crypt keeps its own foes.
 
 ## A way up on the whole rise
 

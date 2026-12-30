@@ -137,7 +137,7 @@
  * it has no bouts of comes from the nearest body's, so a body is measured before its fights are
  * tuned on it. To measure an installed balance on another body, send
  * `{ by, body, balance, fits, write: true }` with its variation and the names of its install
- * measurements. Each updates that body's rows and keeps the trials beside the log.
+ * measurements. Each updates that body's rows with what the fighters worked on hold (`itemsOf`) and keeps the trials beside the log.
  *
  * **The step's time before and after a change** (`POST /step-times { by, before, after, args,
  * hours }`, `hub/step-times.mjs`): `research/step-time.mjs` played on the code before, the code
@@ -370,7 +370,7 @@ async function ranScript(script, input, cwd = ROOT, signal = undefined) {
 }
 
 /** The body a no-op baseline is read on: a fighter's but its mind and skills. */
-const bodyKey = (c) => JSON.stringify([c.body, c.physique, c.attributes, c.loadout]);
+const bodyKey = (c) => JSON.stringify([c.body, c.physique, c.attributes, c.loadout, c.front]);
 /** What the no-op mind costs on this machine on each body (`bodyKey`), ms a second of a bout, each side's share. */
 const baselines = new Map();
 
@@ -1237,8 +1237,8 @@ createServer(async (request, response) => {
       const kept = typeof body.moments === "string" ? momentsOf(body.moments) : null;
       if (!kept) return send(response, 400, { error: "{ by, moments, fighter }: a set of moments kept (GET /moments), and the fighter played from them in its fighter's place, of the record's id or a configuration of the same body; its own fighter where none is given" });
       const configuration = body.fighter === undefined ? kept.configurations[kept.fighter] : asConfiguration(body.fighter);
-      if (!configuration || JSON.stringify([configuration.body, configuration.physique, configuration.attributes, configuration.loadout]) !== JSON.stringify([kept.configurations[kept.fighter].body, kept.configurations[kept.fighter].physique, kept.configurations[kept.fighter].attributes, kept.configurations[kept.fighter].loadout]))
-        return send(response, 400, { error: "fighter: of the record's id or a configuration, of the same body, physique, attributes and loadout as the fighter its moments were kept of" });
+      if (!configuration || bodyKey(configuration) !== bodyKey(kept.configurations[kept.fighter]))
+        return send(response, 400, { error: "fighter: of the record's id or a configuration, of the same body, physique, attributes, loadout and front foot as the fighter its moments were kept of" });
       const tuned = tuningRefusal(mindOf(configuration));
       if (tuned) return send(response, 400, { error: `fighter: ${tuned}; a setting of a skill is played as a variation its \`skills\` name` });
       const early = orderRefusal(facts(), [configuration], "moments");

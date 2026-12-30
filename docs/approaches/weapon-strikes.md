@@ -6,6 +6,10 @@
 land, most of it footwork; open-loop blows miss from another start or on a moving target; and the
 sword strikes by the thrust alone, because a swung cut fails on its edge.
 
+**A two-handed weapon** waits for an item that says it takes two hands, the second hand closed on its haft, a guard for it, and `both` as a third
+place for a record beside `front` and `back`. Two things alone were fitted from fights with a weapon in hand: what a foe with a club or a sword
+costs, and what the club swing at the head brings.
+
 **Works**
 
 - **The club swing at the head holds out 29 of 30**: a graded score holding the form, footing and facing set before

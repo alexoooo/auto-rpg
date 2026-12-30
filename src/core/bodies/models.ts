@@ -7,6 +7,7 @@ import { quadrupedSpec, type QuadrupedData } from "./quadruped/spec.ts";
 import { deepFreeze } from "../state.ts";
 import { isRefused, type Refused } from "../refusal.ts";
 import { canHold } from "./human/grip.ts";
+import { isSide, type Side } from "./bilateral.ts";
 import { loadoutFaults, readLoadout, withLoadout, withLoadoutChecked, type Loadout } from "./items/carried.ts";
 import { attributesError, type AttributeOverrides, type BodyNumbers, type CharacterAttributes } from "./character-attributes.ts";
 import { sourced } from "../quantity.ts";
@@ -32,13 +33,14 @@ export const isBodyModel = (model: string): model is BodyModel => (BODY_MODELS a
 /**
  * A model with explicit attribute overrides, omitted fields inheriting its character's own; the
  * character it is (`CHARACTERS`), its model's own where it names none; and the skills it has
- * chosen (`SkillChoices`), its character's where it names none.
+ * chosen (`SkillChoices`) and the foot it keeps ahead (`BodySpec.front`), its character's where it names none.
  */
 export interface CharacterConfig {
   readonly model: BodyModel;
   readonly character?: string;
   readonly attributes?: AttributeOverrides;
   readonly skills?: SkillChoices;
+  readonly front?: Side;
 }
 
 /** **A resolved character**: its recipe and its sourced anatomy. */
@@ -95,6 +97,8 @@ export interface Character {
   /** What it holds, as `loadoutKey` writes it, and the Mind it plays, each where it is not its body's. */
   readonly items?: string;
   readonly mind?: string;
+  /** The foot it keeps ahead; absent, by what it holds (`frontOf`). */
+  readonly front?: Side;
 }
 
 /** What the core reads of a body's entry (`BODY_MODELS`): its anatomy, its numbers, its own character and what it holds. */
@@ -122,7 +126,7 @@ interface RegistryFile {
 /** What a body's entry says, all but the last three of it always, and what a character's may: a misspelt word would be read by nobody. */
 const BODY_WORDS = ["anatomy", "hp", "steadiness", "character", "items", "mind", "art", "tint", "minds", "wears", "crypt"];
 const BODY_MAY = 3;
-const CHARACTER_WORDS = ["model", "label", "portrait", "skills", "attributes", "items", "mind"];
+const CHARACTER_WORDS = ["model", "label", "portrait", "skills", "attributes", "items", "mind", "front"];
 
 /** The first word of `entry` that is none of `words`, or null. */
 function strayWord(entry: object, words: readonly string[]): string | null {
@@ -133,6 +137,9 @@ function strayWord(entry: object, words: readonly string[]): string | null {
 /** Why `items` name no item for each hand, or null. */
 const itemsError = (items: unknown): string | null =>
   typeof items === "string" && readLoadout(items) ? null : `${String(items)} names no item for each hand`;
+
+/** Why `front` is no foot to keep ahead, or null. */
+const frontError = (front: unknown): string | null => isSide(front) ? null : `front: left or right, not ${String(front)}`;
 
 /** Why `registry` has no such body, or null: an anatomy the core has, numbers a character can have, items there are, a character on it. */
 function bodyError(registry: RegistryFile, model: string): string | null {
@@ -166,9 +173,10 @@ function registryError(registry: RegistryFile): string | null {
     if (character.portrait !== undefined && (typeof character.portrait !== "string" || !character.portrait)) {
       return `character ${name}: invalid portrait`;
     }
-    const { attributes, items } = character;
+    const { attributes, items, front } = character;
     const fault = strayWord(character, CHARACTER_WORDS) ?? skillsError(character.skills)
-      ?? (attributes === undefined ? null : attributesError(attributes)) ?? (items === undefined ? null : itemsError(items));
+      ?? (attributes === undefined ? null : attributesError(attributes)) ?? (items === undefined ? null : itemsError(items))
+      ?? (front === undefined ? null : frontError(front));
     if (fault) return `character ${name}: ${fault}`;
   }
   return null;
@@ -305,8 +313,10 @@ export function resolveCharacterChecked(character: CharacterConfig): ResolvedCha
   const name = character.character ?? modelCharacter(model);
   if (!Object.hasOwn(REGISTRY.characters, name)) return { refused: `unknown character ${String(name)}` };
   if (REGISTRY.characters[name]!.model !== model) return { refused: `character ${name} is no ${model}` };
-  const invalid = attributesError(overrides) ?? (character.skills === undefined ? null : skillsError(character.skills));
+  const invalid = attributesError(overrides) ?? (character.skills === undefined ? null : skillsError(character.skills))
+    ?? (character.front === undefined ? null : frontError(character.front));
   if (invalid) return { refused: invalid };
+  const front = character.front ?? REGISTRY.characters[name]!.front;
   const skills = character.skills === undefined ? REGISTRY.characters[name]!.skills : deepFreeze([...character.skills]);
   const defaults = anatomyDefaults(model);
   const attributes = Object.freeze({ ...characterDefaults(name),
@@ -343,6 +353,7 @@ export function resolveCharacterChecked(character: CharacterConfig): ResolvedCha
     }
   }
   if (spec.skills !== skills) spec = { ...spec, skills };
+  if (front !== undefined) spec = { ...spec, front };
   return Object.freeze({ config: Object.freeze({ model, character: name, attributes, skills }), spec: deepFreeze(spec) });
 }
 

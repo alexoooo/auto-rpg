@@ -1,8 +1,18 @@
 /** Whole fights, kept apart by the split assigned before play. */
 import { binned, binsOf, weightedSquared } from "./boosted-trees.mjs";
 import { losses, OBSERVED_FEATURES, observedFeatures } from "../../src/minds/option/predictions/exchange/observed.ts";
+import { carriedItem } from "../../src/core/bodies/items/carried.ts";
+import { SIDES } from "../../src/core/bodies/bilateral.ts";
 import { readFileSync, writeFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
+
+/** `body` as numbers with the type of each item it holds: an older recording has none, and names what `entrant` held in each hand. */
+function withTypes(body, entrant) {
+  if (!body.held) return body;
+  const loadout = entrant.split("/")[2].split(",");
+  return { ...body, held: Object.fromEntries(Object.entries(body.held).map(([segment, item]) =>
+    [segment, { type: carriedItem(loadout[SIDES.findIndex((side) => segment.endsWith(`.${side}`))]).type, ...item }])) };
+}
 
 function read(directory, ids) {
   const groups = { train: [], test: [] };
@@ -27,7 +37,8 @@ function read(directory, ids) {
 }
 
 function label(bout, horizons) {
-  const { result, lives, rows, striker, struck, cluster } = bout;
+  const { result, lives, rows, cluster } = bout;
+  const struck = withTypes(bout.struck, result.pair[0]), striker = withTypes(bout.striker, result.pair[1]);
   let lifeIndex = 0;
   return rows.map((row, i) => {
     while (lives[lifeIndex + 1]?.[0] <= row.t) lifeIndex++;

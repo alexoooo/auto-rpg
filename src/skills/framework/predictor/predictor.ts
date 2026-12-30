@@ -12,9 +12,7 @@
  * stature (`rho`) so a taller body reaches farther; straight in the start's velocity and in each
  * number; each category level moving it, and its slope and bend in the range.
  */
-import type { BodySpec } from "../../../core/bodies/spec/body.ts";
-import { carriedNumbers, struckNumbers } from "../profile/numbers.ts";
-import type { MeasuredBody } from "../profile/measured-body.ts";
+import { validBodies, type MeasuredBody } from "../profile/measured-body.ts";
 import type { Settings } from "../profile/lookup.ts";
 
 /** What a predictor answers of a start, each a trial's outcome (`Trial`), the exit's by its name (`Exit`). */
@@ -134,13 +132,6 @@ export function numbersOf(striker: MeasuredBody, struck: MeasuredBody | null, se
     period: 1 / (settings.rate ?? settings.hz), reaction: settings.reaction ?? 0, delay: (settings.delay ?? 0) / settings.hz };
 }
 
-/** **A body of `spec` as numbers a predictor reads** (`MeasuredBody`): its stature and mass as a trial writes them, and what it holds. */
-export function bodyOf(spec: BodySpec): MeasuredBody {
-  const { stature, mass } = struckNumbers(spec);
-  const carried = carriedNumbers(spec);
-  return carried ? { stature, mass, held: carried } : { stature, mass };
-}
-
 /** One factor of a column: a varying number of the start (`VARYING`), a number of the inputs (`NUMBERS`), or a category's level. */
 type Factor =
   | { readonly kind: "varying"; readonly at: number }
@@ -207,10 +198,6 @@ export function formOf(predictor: Predictor, inputs: Inputs, phase: string): For
 
 const finite = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
 const texts = (x: unknown): boolean => Array.isArray(x) && x.every((one) => typeof one === "string");
-const body = (x: unknown): boolean => {
-  const b = x as MeasuredBody | null;
-  return !!b && finite(b.stature) && finite(b.mass);
-};
 /**
  * Whether `x` is the postures a predictor's trials began at (`Predictor.postures`): at least one
  * entry, each the striker's posture, the target's, and how many trials began so.
@@ -229,7 +216,7 @@ const begun = (x: unknown): boolean => Array.isArray(x) && x.length > 0 && x.eve
 export function validPredictors(value: unknown): value is readonly Predictor[] {
   return Array.isArray(value) && value.every((p: Predictor) => !!p && typeof p.skill === "string"
     && (p.table === "strikes" || p.table === "edges" || p.table === "steps") && texts(p.limbs) && texts(p.columns)
-    && Array.isArray(p.bodies) && p.bodies.every(body) && Array.isArray(p.struck) && p.struck.every(body) && Array.isArray(p.settings)
+    && validBodies(p.bodies) && validBodies(p.struck) && Array.isArray(p.settings)
     && begun(p.postures) && !!p.span
     && [p.span.rho, p.span.closing, p.span.across, p.span.mean]
       .every((pair) => Array.isArray(pair) && pair.length === 2 && pair.every(finite))

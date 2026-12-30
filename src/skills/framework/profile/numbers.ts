@@ -3,6 +3,7 @@
  * (`struckNumbers`), what each carries (`carriedNumbers`, `startCarried`), the velocity at the start
  * (`startVelocity`) and how it exited (`trialExit`).
  */
+import { asMeasured, frontOf } from "../../../core/bodies/front.ts";
 import type { BodySpec, ItemSpec } from "../../../core/bodies/spec/body.ts";
 import { hypot } from "../../../core/math/real.ts";
 import { ARRIVED } from "../movement.ts";
@@ -57,22 +58,19 @@ function shapeReach(shape: ItemSpec["shapes"][number]): number {
 }
 
 /** **`item`'s numbers** (`ItemNumbers`), at the 4 places a trial is written at; found once an item. */
-const itemNumbers = remembered((item: ItemSpec): ItemNumbers => Object.freeze({ mass: asWritten(item.mass.value),
+const itemNumbers = remembered((item: ItemSpec): ItemNumbers => Object.freeze({ type: item.type, mass: asWritten(item.mass.value),
   reach: asWritten(Math.max(0, ...item.shapes.map(shapeReach), ...(item.contacts ?? []).map((contact) => shapeReach(contact.shape)))) }));
 
-/** **What a body of `spec` carries, as numbers** (`BodyCarried`); undefined where it holds nothing. Found once a spec. */
-export const carriedNumbers = remembered((spec: Pick<BodySpec, "held">): BodyCarried | undefined => {
+/**
+ * **What a body of `spec` carries, as numbers** (`BodyCarried`), each item in the hand it is measured in (`asMeasured`);
+ * undefined where it holds nothing. Found once a spec.
+ */
+export const carriedNumbers = remembered((spec: Pick<BodySpec, "front" | "held">): BodyCarried | undefined => {
   const carried = spec.held ?? [];
-  return carried.length ? Object.freeze(Object.fromEntries(carried.map(({ segment, item }) => [segment, itemNumbers(item)]))) : undefined;
+  if (!carried.length) return undefined;
+  const front = frontOf(spec);
+  return Object.freeze(Object.fromEntries(carried.map(({ segment, item }) => [asMeasured(front, segment), itemNumbers(item)])));
 });
-
-/** Whether two bodies carry alike (`BodyCarried`): the same segments, each item's numbers the same; holding nothing is undefined. */
-export function holdsAlike(a: BodyCarried | undefined, b: BodyCarried | undefined): boolean {
-  const as = Object.keys(a ?? {});
-  const bs = Object.keys(b ?? {});
-  return as.length === bs.length && as.every((segment) =>
-    b?.[segment] !== undefined && a![segment]!.mass === b[segment]!.mass && a![segment]!.reach === b[segment]!.reach);
-}
 
 /** **What a trial of `own` against `target` records its bodies carried** (`Start.held`); undefined where neither carried anything. */
 export function startCarried(own: BodySpec, target: BodySpec | null): CarriedAtStart | undefined {

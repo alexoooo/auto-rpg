@@ -18,7 +18,7 @@
  * - `refusals`: each reason a strike could not begin that the bout's roots name, by its place: its skill, limb, region and
  *   what refused it. Absent, as a root's `refused` is, in a row played before it was kept.
  * - `roots`: each decision state a tree search started from, both sides': its `side` and clock
- *   (`t`, s); the state as the fitted leaf reads it (`reading`, `readingAt`: where both stand and
+ *   (`t`, s); the state as the fitted leaf reads it (`reading`, `stateReader`: where both stand and
  *   how they move, their postures and lives, and each Option on offer as its model prices one try,
  *   `OFFERED`, or the place of a line that holds the same as `LINE`'s `kind` to `taken`; `readingOf`
  *   gives it back); each Option the search weighed (`lines`, `LINE`) as
@@ -80,9 +80,15 @@ export const OFFERED = Object.freeze(["kind", "open", "duration", "dealt", "take
 /** Where an Option on offer begins in a line (`LINE`), its `kind`. */
 const OFFERED_AT = LINE.indexOf("kind");
 
+/**
+ * A kept reading of a body's state with its front foot: a row that names none was played before one could be chosen, when every
+ * body kept its left foot ahead.
+ */
+export const withFront = (reading) => ({ front: "left", ...reading });
+
 /** A root as the fitted leaf reads it (`Reading`). Older records called the same carriage triple stance. */
 export const readingOf = ({ reading, lines }) => ({
-  ...reading,
+  ...withFront(reading),
   carriage: reading.carriage ?? reading.stance,
   foeCarriage: reading.foeCarriage ?? reading.foeStance,
   offered: reading.offered.map((one) => typeof one === "number" ? lines[one].slice(OFFERED_AT, OFFERED_AT + OFFERED.length) : one)

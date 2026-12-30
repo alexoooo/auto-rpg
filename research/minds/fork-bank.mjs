@@ -159,7 +159,7 @@ const lanes = flags.workers ? Number(flags.workers) : defaultLanes(), HZ = 120;
 await import("../../tests/harness/preload-data.mjs");
 const { EVALUATIONS } = await import("../../src/app/node/evaluation.ts");
 const { DEFAULT_ENGINE } = await import("../../src/core/physics/engines.ts");
-const { modelSpec } = await import("../../src/core/bodies/models.ts");
+const { modelHolding, modelSpec } = await import("../../src/core/bodies/models.ts");
 const { loadoutKey } = await import("../../src/core/bodies/items/carried.ts");
 const { modelLoadout } = await import("../../src/game/model-loadouts.ts");
 const { SIDES } = await import("../../src/game/arena/duel.ts");
@@ -240,7 +240,7 @@ function mindWith(mind, point, model, loadout) {
   return { ...mind, options: options.map((option) => option === chosen[0] ? { ...option, ...Object.fromEntries(Object.entries(point).map(([part, set]) => [part, { ...option[part], ...(part === "skill" ? tuned(set) : set) }])) } : option) };
 }
 /** The network the skill added's record steers `model`'s body by, holding `loadout`, or none: read once a body and a loadout. */
-const steers = new Map(), steerOf = (model, loadout) => { const body = modelSpec(model).model, key = `${body} ${loadoutKey(loadout)}`; return steers.get(key) ?? steers.set(key, recordOf(added, body, loadout)?.network ?? null).get(key); };
+const steers = new Map(), steerOf = (model, loadout) => { const body = modelSpec(model).model, key = `${body} ${loadoutKey(loadout)}`; return steers.get(key) ?? steers.set(key, recordOf(added, modelHolding(model, loadout))?.network ?? null).get(key); };
 
 /** The recipe `state`'s side plays under in its forks: the save's, its character also holding the skill added where one is, its Mind's Option of it set by `point` where one is given (`mindWith`). */
 function recipeOf(save, state, point = null) {

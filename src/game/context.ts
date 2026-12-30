@@ -1,5 +1,6 @@
 import type { CommanderRegistry } from "../minds/command/commander.ts";
 import type { ScriptRegistry } from "./arena/order-script.ts";
+import type { Side } from "../core/bodies/bilateral.ts";
 import type { AttributeOverrides } from "../core/bodies/character-attributes.ts";
 import type { Loadout } from "../core/bodies/items/carried.ts";
 import type { MindConfig } from "../minds/catalog/config.ts";
@@ -10,13 +11,14 @@ import type { BodySpec, SkillChoices } from "../core/bodies/spec/body.ts";
 
 /**
  * **A body as a mind is asked to play it**: its model, what it carries, and its character's
- * attributes and skills where they are not its model's own.
+ * attributes, skills and front foot where they are not its model's own.
  */
 export interface BodyAsked {
   readonly model: BodyModel;
   readonly loadout: Loadout;
   readonly attributes?: AttributeOverrides;
   readonly skills?: SkillChoices;
+  readonly front?: Side;
 }
 
 /** The immutable application choices supplied to gameplay and evaluation. */

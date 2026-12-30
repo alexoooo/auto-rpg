@@ -3,13 +3,14 @@
  * with each thing its right hand holds (`HOLDS`: in the guard, under its character's steadiness), at
  * the game's rate, the fastest speed it walks each way (forward, right, back, left) at which every
  * trial held, with the pace those walks went there, and walking forward at each speed up to that,
- * the fastest rate its heading turns half round at which every trial held. Each body's readings are
- * over every thing held, and again over each alone (`holds`), which a body holding it reads.
+ * the fastest rate its heading turns half round at which enough of its trials held (`TURN_HELD_SHARE`). Each body's readings are
+ * over every thing held, and again over each alone (`holds`), which a body holding it reads. A run
+ * of some of them alone (`--holds`) has no reading over every one.
  *
  * It plays only what that rule reads. Each way searches down from the fastest speed and stops at the
  * first speed whose trials all held; a speed stops at its first trial that did not hold (a fall, or
- * a walk or turn that did not go as asked: `wentAsAsked`, `turnedAsAsked`), and its trials not yet
- * begun are not played. A trial is played once a run: the readings over every thing held read the
+ * a walk or turn that did not go as asked: `wentAsAsked`, `turnedAsAsked`), a rate of turn once too few
+ * can still hold, and its trials not yet begun are not played. A trial is played once a run: the readings over every thing held read the
  * trials each thing's own played.
  *
  *   node research/skills/locomotion/walk/walk-envelope.mjs [--legs balance|run|staggered] [--balance push] [--write] [--add] [--out file]
@@ -28,7 +29,8 @@
  * physique (`Physique`, `src/core/bodies/human/physique.ts`) in place of its own. Each body's readings are kept under its model.
  *
  * `--add` writes the bodies measured into the asset as it stands, each with the day it was measured,
- * and keeps the others: the asset's grid (speeds, ways, rates, holds and the rest) must be this run's.
+ * and keeps the others: the asset's grid (speeds, ways, rates and the rest) must be this run's. With
+ * `--holds` it writes those things held alone, and a body's other readings stay.
  * `--balance` names the balance variation each body walks on (`BALANCE_VARIATIONS`), its own
  * (`push`) where none is named; the asset keeps each variation's bodies apart (`variations`).
  */
@@ -37,7 +39,7 @@ import { parseArgs } from "node:util";
 import { CARRIED } from "../../../../src/core/bodies/items/carried.ts";
 import { turnedAsAsked, wentAsAsked } from "../../../../src/evaluation/locomotion/acceptance.ts";
 import { modelSpec } from "../../../../src/core/bodies/models.ts";
-import { bodiesOf, DEFAULT_BALANCE } from "../../../../src/skills/locomotion/shared/measured.ts";
+import { bodiesOf, DEFAULT_BALANCE, TURN_HELD_SHARE } from "../../../../src/skills/locomotion/shared/measured.ts";
 import { BALANCE_VARIATIONS } from "../../../../src/skills/locomotion/balance/index.ts";
 import { WALK_PART } from "../../../../src/skills/locomotion/walk/index.ts";
 import { PHYSICS_HZ } from "../../../../src/core/world/world.ts";
@@ -106,13 +108,16 @@ const WINDS = [null, ...(() => {
   return seeds.split(",").map((seed) => ({ rate: Number(rate), strength: Number(strength), seed: Number(seed) }));
 })()];
 const pick = (given, all, what) => {
-  if (!given) return all;
+  if (given === undefined) return all;
   const asked = given.split(",");
   for (const one of asked) if (!all.includes(one)) throw new Error(`no ${what} ${one}`);
   return asked;
 };
 const models = pick(values.models, MODELS, "model"), holds = pick(values.holds, CARRIED, "thing carried");
 const SPEEDS = SPEEDS_OF[grid], RATES = RATES_OF[grid], TIMES = TIMES_OF[grid], hz = PHYSICS_HZ.value;
+
+/** Whether this run holds every thing a hand can, so that what holds over all of them can be read. */
+const everything = CARRIED.every((one) => holds.includes(one));
 
 /** The trials this run has played, by their inputs. */
 const kept = new Map();
@@ -179,19 +184,20 @@ const unheld = (job, result) => {
 };
 
 /**
- * **The fastest level at which every trial held**, searching down from the fastest (`levels`
- * slowest first): each level's trials (`trialsAt`) together, given up at the first that did not
+ * **The fastest level at which every trial held**, or at least `share` of them, searching down from the fastest (`levels`
+ * slowest first): each level's trials (`trialsAt`) together, given up once too many did not
  * hold (`ok`); 0 where none held. Each level tried gives how many of its trials held, or null where
  * the search gave up on it before all were played; and, given `pace`, the least `pace` of a trial
  * that held there (a walk's pace along its way, `went`), null where none held or none had one. Each
  * trial that did not hold is said (`unheld`), so a run's log says why a level failed.
  */
-async function fastest(levels, trialsAt, ok, pace = null) {
+async function fastest(levels, trialsAt, ok, { pace = null, share = 1 } = {}) {
   const tried = new Map(), went = new Map();
   for (const level of [...levels].reverse()) {
     const group = { done: false }, jobs = trialsAt(level);
+    let missed = 0;
     const results = await Promise.all(jobs.map((job) => play(job, group).then((result) => {
-      if (result !== null && !ok(job, result)) { group.done = true; unheld(job, result); }
+      if (result !== null && !ok(job, result)) { missed++; if (jobs.length - missed < share * jobs.length) group.done = true; unheld(job, result); }
       return result;
     })));
     const holding = results.map((result, i) => result !== null && ok(jobs[i], result));
@@ -199,7 +205,7 @@ async function fastest(levels, trialsAt, ok, pace = null) {
     tried.set(level, results.includes(null) ? null : held);
     const paces = pace ? results.flatMap((result, i) => holding[i] ? [pace(jobs[i], result)].filter((p) => p !== null) : []) : [];
     went.set(level, results.includes(null) || paces.length === 0 ? null : Math.min(...paces));
-    if (held === jobs.length) return { top: level, tried, went };
+    if (held >= share * jobs.length) return { top: level, tried, went };
   }
   return { top: 0, tried, went };
 }
@@ -214,25 +220,25 @@ const went = (job, result) => job.wind === null ? result.along : null;
 
 /** `model`'s walks each way over `held`, each way's search together. */
 const walksOf = (model, held) => Promise.all(WAYS.map((degrees) =>
-  fastest(SPEEDS, (speed) => held.flatMap((h) => WINDS.map((wind) => walkJob(model, h, degrees, speed, wind))), walked, went)));
+  fastest(SPEEDS, (speed) => held.flatMap((h) => WINDS.map((wind) => walkJob(model, h, degrees, speed, wind))), walked, { pace: went })));
 /**
  * `model`'s turns over `held` at each speed up to the fastest walk forward of its `ways` (`walksOf`),
  * each speed's search together: each turning of `TURNINGS`, a turn onto a way within that side's fastest walk.
  */
 const turnsOf = (model, held, ways) => values.walks ? Promise.resolve([]) : Promise.all(SPEEDS.filter((speed) => speed <= ways[0].top).map((speed) =>
   fastest(RATES, (rate) => held.flatMap((h) => SENSES.flatMap((sense) => TURNINGS.flatMap((turning) => AFTERS.map((after) =>
-    turnJob(model, h, speed, rate, sense, after, turning === "onto" ? { side: ways[sense > 0 ? 1 : 3].top } : null))))), turned)));
+    turnJob(model, h, speed, rate, sense, after, turning === "onto" ? { side: ways[sense > 0 ? 1 : 3].top } : null))))), turned, { share: TURN_HELD_SHARE })));
 /**
  * A reading as the asset keeps it: each way's fastest (`byWay`), how many held at each level it
  * tried, null where not played through, and at each speed the least pace a walk that held went
- * along its way (`wayWent`, to the millimetre a second), null where none did.
+ * along its way (`wayWent`, to the millimetre a second), null where none did; and at each speed how many
+ * turns held at each rate (`turnHeld`), null where not played through.
  */
 const reading = (ways, turns, held) => ({
   byWay: ways.map((w) => w.top),
   wayTrials: held.length * WINDS.length,
   wayHeld: ways.map((w) => SPEEDS.map((speed) => w.tried.get(speed) ?? null)),
   wayWent: ways.map((w) => SPEEDS.map((speed) => { const pace = w.went.get(speed); return pace == null ? null : Math.round(pace * 1000) / 1000; })),
-  turns: turns.map((t) => t.top),
   turnHeld: turns.map((t) => RATES.map((rate) => t.tried.get(rate) ?? null)),
 });
 
@@ -247,6 +253,7 @@ alone = Object.fromEntries(await Promise.all(models.map(async (model) => [model,
 })))])));
 today = new Date().toISOString().slice(0, 10);
 all = Object.fromEntries(await Promise.all(models.map(async (model) => {
+  if (!everything) return [keyOf(model), { holds: alone[model] }];
   const ways = await walksOf(model, holds);
   return [keyOf(model), { ...(values.add ? { measured: today } : {}), ...reading(ways, await turnsOf(model, holds, ways), holds), holds: alone[model] }];
 })));
@@ -270,15 +277,20 @@ if (values.add || gait) {
   // of the balance walk's is kept apart in it (`walks`), every other walk's and body's readings kept: it adds its bodies, or with
   // no `--add` stands for that gait's alone.
   const kept = readData(asset);
-  for (const field of ["legs", "setOff", "rest", "hz", "speeds", "ways", "rates", "senses", "turnings", "holds", "afters", "winds"])
+  for (const field of ["legs", "setOff", "rest", "hz", "speeds", "ways", "rates", "senses", "turnings", "afters", "winds"])
     if (JSON.stringify(kept[field]) !== JSON.stringify(envelope[field])) throw new Error(`the asset's ${field} is not this run's: ${JSON.stringify(kept[field])} against ${JSON.stringify(envelope[field])}`);
+  // Every thing held by some body of the asset: each body's own row says which were (`holds`).
+  envelope.holds = CARRIED.filter((one) => kept.holds.includes(one) || holds.includes(one));
+  // A body measured with some things held alone keeps its readings of the others, and the one over every thing if it has it.
+  const added = (before) => ({ ...before, ...(everything ? all : Object.fromEntries(Object.entries(all).map(([model, row]) =>
+    [model, { ...before?.[model], holds: { ...before?.[model]?.holds, ...Object.fromEntries(Object.entries(row.holds).map(([held, one]) => [held, { measured: today, ...one }])) } }]))) });
   if (gait) {
     const key = `walk/${gait.legs.variation}`, walked = kept.walks?.[key]?.variations;
-    const models = { ...(values.add ? walked?.[variation]?.models : {}), ...all };
-    Object.assign(envelope, { ...kept, walks: { ...kept.walks, [key]: { measured: today, variations: { ...walked, [variation]: { bodies: bodiesOf(models, modelSpec), models } } } } });
+    const models = values.add ? added(walked?.[variation]?.models) : all;
+    Object.assign(envelope, { ...kept, holds: envelope.holds, walks: { ...kept.walks, [key]: { measured: today, variations: { ...walked, [variation]: { bodies: bodiesOf(models, modelSpec), models } } } } });
   } else {
-    const models = { ...kept.variations?.[variation]?.models, ...all };
-    Object.assign(envelope, { ...kept, variations: { ...kept.variations, [variation]: { bodies: bodiesOf(models, modelSpec), models } } });
+    const models = added(kept.variations?.[variation]?.models);
+    Object.assign(envelope, { ...kept, holds: envelope.holds, variations: { ...kept.variations, [variation]: { bodies: bodiesOf(models, modelSpec), models } } });
   }
 }
 console.log(`${CORE_HARNESS}, ${hz} Hz; ${counts.played} trials played, ${counts.reused} kept, ${counts.skipped} not begun, in ${((Date.now() - started) / 1000).toFixed(0)} s`);

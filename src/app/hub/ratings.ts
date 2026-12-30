@@ -5,7 +5,7 @@
  */
 import { median } from "../../evaluation/stats.ts";
 import { bradleyTerry, ratingIntervals } from "../../evaluation/rating.ts";
-import { characterNamed, modelCharacter, modelHolding, type BodyModel } from "../../core/bodies/models.ts";
+import { characterNamed, modelCharacter, type BodyModel } from "../../core/bodies/models.ts";
 import type { MindConfig } from "../../minds/catalog/config.ts";
 import { DATA_VERSIONS, versioned } from "../../minds/catalog/versioned.ts";
 import { isOptionMind, optionsOf, strikeless, type OptionMindConfig } from "../../minds/option/assembly/config.ts";
@@ -13,7 +13,7 @@ import type { Loadout } from "../../core/bodies/items/carried.ts";
 import { randomStream, seedOf } from "../../core/math/random.ts";
 import { defaultMind, MINDS, partLookup, skillsFor } from "../catalog.ts";
 import {
-  boutRefusal, canonicalText, COMPUTE_METHOD, mindOf, variationsOf, warmTurns,
+  bodyHolding, boutRefusal, canonicalText, COMPUTE_METHOD, mindOf, variationsOf, warmTurns,
   type Configuration, type HubEvent, type Limp, type Tried,
 } from "./facts.ts";
 
@@ -385,14 +385,14 @@ function mindLabel(c: Configuration, loadout: Loadout): string {
 
 /**
  * **A fighter in words**, from the game's own names: its body's character (unless `body` is false),
- * its mind's (`mindLabel`), what it holds where its hands are not empty, the physique and attributes
+ * its mind's (`mindLabel`), what it holds where its hands are not empty, the front foot, physique and attributes
  * set, and the skills it holds beyond or lacks against its character's, among those offered.
  */
 export function describe(c: Configuration, { body = true } = {}): string {
   const model = c.body as BodyModel;
   const character = characterNamed(modelCharacter(model));
   const loadout = { left: c.loadout[0], right: c.loadout[1] } as Loadout;
-  const offers = skillsFor(modelHolding(model, loadout));
+  const offers = skillsFor(bodyHolding(c));
   const named = (entry: string) => {
     const [skill, variation] = entry.split("/");
     const offer = offers.find((o) => o.skill === skill);
@@ -405,6 +405,7 @@ export function describe(c: Configuration, { body = true } = {}): string {
     ...body ? [character.label] : [],
     mindLabel(c, loadout),
     ...c.loadout.every((hand) => hand === "empty") ? [] : [`holding ${c.loadout.join(" and ")}`],
+    ...c.front ? [`${c.front} foot forward`] : [],
     ...set(c.physique),
     ...set(c.attributes),
     // A skill its holding is not offered (a weapon's, in empty hands) is never used, and says nothing.

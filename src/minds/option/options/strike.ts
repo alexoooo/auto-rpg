@@ -22,6 +22,7 @@ import type { BodySense } from "../../../core/bodies/senses.ts";
 import { startOf } from "../situation/start.ts";
 import { threatened } from "../situation/reach-memory.ts";
 import type { Terms, TermSources } from "../contract/terms.ts";
+import { asMeasured, frontOf } from "../../../core/bodies/front.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import { claimsLegs } from "../../../skills/framework/intent.ts";
 import { hypot } from "../../../core/math/real.ts";
@@ -53,7 +54,7 @@ interface StrikeMeasure {
 /**
  * The measure (`StrikeMeasure`) of `action`, carried out by one of `executors`, thrown with its one
  * limb by a body of `spec` at `hz` whose mind looks `rate` times a second (its world's unless given) and
- * whose command is `delay` steps late, asked of `outcomes`.
+ * whose command is `delay` steps late, asked of `outcomes` with that limb as it was measured (`asMeasured`).
  */
 export const strikeMeasure = (
   { spec, outcomes, hz, rate = hz, delay, falls, strikes }:
@@ -62,7 +63,8 @@ export const strikeMeasure = (
   action: ActionConfig,
 ): StrikeMeasure => {
   const skill = { skill: strikeSkill(spec, executors, action), limb: action.effectors[0] ?? null };
-  const measured = measuredOn(spec, skill, { hz, reaction: null, rate, delay });
+  const limb = skill.limb === null ? null : asMeasured(frontOf(spec), skill.limb);
+  const measured = measuredOn(spec, { ...skill, limb }, { hz, reaction: null, rate, delay });
   const fitted = skill.limb === null ? null : strikes?.(skill.skill, skill.limb) ?? null;
   return { spec, measured, act: outcomes.act("strikes", measured), falls, fitted };
 };
