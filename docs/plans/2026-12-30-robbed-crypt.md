@@ -116,7 +116,7 @@ export const LAYOUTS = { cut, dug, blocks } satisfies Record<string, Layout>;
 that see the camp, and how often a seed was drawn again. It is opened for the owner and goes when the plan lands. Nothing waits on it: all three can be played after
 step 3.
 
-**Done when** seeds 0 to 199 of each layout give a map, at most 5 in 100 refused outright, and the fingerprint has a case `crypt layouts, robbed` that hashes
+**Done when** seeds 0 to 199 of each layout give a map, at most 5 in 100 refused outright, and the fingerprint has a case (`crypts, robbed` since step 3) that hashes
 seeds 0 to 99 of all three.
 
 ## Step 2: he explores a level of several areas to its end
@@ -142,11 +142,9 @@ row of columns is a wide opening with `column` obstacles 3 m apart.
 **Who waits where** is on the map, for this level alone:
 
 ```ts
-/** Where a foe waits: who it is, where it stands and what it faces. */
+/** One who waits at a spawn: his character, and the place he faces. */
 export interface Post {
   readonly character: string;
-  readonly attributes: AttributeOverrides;
-  readonly at: Point;
   readonly toward: Point;
 }
 ```
@@ -182,13 +180,14 @@ the same.
 | What | Change |
 | --- | --- |
 | A wall 2.8 m high hides the 4.8 m of floor behind it. `cutawayShader` (`reference-look.ts`) cuts the four sides of every room, which does for Halls and Blocks, but skips rock inside a room's bounds, as in Burrows | A wall piece with floor within 5 cells behind it is cut wherever it stands |
-| A wall cell has one face (`wallFaces`), and the area on its other side sees a plain back | A cell with floor on both sides is given a piece for each |
-| A torch, niche or banner on a wall that is cut would hang in the air | They go only where the wall has 2 cells of rock or more behind it. A banner today does not even ask whether there is a wall |
+| A wall cell has one face (`wallFaces`), and the area on its other side sees a plain back | None: the kit's walls are whole all round, and the back reads as a wall |
+| A torch, niche or banner on a wall that is cut would hang in the air | They go only where the wall hides no floor (`hidesFloor`). A banner today does not even ask whether there is a wall |
 | An area with no such wall has no light | A basket on the floor lights it, as in the camp |
 | A fire is in a niche or on a bracket, told by looking for a niche at its cell, and its shadows fall one way | A `TorchPlacement` says its kind: `niche`, `bracket` or `floor`. One on the floor stands at floor height and throws its light all round |
 
-A rule here follows a wall's recorded face and adds no draw, so the older crypts stay as they are. Their cases (`crypts, ...`, `cut-away, ...`) show it; the new word in a
-`TorchPlacement` is the one thing that moves `crypts, ...`.
+A rule here follows a wall's recorded face and adds no draw, so the older crypts are drawn as they were, but for one thing: the near walls of a notched corner, which stood
+whole before their floor, are now cut with the walls beside them. Two cases move, then: `cut-away, ...` for that, and `crypts, ...` for the new word in a
+`TorchPlacement`.
 
 **Look for**, in all three layouts, seeds 1 to 5: is the next area in sight from each; does a wall cut low look different from a thing he can see over; does the
 fire draw the eye; do the frame meter's steps/s keep up with real time. In a level this small every foe is within `WAKE_METRES` of the start, so all run at once.

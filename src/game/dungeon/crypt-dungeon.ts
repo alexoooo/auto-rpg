@@ -1,5 +1,5 @@
 import { isRefused, type Refused } from "../../core/refusal.ts";
-import { cryptFurniture, type CryptArchetype, type CryptRoomKind } from "./crypt-archetypes.ts";
+import { cryptFurniture, type ArrangedKind } from "./crypt-archetypes.ts";
 import { pickOf, shuffle, type Pick } from "./draws.ts";
 import { dressCryptMap, type CryptRoomPlan } from "./crypt-plan.ts";
 import { LEVEL } from "./level.ts";
@@ -42,7 +42,7 @@ const CRYPT_LAYOUT = Object.freeze({
 const ART_SALT = 0x63727970;
 
 /** Half a room's size in cells, along x and z. Every kind but the chapel draws each, x first. */
-function halfSize(kind: CryptRoomKind, pick: Pick): Point {
+function halfSize(kind: ArrangedKind, pick: Pick): Point {
   const { least, spread, chapel } = CRYPT_LAYOUT.half;
   switch (kind) {
     case "chapel": return chapel;
@@ -57,7 +57,7 @@ function halfSize(kind: CryptRoomKind, pick: Pick): Point {
 }
 
 /** Opens `room`'s cells in `floor`. A rootbound room keeps its corners as rock. */
-function carveRoom(floor: Uint8Array, room: Room, kind: CryptRoomKind): void {
+function carveRoom(floor: Uint8Array, room: Room, kind: ArrangedKind): void {
   for (let z = room.min.z; z <= room.max.z; z++) for (let x = room.min.x; x <= room.max.x; x++) {
     const fromCorner = Math.min(x - room.min.x, room.max.x - x) + Math.min(z - room.min.z, room.max.z - z);
     if (kind === "rootbound" && fromCorner < CRYPT_LAYOUT.cornerCut) continue;
@@ -124,9 +124,9 @@ export function generateCryptDungeon(seed: number): CryptRoomPlan | Refused {
   const { size, first, pitch, variants, companions } = CRYPT_LAYOUT;
 
   // The entrance is a guard room; the other three kinds are shuffled over the other three rooms.
-  const kinds: CryptRoomKind[] = ["burial", "chapel", "rootbound"];
+  const kinds: ArrangedKind[] = ["burial", "chapel", "rootbound"];
   shuffle(kinds, pick);
-  const archetypes: CryptArchetype[] = (["guard", ...kinds] as const)
+  const archetypes = (["guard", ...kinds] as const)
     .map((kind, room) => ({ room, kind, variant: pick(variants), turn: pick(2) * Math.PI }));
 
   const floor = new Uint8Array(size * size);

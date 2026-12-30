@@ -2,10 +2,14 @@ import type { DungeonObstacle, Room } from "./map.ts";
 import type { CryptPlacement } from "./crypt-plan.ts";
 import { CRYPT_FURNITURE, cryptFurnishing } from "../environment/furniture.ts";
 
-export type CryptRoomKind = "guard" | "burial" | "chapel" | "rootbound";
-export interface CryptArchetype {
+/** The kinds of room `cryptFurniture` arranges about their centres. */
+export type ArrangedKind = "guard" | "burial" | "chapel" | "rootbound";
+/** A camp is only in a building of small areas, whose furniture stands against its walls (`robbed/furnish.ts`). */
+export type CryptRoomKind = ArrangedKind | "camp";
+/** What a room is: its kind, and how that kind's arrangement is varied and turned. */
+export interface CryptArchetype<Kind extends CryptRoomKind = CryptRoomKind> {
   room: number;
-  kind: CryptRoomKind;
+  kind: Kind;
   variant: number;
   turn: number
 }
@@ -72,7 +76,9 @@ const arrangeRootbound: Arrange = (_variant, shift, _room, add) => {
 };
 
 /** A room's furniture: each piece as an obstacle of the map and as a placement of the art, sharing an id. */
-export function cryptFurniture(room: Room, type: CryptArchetype): { obstacles: DungeonObstacle[]; placements: CryptPlacement[] } {
+export function cryptFurniture(
+  room: Room, type: CryptArchetype<ArrangedKind>,
+): { obstacles: DungeonObstacle[]; placements: CryptPlacement[] } {
   const obstacles: DungeonObstacle[] = [];
   const placements: CryptPlacement[] = [];
   const mirror = type.turn === 0 ? 1 : -1;
@@ -125,6 +131,7 @@ interface CryptRoomLook {
 }
 /** Each kind of room's look, set by eye. */
 export const CRYPT_ROOM_LOOK: Readonly<Record<CryptRoomKind, CryptRoomLook>> = {
+  camp: {niches:.08,roots:0,scatter:.55,largeSlab:.18,damp:false,color:'#ff8f32',intensity:60,shadow:260,soil:[.3,.25,.19],strength:.6},
   guard: {niches:.08,roots:0,scatter:.55,largeSlab:.18,damp:false,color:'#ff8f32',intensity:60,shadow:260,soil:[.43,.35,.23],strength:.36},
   burial: {niches:.85,roots:.12,scatter:.3,largeSlab:.3,damp:false,color:'#ff9c4b',intensity:4,shadow:60,soil:[.32,.23,.18],strength:.55},
   chapel: {niches:.35,roots:.05,scatter:.15,largeSlab:.58,damp:false,color:'#ffe2ad',intensity:8,shadow:95,soil:[.43,.35,.23],strength:.36},

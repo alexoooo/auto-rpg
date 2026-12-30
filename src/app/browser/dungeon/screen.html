@@ -57,6 +57,7 @@
           <label><input type="radio" name="level" value="generated" checked /><span>Generated depths</span></label>
           <label><input type="radio" name="level" value="reference" /><span>The Rootbound Crypt</span></label>
           <label><input type="radio" name="level" value="random-crypt" /><span>Random Crypt</span></label>
+          <label><input type="radio" name="level" value="robbed-crypt" /><span>The Robbed Crypt</span></label>
         </fieldset>
         <fieldset id="companions" class="setup-choice"><legend>Companions</legend>
           <label><input type="radio" name="companions" value="0" checked /><span>None</span></label>
@@ -70,6 +71,7 @@
         <label class="field">Seed <input id="seed" type="text" inputmode="numeric" maxlength="10" /></label>
         <label class="field">Party <select id="party-commander"></select></label>
         <label class="field">Enemies <select id="enemy-commander"></select></label>
+        <label class="field" hidden>Layout <select id="dungeon-layout"><option value="cut">Halls</option><option value="dug">Burrows</option><option value="blocks">Blocks</option></select></label>
         <label class="field" hidden>Quality <select id="dungeon-quality"><option value="high">High</option><option value="reduced">Reduced</option></select></label>
       </div></details>
     </div>

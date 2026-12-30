@@ -1,5 +1,7 @@
 import { PlaybackSpeed } from "../ui/playback-speed.ts";
-import { isSeedText, randomSeed, scenarioOf, usesReferenceLook, type DungeonScenario, type DungeonSetup } from "./setup.ts";
+import { isSeedText, randomSeed, type DungeonSetup } from "./setup.ts";
+import { SCENARIOS, type DungeonScenario } from "./scenarios.ts";
+import type { LayoutName } from "../../../game/dungeon/robbed/robbed-crypt.ts";
 import { unhookConsole } from "../console-hook.ts";
 import { playerControls, type PlayerControls } from "../ui/player-controls.ts";
 import { isRefused, type Refused } from "../../../core/refusal.ts";
@@ -36,7 +38,7 @@ import { dresserFor, type Dresser } from "../render/dress.ts";
 import { GameAudio } from "../audio/game-audio.ts";
 import { EnemyHover } from "./hover.ts";
 import {
-  prepareDungeonCharacters, runMap,
+  prepareDungeonCharacters,
 } from "../../../game/dungeon/run.ts";
 import { RunView, TEAM_COLOURS, type ViewActor } from "./run-view.ts";
 import { openWorld, readPlayback } from "../worker/client.ts";
@@ -53,8 +55,7 @@ import { frameMeter, type FrameMeter } from "../ui/frame-meter.ts";
 import { dungeonStone, stoneQuery } from "./stone.ts";
 
 import type { CryptRoomPlan } from "../../../game/dungeon/crypt-plan.ts";
-import { generateCryptDungeon } from "../../../game/dungeon/crypt-dungeon.ts";
-import { referenceChamber, REFERENCE_ZOOM, REFERENCE_TORCHES } from "../../../game/dungeon/reference.ts";
+import { REFERENCE_TORCHES } from "../../../game/dungeon/reference.ts";
 import { cryptLook, dressReference, REFERENCE_LOOK, type ReferenceDressing, type ReferenceQuality } from "./reference-look.ts";
 import { need as find } from "../dom.ts";
 import type { ScreenContext } from "../ui/screen.ts";
@@ -87,7 +88,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
   const start = need<HTMLButtonElement>("start");
   const speed = new PlaybackSpeed();
   const partyList = need<HTMLOListElement>("party-list");
-  const { seedInput, choice, scenario, quality, partyCommander, enemyCommander, writeCommanders } = setup;
+  const { seedInput, writeLevel, quality, partyCommander, enemyCommander, writeCommanders } = setup;
   // Every camera but Side: it stands level and close beside the hero, where a room's wall is in its way.
   const cameras = CAMERA_MODES.filter(mode => mode !== "side");
   let view = readViewSettings(location.search, { view: "world", camera: "isometric", projection: "orthographic" }, cameras);
@@ -137,15 +138,14 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     /** What the start panel chose for the run. */
     roster: CryptRoster | null;
     selectedScenario: DungeonScenario;
+    selectedLayout: LayoutName;
     selectedQuality: ReferenceQuality;
-    /** Whether the scenario is drawn with the reference chamber's look. */
-    reference: boolean;
     /** Each side's Commander (`DungeonRunOptions.party`, `enemies`). */
     commanders: { party: CommanderConfig; enemies: CommanderConfig };
 
     /** The run on show and what was built for it; each is null between runs. */
     seed: number;
-    cryptPlan: CryptRoomPlan | undefined;
+    cryptPlan: CryptRoomPlan | null;
     scene: Scene | null;
     /** The run, its world in a worker (`RunView`). */
     run: RunView | null;
@@ -235,11 +235,11 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       party: null,
       roster: null,
       selectedScenario: "generated",
+      selectedLayout: "cut",
       selectedQuality: "high",
-      reference: false,
       commanders: { party: { kind: "follow-leader" }, enemies: { kind: "mob" } },
       seed: 0,
-      cryptPlan: undefined,
+      cryptPlan: null,
       scene: null,
       run: null,
       camera: null,
@@ -356,24 +356,23 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
 
   /** The scenario's opening frame and rendering scale. Camera modes belong to the shared View settings. */
   function cameraFor(page: DungeonPage): { zoom: number; scaling: number } {
-    const { reference } = page;
+    const { crypt, zoom } = SCENARIOS[page.selectedScenario];
     return {
-      // A random crypt is followed at the scale of a room, rather than fitted whole.
-      zoom: page.cryptPlan ? 5.2 : reference ? REFERENCE_ZOOM : 10,
-      scaling: reference && page.selectedQuality === "reduced" ? 1.4 : canvasScaling(),
+      zoom,
+      scaling: crypt && page.selectedQuality === "reduced" ? 1.4 : canvasScaling(),
     };
   }
 
   /** Replaces the run on show with one of `nextSeed`, in the scenario and with the party the start panel chose. */
   async function buildRun(page: DungeonPage, nextSeed: number, paint: () => Promise<void>): Promise<void | Refused> {
-    const { engine, audio, reference } = page;
+    const { engine, audio } = page;
+    const { crypt, make } = SCENARIOS[page.selectedScenario];
     const art = await loadArtAssets();
     page.signal.throwIfAborted();
     const seed = nextSeed >>> 0;
-    const cryptPlan = page.selectedScenario === "random-crypt" ? generateCryptDungeon(seed) : undefined;
-    if (cryptPlan && isRefused(cryptPlan)) return cryptPlan;
-    const layout = runMap({ seed, layout: cryptPlan?.map ?? (reference ? referenceChamber(seed) : undefined) });
-    if (isRefused(layout)) return layout;
+    const level = make(seed, page.selectedLayout);
+    if (isRefused(level)) return level;
+    const { map: layout, plan: cryptPlan } = level;
     const { fighters, looks } = rosterOn(layout, page.roster!);
     const prepared = prepareDungeonCharacters(CONTEXT, layout, fighters);
     if (isRefused(prepared)) return prepared;
@@ -439,7 +438,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       stillShown();
       made = new RunView(scene, link, {
         map: layout,
-        visuals: { ...dungeonStone(scene, stone.floor, stone.wall, browserTextures(art)), masonry: reference ? false : stone.masonry },
+        visuals: { ...dungeonStone(scene, stone.floor, stone.wall, browserTextures(art)), masonry: crypt ? false : stone.masonry },
         prepared,
         shade,
         dresser: ({ id }) => dressers.get(lookOf(id))!,
@@ -456,13 +455,13 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     run.pitch = pitch;
     // The look is page code no Node test loads, so the rule that it adds no collider is held here, where it runs.
     const solids = run.level.solids.length;
-    const torches = cryptPlan?.torches ?? (reference ? [...REFERENCE_TORCHES] : torchPlacements(run.map, seed));
+    const torches = cryptPlan?.torches ?? (crypt ? [...REFERENCE_TORCHES] : torchPlacements(run.map, seed));
     page.soundTorches = torches;
     const lighting = page.lighting = lightDungeon(scene, camera,
-      { map: run.map, torches, azimuth, profile: cryptPlan || reference ? CRYPT_LIGHT : GENERATED_LIGHT });
+      { map: run.map, torches, azimuth, profile: crypt ? CRYPT_LIGHT : GENERATED_LIGHT });
     run.level.sconces(torches);
-    if (!reference && stone.dressing) run.level.dress(dressingPlacements(run.map, seed, DRESSING, toward));
-    if (reference) {
+    if (!crypt && stone.dressing) run.level.dress(dressingPlacements(run.map, seed, DRESSING, toward));
+    if (crypt) {
       await paint();
       stillShown();
       page.referenceLook = await dressReference(scene, {
@@ -601,8 +600,8 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
         return;
       }
       page.roster = roster;
-      page.selectedScenario = scenarioOf(choice(scenario));
-      page.reference = usesReferenceLook(page.selectedScenario);
+      page.selectedScenario = setup.scenario;
+      page.selectedLayout = setup.layout;
       page.selectedQuality = quality.value === "reduced" ? "reduced" : "high";
       page.commanders = {
         party: kindOf(COMMANDERS, partyCommander.value)!.defaults,
@@ -613,13 +612,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       players.write(url.searchParams);
       writeCommanders(url);
       url.searchParams.set("seed", seedInput.value);
-      if (page.reference) {
-        url.searchParams.set("scene", page.selectedScenario);
-        url.searchParams.set("quality", page.selectedQuality);
-      } else {
-        url.searchParams.delete("scene");
-        url.searchParams.delete("quality");
-      }
+      writeLevel(url);
       context.replace(url);
       void launch(page, Number(seedInput.value));
     };

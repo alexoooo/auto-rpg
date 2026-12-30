@@ -13,6 +13,7 @@ import { createSenses, type SensesHub } from "../../core/world/senses.ts";
 import { watchBlows, type BlowWatch, type LandedBlow } from "../../combat/blows.ts";
 import { levelsOf, stirs, type LevelAsk, type LevelRule } from "../levels.ts";
 import { rulebook } from "../../combat/rulebook.ts";
+import { atan2 } from "../../core/math/real.ts";
 import { seedOf } from "../../core/math/random.ts";
 import { phaseOf } from "../../minds/seat/host.ts";
 import { cryptModel } from "./actors.ts";
@@ -79,9 +80,9 @@ export function runMap(options: Pick<DungeonRunOptions, "seed" | "layout">): Dun
   return isRefused(generated) ? generated : generated.map;
 }
 
-/** The character that waits at `map`'s `i`th spawn: its encounter's body's own, else its battle's, else the Skeleton. */
+/** The character that waits at `map`'s `i`th spawn: its post's, else its encounter's body's own, else its battle's, else the Skeleton. */
 export const spawnCharacter = (map: DungeonMap, i: number): string =>
-  modelCharacter(map.encounters?.[i]?.model ?? map.battle?.enemy.model ?? "skeleton");
+  map.posts?.[i]?.character ?? modelCharacter(map.encounters?.[i]?.model ?? map.battle?.enemy?.model ?? "skeleton");
 
 /** **Who a run fields**: the party, the hero first, and an enemy for each of its map's spawns, in their order. */
 export interface RunFighters {
@@ -97,7 +98,7 @@ export function defaultFighters(context: GameContext, map: DungeonMap, party: re
   const plain = (character: string) => plainFighter(context, character, map.battle?.loadout);
   return {
     party: party.map(plain),
-    enemies: map.spawns.map((_, i) => ({ ...plain(spawnCharacter(map, i)), attributes: map.battle?.enemy.attributes ?? {} })),
+    enemies: map.spawns.map((_, i) => ({ ...plain(spawnCharacter(map, i)), attributes: map.battle?.enemy?.attributes ?? {} })),
   };
 }
 
@@ -155,6 +156,8 @@ export interface DungeonActor {
   readonly target: DungeonActor | null;
   /** Where it was placed: where an enemy waits, and a party member's start. */
   readonly home: Point;
+  /** The way it faces as it is built, rad about y from +z. */
+  readonly heading: number;
   /** Its footprint's radius on the map, m (`cryptModel`). */
   readonly radius: number;
   /** Navigation feedback and geometric route from its selected Mind, where it exposes the role. */
@@ -214,6 +217,8 @@ export interface PreparedDungeonCharacters {
   /** Each participant's character and body, by its id. */
   readonly bodies: ReadonlyMap<string, MadeBody>;
   readonly homes: Map<string, Point>;
+  /** The way each one who waits at a post faces as he is built, rad about y from +z, by his id. */
+  readonly headings: ReadonlyMap<string, number>;
 }
 
 export function prepareDungeonCharacters(
@@ -248,6 +253,7 @@ export function prepareDungeonCharacters(
   if (geometryChanged(HERO_ID) && (!walkable(map, map.start, hero.radius, true) || !findPath(map, map.start, map.exit, hero.radius).length))
     return { refused: "Configured hero does not fit the dungeon's start or route to the exit." };
   const homes = new Map<string, Point>();
+  const headings = new Map<string, number>();
   const occupied = [{ ...map.start, radius: hero.radius }];
   const encounters = spawns.map((_, i) => placed(`enemy-${i}`));
   for (const [i, at] of spawns.entries()) {
@@ -257,6 +263,8 @@ export function prepareDungeonCharacters(
     const home = geometryChanged(id) ? configuredSpawn(map, at, info.radius, [...occupied, ...remaining]) : at;
     if (isRefused(home)) return home;
     homes.set(id, home);
+    const toward = map.posts?.[i]?.toward;
+    if (toward) headings.set(id, atan2(toward.x - home.x, toward.z - home.z));
     occupied.push({ ...home, radius: info.radius });
   }
   const partyTaken = [{ ...map.start, radius: hero.radius }];
@@ -268,7 +276,7 @@ export function prepareDungeonCharacters(
     partyTaken.push({ ...at, radius: info.radius });
     homes.set(id, at);
   }
-  return { participants, bodies, homes };
+  return { participants, bodies, homes, headings };
 }
 
 /** A constructed run consumes placements that pure admission has accepted. */
@@ -377,7 +385,7 @@ export class DungeonRun {
     const rule = options.levels ?? LEVELS;
     this.ahead = { ...rule, wake: rule.wake + AHEAD_METRES, company: rule.company + AHEAD_METRES };
     this.state.map = options.layout;
-    const { participants, bodies, homes } = options.prepared;
+    const { participants, bodies, homes, headings } = options.prepared;
     this.world = this.lifetime.own(createWorld(options.engine, options.minds ? { minds: options.minds } : {}));
     let completed = false;
     try {
@@ -430,7 +438,7 @@ export class DungeonRun {
           const id = this.fighter?.minded.report?.focus ?? null;
           return id === null || !namesFoe(run.given.get(this.id) ?? null, id) ? null : run.actors.find((other) => other.id === id) ?? null;
         },
-        get home() { return memory.home; }, radius: info.radius,
+        get home() { return memory.home; }, heading: headings.get(id) ?? 0, radius: info.radius,
         get navigation() { return this.fighter?.minded.report?.navigation ?? null; },
         get skills() { return (this.fighter?.minded as { readonly skills?: Skills } | undefined)?.skills ?? null; },
       };
@@ -462,7 +470,7 @@ export class DungeonRun {
    */
   private build(actor: DungeonActor): void {
     actor.fighter = enlist(this.world, {
-      id: actor.id, side: actor.side, spec: this.specOf(actor), at: [actor.home.x, 0, actor.home.z],
+      id: actor.id, side: actor.side, spec: this.specOf(actor), at: [actor.home.x, 0, actor.home.z], heading: actor.heading,
       rules: this.rules, senses: this.senses, out: () => !actor.alive,
       solids: () => this.level.sensedSolids,
       mind: actor.mind, catalog: this.context.catalog, name: `crypt ${actor.side}`, seed: seedOf(this.options.seed, actor.id),

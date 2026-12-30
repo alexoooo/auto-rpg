@@ -1,15 +1,15 @@
-import { characterNamed, CHARACTERS, modelCharacter } from "../../../core/bodies/models.ts";
+import { characterNamed, CHARACTERS } from "../../../core/bodies/models.ts";
 import type { Refused } from "../../../core/refusal.ts";
 import type { Appearance } from "../../../game/appearance/appearance.ts";
 import { HERO_CHARACTERS } from "../../../game/dungeon/actors.ts";
-import { ENCOUNTER_MODELS } from "../../../game/dungeon/encounters.ts";
-import type { DungeonBattle, DungeonMap } from "../../../game/dungeon/map.ts";
+import type { DungeonMap } from "../../../game/dungeon/map.ts";
 import { HERO_ID, MOST_COMPANIONS, partyIds, runParticipants, spawnCharacter, type RunFighters } from "../../../game/dungeon/run.ts";
 import type { Fighter } from "../../../game/fighter.ts";
 import { linkedCharacter, namesFighter } from "../../../game/fighter-link.ts";
 import { characterLoadout } from "../../../game/model-loadouts.ts";
 import { FIGHT_ENTRY } from "../../catalog.ts";
 import { readFighter } from "../setup.ts";
+import type { Terms } from "./scenarios.ts";
 import { playerPanel, type PlayerPanel } from "../ui/player-panel.ts";
 import { PlayerSetup } from "../ui/player-setup.ts";
 
@@ -66,7 +66,7 @@ interface Slot {
 export class RunPlayers {
   private readonly slots = new Map<string, Slot>();
   private readonly query: URLSearchParams;
-  readonly battle: DungeonBattle | null;
+  readonly terms: Terms;
   /** Why each Mind the address carries that could not be read could not. */
   readonly unread: string[] = [];
   private readonly holder: HTMLElement;
@@ -76,10 +76,10 @@ export class RunPlayers {
   private active: Slot[] = [];
   private selected = HERO_ID;
 
-  constructor(holder: HTMLElement, query: URLSearchParams, battle: DungeonBattle | null) {
+  constructor(holder: HTMLElement, query: URLSearchParams, terms: Terms) {
     this.holder = holder;
     this.query = query;
-    this.battle = battle;
+    this.terms = terms;
     this.buttons.className = "roster";
   }
 
@@ -87,8 +87,7 @@ export class RunPlayers {
   show(hero: string, companions: readonly string[]): void {
     this.party = [hero, ...companions].map((character, i) =>
       this.slot(PARTY[i]!, i === 0 ? "Hero" : `Companion ${i}`, character, HERO_CHARACTERS));
-    const waiting = (this.battle ? [this.battle.enemy.model] : ENCOUNTER_MODELS).map(modelCharacter);
-    this.enemies = new Map(waiting.map((character) => [character, this.slot(enemySlot(character), "Enemies", character,
+    this.enemies = new Map(this.terms.waiting.map((character) => [character, this.slot(enemySlot(character), "Enemies", character,
       CHARACTERS.filter((name) => characterNamed(name).model === characterNamed(character).model))]));
     const leader = this.party[0]!;
     if (leader.player.character !== hero) {
@@ -121,14 +120,14 @@ export class RunPlayers {
     const party = PARTY.includes(id);
     // A character the slot does not offer is not read at all, its hands and Mind with it.
     const query = offered.includes(linkedCharacter(this.query, id, character)) ? this.query : new URLSearchParams();
-    const linked = readFighter(query, id, { character, loadout: (name) => this.battle?.loadout ?? characterLoadout(name) });
+    const linked = readFighter(query, id, { character, loadout: (name) => this.terms.battle?.loadout ?? characterLoadout(name) });
     if (linked.unread) this.unread.push(linked.unread);
     const panel = playerPanel(label, offered, linked.character);
     // The hero already has a character picker above the roster.
     if (id === HERO_ID) panel.characterField.hidden = true;
     const player = new PlayerSetup(panel, linked, {
       entry: FIGHT_ENTRY, leads: () => party, warm: null, preview: null,
-      base: !party && this.battle ? this.battle.enemy.attributes : {},
+      base: party ? {} : this.terms.battle?.enemy?.attributes ?? {},
     });
     const button = document.createElement("button");
     const slot = { id, button, panel, player };

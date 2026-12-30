@@ -35,7 +35,14 @@ export interface DungeonBattle {
   readonly exitDoor: number;
   readonly loadout: Loadout;
   readonly party: CommanderConfig;
-  readonly enemy: { readonly model: BodyModel; readonly attributes: AttributeOverrides };
+  /** Whom every spawn is; null where the map says who waits at each (`DungeonMap.posts`). */
+  readonly enemy: { readonly model: BodyModel; readonly attributes: AttributeOverrides } | null;
+}
+
+/** One who waits at a spawn: his character, and the place he faces. */
+export interface Post {
+  readonly character: string;
+  readonly toward: Point;
 }
 
 export interface DungeonMap {
@@ -51,6 +58,8 @@ export interface DungeonMap {
   spawns: Point[];
   /** Per-spawn models where the level fields more than one kind of foe. */
   encounters?: readonly { readonly room: number; readonly model: BodyModel; readonly point: Point }[];
+  /** Who waits at each spawn, in their order; absent where the encounters or the battle say it, and all of them face +z. */
+  posts?: readonly Post[];
 }
 export const distance = (a: Point, b: Point): number => hypot(a.x - b.x, a.z - b.z);
 export const cellKey = (map: DungeonMap, p: Point): number => Math.round(p.z) * map.size + Math.round(p.x);
