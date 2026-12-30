@@ -97,6 +97,9 @@ From that short run's own observations, before any longer one:
 The bar is set against what the learner began as, which scores 55% on these starts (`GET /trainings/7055f35902`, the reading of no decisions): the starts drawn favour it.
 One seed goes 1 million decisions in 5.2 hours on the laptop's 8 lanes, so two seeds of 5 million do not fit.
 
+**The first run (`7055f35902`) does not answer this table.** Its best checkpoint scored 61%, at 1 million, and its last 42%, but each of its 15 turns began on the same seed and so played the same starts under the same noise.
+A turn now has starts and noise of its own, and the run is played again with nothing else changed. The one thing the table's second row changes is still to be used.
+
 **No more than 40 hours of the machine in all.** Past that it ends with what it has.
 
 ### 5. The answer

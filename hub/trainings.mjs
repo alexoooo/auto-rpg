@@ -4,7 +4,8 @@
  * training does not.
  *
  * A training is played in **turns** of about half an hour (`TURN_MINUTES`), each a job of its own on the hub's queue, so what
- * else was asked is played between two of them. A turn goes on from the last one's model. One stopped, or cut short with
+ * else was asked is played between two of them. A turn goes on from the last one's model, on bouts and noise of its own
+ * (`seedOf`): on one seed, each would play the same again. One stopped, or cut short with
  * its hub, loses what it played since that model was last kept, and goes on when asked (`goOn`, `resume`): started, the hub
  * trains nothing.
  *
@@ -32,6 +33,8 @@ const TURN_HOURS = 3;
 const KEEP = 500_000, STARTS = 100;
 /** The environments a worker plays. */
 const EACH = 4;
+/** More turns than a training has, so that no two seeds share one. */
+const MOST_TURNS = 1000;
 /** The trainer's settings a call may give, each a number. */
 const SETTINGS = Object.freeze(["gamma", "gae-lambda", "lr", "log-std", "rollout", "hidden", "batch"]);
 /** The reader of a policy, and the environment it reads: a mind's whose chooser learns. */
@@ -113,12 +116,13 @@ export class Trainings {
     mkdirSync(this.file(id, "readings"), { recursive: true });
     mkdirSync(this.file(id, "run"), { recursive: true });
     this.repo.git(["worktree", "add", "--detach", this.file(id, "tree"), commit]);
-    // The workers and the learner take turns, so the trainer's own threads run on the lanes its workers leave idle.
-    writeFileSync(this.file(id, "config.json"), JSON.stringify({ environment, workers: defaultLanes(), each: EACH, seed }));
-    this.write(id, { id, by, since, commit, environment, seed, decisions, keep, starts, trainer, state: "asked" });
+    this.write(id, { id, by, since, commit, environment, seed, decisions, keep, starts, trainer, turns: 0, state: "asked" });
     this.turn(id);
     return { status: 202, body: { training: this.shown(id), then: `GET /trainings/${id}` } };
   }
+
+  /** The seed of the first environment of `seed`'s turn `turn`, `playing` environments a turn: each has one no other turn has, nor another seed's. */
+  seedOf(seed, turn, playing) { return (seed * MOST_TURNS + turn) * playing; }
 
   /** Whether `more` names policies the training `id` has kept, nought among them, each with more starts than it was read on. */
   mayRead(id, more) {
@@ -192,11 +196,15 @@ export class Trainings {
 
   /** One turn: each policy kept and unread is read, what the learner began as the first of them, the network trained, and what that kept read. It gives what failed, or null. */
   async played(id, log) {
-    const { environment, decisions, keep, trainer } = this.read(id);
+    const { environment, seed, decisions, keep, trainer, turns = 0 } = this.read(id);
     const failed = await this.readAll(id, log);
     if (failed) return failed;
     const left = decisions - this.made(id);
     if (left > 0) {
+      const workers = defaultLanes();
+      this.write(id, { turns: turns + 1 });
+      // The workers and the learner take turns, so the trainer's own threads run on the lanes its workers leave idle.
+      writeFileSync(this.file(id, "config.json"), JSON.stringify({ environment, workers, each: EACH, seed: this.seedOf(seed, turns, workers * EACH) }));
       const run = this.file(id, "run"), flags = Object.entries(trainer).flatMap(([name, value]) => [`--${name}`, String(value)]);
       const args = ["research/run-train.py", "--config", this.file(id, "config.json"), "--output", run, "--steps", String(left), "--minutes", String(TURN_MINUTES),
         "--keep", String(keep), "--keywords", "score,margin,seconds", "--profile", ...existsSync(join(run, "model.zip")) ? ["--resume"] : [], ...flags];
