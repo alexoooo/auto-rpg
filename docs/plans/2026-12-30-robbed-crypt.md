@@ -55,8 +55,8 @@ The owner: "i want to have dozens of enemies in a level -- but there would be 5 
 - a group is at most 4, and no place on the floor is within the notice of more than 4;
 - at most one group walks about.
 
-**One man cannot beat dozens as they are.** He has 6 HP and it is not given back within a level. So as the foes grow in number they grow weaker, down to 1 HP and a poorer
-Mind, or he has companions. Step 6 reads both.
+**He goes alone, and he may well die.** The owner: "no companions, it's fine if he dies -- we'll work on the balance later". So no step here waits on how often he wins, and no
+number of foes or of HP is turned to change it.
 
 ## Rules for every step
 
@@ -197,18 +197,17 @@ With 4 foes that is 5 bodies, as many as are ever to fight. No more are added un
 **Done when** a Warrior with empty hands under the Level-clearer plays seeds 1 to 5 of each layout to an end, won or lost, with nobody stuck, and the fingerprint
 has a case `crypt fight, robbed` of 24 s.
 
-## Step 4: how hard it is
+## Step 4: no run gets stuck
 
-Nobody knows how four bandits of 2 HP do against him. He clears three skeletons of 2 HP in 23 starts of 23, but a bandit kicks and punches as he does.
+How often he wins is not asked. That every run comes to an end is.
 
-- The hub plays it: `POST /tasks/robbed { by, seeds, layout, hp?, foes? }`, in a new file `hub/robbed.mjs`, which stays: later steps ask it again. A start says whether
-  he won, how long he took, his life left, and the longest time with no damage dealt. The Rootbound starts the hub keeps go by the code they load, so step 2 and
-  step 3 have them played afresh when next asked. None is played for this plan.
-- 24 starts of `cut`, one Warrior alone, at most 8 lanes. The aim is 60 to 80 in 100 won with the Level-clearer alone. Turn, in this order: a bandit's HP (1 to 3),
-  then the number at the fire (2 to 4). At most four readings.
-- A start in which nobody is hurt for 60 s is a fault of the level or of how it is explored, and is mended here.
+- The hub plays it: `POST /tasks/robbed { by, seeds, layout, hp? }`, in a new file `hub/robbed.mjs`, which stays: later steps ask it again. A start says how it ended, how
+  long it took, which areas he saw, and the longest time with no damage dealt and no new floor seen. `hp` is the hero's own, so that he can be given enough to
+  live to the far end. The Rootbound starts the hub keeps go by the code they load, so step 2 and step 3 have them played afresh when next asked. None is played for this plan.
+- 8 starts of each layout, one Warrior with life to spare, at most 8 lanes.
+- 60 s with nobody hurt and no new floor seen is a fault of the level or of how it is explored, and is mended here.
 
-**Done when** the numbers are in the code, and this section says in one line what they read.
+**Done when** all 24 end in the way out, with none stuck.
 
 ## Step 5: what happened here
 
@@ -248,13 +247,12 @@ as `Orders.face`. The level names its enemies' Commander, as it does the party's
 **At the fire** three stand facing it. **On watch** one faces the way in. **On his rounds** one goes between two areas.
 
 **One who has noticed nothing is held** (step 4 of [the other plan](2026-12-30-many-foes.md)), so the level can now have many. The number of foes goes to 12 and then to 24, in groups of 1 to 4
-over more of the areas. At each, 24 starts are read with a bandit of 2 HP and of 1, and with one companion and none.
+over more of the areas. At each, the 24 starts of step 4 are played again, to find a run that sticks.
 
 **Look for**: can he walk round behind the camp and get a first blow in; does a camp that wakes come as a camp; does a foe who has not noticed him still raise his
 guard or step away. His Mind senses every body whatever his team knows. If it shows, his senses leave out whom his team has not noticed.
 
-**Done when** a run with the Mob plays the same to the bit as before this step, `--relay 127` holds with the Watch, and 24 starts of step 4 are read again. If he now wins
-over 80 in 100, a bandit is added at the fire.
+**Done when** a run with the Mob plays the same to the bit as before this step, `--relay 127` holds with the Watch, and at 24 foes no start of step 4 sticks.
 
 ## Step 7: the dead get up
 
@@ -279,7 +277,7 @@ wall: a body beside bones or a wall gets up badly (`docs/approaches.md`). They f
 **A sleeping bandit** is the same post with `known: true`: he lies by the fire, is seen for what he is, and can be struck first. One camp in three has one.
 
 **Done when** 20 of each, on bare floor, are up within 30 s in at least 16, read by the hub's `/tasks/robbed`. `--relay 127` holds with one lying, one stirring and
-one up. 24 starts are read again and the numbers of step 4 turned if need be. Whichever of the two misses the bar stays out of the default level, and this section says why.
+one up. The starts of step 4 are played again and none sticks. Whichever of the two misses the bar stays out of the default level, and this section says why.
 
 **Look for**: are they taken for bones until they move; is it plain, looking back, that they could have been seen; is getting up slow enough to be frightening and
 not so slow as to be funny.
@@ -310,9 +308,10 @@ Then [the crypt's art](../art/crypt.md) and [the architecture](../architecture.m
 
 ## Not in this plan
 
+- **How hard it is, and companions.** The balance is worked on later, once there is a level to balance.
 - **Bandits against the dead.** A run has two sides, and a Mind's foes are the other side. The best next thing after this plan.
 - **Big and quick bandits.** A body of another size plays the Warrior's strikes as measured on him. How they hold up is a reading for the hub.
-- **Thrown stones, captives, a roster of companions, rats at the food.** Each is a plan of its own.
+- **Thrown stones, captives, rats at the food.** Each is a plan of its own.
 - **Bandits with weapons.** The focus is on empty hands, and that is the owner's to change.
 
 ## What the owner may want to turn round
