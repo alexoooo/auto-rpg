@@ -1,5 +1,6 @@
 import { isRefused, type Refused } from "../../core/refusal.ts";
 import { cryptFurniture, type CryptArchetype, type CryptRoomKind } from "./crypt-archetypes.ts";
+import { pickOf, shuffle, type Pick } from "./draws.ts";
 import { dressCryptMap, type CryptRoomPlan } from "./crypt-plan.ts";
 import { LEVEL } from "./level.ts";
 import { distance, findPath, walkable, type DungeonMap, type Point, type Room } from "./map.ts";
@@ -39,17 +40,6 @@ const CRYPT_LAYOUT = Object.freeze({
 /** The decoration's stream is seeded with the layout's seed, these bits turned, so that neither stream's draws
  * move the other's. A numeric setting. */
 const ART_SALT = 0x63727970;
-
-/** A whole number from 0 up to, and not including, `n`, drawn from the layout's stream. */
-type Pick = (n: number) => number;
-
-/** Shuffles `items` in place: one draw an item, from the last down to the second. */
-function shuffle<T>(items: T[], pick: Pick): void {
-  for (let i = items.length - 1; i > 0; i--) {
-    const j = pick(i + 1);
-    [items[i], items[j]] = [items[j], items[i]];
-  }
-}
 
 /** Half a room's size in cells, along x and z. Every kind but the chapel draws each, x first. */
 function halfSize(kind: CryptRoomKind, pick: Pick): Point {
@@ -130,8 +120,7 @@ function encounter(map: DungeonMap, room: Room, pick: Pick): Point[] | Refused {
 
 /** Four chambers joined by a seeded spanning tree: three encounters beyond the entrance. */
 export function generateCryptDungeon(seed: number): CryptRoomPlan | Refused {
-  const random = mulberry32(seed);
-  const pick: Pick = n => Math.floor(random() * n);
+  const pick = pickOf(seed);
   const { size, first, pitch, variants, companions } = CRYPT_LAYOUT;
 
   // The entrance is a guard room; the other three kinds are shuffled over the other three rooms.

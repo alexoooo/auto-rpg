@@ -88,6 +88,7 @@ import { BODY_MODELS, HUMANOID_MODELS, modelCharacter, modelSpec } from "../src/
 import { runMap } from "../src/game/dungeon/run.ts";
 import { createMind } from "../src/minds/seat/create-mind.ts";
 import { generateCryptDungeon } from "../src/game/dungeon/crypt-dungeon.ts";
+import { LAYOUTS, robbedShell } from "../src/game/dungeon/robbed/robbed-crypt.ts";
 import { CryptWeathering } from "../src/app/browser/dungeon/crypt-weathering.ts";
 import { generateLevel } from "../src/game/dungeon/level.ts";
 import { referenceChamber } from "../src/game/dungeon/reference.ts";
@@ -496,6 +497,13 @@ function crypts(seeds) {
   return digestOf(hash);
 }
 
+/** Every building each layout of the Robbed Crypt makes of `seeds`, whole. */
+function robbedShells(seeds) {
+  const hash = createHash("sha256");
+  for (const layout of Object.keys(LAYOUTS)) for (const seed of seeds) hash.update(written(admitted(robbedShell(seed, layout))));
+  return digestOf(hash);
+}
+
 /** Every level the game's generator makes of `seeds`, whole. */
 function levels(seeds) {
   const hash = createHash("sha256");
@@ -821,6 +829,7 @@ const CASES = [
   ...["man", "woman"].flatMap((model) => [
     { name: `lab run, circle, ${model}`, run: () => labRun(model) },
   ]),
+  { name: "crypt layouts, robbed", run: () => robbedShells(range(100)) },
   { name: "crypts, seeds 0-99 and 2124530852", run: () => crypts([...range(100), 2124530852]) },
   { name: "levels, seeds 0-19", run: () => levels(range(20)) },
   ...range(8).map((i) => i + 1).map((seed) => ({ name: `sight, crypt ${seed}`, run: () => sight(seed) })),
