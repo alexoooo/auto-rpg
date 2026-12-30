@@ -82,7 +82,7 @@ export class RunView {
   selected: ReadonlySet<string> = new Set();
   /** The bodies the page looks at (`look`), by id, as the run last said. */
   looked: ReadonlyMap<string, LookedNews> = new Map();
-  /** The air of each body the party sees, as the run last said. */
+  /** The air of the bodies the party sees, as the run last said. */
   air: CryptNews["air"] = [];
   /** Why the run's worker failed, or null while it has not. */
   fault: string | null = null;

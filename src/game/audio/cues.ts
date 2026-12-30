@@ -4,10 +4,12 @@ import { carriedBy, type Substance } from "../../core/bodies/spec/body.ts";
 import { exp, hypot, square } from "../../core/math/real.ts";
 
 /**
- * What can be heard: a foot landing (`boot`, `paw` a bare one, `boneFoot`); a body landing (`fall`); a blow on flesh,
- * bone, wood or metal; worn armour shaken; and what a blow takes off, of flesh (`gore`) or of bone (`bones`).
+ * What can be heard: a foot landing (`boot`, `paw` a bare one, `boneFoot`); a body landing, of flesh (`fall`) or of bone
+ * (`boneFall`); a blow on flesh, bone, wood or metal; worn armour shaken; and what a blow takes off, of flesh (`gore`) or
+ * of bone (`bones`).
  */
-export type SoundKind = "boot" | "paw" | "boneFoot" | "fall" | "flesh" | "bone" | "wood" | "metal" | "armour" | "gore" | "bones";
+export type SoundKind =
+  | "boot" | "paw" | "boneFoot" | "fall" | "boneFall" | "flesh" | "bone" | "wood" | "metal" | "armour" | "gore" | "bones";
 export interface SoundPoint {
   x: number;
   z: number
@@ -36,10 +38,10 @@ export interface Meeting {
 const CUE = Object.freeze({ joules: 60, floor: .0125 });
 
 /**
- * The air a body cuts: a thing is heard to swing while it moves faster than `from`, m/s, over what a walk or the Run moves;
- * and as loud as its speed's square, up to `full`, a hard punch.
+ * The air a body cuts: a thing is heard to swing while it moves past its body faster than `from`, m/s, over what a walk moves a
+ * foot; and as loud as its speed's square, up to `full`, a hard blow.
  */
-const SWISH = Object.freeze({ from: 8, full: 14 });
+const SWISH = Object.freeze({ from: 6, full: 12 });
 
 /**
  * The inbox's bounds, numeric settings that keep a fast simulation from flooding the audio clock: a
@@ -64,7 +66,7 @@ const SOFTNESS: readonly Substance[] = Object.freeze(["flesh", "bone", "wood", "
 function soundOf(softer: Substance, harder: Substance): SoundKind {
   switch (softer) {
     case "flesh": return harder === "stone" ? "fall" : "flesh";
-    case "bone":
+    case "bone": return harder === "stone" ? "boneFall" : "bone";
     case "wood":
     case "metal": return softer;
     case "stone": throw new Error("stone on stone makes no sound");
@@ -103,7 +105,7 @@ export function impactCue(key: string, kinds: readonly SoundKind[], met: Meeting
   return { key, kinds, strength: Math.min(1, strength), kg: met.kg, point: { x: point.x, z: point.z } };
 }
 
-/** How loud a body whose fastest point moves at `speed`, m/s, cuts the air, from 0 to 1 (`SWISH`). */
+/** How loud a thing whose fastest point moves past its body at `speed`, m/s, cuts the air, from 0 to 1 (`SWISH`). */
 export function swishStrength(speed: number): number {
   return speed > SWISH.from ? Math.min(1, square(speed / SWISH.full)) : 0;
 }

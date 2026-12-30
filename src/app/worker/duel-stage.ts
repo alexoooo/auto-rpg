@@ -1,4 +1,3 @@
-import { Vector3 } from "../../core/math/vector.ts";
 import type { EngineName } from "../../core/physics/engines.ts";
 import type { PlayerLead } from "../../game/player-input.ts";
 import type { GroundPoint } from "../../skills/framework/movement.ts";
@@ -108,8 +107,8 @@ export interface DuelNews {
   readonly sides: Readonly<Record<Side, SideNews>>;
   /** What was heard since the last news: its touches (`hearTouches`) and what blows took off (`debrisCues`). */
   readonly cues: readonly SoundCue[];
-  /** Each side's air now (`airOf`), and where it is. */
-  readonly air: readonly (Air & { readonly side: Side; readonly at: Vec3 })[];
+  /** The two bodies' air now (`airOf`). */
+  readonly air: readonly Air[];
   /** What the trial's overlays drew since the last news (`trialTrace`). */
   readonly trace: TrialTrace | null;
 }
@@ -172,8 +171,7 @@ export async function duelStage(
     const hits = damageCues(() => duel.blows, world.time);
     const sides = SIDES.map((side) => ({ id: side, built: duel.duelists[side].built }));
     scope.own(hearTouches(world, sides, (cue) => { cues.push(cue); }));
-    const airs = SIDES.map((side) => ({ side, air: airOf(duel.duelists[side].built) }));
-    const airAt = new Vector3();
+    const airs = sides.map(airOf);
     const trace = scope.own(start.traced ? trialTrace(duel) : null);
     duel.play(start.tape);
     const leadSide = (side: Side | null): LedSide | null => side && ledSide(duel, side);
@@ -259,10 +257,6 @@ export async function duelStage(
       },
       frame: (into) => packFrame(bodies, into ?? new Float64Array(length), state.taken / world.hz, state.taken),
       news() {
-        const air = airs.map(({ side, air }) => {
-          const moved = air(airAt);
-          return { side, ...moved, at: [airAt.x, airAt.y, airAt.z] as Vec3 };
-        });
         const news: DuelNews = {
           clock: duel.clock,
           start: duel.state.start,
@@ -271,7 +265,7 @@ export async function duelStage(
           choosing: state.choosing,
           sides: { left: sideNews("left"), right: sideNews("right") },
           cues: cues.splice(0),
-          air,
+          air: airs.flatMap((air) => air()),
           trace: trace?.take() ?? null,
         };
         const held = state.choosing;

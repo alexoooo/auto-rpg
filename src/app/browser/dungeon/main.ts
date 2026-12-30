@@ -273,7 +273,8 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     if (run.status !== "playing") value = true;
     page.paused = value;
     if (value) run.play(false);
-    page.audio.setActive(!value && run.status === "playing");
+    // A run that has ended is still heard: the blow that ended it, and the crypt after.
+    page.audio.setActive(!value || run.status !== "playing");
     page.controls?.reset();
     run.lead = { keys: null, walk: false };
     need("pause-panel").hidden = !value;
@@ -898,7 +899,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       run.play(!page.paused && playing());
       meter.world(run.received(), !page.paused && playing() ? run.speed : 0);
       if (!page.paused && playing()) {
-        for (const { id, at, ...air } of run.air) audio.swish(id, air, at);
+        for (const air of run.air) audio.swish(air);
         if (view.view === "world") page.lighting?.burn(seconds);
       }
       run.pose(run.between(performance.now()));

@@ -1,6 +1,6 @@
-import { Vector3 } from "../../../core/math/vector.ts";
+import type { Vector3 } from "../../../core/math/vector.ts";
 import { airOf, hearTouches, type Air } from "../../../game/audio/body-sounds.ts";
-import { impactCue, soundsOf, substanceOf, type SoundCue, type SoundPoint } from "../../../game/audio/cues.ts";
+import { impactCue, soundsOf, substanceOf, type SoundCue } from "../../../game/audio/cues.ts";
 import type { CommandedBody } from "../../../minds/seat/hosted-body.ts";
 import type { BuiltBody, BuiltSegment } from "../../../core/bodies/build/build-body.ts";
 import { contactMass } from "../../../core/bodies/build/contact-mass.ts";
@@ -24,15 +24,15 @@ import { CATCH_UP_MS } from "../../../game/lab/player.ts";
 export interface SoundLog {
   /** `cue` sounded at `time`, s. */
   note(time: number, cue: SoundCue): void;
-  /** The body's air at `time` (`airOf`), and where it is. */
-  air(time: number, air: Air, at: SoundPoint): void;
+  /** The body's air at `time` (`airOf`). */
+  air(time: number, air: readonly Air[]): void;
   /**
    * What is heard as the time shown goes from `last` to `now`: the cues noted after `last`, and
    * after `now` less what one page frame plays (`CATCH_UP_MS`), up to `now`. None going back.
    */
   passed(last: number, now: number): readonly SoundCue[];
-  /** The air at `time`, or null if that step's is not held. */
-  airAt(time: number): { readonly air: Air; readonly at: SoundPoint } | null;
+  /** The air at `time`; none if that step's is not held. */
+  airAt(time: number): readonly Air[];
 }
 
 /** The cues a log holds, the latest: a numeric setting, many times what the longest recording sounds of. */
@@ -44,21 +44,17 @@ export function createSoundLog(dt: number, seconds: number): SoundLog {
   const slots = Math.round(seconds / dt);
   // The air's ring: a step's slot is its step's number, and holds its time, so one rolled past reads as not held.
   const times = new Float64Array(slots).fill(NaN);
-  const airs: (Air | undefined)[] = new Array(slots);
-  const xs = new Float64Array(slots);
-  const zs = new Float64Array(slots);
+  const airs: (readonly Air[] | undefined)[] = new Array(slots);
   const slotOf = (time: number): number => ((Math.round(time / dt) % slots) + slots) % slots;
   return {
     note(time, cue) {
       cues.push({ time, cue });
       if (cues.length > CAPACITY) cues.shift();
     },
-    air(time, air, at) {
+    air(time, air) {
       const slot = slotOf(time);
       times[slot] = time;
       airs[slot] = air;
-      xs[slot] = at.x;
-      zs[slot] = at.z;
     },
     passed(last, now) {
       const from = Math.max(last, now - CATCH_UP_MS / 1000);
@@ -66,13 +62,13 @@ export function createSoundLog(dt: number, seconds: number): SoundLog {
     },
     airAt(time) {
       const slot = slotOf(time);
-      return Math.abs(times[slot]! - time) < dt / 2 ? { air: airs[slot]!, at: { x: xs[slot]!, z: zs[slot]! } } : null;
+      return Math.abs(times[slot]! - time) < dt / 2 ? airs[slot]! : [];
     },
   };
 }
 
 /** What the lab's body is keyed by in a cue, and its air by. */
-export const LAB_BODY = "body";
+const LAB_BODY = "body";
 
 /** What a body a scenario puts beside the lab's is keyed by. */
 const LAB_OTHER = "other";
@@ -95,9 +91,8 @@ export function logSounds(world: World, body: CommandedBody, log: SoundLog): Sou
   const heard = (cue: SoundCue | null): void => { if (cue) log.note(body.commanded.view.time, cue); };
   const own = { id: LAB_BODY, built: body.built };
   const touches = hearTouches(world, [own], heard);
-  const air = airOf(body.built);
-  const at = new Vector3();
-  const airing = world.afterStep(() => log.air(body.commanded.view.time, air(at), at));
+  const air = airOf(own);
+  const airing = world.afterStep(() => log.air(body.commanded.view.time, air()));
   return { heard, hears: (built) => hearTouches(world, [{ id: LAB_OTHER, built }], heard, [own]), dispose() {
     touches.dispose();
     airing.dispose();

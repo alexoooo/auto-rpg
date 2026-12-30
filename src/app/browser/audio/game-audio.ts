@@ -6,10 +6,10 @@ import { VolumeControl } from "./volume-control.ts";
 
 /** A playing sound: its nodes, and the gain it was played at. */
 type Voice = { source: AudioBufferSourceNode; filter: BiquadFilterNode; gain: GainNode; pan: StereoPannerNode; level: number };
-/** A body's air: what the page last gave of it, whether it was cutting the air then, and its last swing. */
-type Moving = { air: Air; point: SoundPoint; given: boolean; cutting: boolean; swing: Swing | null };
-/** A swing: its voice, the most air it has cut, and what its pitch is drawn as. */
-type Swing = { voice: Voice; most: number; readonly vary: number };
+/** A swing under way: its air as the page last gave it, when that was, ms, and its sound; none where there was no room. */
+type Swing = { air: Air; given: number; sound: SwingSound | null };
+/** A swing's sound: its voice, the most air it has cut, and what its pitch is drawn as. */
+type SwingSound = { readonly voice: Voice; most: number; readonly vary: number };
 /**
  * The mix, set by ear. A gain is a share of full scale; a time is in seconds unless
  * it says ms.
@@ -36,9 +36,11 @@ const MIX = Object.freeze({
    * `least` and a draw of up to `spread` more. */
   drip: { gain: .3, pan: .8, first: { least: 4000, spread: 5000 }, next: { least: 5000, spread: 8000 } },
   /** A swing (`GameAudio.swish`): its gain is `gain` times the most air it has cut, and its recording is played at a rate that
-   * climbs with that from `slow` to `fast`; the thinner the thing, the higher. Both follow with the time constant `seconds`. */
+   * climbs with that from `slow` to `fast`; the thinner the thing, the higher. A thing of more than `kg` is as much larger as
+   * the cube root of its mass, within `least` and `most`: it is that much louder, and lower. All follow with the time constant
+   * `seconds`. One that slows and is fast again within `lapse` ms is one swing. */
   swing: {
-    gain: 1.7, seconds: .015,
+    gain: 1.2, seconds: .015, lapse: 80, size: { kg: .5, least: .8, most: 1.5 },
     rates: {
       flesh: { slow: .85, fast: 1.3 }, bone: { slow: .9, fast: 1.4 }, wood: { slow: .85, fast: 1.3 },
       metal: { slow: 1, fast: 1.6 }, stone: { slow: .85, fast: 1.3 },
@@ -50,7 +52,7 @@ const MIX = Object.freeze({
   impact: {
     floor: .27, perStrength: .96,
     shares: {
-      boot: .85, paw: 1, boneFoot: 1, fall: 1, flesh: 1.3, bone: .8, wood: 1, metal: .9, armour: .12, gore: .6, bones: .6,
+      boot: .85, paw: 1, boneFoot: 1, fall: 1, boneFall: 1.3, flesh: 1.8, bone: .7, wood: 1, metal: .9, armour: .05, gore: .6, bones: .6,
     } satisfies Record<SoundKind, number>,
   },
   /** What tells one touch from the next of its kind: a draw of up to this share either way of its gain, and of its pitch. */
@@ -78,8 +80,8 @@ export class GameAudio {
   private readonly unplayed = new Map<readonly string[], string[]>();
   private voices = new Set<Voice>();
   private ambience: Voice[] = [];
-  /** Each body's air, by its key. */
-  private airs = new Map<string, Moving>();
+  /** The swings under way, by their key. */
+  private swings = new Map<string, Swing>();
   private inbox = new CueInbox();
   private active = false;
   private disposed = false;
@@ -185,14 +187,11 @@ export class GameAudio {
     if (cue && this.ready()) this.inbox.add(cue, performance.now());
   }
   /**
-   * The air of the body `key` this frame (`airOf`), and where that is. A swing begins as the body's fastest point comes to cut
-   * the air (`swishStrength`), and its sound follows that point until its recording ends. A body the next `update` is not
-   * given falls silent.
+   * An extremity cutting the air this frame (`airOf`). Its swing begins with the first frame that gives it, its sound follows it,
+   * and rings out once none does.
    */
-  swish(key: string, air: Air, point: SoundPoint): void {
-    if (!this.ready()) return;
-    const moving = this.airs.get(key);
-    this.airs.set(key, { cutting: false, swing: null, ...moving, air, point: { x: point.x, z: point.z }, given: true });
+  swish(air: Air): void {
+    if (this.ready()) this.swings.set(air.key, { sound: null, ...this.swings.get(air.key), air, given: performance.now() });
   }
   private ready(): boolean { return this.active && this.volume.level > 0 && this.context?.state === "running"; }
   setView(listener: SoundPoint, toward: SoundPoint, torches: readonly SoundPoint[] = []): void {
@@ -211,7 +210,7 @@ export class GameAudio {
     }
     const now = performance.now();
     for (const cue of this.inbox.drain(now)) this.impact(cue);
-    for (const [key, moving] of this.airs) this.swing(key, moving);
+    for (const [key, swing] of this.swings) this.swing(key, swing, now);
     if (!this.dungeon) return;
     if (!this.recordings) return;
     if (!this.ambience.length) {
@@ -238,31 +237,31 @@ export class GameAudio {
       this.nextDrip = now + MIX.drip.next.least + this.random() * MIX.drip.next.spread;
     }
   }
-  /** Follows the swing of the body `key`, and begins it one as it comes to cut the air. */
-  private swing(key: string, moving: Moving): void {
-    const { air, point, given } = moving;
-    if (!given || !this.recordings) {
-      if (moving.swing) this.stop(moving.swing.voice);
-      this.airs.delete(key);
+  /** Begins the sound of `swing`, or follows it as last given; and lets go of one given no more. */
+  private swing(key: string, swing: Swing, now: number): void {
+    const { air, given } = swing;
+    if (now - given > MIX.swing.lapse) {
+      this.swings.delete(key);
       return;
     }
-    moving.given = false;
+    if (!this.recordings) return;
     const strength = swishStrength(air.speed);
-    const { slow, fast } = MIX.swing.rates[air.thing];
-    const place = soundPlacement(point, { listener: this.listener, toward: this.toward, dungeon: this.dungeon });
-    if (strength > 0 && !moving.cutting && this.makeRoom(strength * MIX.swing.gain * place.gain)) {
-      const voice = this.voice(this.recordings.get(this.take(SWINGS))!, { level: 0, pan: place.pan, rate: slow });
-      moving.swing = { voice, most: 0, vary: this.vary(MIX.vary.rate) };
+    const { gain, seconds, rates, size: { kg, least, most } } = MIX.swing;
+    const { slow, fast } = rates[air.thing];
+    const size = Math.max(least, Math.min(most, Math.cbrt(air.kg / kg)));
+    const place = soundPlacement(air.at, { listener: this.listener, toward: this.toward, dungeon: this.dungeon });
+    if (!swing.sound) {
+      if (!this.makeRoom(strength * size * gain * place.gain)) return;
+      const voice = this.voice(this.recordings.get(this.take(SWINGS))!, { level: 0, pan: place.pan, rate: slow / size });
+      swing.sound = { voice, most: 0, vary: this.vary(MIX.vary.rate) };
       this.shoot(voice);
     }
-    moving.cutting = strength > 0;
-    const { swing } = moving;
-    if (!swing) return;
-    swing.most = Math.max(swing.most, strength);
-    swing.voice.level = swing.most * MIX.swing.gain * place.gain;
+    const { sound } = swing;
+    sound.most = Math.max(sound.most, strength);
+    sound.voice.level = sound.most * size * gain * place.gain;
     const at = this.context!.currentTime;
-    swing.voice.gain.gain.setTargetAtTime(swing.voice.level, at, MIX.swing.seconds);
-    swing.voice.source.playbackRate.setTargetAtTime(slow * (fast / slow) ** swing.most * swing.vary, at, MIX.swing.seconds);
+    sound.voice.gain.gain.setTargetAtTime(sound.voice.level, at, seconds);
+    sound.voice.source.playbackRate.setTargetAtTime(slow * (fast / slow) ** sound.most * sound.vary / size, at, seconds);
   }
   /** Plays `cue`: a recording of each layer of each sound it is of, as loud, as low and as bright as the touch was. */
   private impact(cue: SoundCue): void {
@@ -360,7 +359,7 @@ export class GameAudio {
     for (const voice of [...this.voices, ...this.ambience]) this.stop(voice);
     this.voices.clear();
     this.ambience = [];
-    this.airs.clear();
+    this.swings.clear();
   }
   dispose(): void {
     if (this.disposed) return;

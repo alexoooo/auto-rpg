@@ -2,7 +2,6 @@ import { PlaybackSpeed } from "../ui/playback-speed.ts";
 import { Engine } from "@babylonjs/core/Engines/engine.js";
 // `scene.createPickingRay` is this module's patch: without it the build compiles and the ray is missing.
 import "@babylonjs/core/Culling/ray.js";
-import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { HUMAN_HASTE, hasteText } from "../../../core/bodies/human/attributes.ts";
 import type { SkeletonArt } from "../../../core/bodies/human/skeleton-art.ts";
 import { CHARACTERS, characterNamed, type BodyModel } from "../../../core/bodies/models.ts";
@@ -83,9 +82,9 @@ import { arenaViewSearch, cameraFocuses, normalizeArenaView, readArenaView, type
  * pause on choice, the bout holds at the step where their side has a new one (`choiceWatch`), so a
  * bout plays turn by turn, its orders on its tape.
  *
- * The bout is heard until its verdict: each body's touches and its air
- * (`src/game/audio/body-sounds.ts`), and what a blow takes off (`debrisCues`). The verdict silences
- * it with the cues not played yet, so what decides the bout is not heard.
+ * The bout is heard for as long as it plays, its verdict's aftermath with it, so the blow that
+ * decides it is heard and the fall after it: each body's touches and its air
+ * (`src/game/audio/body-sounds.ts`), and what a blow takes off (`debrisCues`).
  *
  * Setup owns `#curtain`, pause owns `#pause-menu`, the verdict is `#bout-end`.
  *
@@ -222,8 +221,6 @@ class ArenaPage {
   private shownTime = 0;
   /** Whether the next frame drawn is the first after a pause in drawing: it takes no time. */
   private firstFrame = true;
-  /** Where a body's air is heard, written again for each. */
-  private readonly airAt = new Vector3();
 
   constructor(context: ScreenContext, entry: Contenders | null, world: ArenaWorld, reel: PlayedReel | null) {
     this.context = context;
@@ -539,7 +536,7 @@ class ArenaPage {
     this.hud.showChoosing(this.choosing);
     this.hud.frame.pauseButton.hidden = !this.bout || decided;
     this.hud.frame.showPaused(this.paused);
-    this.audio.setActive(!this.paused && this.bout !== null && !decided);
+    this.audio.setActive(!this.paused && this.bout !== null);
     this.sync();
     this.requestFrame();
   }
@@ -987,7 +984,6 @@ class ArenaPage {
     const decided = verdict ? `${verdict.winner ? `${this.matchupLabel(verdict.winner)} ` : ""}${endingText(verdict.ending)} · ` : "";
     this.need("bout-ending").textContent = `${trial.condition} · ${decided}${news.clock.toFixed(1)} s`;
     this.show("bout-end", true);
-    this.audio.setActive(false);
     this.hud.frame.pauseButton.hidden = true;
     if (reel.auto && !last) this.playNextSoon(reel);
   }
@@ -1001,7 +997,6 @@ class ArenaPage {
     this.need("bout-verdict").textContent = winner ? `${ARENA_SIDES[winner].label} wins${winner === this.you ? " (you)" : ""}` : "Draw";
     this.need("bout-ending").textContent = `${winner ? `${this.matchupLabel(winner)} ` : ""}${endingText(ending)} · ${time.toFixed(1)} s`;
     this.show("bout-end", true);
-    this.audio.setActive(false);
     this.context.music.play("calm");
   }
 
@@ -1057,7 +1052,7 @@ class ArenaPage {
     this.pose(still ? { from: newest, to: newest, share: 1 } : link.between(now));
     if (this.running && !news?.verdict && !news?.done) this.arena.drawing?.sample(this.shownTime, this.speed.scale, received.ms, now);
     if (still || !bout.news) return;
-    for (const { side, at, ...air } of bout.news.air) this.audio.swish(side, air, this.airAt.set(at[0], at[1], at[2]));
+    for (const air of bout.news.air) this.audio.swish(air);
   }
 
   /** Takes `steps` steps in the worker, then draws the newest, as a hidden tab needs. */

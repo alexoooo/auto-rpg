@@ -11,7 +11,7 @@ import { attachment, type ReadSegment } from "../../core/bodies/read-body.ts";
 import type { Vec3 } from "../../core/quantity.ts";
 import type { GameContext } from "../../game/context.ts";
 import type { Air } from "../../game/audio/body-sounds.ts";
-import { debrisCues, type SoundCue, type SoundPoint } from "../../game/audio/cues.ts";
+import { debrisCues, type SoundCue } from "../../game/audio/cues.ts";
 import { hearRun } from "../../game/dungeon/hearing.ts";
 import { cellKey, type DungeonMap } from "../../game/dungeon/map.ts";
 import { DungeonRun, prepareDungeonCharacters, type DungeonActor, type RunFighters, type RunStatus } from "../../game/dungeon/run.ts";
@@ -105,8 +105,8 @@ export interface CryptNews {
   readonly visible: readonly number[] | null;
   /** What was heard where the party sees since the last news (`hearRun`, `debrisCues`). */
   readonly cues: readonly SoundCue[];
-  /** The air of each body the party sees now (`RunHearing.airs`). */
-  readonly air: readonly (Air & { readonly id: string; readonly at: SoundPoint })[];
+  /** The air of the bodies the party sees now (`RunHearing.airs`). */
+  readonly air: readonly Air[];
   /**
    * The bodies the page looks at that are built, as the HUD refreshes them: `LOOKED_HZ` times a
    * second and at once after a look; absent between.
@@ -259,10 +259,8 @@ export async function cryptStage(
       explored = run.explored.size;
       const seen = run.visible === visible ? null : [...run.visible];
       visible = run.visible;
-      const air: (Air & { id: string; at: SoundPoint })[] = [];
       const told = lookedNow;
       lookedNow = false;
-      hearing.airs((id, moved, at) => { air.push({ id, ...moved, at: { x: at.x, z: at.z } }); });
       return {
         clock: run.clock, status: run.status, notice: run.notice, leader: run.leader.id, selected: [...run.selected],
         actors: run.actors.map((actor) => {
@@ -282,7 +280,7 @@ export async function cryptStage(
           };
         }),
         doors: run.map.doors.filter((door) => door.open).map((door) => door.id), explored: cells, visible: seen,
-        cues: cues.splice(0), air,
+        cues: cues.splice(0), air: hearing.airs(),
         ...told || run.world.steps % lookedEvery === 0 ? { looked: looked() } : {},
       };
     };
