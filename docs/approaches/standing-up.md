@@ -51,6 +51,8 @@ Skeleton hold Knee spring (`kip-up`); each can select Rock up. Brace and Flatten
 - **The push off the front begun sooner, arms in and knees driven further up** (`WHIP`): of 24 sets of angles and times drawn at random, one was sooner again on new throws.
   As it stands, .53 ± .30 s sooner over five lying skeletons and .43 ± .11 on bare floor, 392 throws each. No more of the pushes bring his knees under him, .76 for .73,
   and .78 for .75 the other way on others: he is up sooner, not surer. The press up from hands and shins kept its own angles (`TUCK`): given the push's, .94 of them rose for .97. *Repeated.*
+  On the same 144 crypts he is down 5.0 s a run for 5.5 to 6.8 before; in ordinary bouts he falls .27 times (± .03), as before. 24 more sets drawn about it gave none surely sooner,
+  the best .40 ± .83 s over 96 throws.
 - **What a fallen man touches is what holds him**: of 2,967 tries at Knee spring .62 stood him up touching neither body
   nor wall, .38 on a body, .33 on a wall and .18 on both. *Counted.*
 - **What a wall held was his foot, under its edge** (`addSolid`): thrown down by a wall 86 times, .30 of his turns went over and

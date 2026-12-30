@@ -294,3 +294,9 @@ A walk goes round one box drawn about all of a fallen body. `round: "limbs"` in 
   first set chose it: wins 126 and 134, with no gap over 10 s between damage 18 and 38. The second had not been seen: 120 and
   131 (p .08), no gap over 10 s 27 and 30 (p .76), which was the measure named before it was played, and is missed. The longest gap
   fell in both, 18.4 to 14.6 s in the second. There he walks 32 s to his kicks for 38 and 1.3 m a kick for 1.7. *Shown.*
+- **Asked again on 30 December it is level** (`fix-my9uohm8`, dropped): 2.2 s sooner (7.0 sooner to 2.6 later) on 144 starts played both ways and .1 (6.7 to 6.4) on
+  288 new ones, half with it; won 288 of 288 for 286, and .03 and .08 more falls a run, within luck. In ordinary bouts it falls .24 times for .22.
+- **His way springs as the fallen one's limbs move**: 3.7 times a run by over 1.5 m, from 1 m to 8, and 2.3 round each limb. At 15,346 moments of 10 crypts, the place 1.46 m off
+  straight, the way is 3.12 m, round each limb 2.70. *Counted.*
+- **Squeezing between two, or over one, wherever that is shorter**, not only where no clear way is (deleted since): the way is 2.52 m there and springs least, yet he
+  clears .4 s later (5.1 sooner to 5.9 later) on 144 starts. *Shown.*

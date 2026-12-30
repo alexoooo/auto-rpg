@@ -98,6 +98,10 @@ Of about 100 s: walking to a kick 32 to 37, kicking 17, walking out 11, down 10,
   he stood by it: 22 of some 2,700 runs, 14 of them not won. *Counted.* Now, where no place leaves `LYING.footRadius`, he takes one that
   leaves `heldRadius`, his soles' reach. Start 16402, 128 s idle and lost before, is won at 52.9 s. *One start, played again.*
 
+- **His place beside the fallen is let go .3 s after he takes it**, half the time, 13 times a run for one over .5 m off: the kick would miss from there now (35 in 100), a foot would stand on a limb
+  (29), or no way leads there (12). The body's middle has moved under 10 cm in 82 of 100, but the limb that moved most .32 m. A place lost is good again .3 s later 1 time in 5, and one with 8 cm
+  to spare every way lasts .5 s. So neither waiting nor room to spare mends it. *Counted, 10 crypts.*
+
 ### How he falls and gets up
 
 - Of 478 falls 309 began as the kicking foot was set down, and 82 after a kick given up as the weight went over. With nothing under the foot he falls 2 times in 100, with a body there 17 to 52.
@@ -128,6 +132,8 @@ body, tried again and again, is most of the falls over 15 s; the foot of a kick 
 | A kick only at a foe that stands (`foe: standing`), 144 starts | won .139 for .958: he hardly fought, .06 kicks a run for 11.3; why is not found, so it says nothing of waiting |
 | `chooser.keeps` 1.5 for .5, 432 starts | 13.9 and 5.2 s sooner, then 6.2 later: 4.3 sooner (11 sooner to 2.5 later); 379 of 768 bouts against himself |
 | `chooser.carry` 1 for .5; `chooser.best` .3 for 0; `rethink` .2 s for .1; 144 starts | 7.1 s later (4.6 sooner to 18.7 later); .8 later; .9 sooner |
+| His way round each limb of the fallen, or squeezing between them ([travel](travel.md#the-way-past-the-fallen)) | level; nothing |
+| His place beside the fallen held while he is over .3, .6 or 1 m from it, whatever its limbs do; 10 or 11 crypts each, not the hub's | it moves as often, and he walks longer to a kick |
 | Which foe he fights picked among them | no better than one handed to him |
 
 **Counted and too small to build for:** a body on his way, 2% of the gaps; his way turning about, no cause shown; where his weight is as the kick drives, 2.4 s; how far apart his feet stand as he
