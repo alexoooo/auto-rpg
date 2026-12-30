@@ -1,6 +1,6 @@
 import { CueInbox, soundPlacement, swishStrength, type SoundCue, type SoundKind, type SoundPoint } from "../../../game/audio/cues.ts";
+import { VolumeControl } from "./volume-control.ts";
 
-const STORAGE = "auto-rpg-sound-v1";
 /** A playing sound: its nodes, and the gain it was played at. */
 type Voice = { source: AudioBufferSourceNode; gain: GainNode; pan: StereoPannerNode; level: number };
 /** A body's air: its looping voice, and what the page last gave of it. */
@@ -51,8 +51,6 @@ const MIX = Object.freeze({
 });
 /** The most one-shot voices at once: a numeric setting, which bounds the work and not the mix. */
 const VOICES = 12;
-/** The volume control's style, in line with what its mount holds. */
-const MOUNTED_STYLE = "display:flex;align-items:center;gap:8px;font:12px system-ui;white-space:nowrap;pointer-events:auto";
 
 /** The page's sound: one per browser page. No import from a body, mind or headless harness. */
 export class GameAudio {
@@ -68,16 +66,13 @@ export class GameAudio {
   private active = false;
   private disposed = false;
   private failed = false;
-  private muted = false;
-  private volume: number = MIX.volume;
+  private readonly volume: VolumeControl;
   private listener: SoundPoint = { x: 0, z: 0 };
   private toward: SoundPoint = { x: 0, z: 1 };
   private torches: SoundPoint[] = [];
   private nextDrip = 0;
   private readonly dungeon: boolean;
   private readonly abort = new AbortController();
-  private readonly panel: HTMLDivElement;
-  private readonly button: HTMLButtonElement;
   // Own stream: random audio variation cannot perturb any fight's RNG.
   private randomState = 0x71a3b95;
   private random = () => {
@@ -92,64 +87,29 @@ export class GameAudio {
   /** `mount` takes the volume control, in line with what it holds. */
   constructor({ dungeon = false, mount }: { readonly dungeon?: boolean; readonly mount: HTMLElement }) {
     this.dungeon = dungeon;
-    try { const saved = JSON.parse(localStorage.getItem(STORAGE) ?? "null");
-      if (typeof saved?.muted === "boolean") this.muted = saved.muted;
-      if (typeof saved?.volume === "number" && Number.isFinite(saved.volume)) this.volume = Math.max(0, Math.min(1, saved.volume));
-    } catch { /* Storage is optional. */ }
-    this.panel = document.createElement("div");
-    this.panel.className = "game-sound";
-    this.panel.style.cssText = MOUNTED_STYLE;
-    this.button = document.createElement("button");
-    this.button.type = "button";
-    this.button.style.cssText = "font:inherit;color:inherit;background:transparent;border:0;cursor:pointer";
-    const label = document.createElement("label");
-    label.textContent = "Volume ";
-    label.style.cssText = "display:flex;align-items:center;gap:6px";
-    const slider = document.createElement("input");
-    slider.type = "range";
-    slider.min = "0";
-    slider.max = "100";
-    slider.value = String(this.volume * 100);
-    slider.setAttribute("aria-label", "Sound volume");
-    slider.style.width = "80px";
-    label.append(slider);
-    this.panel.append(this.button, label);
-    mount.append(this.panel);
+    this.volume = new VolumeControl({
+      name: "Sound", storage: "auto-rpg-sound-v1", volume: MIX.volume,
+      changed: () => {
+        if (this.volume.level === 0) this.reset();
+        this.refreshGain();
+        void this.unlock();
+      },
+    });
+    mount.append(this.volume.element);
     const signal = this.abort.signal;
-    this.button.addEventListener("click", () => {
-      this.muted = !this.muted;
-      this.save();
-      void this.unlock();
-      this.button.blur();
-    }, { signal });
-    slider.addEventListener("input", () => {
-      this.volume = Number(slider.value) / 100;
-      this.save();
-      void this.unlock();
-    }, { signal });
-    slider.addEventListener("change", () => slider.blur(), { signal });
-    for (const type of ["pointerdown", "pointermove", "keydown"]) this.panel.addEventListener(type, e => e.stopPropagation(), { signal });
     // Capture unlocks even when a HUD control stops the combat gesture later.
     for (const type of ["pointerdown", "keydown"]) window.addEventListener(type, () => { void this.unlock(); }, { capture: true, signal });
     document.addEventListener("visibilitychange", () => { if (document.hidden) this.setActive(false); }, { signal });
     window.addEventListener("pagehide", () => this.dispose(), { once: true, signal });
-    this.refreshGain();
-  }
-  private save(): void {
-    try { localStorage.setItem(STORAGE, JSON.stringify({ volume: this.volume, muted: this.muted })); } catch { /* Optional. */ }
-    if (this.muted || this.volume === 0) this.reset();
-    this.refreshGain();
   }
   private refreshGain(): void {
-    this.button.textContent = this.failed ? "Sound unavailable" : this.muted ? "Sound off" : "Sound on";
-    this.button.setAttribute("aria-pressed", String(!this.muted && !this.failed));
     if (this.context && this.master) {
-      const gain = this.active && !this.muted && !this.failed ? this.volume * MIX.master : 0;
+      const gain = this.active ? this.volume.level * MIX.master : 0;
       this.master.gain.setTargetAtTime(gain, this.context.currentTime, MIX.masterSeconds);
     }
   }
   private async unlock(): Promise<void> {
-    if (this.disposed || this.failed || this.muted || !this.volume) return;
+    if (this.disposed || this.failed || this.volume.level === 0) return;
     try {
       if (!this.context) {
         const ctx = this.context = new AudioContext();
@@ -183,6 +143,7 @@ export class GameAudio {
   }
   private fail(error: unknown): void {
     this.failed = true;
+    this.volume.fail();
     this.reset();
     this.refreshGain();
     console.warn("Game audio disabled:", error);
@@ -217,7 +178,7 @@ export class GameAudio {
       this.airs.set(key, { voice, strength, point: { x: point.x, z: point.z }, given: true });
     }
   }
-  private ready(): boolean { return this.active && !this.muted && this.volume > 0 && !this.failed && this.context?.state === "running"; }
+  private ready(): boolean { return this.active && this.volume.level > 0 && this.context?.state === "running"; }
   setView(listener: SoundPoint, toward: SoundPoint, torches: readonly SoundPoint[] = []): void {
     // Babylon Vector3 stores coordinates behind prototype getters; spread drops them.
     this.listener = { x: listener.x, z: listener.z };
@@ -411,7 +372,7 @@ export class GameAudio {
     this.active = false;
     this.reset();
     this.abort.abort();
-    this.panel.remove();
+    this.volume.element.remove();
     void this.context?.close().catch(() => {});
     this.buffers.clear();
   }

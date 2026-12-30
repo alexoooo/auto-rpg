@@ -142,7 +142,11 @@ export async function bootCrowd(context: ScreenContext): Promise<void> {
     left: [teams.left],
     right: [teams.right],
     meter: meter.element,
-    settings: [...viewFields.map((control) => control.element), settingsRow("Seed", need("crowd-seed"))],
+    settings: [
+      ...viewFields.map((control) => control.element),
+      settingsRow("Audio", context.music.control),
+      settingsRow("Seed", need("crowd-seed")),
+    ],
     strips: [strip],
     signal: context.signal,
   });
@@ -174,6 +178,7 @@ export async function bootCrowd(context: ScreenContext): Promise<void> {
       if (!verdict || decided !== null) return;
       const { winner, ending, time } = verdict;
       decided = time;
+      context.music.play("calm");
       if (winner) strip.style.setProperty("--side-colour", ARENA_SIDES[winner].colour);
       need("crowd-verdict").textContent = winner ? `${ARENA_SIDES[winner].label} wins` : "Draw";
       need("crowd-ending").textContent = `${ending === "time" ? "at the bell" : endingText(ending)} · ${time.toFixed(1)} s`;

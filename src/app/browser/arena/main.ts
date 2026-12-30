@@ -266,6 +266,7 @@ class ArenaPage {
     context.own(() => context.remember(this.setupAddress()));
 
     this.audio = new GameAudio({ mount: this.need("arena-sound") });
+    this.need("arena-sound").append(context.music.control);
     context.own(() => this.audio.dispose());
     this.cast = new BoutCast(scene, shadows);
     context.own(() => this.cast.dispose());
@@ -459,6 +460,7 @@ class ArenaPage {
     this.show("bout-end", false);
     this.show("curtain", true);
     this.screen = "setup";
+    this.context.music.play("calm");
     for (const side of SIDES) this.sides[side].show(this.matchup[side]);
   }
 
@@ -682,6 +684,7 @@ class ArenaPage {
     this.show("bout-end", false);
     this.setPaused(false);
     this.screen = "fight";
+    this.context.music.play("fight");
   }
 
   private showControl(): void {
@@ -999,6 +1002,7 @@ class ArenaPage {
     this.need("bout-ending").textContent = `${winner ? `${this.matchupLabel(winner)} ` : ""}${endingText(ending)} · ${time.toFixed(1)} s`;
     this.show("bout-end", true);
     this.audio.setActive(false);
+    this.context.music.play("calm");
   }
 
   private readonly requestFrame = (): void => {

@@ -285,10 +285,12 @@ export class RunView {
     }
   }
 
+  /** Whether the party sees an enemy that stands. */
+  get foeInSight(): boolean { return this.enemies.some((actor) => actor.alive && this.shown(actor)); }
+
   /** The enemy standing in sight whose body this mesh belongs to, or null: a click on one attacks it. */
   targetAt(mesh: AbstractMesh): ViewActor | null {
-    return this.enemies.find((actor) => actor.drawn && actor.alive && actor.meshes.includes(mesh) &&
-      this.visible.has(cellKey(this.map, actor.feet()))) ?? null;
+    return this.enemies.find((actor) => actor.drawn && actor.alive && actor.meshes.includes(mesh) && this.shown(actor)) ?? null;
   }
 
   /** The party member whose body this mesh belongs to, standing, or null: a click on one selects it. */

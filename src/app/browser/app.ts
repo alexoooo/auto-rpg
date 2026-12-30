@@ -7,6 +7,7 @@ import "./ui/attributes.css";
 import "./ui/skills.css";
 import { MENU_HREF, playHref, routeFor, type Route } from "../../game/route.ts";
 import type { Contenders } from "./arena/contenders.ts";
+import { Music, type Mood } from "./audio/music.ts";
 import { need } from "./dom.ts";
 import { isolatePage } from "./isolate.ts";
 import { paintLoading, screenLifetime, screenTask, type NavigationOptions, type ScreenContext, type ScreenLifetime } from "./ui/screen.ts";
@@ -21,6 +22,11 @@ const errorNote = need("loading-error");
 const retry = need<HTMLButtonElement>("loading-retry");
 const state = { current: null as { lifetime: ScreenLifetime; context: ScreenContext } | null,
   drafts: new Map<Route, string>(), pending: new Set<symbol>(), reveal: null as symbol | null };
+const music = new Music();
+/** The music each screen opens with: none where a person works rather than plays. */
+const OPENING: Readonly<Record<Route, Mood | null>> = {
+  menu: "calm", tools: "calm", arena: "calm", dungeon: "calm", crowd: "fight", lab: null, ratings: null,
+};
 const modules = {
   arena: () => import("./arena/contenders.ts"), dungeon: () => import("./dungeon/setup.ts"), lab: () => import("./lab/setup.ts"),
   ratings: () => import("./ratings/main.ts"),
@@ -63,6 +69,7 @@ async function open(route: Route, context: ScreenContext): Promise<void> {
         button.addEventListener("pointerenter", preload, { once: true });
         button.addEventListener("focus", event => { if (event.relatedTarget) preload(); }, { once: true });
       }
+      need("menu-music", root).append(music.control);
       need("menu-tools", root).addEventListener("click", () => context.navigate(playHref("tools"), { setup: true }));
       return;
     }
@@ -158,6 +165,7 @@ function navigate(href: string, options: NavigationOptions = {}): void {
     if (options.replace) history.replaceState(null, "", address);
     else history.pushState(null, "", address);
   }
+  music.play(OPENING[route]);
   const lifetime = screenLifetime();
   const root = document.createElement("div");
   root.id = "screen-root";
@@ -166,7 +174,7 @@ function navigate(href: string, options: NavigationOptions = {}): void {
   errorNote.hidden = true;
   retry.hidden = true;
   const context: ScreenContext = {
-    root, address, signal: lifetime.signal, autostart: !options.setup,
+    root, address, signal: lifetime.signal, autostart: !options.setup, music,
     get busy() { return state.pending.size > 0 || state.reveal !== null; }, own: lifetime.own, navigate,
     replace(href) {
       lifetime.signal.throwIfAborted();

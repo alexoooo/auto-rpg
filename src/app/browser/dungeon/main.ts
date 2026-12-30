@@ -63,6 +63,9 @@ import type { CommanderConfig } from "../../../minds/command/commander.ts";
 import { kindOf } from "../../../parts/kinds.ts";
 import { COMMANDERS } from "../../registration/commanders.ts";
 
+/** How long the fight's music lasts after the last standing enemy leaves the party's sight, ms. */
+const FIGHT_LINGERS_MS = 6000;
+
 /** What came of a run that has ended, or nothing while it plays. */
 function verdictText(run: RunView): string {
   switch (run.status) {
@@ -165,6 +168,8 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     freshFrame: boolean;
     /** When the HUD was last refreshed, by `performance.now()`. */
     lastUi: number;
+    /** When the party last saw a standing enemy, ms of the page's clock. */
+    foeSeen: number;
     controls: PlayerControls | null;
     /** Where the pointer is over the canvas, for the hover's pick; null when it is not over it. */
     hoverPointer: { clientX: number; clientY: number } | null;
@@ -185,6 +190,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     const hover = new EnemyHover();
     const sound = document.createElement("div");
     const audio = new GameAudio({ dungeon: true, mount: sound });
+    sound.append(context.music.control);
     const meter = frameMeter(engine, speed, context.signal);
     const chooseView = (patch: Partial<ViewSettings>) => {
       view = { ...view, ...patch };
@@ -248,6 +254,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       launching: false,
       freshFrame: true,
       lastUi: 0,
+      foeSeen: -Infinity,
       controls: null,
       hoverPointer: null,
       hovered: null,
@@ -371,6 +378,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     if (isRefused(prepared)) return prepared;
     audio.reset();
     page.soundTorches = [];
+    page.foeSeen = -Infinity;
     teardownRun(page);
     page.seed = seed;
     page.cryptPlan = cryptPlan;
@@ -908,6 +916,8 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       if (performance.now() - page.lastUi > 100) {
         page.lastUi = performance.now();
         refreshHud(page, party);
+        if (playing() && run.foeInSight) page.foeSeen = page.lastUi;
+        context.music.play(page.lastUi - page.foeSeen < FIGHT_LINGERS_MS ? "fight" : "calm");
       }
       hoverEnemy(page, scene, run);
       const hero = run.leader.feet();
