@@ -6,11 +6,11 @@
  *
  * It writes to `--out`, and prints without its bouts, over the bouts: the subject's `score` (a win 1, a draw a half), its
  * `margin` of life, `seconds`, its `falls` and its foe's (`foeFalls`, each counted as a decision finds it down); and of its
- * decisions: `overruled`, the share whose best price the correction changed; `switches`, how often a second the Option
+ * decisions: `overruled`, the share the correction has take one of a lower price; `switches`, how often a second the Option
  * it runs changed; `runs`, the share of them each Option ran at, and `onFallen` the same while its foe was down.
  * Of `nought` (every answer nought, the chooser it began as) as well: `gap`, the best price less the worst on offer, by
  * the share of decisions it is within; and `noise`, by the spread a trainer explores with (`--log-std` of
- * `run-train.py`), the share of decisions whose best price it changes where the most added is half of the widest `gap`.
+ * `run-train.py`), the share of decisions it has take one of a lower price, the most added being half of the widest `gap`.
  * `--twin` plays each start again with the preset's own chooser and says how many bouts ended the same, to the bit.
  */
 import { isMainThread, parentPort, workerData } from "node:worker_threads";
@@ -21,7 +21,7 @@ import { parseArgs } from "node:util";
 const FIRST = 1_000_000;
 
 /** The spreads the exploration's noise is read at, each as its natural logarithm. */
-const SPREADS = [-3, -2.5, -2, -1.5, -1];
+const SPREADS = [-4, -3.5, -3, -2.5, -2, -1.5, -1];
 
 /** Where each slot's flag and price, and each Option's run, are among a layout's inputs. */
 function placesIn({ inputs, outputs }) {
@@ -74,7 +74,8 @@ if (!isMainThread) {
         const outputs = mean ? Array.from(mean(observation), (x) => Math.max(-BOUND, Math.min(BOUND, x))) : slots.map(() => 0);
         const offered = slots.flatMap((_, slot) => observation[places.offered[slot]] ? [[slot, observation[places.prices[slot]]]] : []);
         decisions++;
-        if (offered.length && bestOf(offered, () => 0) !== bestOf(offered, (slot) => MOST * Math.tanh(outputs[slot]))) overruled++;
+        // A price is read less the best, so one below nought is not the chooser's own best.
+        if (offered.length && observation[places.prices[bestOf(offered, (slot) => MOST * Math.tanh(outputs[slot]))]] < 0) overruled++;
         if (!mean) prices.push(offered.map(([, price]) => +price.toFixed(3)));
         const now = places.runs.filter(([, k]) => observation[k]).map(([name]) => name), key = now.join("+");
         if (running !== null && key !== running) switches++;
@@ -124,7 +125,7 @@ if (!isMainThread) {
     read.gap = Object.fromEntries([.5, .9, .99].map((share) => [share, round(within(share))]));
     read.noise = Object.fromEntries(SPREADS.map((spread) => [spread, round(prices.filter((one) => {
       const offered = one.map((price, slot) => [slot, price]);
-      return bestOf(offered, () => 0) !== bestOf(offered, () => most * Math.tanh(Math.exp(spread) * normal()));
+      return one[bestOf(offered, () => most * Math.tanh(Math.exp(spread) * normal()))] < Math.max(...one);
     }).length / prices.length)]));
   }
   writeFileSync(values.out, JSON.stringify({ ...read, bouts: bouts.map(({ prices: _, ...bout }) => bout) }));

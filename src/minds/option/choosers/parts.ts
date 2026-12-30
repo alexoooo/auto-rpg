@@ -361,7 +361,7 @@ export const TREE_CHOOSER = deepFreeze<ChooserPart<TreeConfig>>({
 export const MOST = handSet({
   name: "MOST", sort: "own",
   says: "The most a learned correction adds to an Option's price or takes from it, life.",
-  value: 5,
+  value: 8,
 });
 
 /**
