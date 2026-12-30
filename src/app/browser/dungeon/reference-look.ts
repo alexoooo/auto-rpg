@@ -1,5 +1,5 @@
 import { isTactical } from "../render/scene-profile.ts";
-import { CryptWeathering } from "./crypt-weathering.ts";
+import { CryptGround, CryptWeathering } from "./crypt-weathering.ts";
 import { sceneModel } from "../render/asset-cache.ts";
 import "@babylonjs/loaders/glTF/2.0/glTFLoader.js";
 import "@babylonjs/loaders/glTF/glTFFileLoader.js";
@@ -240,8 +240,8 @@ interface ChamberLook {
   frontTorch(torch: TorchPlacement, azimuth: number): boolean;
   /** Its pieces set out from the loaded model, before its root is put back to game metres. */
   assemble(container: AssetContainer): void;
-  /** Its floor's material worn as its rooms are. */
-  weather(floor: Material): void;
+  /** Its floor's material worn as its rooms are, and the earth's under it. */
+  weather(floor: Material, earth: Material): void;
 }
 
 /** The reference chamber: one model placed whole, its two near walls cut by its bounds. */
@@ -279,7 +279,10 @@ export function cryptLook(plan: CryptRoomPlan): ChamberLook {
     fitting: ({ kind }) => kind === "bracket" ? "bracket" : "basket",
     frontTorch: ({ kind, facing }, azimuth) => kind === "bracket" && facesAway(facing.x, facing.z, azimuth),
     assemble: (container) => { assembleCryptKit(container, plan.placements); },
-    weather: (floor) => { new CryptWeathering(floor, plan); },
+    weather: (floor, earth) => {
+      new CryptWeathering(floor, plan);
+      if (plan.track.length > 1) new CryptGround(earth, plan);
+    },
   };
 }
 
@@ -369,13 +372,13 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
   floor.bumpTexture=worn;
   maps.push(worn);
   new CryptDamp(floor,look.damp);
-  look.weather(floor);
   const rootMat=textured("reference.root","#c2ab8c");
   rootMat.roughness=1;
   rootMat.specularIntensity=STONE.dull;
   const earth=textured("reference.earth","#646a6c");
   earth.roughness=1;
   earth.specularIntensity=0;
+  look.weather(floor,earth);
   const moss=mossMaterial(scene,"crypt.moss",mossMap);
   // A coal's corners say how hot it is, past what a lit surface can show, so that it glows.
   const ember=flatStone(scene,"crypt.ember","#ffffff");

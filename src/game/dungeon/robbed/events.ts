@@ -3,7 +3,7 @@ import type { CryptPlacement } from "../crypt-plan.ts";
 import { shuffle, type Pick } from "../draws.ts";
 import { LEVEL } from "../level.ts";
 import { distance, findPath, type DungeonMap, type Point } from "../map.ts";
-import type { Shell, ShutWay } from "./shell.ts";
+import { byHole, type Shell, type ShutWay } from "./shell.ts";
 
 /** What may have happened in a building before anybody waits in it, besides the break-in, which always has. */
 const EVENTS = Object.freeze(["collapse", "barricade", "roots", "robbed tombs"] as const);
@@ -40,9 +40,14 @@ export function strewn(at: Point, pick: Pick): CryptPlacement[] {
     scatterAt(at.x + either(pick) * SIGNS.strewn, at.z + either(pick) * SIGNS.strewn, pick));
 }
 
-/** The dirt those who broke in have carried, from the hole to their camp. */
-export function trail(map: DungeonMap, { hole, start, rooms, camp }: Shell, pick: Pick): CryptPlacement[] {
-  const way = [hole, start, ...findPath(map, start, rooms[camp]!.centre, LEVEL.clearance)];
+/** The way those who broke in have walked, from outside the hole to their camp. */
+export function trackOf(map: DungeonMap, shell: Shell): Point[] {
+  const { hole, start, rooms, camp } = shell;
+  return [byHole(shell, 1), hole, start, ...findPath(map, start, rooms[camp]!.centre, LEVEL.clearance)].map(({ x, z }) => ({ x, z }));
+}
+
+/** What they have dropped along the `way` they walked. */
+export function trail(way: readonly Point[], pick: Pick): CryptPlacement[] {
   const dirt: CryptPlacement[] = [];
   let due = 0;
   for (let i = 1; i < way.length; i++) {

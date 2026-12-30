@@ -54,8 +54,10 @@ const SHELL = Object.freeze({
   /** An arch's width, a door's own, and the floor beyond the gate. */
   arch: 3,
   beyond: 3,
-  /** Cells the hole goes through the outer wall: the wall's own, and the one its rubble lies on. */
-  hole: 2,
+  /** Cells the hole goes through the outer wall: the wall's own, and the bare ground outside it. */
+  hole: 3,
+  /** The stones knocked out of it lie so far to either side of its middle, and so far inside, m. */
+  knocked: Object.freeze({ aside: 2.5, inside: 1.25 }),
   /** Columns stand this far apart in a wide way, and as far from its sides. */
   columns: 3,
   /** Rows of columns are one or two long. */
@@ -262,11 +264,37 @@ export function columnsOf(ways: readonly Way[]) {
   });
 }
 
-/** What closes a building's shut ways and the hole he came in by, as `columnsOf` gives its columns. */
-export function closingsOf({ shut, hole, start }: Shell) {
-  // The start is two cells inside the hole, and its rubble one cell out.
-  const rubble = cryptFurnishing("cluster", "hole.cluster", hole.x + (hole.x - start.x) / 2, hole.z + (hole.z - start.z) / 2);
-  return [rubble, ...shut.flatMap((way, i) => closed(way, `shut.${i}`))];
+/** The place `out` cells outside the hole he came in by, the start being two inside it, and `aside` along the wall. */
+export function byHole({ hole, start }: Shell, out: number, aside = 0): Point {
+  const [x, z] = [(hole.x - start.x) / 2, (hole.z - start.z) / 2];
+  return { x: hole.x + x * out + z * aside, z: hole.z + z * out + x * aside };
+}
+
+/** How a piece is turned that lies along the wall the hole is in. */
+export const turnOfHole = ({ hole, start }: Shell): number => hole.x === start.x ? 0 : Math.PI / 2;
+
+/** Whether `at` is on the bare ground outside the hole. */
+export function outsideHole(shell: Shell, at: Point): boolean {
+  for (let out = 1; out < SHELL.hole; out++) for (const aside of [-1, 0, 1]) {
+    if (distance(byHole(shell, out, aside), at) < .5) return true;
+  }
+  return false;
+}
+
+/** The stones knocked in out of the hole, which lie inside it on either side where there is floor for them. */
+function knocked(shell: Shell) {
+  const { aside: far, inside } = SHELL.knocked;
+  return [-1, 1].flatMap(side => {
+    const under = [2, 3].flatMap(aside => [-1, -2].map(out => byHole(shell, out, side * aside)));
+    if (!under.every(({ x, z }) => shell.floor[z * shell.size + x])) return [];
+    const { x, z } = byHole(shell, -inside, side * far);
+    return cryptFurnishing("cluster", `hole.cluster.${side}`, x, z, turnOfHole(shell));
+  });
+}
+
+/** The stones of the hole he came in by and what closes a building's shut ways, as `columnsOf` gives its columns. */
+export function closingsOf(shell: Shell) {
+  return [...knocked(shell), ...shell.shut.flatMap((way, i) => closed(way, `shut.${i}`))];
 }
 
 /** A building as a map nobody is on, its gate shut and door 0, and every arch an open door, whatever is heaped in it. */
@@ -318,6 +346,7 @@ export function sound(shell: Shell): Refused | null {
     for (let z = min.z; z <= max.z; z++) for (let x = min.x; x <= max.x; x++) cells += shell.floor[z * shell.size + x];
     if (cells < SHELL.area.least || cells > SHELL.area.most) return no(`area ${id} is ${cells} m²`);
   }
+  if (knocked(shell).length === 0) return no("no floor for the stones of the hole");
   if (!walkable(ground, shell.start, LEVEL.clearance)) return no("no room to stand at the start");
   for (const { id, centre } of shell.rooms) {
     const there = distance(centre, shell.start) === 0;

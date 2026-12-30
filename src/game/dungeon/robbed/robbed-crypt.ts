@@ -4,12 +4,13 @@ import type { Areas } from "./areas.ts";
 import { blocks } from "./blocks.ts";
 import { cut } from "./cut.ts";
 import { dug } from "./dug.ts";
-import { closingsOf, columnsOf, groundOf, shellOf, sound, type Shell } from "./shell.ts";
+import { byHole, closingsOf, columnsOf, groundOf, outsideHole, shellOf, sound, turnOfHole, type Shell } from "./shell.ts";
 import { Furnisher, kindsOf } from "./furnish.ts";
-import { eventsOf, rootsOver, strewn, trail, type EventName } from "./events.ts";
+import { eventsOf, rootsOver, strewn, trackOf, trail, type EventName } from "./events.ts";
 import { postsIn } from "./posts.ts";
 import { dressCryptMap, type CryptPlacement, type CryptRoomPlan } from "../crypt-plan.ts";
-import { distance, type DungeonBattle, type DungeonMap, type Room } from "../map.ts";
+import type { TorchPlacement } from "../dressing.ts";
+import { distance, type DungeonBattle, type DungeonMap, type Point, type Room } from "../map.ts";
 import { deepFreeze } from "../../../core/state.ts";
 import { EMPTY_LOADOUT } from "../../../core/bodies/items/carried.ts";
 import { mulberry32 } from "../../../core/math/rng.ts";
@@ -39,11 +40,24 @@ const ROBBED = 14;
 
 const WALLS = /^(wall|corner)/;
 
-/** What shows of what happened in `shell`: dirt from the hole to the camp, stones about every hole, and roots. */
-function signs(map: DungeonMap, shell: Shell, events: ReadonlySet<EventName>, placements: readonly CryptPlacement[], pick: Pick) {
+/** The wall's own cells on either side of the hole he came in by, broken down to a heap of stones: what stands of `placements`. A cell
+ * keeps its wall where that is a corner or a niche, or holds a fire of `torches`. */
+function brokenDown(shell: Shell, placements: readonly CryptPlacement[], torches: readonly TorchPlacement[]): CryptPlacement[] {
+  const ends = [-1, 1].map(side => byHole(shell, 0, side * 2)).filter(end =>
+    placements.some(({ piece, x, z }) => piece.startsWith("wall") && x === end.x && z === end.z)
+    && !torches.some(({ flame }) => distance(flame, end) < 1));
+  return [
+    ...placements.filter(({ piece, x, z }) => !((WALLS.test(piece) || piece === "roots") && ends.some(end => end.x === x && end.z === z))),
+    // The heap does not hide all of the ground it lies on.
+    ...ends.flatMap(({ x, z }) => ["paving0", "cluster"].map(piece => ({ piece, x, z, turn: turnOfHole(shell) }))),
+  ];
+}
+
+/** What shows of what happened in `shell`: litter along the `track` to the camp, stones about every hole, and roots. */
+function signs(shell: Shell, track: readonly Point[], events: ReadonlySet<EventName>, placements: readonly CryptPlacement[], pick: Pick) {
   const holes = [shell.hole, ...shell.ways.filter(({ kind }) => kind === "breach").map(({ at }) => at)];
   return [
-    ...trail(map, shell, pick), ...holes.flatMap(at => strewn(at, pick)),
+    ...trail(track, pick), ...holes.flatMap(at => strewn(at, pick)),
     ...events.has("roots") ? rootsOver(placements.filter(({ piece }) => WALLS.test(piece)), pick) : [],
   ];
 }
@@ -55,6 +69,11 @@ function inhabited(shell: Shell, seed: number, events: ReadonlySet<EventName>): 
   const archetypes = kindsOf(shell.rooms, shell.camp, pick);
   const standing = [...columnsOf(shell.ways), ...closingsOf(shell)].map(({ placement }) => placement);
   const plan = dressCryptMap(map, mulberry32((seed ^ ART_SALT) >>> 0), archetypes, standing);
+  // The ground outside the hole has no wall about it: nobody built there.
+  const built = ({ piece, x, z, turn }: CryptPlacement) => !(WALLS.test(piece) || piece === "roots")
+    || !outsideHole(shell, { x: x + Math.sin(turn), z: z + Math.cos(turn) });
+  plan.placements = brokenDown(shell, plan.placements.filter(built), plan.torches);
+  plan.track = trackOf(map, shell);
   const toCamp = ({ centre }: Room) => distance(centre, shell.rooms[shell.camp].centre);
   // Those who camp here light what they use: the burial area farthest from them has no fire.
   const burials = archetypes.filter(({ kind }) => kind === "burial").map(({ room }) => shell.rooms[room]);
@@ -75,7 +94,7 @@ function inhabited(shell: Shell, seed: number, events: ReadonlySet<EventName>): 
     furnisher.furnish(room, kind, events.has("robbed tombs") && toCamp(room) < ROBBED);
   }
   if (events.has("robbed tombs") && !furnisher.robbed) return { refused: "no tomb near the camp to rob" };
-  plan.placements.push(...furnisher.placements, ...signs(map, shell, events, plan.placements, pick));
+  plan.placements.push(...furnisher.placements, ...signs(shell, plan.track, events, plan.placements, pick));
   const waiting = postsIn(map, shell, pick);
   if (isRefused(waiting)) return waiting;
   map.spawns = waiting.map(({ at }) => at);

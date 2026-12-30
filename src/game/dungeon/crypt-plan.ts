@@ -16,6 +16,9 @@ export interface CryptRoomPlan {
   torches: TorchPlacement[];
   bounds: { min: Point; max: Point };
   damp: Point[];
+  /** Earth walked in over the floor, along the lines from each point to the next; none where empty. It comes in by a hole in the outer
+   * wall, whose middle is the second point. The first is on bare ground, a cell outside it. */
+  track: Point[];
 }
 
 /** The odds the dressing draws against, where a room's kind does not give its own, set by eye. */
@@ -317,5 +320,5 @@ export function dressCryptMap(
     return kind === "guard" || CRYPT_ROOM_LOOK[kind].damp;
   })
     .map(t => ({ x: t.light.x + t.facing.x * CRYPT_TORCH.dampOut, z: t.light.z + t.facing.z * CRYPT_TORCH.dampOut }));
-  return { map, archetypes, placements, torches: lit, bounds: { min, max }, damp };
+  return { map, archetypes, placements, torches: lit, bounds: { min, max }, damp, track: [] };
 }

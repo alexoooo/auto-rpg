@@ -30,6 +30,10 @@ and in the tools on the development machine. Read the section before work of its
 - **Material plugins on one material share one shader**: a GLSL function a plugin adds is named by that
   plugin. `getCustomCode` is first called from `MaterialPluginBase`'s constructor, before a subclass
   has set its fields.
+- **Two materials can share a compiled program that has the code of one's plugins only**: Babylon keys a program by its
+  material's defines, and names there no plugin but the last one attached. A plugin that not every material with the same last plugin
+  has needs a define of its own (`CryptGround`), or its code is silently left out. To see whether it is in, look for it in what
+  `shaderSource` is given.
 - **Observers are removed asynchronously**: count the active ones, not the calls to remove.
 - **A transparent overlay over geometry keeps stencil masks read-only** (`material.stencil.enabled = true`,
   `mask = 0`), or a HighlightLayer fills its quad with a character's silhouette.
