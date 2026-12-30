@@ -16,7 +16,7 @@
   margin: 0;
   height: 100%;
   overflow: hidden;
-  background: #0a0b0e;
+  background: #050405;
   color: var(--ink);
   font-family: var(--font);
   -webkit-font-smoothing: antialiased;
@@ -105,10 +105,16 @@
  * in view, and then the chosen contender's choices, the one part that scrolls.
  */
 :where(#screen-root[data-screen="arena"]) { --ring: clamp(150px, 40dvh, 520px); }
-:where(#screen-root[data-screen="arena"]):has(#curtain:not(.gone)) #stage { bottom: auto; height: var(--ring); }
+:where(#screen-root[data-screen="arena"]) { isolation: isolate; }
+:where(#screen-root[data-screen="arena"]) .setup-painting { --painting: url("/assets/menu/arena.webp"); opacity: .6; }
+:where(#screen-root[data-screen="arena"]):has(#curtain.gone) .setup-painting { visibility: hidden; }
+/* The stage is cut to its room, so the painting shows around it. */
+:where(#screen-root[data-screen="arena"]):has(#curtain:not(.gone)) #stage {
+  bottom: auto; height: var(--ring);
+  mask-image: radial-gradient(calc(var(--ring) * .62) calc(var(--ring) * .58), #000 86%, transparent);
+}
 :where(#screen-root[data-screen="arena"]) #curtain {
   --gold: #cfb17d;
-  --floor: #0c0a0b;
   position: fixed;
   inset: 0;
   z-index: 10;
@@ -116,7 +122,6 @@
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: var(--ring) auto minmax(0, 1fr);
   font-family: Georgia, "Times New Roman", serif;
-  background: linear-gradient(transparent var(--ring), var(--floor) var(--ring));
 }
 :where(#screen-root[data-screen="arena"]) #curtain.gone { visibility: hidden; pointer-events: none; }
 :where(#screen-root[data-screen="arena"]):has(#curtain:not(.gone)) #hud { visibility: hidden; }
@@ -129,8 +134,6 @@
 :where(#screen-root[data-screen="arena"]) #contenders {
   grid-area: 1 / 1; min-height: 0;
   display: grid; grid-template-columns: auto minmax(0, calc(var(--ring) * 1.15)) auto; grid-template-rows: minmax(0, 1fr); justify-content: center;
-  background: linear-gradient(90deg, #0a0809cf, transparent 34%, transparent 66%, #0a0809cf),
-    linear-gradient(#08080bd9, transparent 26%, transparent 72%, var(--floor));
 }
 :where(#screen-root[data-screen="arena"]) .contender-card {
   position: relative; grid-row: 1; min-height: 0; width: clamp(96px, 26vw, 300px);

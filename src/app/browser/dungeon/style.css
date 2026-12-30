@@ -25,16 +25,9 @@
 :where(#screen-root[data-screen="dungeon"]) #start-panel {
   position: fixed; inset: 0; overflow: auto; isolation: isolate;
   display: flex; flex-direction: column; align-items: center; justify-content: safe center;
-  padding: 34px clamp(20px, 5vw, 90px); color: #e8dcc0; background: #100d0d;
+  padding: 34px clamp(20px, 5vw, 90px); color: #e8dcc0; background: #080606;
 }
-:where(#screen-root[data-screen="dungeon"]) #start-panel::before {
-  content: ""; position: fixed; inset: 0; z-index: -2; pointer-events: none;
-  background: linear-gradient(#100c10bc, #100b0de0), url("/assets/menu/cathedral.jpg") center / cover;
-}
-:where(#screen-root[data-screen="dungeon"]) #start-panel::after {
-  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-  background: radial-gradient(ellipse at 50% 48%, transparent 15%, #080707a0 90%);
-}
+:where(#screen-root[data-screen="dungeon"]) .setup-painting { --painting: url("/assets/menu/dungeon.webp"); opacity: .7; }
 :where(#screen-root[data-screen="dungeon"]) .setup-heading { position: relative; width: 100%; max-width: 1200px; text-align: center; }
 :where(#screen-root[data-screen="dungeon"]) .setup-heading a { position: absolute; top: 16px; left: 0; padding-block: 8px; color: #c9b597; font-size: 13px; }
 :where(#screen-root[data-screen="dungeon"]) #start-panel h1 { margin: 10px 0 28px; font: 400 clamp(30px, 3.4vw, 50px) Georgia, serif; color: #dec7a2; letter-spacing: .035em; }

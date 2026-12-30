@@ -2,8 +2,7 @@
 
 `public/assets/menu/cathedral.jpg` is the background of every `.directory-screen` (its
 `::before`, `src/app/browser/menu.css`): the title screen (`src/app/browser/menu.html`) and the Tools screen
-(`src/app/browser/tools.html`); and, under dark overlays, of the shared loading screen (`src/app/browser/app.css`) and the Dungeon setup
-(`src/app/browser/dungeon/style.css`). The title and the menu's buttons are HTML over it; the left of the
+(`src/app/browser/tools.html`); and, under a dark overlay, of the shared loading screen (`src/app/browser/app.css`). The title and the menu's buttons are HTML over it; the left of the
 painting is kept dark to hold them.
 
 **Source.** Generated with an image-generation model from the prompt below, then encoded as JPEG
@@ -16,6 +15,15 @@ Create a finished widescreen 16:9 atmospheric gothic fantasy background painting
 
 The prompt names "the supplied concept art": villain concepts in faded crimson cloth, antique
 ivory, bronze and gothic stone, given with it.
+
+## Setup paintings
+
+`public/assets/menu/dungeon.webp` is behind the Dungeon's setup and `public/assets/menu/arena.webp` behind the
+Arena's. Both are portrait, 1122 × 1402, and are placed by one rule, `.setup-painting` (`src/app/browser/app.css`):
+as tall as the window, right of the controls, the left edge faded. Each screen's stylesheet names its picture and
+how strongly it shows. The Arena's stage is cut to its room while the setup shows, so the painting is seen around it.
+
+**Source.** Given by the owner as PNGs, encoded with Sharp as WebP at quality 88, effort 6, at their own dimensions.
 
 ## Hero portraits
 
