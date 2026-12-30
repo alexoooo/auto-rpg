@@ -225,6 +225,10 @@ What is lit follows from this too: the burial area farthest from the camp has no
 **Done when** the sheet, made again, shows each event in at least 10 of 60 maps. A fresh session that has not read this plan is shown pictures of five seeds
 and asked what happened there. It names the break-in in at least four.
 
+**Read**: of 60 maps the break-in shows in all, a barricade in 27, robbed tombs in 21 and a collapse in 15; roots are drawn in 21. Two sessions, shown the first
+moment of five seeds and told not to guess, named the break-in in none: the hole was first full of stone, and then had paving outside it. With the ground outside bare,
+and a second picture of each seed as the first foe comes in sight, a third named it in all five, and the robbers' camp, the filled arches and the barricade too.
+
 ## Step 6: foes who do not see everything
 
 **A post gains** `group: string`, whose members tell each other what they notice, and `does`: `stand`, or `walk` with the places it goes between. The run gives a member's
