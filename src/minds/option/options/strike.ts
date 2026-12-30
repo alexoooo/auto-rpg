@@ -473,7 +473,8 @@ export function strike({ action, skill, walk, throws, measure, guesses, name, fo
             : onTheWay(at) && ready.readiness.kind === "ready" ? ready.readiness.window ?? null : null;
           const { view, report, navigation } = at.sight;
           kept.spot = window ? windowSpot(view, window.now ? { ...window, at: window.now } : window, {
-            heading: report.legs.heading, side, clearance: navigation.clearance, round: walk.round, kept: kept.beside, going: null,
+            heading: report.legs.heading, side, clearance: navigation.clearance, round: walk.round, kept: kept.beside,
+            going: report.navigation?.request ?? null,
           }) : null;
           kept.place = window && kept.spot ? placeInWindow(window, kept.spot.x, kept.spot.z, kept.spot.face) : null;
           if (kept.spot && foe) {
