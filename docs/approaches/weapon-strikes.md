@@ -3,7 +3,8 @@
 **Where it stands.** The club swings at the head (`club-swing/head`), held out 29 of 30 (`9ef3f183`,
 `fbd33453`); the sword thrusts, and slashes at whatever its path meets (`sword/slash`, `d219022cc`); the
 buckler's part is its ward, under Guarding. Not yet: the club's swing takes 1.9 s to land, most of it
-footwork; it misses from another start or on a moving target; and a slash takes less than half of what a thrust does.
+footwork; it misses from another start or on a moving target; a slash takes less than half of what a thrust
+does, in about a third of its time; and the thrust's settings are of 3 November, not searched on the game as it is.
 
 **A two-handed weapon** waits for an item that says it takes two hands, the second hand closed on its haft, a guard for it, and `both` as a third
 place for a record beside `front` and `back`. Three things alone were fitted from fights with a weapon in hand: what a foe with a club or a sword
@@ -41,14 +42,17 @@ costs, what the club swing at the head brings, and what the slash brings.
   the swing lands 1 of 16 (`c460c637`, `f61dd813`). *Shown.*
 - **A sword swung as a club fails on its edge's orientation, not on speed**: the grip lays the blade
   square to the hand (`13ad8999`, `9ca0a63d`), so the wrist has to bring the edge round, as the slash's does. *Shown.*
-- **A slash takes less than half of what a thrust does**: over 144 bouts against himself, foes standing, .031 of a life for each of 1,335
-  thrown, for .077 for each of 720 thrusts. Life was taken while it ran in 57% of the slashes, more than a twentieth of one in 16%, and
-  in 84% and 31% of the thrusts. *Counted.* In three bouts watched blow by blow the slash's worst wounds were of its tip and its
-  edge's were next to nothing; in three before them its edge took .40 to .66 hp from forearms and hands. That it is
-  mostly met by a guarding arm, and seldom edge first, is *Suspected*.
-- **A slash touches something two times in three, a thrust one in two** (`01203df45`): 32% of 1,473 slashes and 51% of 517 thrusts
-  end on nothing, at .032 and .019 of a life a throw. The hub said 73% and 94%: it kept a blade's blow by its region, "edge" or "tip",
-  and looked for it by the limb's name. The gaps and the prices fitted read all the life dealt, and were not touched by it. *Shown.*
+- **A slash takes less than half of what a thrust does, and as much a second**: what the blade itself took of a standing foe, two sets of
+  288 bouts against himself without it (`beb0f8f85`, `0beba2e88`), 95 in 100: .030 ± .003 and .031 ± .003 of a life for each of 1,589 and
+  1,375 slashes, .067 ± .008 and .072 ± .008 for each of 857 and 912 thrusts. A slash lasts .6 s and a thrust 1.6, most of it
+  stepping in, so a second of the one takes .050 and .052 and of the other .040 and .046. *Counted.*
+- **A slash meets arms or nothing, a thrust the trunk**: of the slashes that swung, 64 and 69% touched and two in three of those that wounded did
+  most to an arm or a hand; of the thrusts that drove, 95% touched and two in three of those that wounded did most to the trunk. *Counted.* The hub's fight reading
+  has 32% of slashes and 51% of thrusts on nothing (`01203df45`): it follows a strike for 1 s (`SPAN`,
+  `research/skills/fight-runs.mjs`), before many a thrust has landed, so it does not compare strikes of different lengths.
+- **The thrust is not trained on the game as it is**: its schedule was searched up to 3 November (`4671a0bef`, `aaf4d0137`), steering it with a
+  network brought nothing (`7cd655043`), and on 29 December it landed none of 16 in its drill, most on the mark but too weak. The slash was
+  written by hand and never searched. Neither says what a sword could do. *Shown.*
 - **Its measured price is not shown to be better than the guess** (`0beba2e88`, 3,250 forks): the Crypt 3.3 s sooner, ± 7.7, but the
   hub's reading of a fight's next 6 s .016 ± .009 behind (standard error). He has the measured one. *Shown.*
 
