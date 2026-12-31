@@ -19,7 +19,8 @@ const validCutPart = (settings: Partial<Cut>): boolean => !!settings && typeof s
   && TIMES.every((key) => settings[key] === undefined || Number.isFinite(settings[key]) && settings[key] > 0)
   && POSES.every((key) => settings[key] === undefined || Object.values(settings[key]).every(Number.isFinite))
   && (settings.lead === undefined || Number.isFinite(settings.lead) && settings.lead >= 0)
-  && (settings.holds === undefined || Number.isFinite(settings.holds) && settings.holds > 0);
+  && (settings.holds === undefined || Number.isFinite(settings.holds) && settings.holds > 0)
+  && (settings.follow === undefined || Number.isFinite(settings.follow) && settings.follow >= 0);
 
 /** Whether `settings` are a cut's, whole, its two poses of the same freedoms, its trunk's lead shorter than it. */
 const validCut = (settings: Partial<Cut>): settings is Cut =>
@@ -36,7 +37,7 @@ function cutChannelFault(spec: BodySpec, settings: Partial<Cut>): string | null 
 
 /** **A cut's settings** (`StrikeSettings`). */
 const CUT_SETTINGS: StrikeSettings<Cut> = deepFreeze({
-  keys: [...POSES, ...TIMES, "lead", "holds"],
+  keys: [...POSES, ...TIMES, "lead", "holds", "follow"],
   validPart: validCutPart,
   valid: validCut,
   channelFault: cutChannelFault,

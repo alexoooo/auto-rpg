@@ -76,7 +76,10 @@ export function cutExecutor({ body, actions, resolve, hands }: CarriedStrikeMaki
     },
     strike: (view, { motion }) => stage(view, motion, settingsOf(motion.hand).end),
     touches: (met) => met?.kind === "body",
-    over: ({ time, motion }) => time >= settingsOf(motion.hand).cutSeconds ? { kind: "completed" } : null,
+    over({ time, motion }, touched) {
+      const { cutSeconds, follow = cutSeconds } = settingsOf(motion.hand);
+      return touched !== null && touched >= follow || time >= cutSeconds ? { kind: "completed" } : null;
+    },
     command(_view, live) {
       const { motion, phase } = live;
       const cut = settingsOf(motion.hand);

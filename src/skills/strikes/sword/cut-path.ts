@@ -25,7 +25,8 @@ import { recoiled, strokePath } from "../shared/stroke-path.ts";
  * trunk swings that much before the arm, s: it is through that much before the cut ends, and the arm sets off that much after it
  * begins (`spanOf`). Swung together, the arm speeding up holds the chest back, and the push of both turns the hips away from the cut.
  * With `holds`, the cut foretells its path with the feet turning the body back over that long, s, as the swing turns it (`recoiled`);
- * absent, with feet that give way.
+ * absent, with feet that give way. With `follow`, its swing is over that long after it first touches a body, s; absent, it goes on for
+ * its time, pushing on what has stopped it.
  */
 export interface Cut {
   readonly wind: Pose;
@@ -37,6 +38,7 @@ export interface Cut {
   readonly pace: number;
   readonly lead?: number;
   readonly holds?: number;
+  readonly follow?: number;
 }
 
 /** When a freedom sets off in `cut`'s swing and how long it takes, s: the trunk's, which are neither side's, `lead` before the arm's. */
