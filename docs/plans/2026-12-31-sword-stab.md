@@ -12,7 +12,7 @@ These are the owner's words, and the whole of what "done" means. They open the h
 4. "i don't want strike targetting to be body part specific." "i want strikes to work in a general way, without any hard-coded assumptions like this"
 5. "stab damage is fine too, but it would be good to separate stab vs slash": it wounds with its point.
 
-And it must look like a stab, checked in the game first, as was asked of the slash. The strike does not control locomotion.
+And it must look like a real stab and work like one, as was asked of the slash: looks are checked in the game first, and "using a sword should give a huge fighting advantage (as in real life)". The strike does not control locomotion.
 
 ## What a good stab looks like
 
@@ -60,15 +60,21 @@ Measured by throws at those same foes, beside the same stab with its choice and 
 
 *Goes on* once it visibly follows a foe who moves, and its point goes in more often than with both off and more often than today's.
 
-### 3. Fights
+### 3. It beats an empty-handed Warrior, easily
 
-Only now. By the hub, the same starts with it and with today's stab: bouts against himself, and the Crypt.
+Only now. By the hub, the Warrior with the sword and **this stab as his only attack**, against the empty-handed Warrior with all his punches and his kick. *Met* when he wins at least 95 bouts in 100, over at least 100 bouts from both sides, the bar the
+slash has. I watch some of the bouts in the game, those he lost first.
 
-- **Better, or no worse**: he gets it.
-- **Worse, or he falls more**: the owner is told so, the cause is found and mended, and it is looked at again.
+**Until then this step is not over**: the cause that costs most is found and mended, and it is played again on new starts. A change to the motion goes back to step 1's look. The damage rules, the body and the opponent are not changed to get
+there without asking the owner.
+
+### 4. He has it
+
+In place of today's stab, which stays to be picked. Then by the hub, with his other attacks back: the Crypt, and bouts against himself with today's stab, the same starts. Where he does worse or falls more, the cause is mended before it is done.
 
 ## When it is done
 
-When every requirement above is shown by frames from the game, and he has it. Otherwise it is **not done**, and the report's first line says what is missing. If I get stuck I say so and stop; the plan does not end by itself.
+When every requirement above is shown by frames from the game, the bouts are won, and he has it. Otherwise it is **not done**, and the report's first line says what is missing. Being no worse than what he has today is not enough, and writing
+up what was found does not end the plan. If I am stuck I say on what and ask; the plan stays open.
 
 Anything found on the way that conflicts with the words at the top stops the work until the owner has answered.

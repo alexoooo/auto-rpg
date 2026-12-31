@@ -12,7 +12,7 @@ These are the owner's words, and the whole of what "done" means. They open the h
 4. "the strike being a motion (the "what") with several variations, and then it picks among those (the "how") is what i want"
 5. "i don't want strike targetting to be body part specific." "i want strikes to work in a general way, without any hard-coded assumptions like this"
 
-And it must look like what it is, checked in the game first, as was asked of the slash. The strike does not control locomotion.
+And it must look real and work for real, as was asked of the slash: looks are checked in the game first, and "using a sword should give a huge fighting advantage (as in real life)". The strike does not control locomotion.
 
 **That it is a stab and not a cut is my proposal**, for the owner to change: what lies on the floor faces up, so a point coming down meets it square, while a cut would run into the floor.
 
@@ -64,15 +64,22 @@ In the Crypt, before any result is read: in how many runs he throws it, how ofte
 
 *Goes on* once he throws it in most runs. Until then what keeps him from it is found and mended: its reach, where he stands, or what his Mind thinks it is worth. No figure for wins or time is reported from runs where he hardly used it.
 
-### 4. The Crypt
+### 4. It finishes a foe who is down
 
-By the hub, the same starts with it and without it: runs won, time to clear, falls, and how much was done to foes on the floor. Bouts against himself only to see that it does no harm.
+By the hub, the same starts with it as his only attack on what lies there, and with the low kick instead: a man and a skeleton, lying and getting up. *Met* when he kills them in at most half the time the kick takes, from when they go down, and falls no more
+than with the kick. "Half" is my reading of a huge advantage. I watch some in the game, the slowest first.
 
-- **Better, or no worse**: he gets it.
-- **Worse, or he falls more**: the owner is told so, the cause is found and mended, and it is looked at again.
+**Until then this step is not over**: the cause that costs most is found and mended, and it is played again on new starts. A change to the motion goes back to step 1's look. The damage rules, the body and the opponent are not changed to get
+there without asking the owner.
+
+### 5. He has it
+
+Then the Crypt by the hub, the same starts with it and without: runs won, time to clear, falls, and how much was done to foes on the floor. It must clear the Crypt sooner, since his target lies for most of it. Bouts against himself only to see that it does
+no harm. Where he does worse or falls more, the cause is mended before it is done.
 
 ## When it is done
 
-When every requirement above is shown by frames from the game, and he has it and uses it. Otherwise it is **not done**, and the report's first line says what is missing. If I get stuck I say so and stop; the plan does not end by itself.
+When every requirement above is shown by frames from the game, the foes on the floor are finished in half the time and the Crypt sooner, and he has it. Otherwise it is **not done**, and the report's first line says what is missing. Being no worse than what he has today is not enough, and writing
+up what was found does not end the plan. If I am stuck I say on what and ask; the plan stays open.
 
 Anything found on the way that conflicts with the words at the top stops the work until the owner has answered.
