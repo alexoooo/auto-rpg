@@ -8,6 +8,7 @@ import type { GaitPart } from "../../framework/locomotion-part.ts";
 import type { SkillRecords } from "../../framework/records.ts";
 import { soleRefusal } from "../../../control/support.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
+import { sourced, type Quantity } from "../../../core/quantity.ts";
 import { deepFreeze } from "../../../core/state.ts";
 import { runCycleSettings, validRunCycle, type RunCycleSettings, type RunTrim } from "./run/cycle-run.ts";
 import { RUN_SETTINGS, RUN_CYCLE, validRun, runMotion, type RunSettings } from "./run/run.ts";
@@ -105,12 +106,17 @@ function runRefusal(spec: BodySpec): string | null {
 
 /**
  * The walk and run as `config` and its body's record (`dataOf("run")`) set it, its walk carrying it the whole way where `walks`,
- * beginning and ending by the stride `slow` where given (`runMotion`).
+ * beginning and ending by the stride `slow` where given, the way it goes `evened` and its pace no faster than `top` (`runMotion`).
  */
 function made(
   body: Body,
   config: RunConfig,
-  { walks = false, slow }: { readonly walks?: boolean; readonly slow?: StepTuning } = {},
+  { walks = false, slow, evened, top }: {
+    readonly walks?: boolean;
+    readonly slow?: StepTuning;
+    readonly evened?: number;
+    readonly top?: Quantity<number>;
+  } = {},
 ) {
   const recorded = dataOf("run")[body.built.spec.model]?.settings;
   const { walk, run, braking, stride, learned, envelope, steered, alone, entry, trim } = tunedOver(recorded ?? DEFAULTS, config);
@@ -118,7 +124,7 @@ function made(
   // authored run's its own (its record's `entry`).
   const actor = alone ? undefined : learned;
   const motion = runMotion(body, walk, run, {
-    braking, stride, envelope, entry: actor?.entry ?? entry, trim: actor?.trim ?? trim, walks, ...(slow ? { slow } : {}),
+    braking, stride, envelope, entry: actor?.entry ?? entry, trim: actor?.trim ?? trim, walks, evened, top, ...(slow ? { slow } : {}),
   });
   // Steered with no learned corrections, or alone, there is no actor: the gait runs as it is, and a trainer finds no learner in it.
   return actor && !walks ? learnedRun(body, motion, actor, run.settle, { steered }) : motion;
@@ -153,13 +159,25 @@ const sprinting = (config: RunConfig): RunConfig =>
   ({ ...config, tuning: { ...config.tuning, stride: { ...SPRINT, ...config.tuning?.stride } } });
 
 /**
+ * The steady jog over the jogging run: how long the way it goes is evened over, s, and the fastest it goes, m/s.
+ * - Its steps sway the way it goes 15 degrees to each side, and near `BRAKES_FIRST`'s angle each sway began or ended its braking,
+ *   3.6 times a corner: of 2,880 jogs through a turn of 15 to 90 degrees, 10.8% fell after 2.5 m and 7.7% after 4.5 m, and evened over
+ *   0.3 s, 8.1% and 5.4%, 0.1 s sooner over 9 m; over 0.2 or 0.4 s, much the same.
+ * - Its envelope opens to 6.5 m/s, which it never comes to: asked that past a slight turn, it surged the way it went and fell. Of 2,400
+ *   jogs so evened, 8.1% fell with no top, 2.5% at 3 m/s, 2.3% at 2.7 and 1.6% at 2.1, taking 6.39, 6.52, 6.59 and 6.85 s to 9 m.
+ */
+const STEADY = { evened: 0.3, top: sourced(3, "m/s", "steady-jog", "the fastest it is asked to go forward") } as const;
+
+/**
  * The walk and run's variations: the run; the sprinting run, balance's own steps the whole way (`SPRINT`), holding its stop; and the
- * jogging run, the sprinting run begun and ended at the balance's walk, which turns its corners.
+ * jogging run, the sprinting run begun and ended at the balance's walk, which turns its corners; and the steady jog, that run with the
+ * way it goes evened and its pace held (`STEADY`).
  */
 const VARIATIONS = {
   "run": (body: Body, config: RunConfig) => made(body, config),
   "sprint": (body: Body, config: RunConfig) => made(body, sprinting(config), { walks: true }),
   "jogging": (body: Body, config: RunConfig) => made(body, sprinting(config), { walks: true, slow: BALANCE_STEP }),
+  "steady-jogging": (body: Body, config: RunConfig) => made(body, sprinting(config), { walks: true, slow: BALANCE_STEP, ...STEADY }),
 };
 
 /**

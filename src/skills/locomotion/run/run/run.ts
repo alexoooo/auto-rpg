@@ -3,6 +3,7 @@ import { measuredStops, runEnvelope } from "../../shared/measured.ts";
 import { feetOf, footOn, standingFooting } from "../../../../control/support.ts";
 import { Quaternion, Vector3 } from "../../../../core/math/vector.ts";
 import type { Body, BodyView } from "../../../../control/body.ts";
+import type { Quantity } from "../../../../core/quantity.ts";
 import { gaitPace, quickened, validWalkEnvelope, type WalkEnvelope } from "../../../../control/balance/walk-envelope.ts";
 import { hasteOver } from "../../../../core/bodies/human/attributes.ts";
 
@@ -146,6 +147,8 @@ interface RunMemory extends HandoverMemory {
   spin: number;
   face: number;
   pace: number;
+  /** The way the body goes, m/s, its velocity evened over `evened` s (`runMotion`): its steps sway it 15 degrees to each side. */
+  goes: { x: number; z: number };
   /** The pelvis's turn as the last step found it, for what the run asks of the body's assist (`gaitAssist`). */
   assisted: GaitAssistMemory;
   /** What the run left undone of its last goal (`Locomotion.unmet`, `RUN_LEAVES`). */
@@ -191,13 +194,14 @@ const RUN_LEFT = fieldsOf(RUN_LEAVES);
  * whole way, a stride that runs past its walk (`StepTuning.flies`), and holds its stop (`Locomotion.holdsStop`): the run never takes
  * the legs. With `slow` that way begins and ends at a walk: it steps by `slow` until the body goes `RUNS_FROM`, brakes along the way
  * it goes before it turns onto another (`BRAKES_FIRST`), turns onto it at a walk (`TURNS_ONTO`), and says it turns onto its way
- * (`Locomotion.turnsOnto`), so that its pace is read ahead.
+ * (`Locomotion.turnsOnto`), so that its pace is read ahead. The way it goes is its velocity evened over `evened` s; 0, as it is.
+ * It goes forward no faster than `top`, where given, whatever its envelope holds.
  */
 export function runMotion(
   body: Body,
   given: RunSettings = RUN_SETTINGS,
   givenRun: RunCycleSettings = RUN_CYCLE,
-  { braking = givenRun, stride = BALANCE_STEP, envelope, entry = "landing", trim, steer, walks = false, slow }: {
+  { braking = givenRun, stride = BALANCE_STEP, envelope, entry = "landing", trim, steer, walks = false, slow, evened = 0, top }: {
     readonly braking?: RunCycleSettings;
     readonly stride?: StepTuning;
     readonly envelope?: WalkEnvelope;
@@ -206,6 +210,8 @@ export function runMotion(
     readonly steer?: RunSteering;
     readonly walks?: boolean;
     readonly slow?: StepTuning;
+    readonly evened?: number;
+    readonly top?: Quantity<number>;
   } = {},
 ): Locomotion & { readonly state: RunState } {
   if (entry !== "landing" && entry !== "first-lift") throw new Error("run entry is landing or first-lift");
@@ -231,7 +237,9 @@ export function runMotion(
   const steady = gaitAssist(body.assist, [...body.built.segments.values()].reduce((sum, segment) => sum + segment.rigid.mass, 0));
   const aim = { heading: 0, lean: 0, bank: 0 };
   const measured = body.envelope ? runEnvelope(body.built.spec) : null;
-  const cycleEnvelope = envelope ? quickened(envelope, quick) : measured ? quickened(measured, quick) : null;
+  const held = envelope ?? measured;
+  const topped = held && top && top.value < held.ways.forward.value ? { ...held, ways: { ...held.ways, forward: top } } : held;
+  const cycleEnvelope = topped ? quickened(topped, quick) : null;
   const travelStride = scaledStride(stride, k, quick);
   const slowStride = slow ? scaledStride(slow, k, quick) : travelStride;
   /** The stride of this step (`RUNS_FROM`), set by each legs goal before the legs read it. */
@@ -250,7 +258,7 @@ export function runMotion(
   const ends = { left: footOn(body.built.spec, "left"), right: footOn(body.built.spec, "right") };
   const touching = (view: BodyView, side: Side): boolean => view.legs.ends[ends[side]]!.touching;
   const memory: RunMemory = { running: false, swinging: null, bearing: null, capped: 0, faced: 0, facing: 0, ran: 0, landed: "left",
-    heading: 0, spin: 0, face: 0, pace: 0,
+    heading: 0, spin: 0, face: 0, pace: 0, goes: { x: 0, z: 0 },
     assisted: { root: new Quaternion(), read: false, request: { force: new Vector3(), moment: new Vector3() } }, unmet: { ...ALL_MET } };
   const state = { legs: legs.state, runMotion: memory, run: cycle.state };
   const hands = handover(feet, touching, {
@@ -310,9 +318,9 @@ export function runMotion(
   const walkable = (asked: readonly [number, number] | null): readonly [number, number] | null =>
     may && !walks && asked && asked[0] > settings.run ? [settings.run, asked[1] * settings.run / asked[0]] : asked;
   /** The walk `asked`, no faster than `TURNS_ONTO.pace` while the body goes another way. */
-  const turnedOnto = (view: BodyView, asked: readonly [number, number] | null): readonly [number, number] | null => {
+  const turnedOnto = (asked: readonly [number, number] | null): readonly [number, number] | null => {
     if (!asked) return asked;
-    const v = view.legs.velocity;
+    const v = memory.goes;
     const speed = Math.sqrt(asked[0] * asked[0] + asked[1] * asked[1]);
     if (speed <= TURNS_ONTO.pace || Math.sqrt(v.x * v.x + v.z * v.z) <= TURNS_ONTO.going) return asked;
     const off = wrap(legs.heading + atan2(asked[1], asked[0]) - atan2(v.x, v.z));
@@ -320,9 +328,9 @@ export function runMotion(
     return [asked[0] * share, asked[1] * share];
   };
   /** The way the body goes, rad, where a run that begins from a walk goes `BRAKES_FIRST.off` or more off the walk `asked`, else null. */
-  const astray = (view: BodyView, asked: readonly [number, number] | null): number | null => {
+  const astray = (asked: readonly [number, number] | null): number | null => {
     if (!slow || !asked) return null;
-    const goes = atan2(view.legs.velocity.x, view.legs.velocity.z);
+    const goes = atan2(memory.goes.x, memory.goes.z);
     return Math.abs(wrap(legs.heading + atan2(asked[1], asked[0]) - goes)) > BRAKES_FIRST.off ? goes : null;
   };
 
@@ -356,13 +364,16 @@ export function runMotion(
     goal(view, goal, dt): LegsDrive {
       const inputHeading = memory.running ? memory.heading : legs.heading;
       const { velocity } = view.legs;
-      const aside = astray(view, goal.walk ?? null);
+      const kept = evened > dt ? 1 - dt / evened : 0;
+      memory.goes.x = memory.goes.x * kept + velocity.x * (1 - kept);
+      memory.goes.z = memory.goes.z * kept + velocity.z * (1 - kept);
+      const aside = astray(goal.walk ?? null);
       const runsFrom = aside === null ? RUNS_FROM : BRAKES_FIRST.from;
       strideNow = Math.sqrt(velocity.x * velocity.x + velocity.z * velocity.z) < runsFrom ? slowStride : travelStride;
       const goes = strideNow === slowStride ? null : aside;
       const asked = goes !== null
         ? [BRAKES_FIRST.pace * cos(goes - legs.heading), BRAKES_FIRST.pace * sin(goes - legs.heading)] as const
-        : slow ? turnedOnto(view, goal.walk ?? null) : goal.walk;
+        : slow ? turnedOnto(goal.walk ?? null) : goal.walk;
       const face = goes ?? goal.face;
       if (goal.footing) {
         if (memory.running) walkOn(view);
