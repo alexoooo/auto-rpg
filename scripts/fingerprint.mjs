@@ -3,7 +3,8 @@ import { isRefused } from "../src/core/refusal.ts";
 import { rulebook } from "../src/combat/rulebook.ts";
 /**
  * A fingerprint of what the game does: fights in the arena and the crypt, the game's Mind against
- * itself at each range it fights at, a crowd fight, a duel played back from what it recorded, the
+ * itself at each range it fights at, a fighter whose AI is a file beside the Mind it is made of, a
+ * crowd fight, a duel played back from what it recorded, the
  * lab's run, a trial of each table reading, of each rung of the Strike drill that no cell reads and of a fight's
  * strikes read as a drill's, the generated levels, what a walk through one reveals, and the shader
  * code the crypt's look writes from a level and a camera's bearing. A structural change, one that moves code
@@ -107,6 +108,12 @@ import {
 } from "./character-lab/validation.mjs";
 import { CORE_ENGINE, coreStand, freshEngine } from "../tests/harness/core-stand.mjs";
 import { traceOf } from "../src/evaluation/trace.ts";
+import { loadData as loadStore } from "../src/core/data/store.ts";
+import { applicationContext } from "../src/app/context.ts";
+import { runPackage } from "../src/app/package/files.ts";
+import { plainFighter } from "../src/game/fighter.ts";
+import { PACKAGE, packageKey } from "../src/minds/package/controller.ts";
+import { packAI } from "./pack-ai.mjs";
 import { losslessModelPath } from "./art/paths.mjs";
 import { implementationOf } from "./build-identity.mjs";
 import { defaultLanes, simulationWorker } from "./lanes.mjs";
@@ -488,6 +495,58 @@ const TOLD = [
   [17, (run) => run.command({ kind: "regroup" })],
 ];
 
+/**
+ * **`make`'s fight played with no save of it**, which a fighter whose AI is a file does not have: every pose as each step left it, and
+ * what `make` says of its end (`told`), the variations its bodies ran beside it.
+ */
+async function unsaved(make) {
+  const { builts, over, step, told, variations, dispose } = await make();
+  try {
+    const trace = traceOf(builts), poses = [];
+    while (!over()) { step(poses.length); trace.take(); poses.push(trace.digest()); }
+    return { poses, told: told(), variations: variations() };
+  } finally { dispose(); }
+}
+
+/** A bout of two Warriors, empty-handed, both under `mind`, to its verdict (`unsaved`). */
+const mirrorUnder = (mind) => unsaved(async () => {
+  const { world, duel, dispose } = await buildBout({
+    left: "man", right: "man", loadouts: both("empty"), minds: { left: mind, right: mind }, capSeconds: FIGHT_SECONDS,
+  }, { engine: BOUT_ENGINE });
+  const duelists = SIDES.map((side) => duel.duelists[side]);
+  return { builts: duelists.map(({ built }) => built), over: () => duel.verdict !== null, step: () => world.step(), dispose,
+    variations: () => variationsOf(duelists),
+    told: () => `${duel.verdict.winner ?? "draw"} by ${duel.verdict.ending}, blows ${duel.blows.length} ${digestOf(createHash("sha256").update(written(duel.blows)))}` };
+});
+
+/** The Warrior under `mind` with a Rogue, told as `TOLD` says in seed 1's level for 20 s (`unsaved`). */
+const ledUnder = (mind) => unsaved(async () => {
+  const { fighters: { party: [hero, ...others], enemies }, ...asked } = ledTwo(faceToFace(1, 6));
+  const run = admitted(createDungeonRun({ ...asked, fighters: { party: [{ ...hero, mind }, ...others], enemies }, engine: await freshEngine() }));
+  const fighters = () => run.actors.flatMap((actor) => actor.fighter ? [actor.fighter] : []);
+  return { builts: { *[Symbol.iterator]() { for (const { built } of fighters()) yield built; } },
+    over: () => run.status !== "playing" || run.world.steps >= 20 * run.world.hz, step(i) { tell(run, TOLD, i); run.step(); }, dispose: () => run.dispose(),
+    variations: () => variationsOf(fighters()),
+    told: () => `${run.status}, blows ${run.blows.length} ${digestOf(createHash("sha256").update(written(run.blows)))}` };
+});
+
+/**
+ * **A fighter whose AI is a file, beside its twin**: `fighter`'s AI made into a file from the working tree (`packAI`), kept nowhere, and
+ * `play` played under it and under the Mind it is made of. The two must be one fight, step for step: its record says where they are
+ * not (`apart`), and its variations are its twin's, since a file does not say what it runs.
+ */
+async function packaged(fighter, play) {
+  const { file, text } = await packAI(fighter, "The Mind it is made of");
+  await loadStore([packageKey(file)], {}, { package: (name) => runPackage(name, text) });
+  const twin = await play(fighter.mind), own = await play({ kind: PACKAGE, file, settings: {} });
+  const first = twin.poses.findIndex((pose, step) => pose !== own.poses[step]);
+  const apart = first >= 0 ? `their poses part at step ${first + 1} of ${twin.poses.length}`
+    : twin.poses.length !== own.poses.length ? `${own.poses.length} steps, and ${twin.poses.length} under the Mind`
+      : twin.told !== own.told ? `${own.told}, and ${twin.told} under the Mind` : null;
+  const pose = own.poses.at(-1);
+  return { line: `${own.told}, pose ${pose}, ${apart ?? "as under the Mind it is made of"}`, record: { pose, told: own.told, variations: twin.variations, ...apart ? { apart } : {} } };
+}
+
 /** `model` round the lab's circle for 10 s. */
 async function labRun(model) {
   const stand = await coreStand(modelSpec(model), { ground: true });
@@ -819,6 +878,8 @@ const CASES = [
   { name: "crypt, the Level-clearer leading two out", run: () => cryptFight(() => ({ ...ledTwo(admitted(runMap({ seed: 1 }))), party: { kind: "clearer" } }), { seconds: 24 }) },
   { name: "crypt, the Level-clearer outnumbered", run: () => cryptFight(() => ({ seed: 2, layout: faceToFace(2, 4), party: { kind: "clearer" } }), { seconds: 24 }) },
   { name: "crypt, two led by a person", run: () => cryptFight(() => ledTwo(faceToFace(1, 6)), { seconds: 20, told: TOLD }) },
+  { name: "crypt, two led by a person, packaged", run: () => packaged(ledTwo(faceToFace(1, 6)).fighters.party[0], ledUnder) },
+  { name: "mirror man, packaged", run: () => packaged(plainFighter(applicationContext("fingerprint"), "warrior", both("empty").left), mirrorUnder) },
   { name: "crypt, two led by a person and the Level-clearer", run: () => cryptFight(() => ({ ...ledTwo(faceToFace(1, 6)), party: { kind: "clearer" } }), { seconds: 20, told: TOLD }) },
   ...[["man", "woman"], ["skeleton", "man"], ["woman", "skeleton"]]
     .map(([left, right]) => ({ name: `arena ${left} v ${right}`, run: () => arena({ left, right }) })),
@@ -908,6 +969,9 @@ if (isMainThread) {
     // Cases moved are its reading, not its failure: their own code, so a caller tells them from a crash (1).
     if (moved) process.exitCode = 2;
   }
+  const apart = chosen.filter((id) => lines[id].record?.apart);
+  for (const id of apart) console.log(`NOT AS ITS MIND: ${CASES[id].name}: ${lines[id].record.apart}`);
+  if (apart.length) process.exitCode = 1;
   if (RELAY !== null) {
     const fights = chosen.filter((id) => lines[id].relay !== undefined), apart = fights.filter((id) => lines[id].relay !== null);
     for (const id of apart) console.log(`RELAY DIFFERS: ${CASES[id].name}: ${lines[id].relay}`);
