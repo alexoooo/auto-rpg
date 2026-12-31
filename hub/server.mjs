@@ -156,6 +156,11 @@
  * **Whether the Robbed Crypt's runs come to an end** (`POST /tasks/robbed { by, seeds, layouts, hp, dead, tree }`, `hub/robbed.mjs`): each seed
  * played in each layout, how it ended, what he saw and the longest time nothing happened, in a log under `.tmp/robbed/`.
  *
+ * **A strike's throws read one by one** (`POST /throws { by, body, loadout, skill, foe, throws, seed, settings }`, `hub/throws.mjs`): each of
+ * `settings` (`{ name, variation, tuning }`) thrown from the same starts, half standing and half walking, at a Warrior or, `foe` "none", in
+ * the air: how far he turns, how high the hand winds, how the edge goes and what it met, each against the first, in a log under
+ * `.tmp/throws/` with a strip of each. It refuses while a file is changed and not committed. `GET /throws`, the one running now, or none.
+ *
  * **Kept rows played again on a change** (`POST /replays { by, tree, evaluation, protocol,
  * subjects, minutes }`, `hub/replays.mjs`): the evaluation's cases played in `tree`, a worktree
  * standing on the change's commit, one of main's, that keeps its own rows, each row then set against the one the main
@@ -239,6 +244,7 @@ import { askReplay } from "./replays.mjs";
 import { errorLine, ran } from "./runs.mjs";
 import { askRobbed, ROBBED_STEPS } from "./robbed.mjs";
 import { askStepTimes } from "./step-times.mjs";
+import { askThrows } from "./throws.mjs";
 import { Trainings } from "./trainings.mjs";
 import { fixWorkflow, standing } from "./fix.mjs";
 import { scheduler } from "./schedule.mjs";
@@ -1129,6 +1135,13 @@ createServer(async (request, response) => {
       const body = await bodyOf(request);
       if (!named(body.by)) return send(response, 400, WHO);
       const answer = askStepTimes(logged, body);
+      return send(response, answer.status, answer.body);
+    }
+    if (request.method === "GET" && path === "/throws") return send(response, 200, logged.running("throws"));
+    if (request.method === "POST" && path === "/throws") {
+      const asked = await bodyOf(request);
+      if (!named(asked.by)) return send(response, 400, WHO);
+      const answer = askThrows(logged, asked);
       return send(response, answer.status, answer.body);
     }
     if (first === "trainings") {

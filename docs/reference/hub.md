@@ -116,6 +116,15 @@ There is no such environment now: [the last](../approaches/minds.md#choosing-wit
 4. The best of several readings is partly luck. `POST /trainings { by, id, more: { <decisions>: <starts> } }` reads a policy again
    on more starts, the first of them those it was read on, so only the rest are new. 0 names what the learner began as.
 
+## A strike's throws, one by one
+
+`POST /throws { by, body, loadout, skill, foe, throws, seed, settings }` throws a carried strike (`skill`, its name in the table) from
+`throws` starts of `seed`, half standing and half walked up from farther, once for each of `settings` (`{ name, variation?, tuning? }`),
+and sets each against the first, start by start. `foe` is `struck`, a Warrior standing, or `none`: he is seen and nothing meets him, so
+only the motion is read. The log, under `.tmp/throws/`, says how far the hips and the chest turn, how high the hand winds, how fast
+and how square the edge goes, who fell, and what the blade met and took. Beside it are each throw's figures (`.json`) and strips of
+the first standing and the first walking throw, from the side and from ahead. A motion is worked out on it by `tuning` before it is anyone's variation.
+
 ## What an opponent costs
 
 The foe-pressure estimate, measured in bouts and fitted (`GET /tasks/pressure`):
