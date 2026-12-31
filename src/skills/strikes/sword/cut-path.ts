@@ -128,7 +128,10 @@ export function cutPath(spec: BodySpec, hand: Side, cut: Cut): CutPath {
   const stroke = { chain, from: cut.wind, to: cut.end, seconds: cut.cutSeconds, spans: (channel: string) => spanOf(cut, channel) };
   const goes = (points: readonly Vec3[]): readonly SweepSample[] =>
     recoiled(spec, stroke, strokePath(stroke, points, INTERVALS, 0), cut.holds);
-  const half = INTERVALS / 2;
+  const [setsOff, takes] = [cut.lead ?? 0, cut.cutSeconds - (cut.lead ?? 0)];
+  /** The sample of the path nearest `part` of the way through the arm's own swing. */
+  const through = (part: number): number => Math.round((setsOff + takes * part) / cut.cutSeconds * INTERVALS);
+  const half = through(1 / 2);
   // Which of the blade's edges leads: the one that faces the way it goes, halfway.
   const blade = bladeOf(spec, hand, (at, faces) => {
     const around = goes([at, add(at, faces)]);
@@ -139,7 +142,7 @@ export function cutPath(spec: BodySpec, hand: Side, cut: Cut): CutPath {
   const path = goes(points);
   const faces = goes([blade.edge[MIDDLE]!, add(blade.edge[MIDDLE]!, blade.faces)]).map(({ points: [at, out] }) => sub(out!, at!));
   const halfway = path[half]!.points;
-  const crossed = path.slice(INTERVALS / 4, INTERVALS * 3 / 4 + 1).map((sample) => sample.points[MIDDLE]![0]);
+  const crossed = path.slice(through(1 / 4), through(3 / 4) + 1).map((sample) => sample.points[MIDDLE]![0]);
   const along = [halfway[0]![2], halfway[POINTS - 1]![2]].sort((a, b) => a - b) as [number, number];
   const across: [number, number] = [Math.min(...crossed), Math.max(...crossed)];
   const facing = atan2(across[1] - across[0], along[0] + along[1]);
