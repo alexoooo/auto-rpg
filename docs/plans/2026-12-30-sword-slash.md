@@ -3,7 +3,7 @@
 **Planned 2026-12-30.** The owner: "I want to develop a sword attack. It should be implemented in a clean and general way, similarly in concept to the existing new strike plan
 (i.e. it shouldn't have anything about the target hard-coded)." Of the kind of attack, a diagonal slash, and of whom it is made on, the Warrior with a sword and an empty off hand: "Yes to both".
 
-**The slash**: the sword comes down from over the shoulder of the hand that holds it to the opposite hip. It is `sword/slash`, shown as "Sword: Slash", the first strike made as
+**The slash**: the sword comes down from over the shoulder of the hand that holds it to the opposite hip. It is `sword/slash`, shown as "Sword slash", the first strike made as
 [the strike plan](2026-12-29-strike-aiming.md) means strikes to be: it does one motion, says what that motion would meet, and the Option says whether that is worth it.
 
 ## Why this one
@@ -58,7 +58,7 @@ Each is committed on main by itself. **No fight without the slash may move** (th
 
 **"Surely"** is past the 95 in 100 error of the same starts paired, as the hub says it. Falls are told beside every reading and decide nothing: wins do.
 
-**The plan ends in one of three ways**, each with what was read written down: he has the slash; it stays to be picked; or it stopped at step 1 or 2.
+**The plan ends in one of three ways**, each with what was read written down: he has the slash; it stays to be picked; or it stopped at step 1 or 2, and nothing new is in the game.
 
 ### 1. Can the body do it?
 
@@ -82,12 +82,13 @@ Thrown 100 times at the Warrior and 100 at the Crypt's skeleton, half of each st
 
 ### 3. It can be picked
 
-- In the Skills panel, the Mind editor and the orders: "Sword: Slash", the first line of the strike plan's list of names (`src/game/skill-names.ts`). Its data, its Option (`strike-slash`) and its drill come from its line in `STRIKES`.
+- In the Skills panel, the Mind editor and the orders: "Sword slash", by its own label as "Sword thrust" is. Its data, its Option (`strike-slash`) and its drill come from its line in `STRIKES`.
 - A look at it by the hub, and by eye in the Arena.
 - **No character has it yet.** *Done when* over 16 bouts a Warrior given it throws it of his own choice, and at least one throw wounds with the edge.
+  Where that is not so after two mends, it stays to be picked, and the plan ends.
 - **The guess prices a blow by what it would meet the foe with**: the edge as an edge, the point as a point, by the game's own rules. The forecast says which.
   This is for every blade and names none, so it changes how often he thrusts too. It is a commit of its own and a setting of the Mind, off, and the hub plays it before the slash:
-  the Warrior with a sword, with it beside without it, 144 starts against himself. Not surely worse, it becomes every Mind's own price. Surely worse, it stays off, and step 4 plays the slash both with it and without.
+  the Warrior with a sword, with it beside without it, 144 starts against himself. Not surely worse, it becomes every Mind's own price and the setting goes, so a blow is priced one way. Surely worse, it stays off, and step 4 plays the slash both with it and without.
 
 ### 4. Is it any good?
 
