@@ -9,7 +9,9 @@
 ## Why this one
 
 - **One sweep passes every height from a head to a thigh**, so one motion is of use on many foes. A thrust meets one point, a level cut one height.
-- **The sword has only its thrust**, which landed none of 16 in the fingerprint's drill cells on 2026-12-29. With the other hand empty the Warrior does not use his sword at all: he punches.
+- **The sword has only its thrust**, which landed none of 16 in the fingerprint's drill cells on 2026-12-29.
+  In a fight it does land: in one bout against a still foe and one against himself, the other hand empty, the point went in three times, for 1.3 of a man's 6 hp each time on average.
+  His fist took .12 a touch, grazes counted.
 - **The rules favour an edge**: a joule of it wounds 5.7 times a blunt one, and only a cut takes a limb off.
 
 ## What is true today
@@ -18,6 +20,8 @@
 - **A blade cuts only edge first**: where the surface it meets faces the edge within 37 degrees (`alignment` .8, `src/core/bodies/items/sword.ts`). Else the touch is blunt.
   The grip lays the blade square to the hand, so the wrist has to bring the edge round (`13ad8999e`).
 - **A blow along a set path was weak**: 2 to 7 J, a tenth of a swing's ([weapon strikes](../approaches/weapon-strikes.md)). But the low kick is a set path too, joint by joint, and it is the Warrior's best blow.
+- **His Mind does not know what a blade is worth.** The thrust is priced by a guess: it lands three times in ten, at 5 m/s, and hurts as a blunt blow does (`blowLife`).
+  In those two bouts that came to .02 to .03 of the foe's life a throw, no more than a punch (.03) and less than a kick (.04 to .05), and a thrust that went in took up to .25. A slash would be priced as low.
 - **The kick already works as the slash should.** It knows its path from its own joints (`legSwing`), finds the first part of the foe that path crosses and how fast
   (`firstCrossing`, `src/skills/perception/sweep.ts`), and is priced by that. It is aimed at the region `any`.
 
@@ -74,7 +78,8 @@ Thrown at the Warrior and at a skeleton, standing and walking: is the part it me
 - In the Skills panel, the Mind editor and the orders: "Sword: Slash". Its data, its Option (`strike-slash`) and its drill come from its line in `STRIKES`.
 - A look at it by the hub, and by eye in the Arena.
 - **No character has it yet.** *Done when* a Warrior given it throws it in a fight, and it is seen to cut.
-- Why he only punches with a sword in one hand is found here, since the same reason could keep him from slashing.
+- **The guess prices a blow by what it would meet the foe with**: the edge as an edge, the point as a point, by the game's own rules. The forecast says which.
+  This is for every blade and names none, so it changes how often he thrusts too, and it is a commit of its own, played by the hub before the slash is.
 
 ### 4. Is it any good?
 

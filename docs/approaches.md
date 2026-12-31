@@ -35,8 +35,9 @@ What the skills do wrong in the game as it stands (read 2026-12-24).
 - **A step going round the standing foot is asked metres aside** early in its swing, 226 of 27051 steps by .5 m or more. Mended (`4e69e6d6c`) it
   saved no falls that show: at most 3 in 100 such steps, 6 in 100 of the falls after them. So it is not worth taking up again for the falls.
 - **Balance under a push** stops and settles short: 31 of 128 trials pass, none falls.
-- **A Warrior with a sword or a club and the other hand empty only punches**, one bout each against the still opponent. With
-  a sword and shield he uses the sword.
+- **A Warrior with a sword or a club and the other hand empty mostly punches.** With the club he only punched, one bout against the still opponent.
+  With the sword he thrust now and then, one bout against that opponent and one against himself, and his point went in three times. A blade's blow is guessed
+  as a blunt one (`blowLife`), so his Mind takes a thrust for no better than a punch. With a sword and shield he uses the sword.
 - **The woman, the skeleton and the reptile, empty-handed, did not beat the still opponent** in 90 s, one bout each. They were never developed.
 - **The woman and the skeleton under their own Minds do not get up** from the back or the front, one throw each way and 20 s
   to rise in; from a side both did. The skeleton's Options run by rank had it up each way in 10 to 15 s, the woman's in 8 to 17.
