@@ -259,14 +259,15 @@ function strikeKind<N extends string>(
   const of = (config: StrikeConfig<N>, given: OptionContext): readonly Option[] =>
     strikeSkills(given.parts, given.spec, config, given.options).flatMap(({ executor, action }) => {
       const executors = [executor];
-      const blows = given.parts.of("executor", executor).blows?.(executor) ?? 1;
+      const part = given.parts.of("executor", executor);
       return action.effectors.map((limb) => {
         const one = limbAction(action, limb);
         return strike({
           action: one,
           skill: config.skill.kind,
           walk: given.walk,
-          throws: blows,
+          throws: part.blows?.(executor) ?? 1,
+          meets: part.meets ?? "blunt",
           measure: strikeMeasure(given, executors, one),
           guesses: given.guesses,
           name: `${action.name} ${limb}`,

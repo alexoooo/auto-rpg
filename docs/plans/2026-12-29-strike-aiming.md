@@ -112,7 +112,7 @@ So the two punches are measured now, and the club and the sword when the owner a
 
 ### 2. A strike answers with what it would meet
 
-**One new file**, `src/skills/strikes/shared/stroke-path.ts`: the kept path and where the body stands in, `SweepSample[]` out. The kick's own tools do the rest (`firstCrossing`, `src/skills/perception/sweep.ts`).
+**In `src/skills/strikes/shared/stroke-path.ts`**, which the kick and the sword slash share: the kept path and where the body stands in, `SweepSample[]` out. The kick's own tools do the rest (`firstCrossing`, `src/skills/perception/sweep.ts`).
 For a skill that foretells:
 
 - **Ready**: `Window.strike` is the first part met from where he stands now.

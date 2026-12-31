@@ -1,12 +1,10 @@
 import type { BodyView } from "../../../control/body.ts";
 import { deepFreeze } from "../../../core/state.ts";
-import { pointAtToRef, specChainTo } from "../../../control/kinematics.ts";
-import { scalarPathToRef } from "../../../control/point-path.ts";
+import { specChainTo } from "../../../control/kinematics.ts";
 import type { Side } from "../../../core/bodies/bilateral.ts";
-import { channelName } from "../../../core/bodies/muscle/driver.ts";
 import { segmentOf, type BodySpec } from "../../../core/bodies/spec/body.ts";
 import { asin, hypot } from "../../../core/math/real.ts";
-import { Vector3 } from "../../../core/math/vector.ts";
+import type { Vector3 } from "../../../core/math/vector.ts";
 import type { BodySense } from "../../../core/bodies/senses.ts";
 import type { Vec3 } from "../../../core/quantity.ts";
 import type { ActionAround, Readiness, TargetRef } from "../../framework/action.ts";
@@ -14,6 +12,7 @@ import { regionSegments, sensedActionTarget } from "../../framework/action-aim.t
 import { firstCrossing, struckBy, swungFrom, type SweepSample } from "../../perception/sweep.ts";
 import { nearestSurface } from "../../perception/targets.ts";
 import { surfaceEntry } from "../../perception/openings.ts";
+import { strokePath } from "../shared/stroke-path.ts";
 import type { LowKickTuning } from "./kick.ts";
 
 /** Walk toward the most mass the toe can meet at its driving height. The actual swing
@@ -61,22 +60,12 @@ export function legSwing({ spec, side, path, reach }: {
   // Bring the sole back under the hip for set-down. Opposite inclinations of
   // thigh and shank leave a soft knee instead of folding the heel up behind us.
   const retract = { [hip]: path.retractLift, [knee]: 2 * path.retractLift };
-  const sampled: [number, number, number] = [0, 0, 0];
-  const point = new Vector3();
   // Shift onto the support, drive and fold, then return the weight to both feet.
   const seconds = 2 * (path.transferSeconds + path.hold) + path.chamberSeconds + path.extendSeconds
     + path.follow + path.retractSeconds;
   // Joint interpolation is the motor's own. Sample once in the upright frame of the bearing leg.
-  const stroke: SweepSample[] = Array.from({ length: 9 }, (_, i) => {
-    const t = path.extendSeconds * i / 8;
-    const angles = chain.map(joint => joint.dofs.map((_, k) => {
-      const channel = channelName(joint, k);
-      scalarPathToRef(chamber[channel] ?? 0, 0, extend[channel] ?? 0, t, path.extendSeconds, sampled);
-      return sampled[0];
-    }));
-    const points = edge.map(p => pointAtToRef(chain, angles, p, point).asArray());
-    return { time: path.transferSeconds + path.chamberSeconds + t, points };
-  });
+  const begins = path.transferSeconds + path.chamberSeconds;
+  const stroke = strokePath({ chain, from: chamber, to: extend, seconds: path.extendSeconds }, edge, 8, begins);
   // The joint paths move fastest halfway through extension. Aim the walk at the toe's height then.
   const toeAtDrive = stroke[(stroke.length - 1) / 2]!.points[1]!;
   /** The stroke about the ground point under a body whose bearing sole stands at (`x`, `z`) from it, facing 0. */

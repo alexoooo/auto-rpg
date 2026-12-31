@@ -340,9 +340,11 @@ export interface LapsesRead extends Checked {
   readonly dither?: number;
   /** The fighter it is read beside and the main tree's code of those plays (`POST /lapses`'s `beside`): a set read against three. */
   readonly beside?: { readonly fighter: string; readonly code: string };
+  /** The commit whose play these bouts are, where `checked` of them played on this code came out the same (`hub/play.mjs`). */
+  readonly same?: { readonly commit: string; readonly checked: number };
   /** How long they took to play, s. */
   readonly seconds?: number;
-  /** How many bouts were played. */
+  /** How many bouts it holds. */
   readonly count: number;
   /** What the bouts against each opponent read together (`lapsesRead`, `hub/lapses.mjs`), by opponent. */
   readonly read: Readonly<Record<string, unknown>>;
@@ -595,6 +597,8 @@ export interface SkillTask {
   readonly body: string;
   readonly variation: string;
   readonly cell: string;
+  /** What its fighters hold, the left hand and the right, where it was opened with that; none, empty hands. */
+  readonly loadout?: readonly [string, string];
   /**
    * The fighters it is judged on and against, fixed as it opened (`strongest`), the strongest
    * first; drawn again since (`Drawn`), those. One opened before a task had them has none: it has
@@ -668,6 +672,8 @@ export interface CryptRead extends Checked {
   readonly set: string;
   readonly asked: Readonly<Record<string, unknown>>;
   readonly read: Readonly<Record<string, unknown>>;
+  /** How long it took to play, s, where every start of it was played. */
+  readonly seconds?: number;
 }
 
 /**

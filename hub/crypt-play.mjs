@@ -34,11 +34,11 @@ const {
 } = game;
 
 const TARGET = { kind: "clearer" };
-/** Who a run on `layout` fields: the map's own, the hero with this mind and these skills where they are given. */
-export function fielding(layout, { mind, skills }) {
+/** Who a run on `layout` fields: the map's own, the hero with this mind, these skills and this in his hands (`[left, right]`) where they are given. */
+export function fielding(layout, { mind, skills, loadout }) {
   if (!defaultFighters) throw new Error("this commit's Crypt was not yet given its fighters as a list, which this code asks it to play");
   const { party: [hero, ...others], enemies } = defaultFighters(layout);
-  return { party: [{ ...hero, ...mind && { mind }, ...skills && { skills } }, ...others], enemies };
+  return { party: [{ ...hero, ...mind && { mind }, ...skills && { skills }, ...loadout && { loadout: { left: loadout[0], right: loadout[1] } } }, ...others], enemies };
 }
 /** How long a start of the Crypt is watched, s. */
 export const WATCHED = 180;
@@ -424,7 +424,7 @@ export function observation(fighter, time, target) {
   };
 }
 
-export async function dungeon({ seed, cover, single, mind, skills, party, fakes, places, swings }) {
+export async function dungeon({ seed, cover, single, mind, skills, loadout, party, fakes, places, swings }) {
   const layout = referenceChamber(seed);
   if (single) layout.spawns = [layout.spawns[2]];
   // Isolate the sight line across the sarcophagus with a stationary opponent.
@@ -433,7 +433,7 @@ export async function dungeon({ seed, cover, single, mind, skills, party, fakes,
     layout.spawns = [{ x: 12.8, z: 7.55 }];
   }
   const fake = fakes && faked(fakes, () => run);
-  const run = createDungeonRun({ engine: await loadEngine(DEFAULT_ENGINE), layout, seed, fighters: fielding(layout, { mind, skills }),
+  const run = createDungeonRun({ engine: await loadEngine(DEFAULT_ENGINE), layout, seed, fighters: fielding(layout, { mind, skills, loadout }),
     ...cover && { enemies: null, party: TARGET }, ...party && { party }, ...fake && { onBlow: fake.blow } });
   if (run.refused) throw new Error(run.refused);
   try {
@@ -537,14 +537,14 @@ const over = (base, change) => Array.isArray(base) && isRecord(change)
   : { ...base, ...Object.fromEntries(Object.entries(change).map(([key, value]) => [key, over(base[key], value)])) };
 
 /** The fighter `{ mind, skills, party }` with each of `changes` made: a skill named has the change's variations in place of its own. */
-export const changed = (fighter, changes) => changes.reduce((made, change) => Object.fromEntries(PARTS.map((part) => {
+export const changed = (fighter, changes) => changes.reduce((made, change) => ({ ...made, ...Object.fromEntries(PARTS.map((part) => {
   const own = made[part], set = change[part];
   if (set === undefined) return [part, own];
   if (part === "fakes") return [part, [...own ?? [], ...set]];
   if (part !== "skills") return [part, over(own, set)];
   const skills = new Set(set.map(skillOf));
   return [part, [...own.filter((choice) => !skills.has(skillOf(choice))), ...set]];
-})), fighter);
+})) }), fighter);
 
 /** The number of `mask`'s bits that are set, odd or not. */
 const odd = (mask) => { let bits = 0; for (let rest = mask; rest; rest &= rest - 1) bits ^= 1; return bits === 1; };

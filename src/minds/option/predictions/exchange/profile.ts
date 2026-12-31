@@ -143,8 +143,8 @@ export class ProfileExchange implements ExchangePredictor {
   }
 
   /** A blow by the rules (`blowLife`). */
-  blows({ focus, spec, rules }: Seen): (limb: string, segment: string, closing: number) => number {
-    return (limb, segment, closing) => focus ? blowLife(rules, spec, limb, focus.spec, closing, segment) : 0;
+  blows({ focus, spec, rules }: Seen): Predictions["blows"] {
+    return (limb, segment, closing, meets) => focus ? blowLife(rules, spec, limb, focus.spec, closing, segment, meets) : 0;
   }
 
   /** The foe carried on its velocity for `seconds` s and stopped there. */

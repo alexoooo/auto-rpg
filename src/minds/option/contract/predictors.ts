@@ -1,6 +1,7 @@
 import type { Position } from "../../../control/ground-reading.ts";
 import type { BodySense } from "../../../core/bodies/senses.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
+import type { Mechanism } from "../../../combat/rulebook.ts";
 import type { StrikeForecast, TargetRef } from "../../../skills/framework/action.ts";
 import type { Expected, ProfileReading } from "../../../skills/framework/profile/reading.ts";
 import type { Exit } from "../../../skills/framework/profile/profile.ts";
@@ -29,9 +30,9 @@ export interface ExchangePredictor {
   turned(seen: Seen): Predictions["turned"];
   /**
    * The share of the foe's life a blow of a limb of the body's takes at a segment of the foe's,
-   * closing on it at `closing` m/s; 0 with no foe.
+   * closing on it at `closing` m/s and meeting it with `meets`; 0 with no foe.
    */
-  blows(seen: Seen): (limb: string, segment: string, closing: number) => number;
+  blows(seen: Seen): Predictions["blows"];
   /**
    * The foe `seconds` s from now, moving as `foe` is sensed to move. The same object where that
    * does not move it.
@@ -126,12 +127,13 @@ export interface Prior {
 
 /**
  * What a strike's guess reads of the strike: its action with its limbs, how many blows one try
- * throws, and what it aims at from a state (null with nothing to aim at).
+ * throws, what each meets its target with, and what it aims at from a state (null with nothing to aim at).
  */
 export interface GuessedStrike {
   forecast(at: Situation): StrikeForecast | undefined;
   readonly action: { readonly name: string; readonly effectors: readonly string[] };
   readonly throws: number;
+  readonly meets: Mechanism;
   target(at: Situation): TargetRef | null;
 }
 

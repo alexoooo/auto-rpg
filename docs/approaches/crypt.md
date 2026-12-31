@@ -67,6 +67,10 @@ Of about 100 s: walking to a kick 32 to 37, kicking 17, walking out 11, down 10,
   **It was refused once** (`fix-myakjezw`: falls .71 a run for .51), each side on 144 starts of its own: the jog's 144 then walked fell .65, so most of that was the draw of starts, and he was out
   .32 s sooner (± .34). What a change does to the way out is read on the same starts both ways: a set listing each start twice, side by side, plays it so.
   Before it stopped hard and took its corners gently it gained nothing (`fix-my8er11k`, `fix-my8j2l76`, `fix-my9o0297`).
+  **Leaving through the exit, not stopping at it, gained nothing** (the clearer's `through`, a setting, off; `fix-myaqci4k`): 283 starts the same both ways to the last kill, out .01 s later (± .18), falls on the way out
+  29 for 15; where he did not fall, 6.10 s for 6.49. He falls soon after a turn, or runs into the wall beside the door at 3 m/s. On 93 replayed ways it had looked .48 s sooner.
+  **Nor did a steadier jog** (`run/steady-jogging`, a setting, off; `fix-myb0ynte`), which fell in 2.5% of its drill's turns for 8.1: on 288 new starts each played both ways, out .07 s later (± .32) on the 225 the same
+  to the last kill, 21 falls there for 17, .64 a run over all for .56 (.08 more, ± .06), won 286 for 287. A jog is judged on the way out itself, right after his last kick and among walls and bodies, not on that drill.
   **What is left there**: some 2.2 s pass from the last kill until he steadily goes 1 m/s, jogging or walking, .5 of them before he is told to go. He falls jogging where he goes .8 to 1.6 m/s and is thrown 60 to 100 degrees off his facing.
   **Instead, a quicker start** (`balance/quickening`), **his default since 29 December** (`fix-my8hmxx8`): he clears 16 s sooner (8 to 25) over two sets of 144, 20 and then 12, and falls about as often. The gain is among his foes, where most of his
   walks are starts; the way out is no quicker, 7 s. A quick start felled him where he still went across or against the new way, and from a stand it is safe any way: .33 m in his first

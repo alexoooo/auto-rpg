@@ -61,10 +61,41 @@ export function readMixed(names, rows) {
   return { starts: rows.length, all: Object.fromEntries(measures.map((measure) => [measure, round(mean(rows.map((row) => row[measure])))])), changes: names.map((name, k) => ({ name, ...Object.fromEntries(measures.map((measure) => [measure, read[measure][k]])) })) };
 }
 
+/**
+ * **Two sets read start by start** (`set` and `beside`, each its starts, `startsIn`), as a set on one code is read beside one on another:
+ * for each two mixes of changes on that met at some of the same starts, how many (`starts`), and by measure the first's mean, the
+ * second's, and the first less the second with its 95 in 100 interval.
+ */
+export function readBeside(set, beside) {
+  const mean = (values) => values.reduce((sum, value) => sum + value, 0) / values.length, round = (value) => +value.toFixed(4), pairs = new Map();
+  const others = Map.groupBy(beside, ({ start }) => start);
+  for (const one of set) for (const two of others.get(one.start) ?? []) {
+    const key = JSON.stringify([one.on, two.on]);
+    pairs.set(key, [...pairs.get(key) ?? [], [one.figures, two.figures]]);
+  }
+  return [...pairs].filter(([, met]) => met.length > 1).map(([key, met]) => {
+    const [on, against] = JSON.parse(key), read = Object.keys(met[0][0]).filter((measure) => measure in met[0][1]).map((measure) => {
+      const [mine, theirs] = [0, 1].map((k) => mean(met.map((pair) => pair[k][measure]))), by = mine - theirs;
+      const wide = 1.96 * Math.sqrt(met.reduce((sum, [a, b]) => sum + (a[measure] - b[measure] - by) ** 2, 0) / (met.length - 1) / met.length);
+      return [measure, { set: round(mine), beside: round(theirs), by: round(by), from: round(by - wide), to: round(by + wide) }];
+    });
+    return { on, against, starts: met.length, ...Object.fromEntries(read) };
+  });
+}
+
 /** The measures a change to the game must not be surely worse in, each by the way it is worse: 1 where more is worse. */
 const WORSE = { won: -1, seconds: 1, falls: 1 };
 
+/** Whether `{ from, to }`, an interval, lies whole on the side of none that `way` (1, more; -1, less) says. */
+const surely = ({ from, to }, way) => Math.min(way * from, way * to) > 0;
+
+/** What `read` (`readMixed`'s) says the change `name` is worth: `gain`, 1 where it surely wins more, or clears sooner and does not surely win less, -1 where it surely wins less, else 0; and as `said`. */
+export function gainMixed(read, name) {
+  const { won, seconds } = read.changes.find((one) => one.name === name), told = ({ by, from, to }) => `${by > 0 ? "+" : ""}${by} (${from} to ${to})`;
+  return { gain: surely(won, -1) ? -1 : surely(won, 1) || surely(seconds, -1) ? 1 : 0, said: `in the Crypt, wins ${told(won)} and seconds to clear ${told(seconds)} over ${read.starts} starts` };
+}
+
 /** The measures of `WORSE` that some change of `read` (`readMixed`'s) is surely worse in, each as said: its whole interval on the worse side of none. */
 export const worseMixed = (read) => read.changes.flatMap(({ name, ...measures }) => Object.entries(WORSE)
-  .filter(([measure, worse]) => Math.min(worse * measures[measure].from, worse * measures[measure].to) > 0)
+  .filter(([measure, worse]) => surely(measures[measure], worse))
   .map(([measure]) => `${name}'s ${measure} by ${measures[measure].by} (${measures[measure].from} to ${measures[measure].to})`));

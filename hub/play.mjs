@@ -14,6 +14,10 @@
  * on the same thread, so a machine's speed falls out; what each of the `turns` read alone, the first among them, which says how
  * closely the reading holds; and the two on this machine, ms a second of the bout, halved, each side's share. The hub plays it with nothing of its own beside it.
  *
+ * Given `kept`, the bouts of an earlier play of the same, one in `CHECKED` is played first: where each comes out as it did, to the last
+ * number, the code since then does not reach these fighters, and the answer is the earlier bouts, with how many were `checked`. Where
+ * one does not, the rest are played, and nothing was played twice.
+ *
  * Given `trace` (`{ fighter }`, the fighter's id), each bout's decisions are also read as it plays,
  * as the fight record keeps them (`traceDecisions`, `research/minds/trace.mjs`), and appended to it
  * (`tracedRecord`). A rated bout never explores: exploring moves its games. A play for data alone
@@ -49,6 +53,12 @@ const { sidesOf, traceDecisions } = tracing ? await import("../research/minds/tr
  * the reading's `dither`, m, so a second reading's bouts are not the first's again (`computeDither`, `src/app/hub/ratings.ts`).
  */
 const MIRROR_GAPS = [3, 3, 4, 5];
+
+/**
+ * One bout in how many is played again to tell whether an earlier play still stands. Of 96 plays of one fighter on two codes, 40 of the 80
+ * timed were the same in every bout, 5 of 13 hours; all but five of the others differed in more than one bout in ten. Odd, so that both sides are checked.
+ */
+const CHECKED = 9;
 
 /**
  * One bout, `a` on the left and `b` on the right, `gap` m apart, as the Arena plays its link: `winner`,
@@ -108,7 +118,7 @@ if (!isMainThread) {
 } else {
   const chunks = [];
   for await (const chunk of process.stdin) chunks.push(chunk);
-  const { fighter, opponents, starts = null, dither = 0, trace = null } = JSON.parse(Buffer.concat(chunks).toString("utf8")), gaps = gapsOf(starts).map((gap) => gap + dither);
+  const { fighter, opponents, starts = null, dither = 0, trace = null, kept = null } = JSON.parse(Buffer.concat(chunks).toString("utf8")), gaps = gapsOf(starts).map((gap) => gap + dither);
   const refused = boutRefusal(fighter);
   if (refused) {
     console.log(JSON.stringify({ refused }));
@@ -125,20 +135,26 @@ if (!isMainThread) {
     const skipped = Object.fromEntries(opponents.flatMap((o) => { const why = boutRefusal(o.configuration); return why ? [[o.id, why]] : []; }));
     const played = opponents.filter((o) => !(o.id in skipped));
     const jobs = played.flatMap((o) => gaps.flatMap((gap) => [{ o, left: true, gap }, { o, left: false, gap }]));
-    const games = Object.fromEntries(played.map((o) => [o.id, [0, 0, 0]])), bouts = [], record = trace && await tracedRecord(trace.explore ?? 0);
-    await workerJobs(jobs, { lanes: defaultLanes(), create: (signal) => simulationWorker(new URL(import.meta.url), { signal, workerData: { trace: !!trace } }),
+    const bouts = [], record = trace && await tracedRecord(trace.explore ?? 0);
+    const play = (some) => workerJobs(some, { lanes: defaultLanes(), create: (signal) => simulationWorker(new URL(import.meta.url), { signal, workerData: { trace: !!trace } }),
       message: (job, id) => ({ id, gap: job.gap, a: job.left ? fighter : job.o.configuration, b: job.left ? job.o.configuration : fighter,
         ...(trace ? { traced: { index: jobs.indexOf(job), explore: trace.explore ?? 0, names: job.left ? [trace.fighter, job.o.id] : [job.o.id, trace.fighter] } } : {}) }),
       result: ({ result, error }, job) => {
         if (error) throw new Error(error);
         record?.append(result.row, jobs.indexOf(job), job.gap);
         const mine = job.left ? 0 : 1, k = result.winner === null ? 1 : result.winner === mine ? 0 : 2;
-        games[job.o.id][k]++;
         bouts.push({ opponent: job.o.id, gap: job.gap, left: job.left, outcome: ["won", "drawn", "lost"][k], ending: result.ending, time: Math.round(result.time * 100) / 100,
           // Its margin: its life less its opponent's at the verdict, of a full life each; what a bout says beyond who won.
           margin: Math.round((job.left ? result.lives[0] - result.lives[1] : result.lives[1] - result.lives[0]) * 1000) / 1000, lapses: job.left ? result.lapses : [result.lapses[1], result.lapses[0]] });
       } });
+    const checks = (_, k) => k % CHECKED === 0;
+    if (kept?.length === jobs.length) await play(jobs.filter(checks));
+    const checked = bouts.length, before = new Set(checked ? kept.map((one) => JSON.stringify(one)) : []);
+    const stands = checked > 0 && bouts.every((one) => before.has(JSON.stringify(one)));
+    if (!stands) await play(checked ? jobs.filter((...at) => !checks(...at)) : jobs);
     await record?.kept();
-    console.log(JSON.stringify({ games, bouts, ...Object.keys(skipped).length ? { skipped } : {} }));
+    const all = stands ? kept : bouts, ended = (o, outcome) => all.filter((one) => one.opponent === o.id && one.outcome === outcome).length;
+    const games = Object.fromEntries(played.map((o) => [o.id, ["won", "drawn", "lost"].map((outcome) => ended(o, outcome))]));
+    console.log(JSON.stringify({ games, bouts: all, ...stands ? { checked } : {}, ...Object.keys(skipped).length ? { skipped } : {} }));
   }
 }

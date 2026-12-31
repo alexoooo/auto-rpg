@@ -317,6 +317,13 @@ const LYING = deepFreeze({ ...NEAR, hands: [] as Hand[], feet: [...SIDES] as Han
 const LOW = deepFreeze({ ...NEAR, hands: [] as Hand[], feet: [...SIDES] as Hand[], marks: ["any"] as Mark[] });
 
 /**
+ * **Any part, by hand**: the still and the walk rungs' trials on a standing Warrior at any exposed surface, for a blow
+ * that is aimed at no mark and meets what its path crosses.
+ */
+const ANY = deepFreeze({ ...STILL, models: WALK.models, marks: LOW.marks });
+const ANY_WALK = deepFreeze({ ...WALK, marks: LOW.marks });
+
+/**
  * **Biting**: the still rung's trials thrown by the rat's head (`effectors`), whose jaw bites, at the
  * legs mark of a standing Warrior with his arms lowered, the mark at its mouth's height. A rung for
  * the rat's bite alone; the other foes come once it lands here.
@@ -793,6 +800,8 @@ export const createStrikeCases = perContext((context: GameContext) => {
     ...twinned("lying", LYING),
     ...twinned("low", LOW),
     ...twinned("low-lying", { ...LYING, marks: LOW.marks, targets: LOW.models }),
+    ...twinned("any", ANY),
+    ...twinned("any-walk", ANY_WALK),
     ...twinned("biting", BITING),
     ...twinned("still-bodies", atEveryFoe(onOtherBodies(STILL))),
     ...twinned("walk-bodies", atEveryFoe(onOtherBodies(WALK))),

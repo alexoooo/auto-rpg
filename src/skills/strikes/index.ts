@@ -11,10 +11,11 @@ import { STRIKE_PREDICTORS_DATA } from "./data/registration.ts";
 import { LOW_KICK } from "./low-kick/index.ts";
 import type { Strike } from "./shared/strike.ts";
 import { STRAIGHT_PUNCH } from "./straight-punch/index.ts";
+import { SWORD } from "./sword/index.ts";
 import { SWORD_THRUST } from "./sword-thrust/index.ts";
 
 /** Every strike, in the order a picker offers them. */
-const LIST = [STRAIGHT_PUNCH, CLUB_SWING, SWORD_THRUST, LOW_KICK, BITE] as const;
+const LIST = [STRAIGHT_PUNCH, CLUB_SWING, SWORD_THRUST, SWORD, LOW_KICK, BITE] as const;
 
 /** One of the strikes listed. */
 type Listed = (typeof LIST)[number];

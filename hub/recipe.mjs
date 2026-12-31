@@ -150,7 +150,7 @@ export const TRIAL = Object.freeze({ run: "trial", after: [], rates: true, best:
  * panel's strongest fighter holding the skill against itself without it, in one bout, at the bouts
  * asked (`bouts` on its call) or the trial's count. Half a trial's error at its cost, and less
  * at more bouts, so a change's gain in bouts is read here first; met unless it scores under a
- * half by more than twice its error. Run at any time its fights show it helps, again on any code,
+ * half by more than twice its error. Run at any time it is asked for, whatever its fights read, again on any code,
  * each reading set beside the one before on another code.
  */
 export const MIRROR = Object.freeze({ run: "mirror", after: [], rates: true, mirror: true,
@@ -181,11 +181,11 @@ export const RUNS = Object.freeze([MIRROR, TRIAL, ...INSTALL]);
 export const FINISH = INSTALL.find((one) => one.rates && one.final).run;
 
 /**
- * The fighter a task's predictor is forked from: the Warrior on its body holding its variation, and
+ * The fighter a task's predictor is forked from: the Warrior on its body, with what the task's fighters hold, having its variation, and
  * each it holds beside it (`with`): a walk's bank on the balance its envelope was walked on, where it
  * was the Warrior's own balance and not the one the walk is developed with.
  */
-export const entrantOf = (task) => `option-tuned/${task.body}/empty,empty${[task.variation, ...task.with ?? []].map((one) => `+${one}`).join("")}`;
+export const entrantOf = (task) => `option-tuned/${task.body}/${task.loadout ?? "empty,empty"}${[task.variation, ...task.with ?? []].map((one) => `+${one}`).join("")}`;
 
 /** Whether run fact `f` of task state `s` stands: one that rates the skill on its panel (a trial, a finish) only where it was played against the panel the task has now (`readNow`). */
 const played = (s, f) => !f.rated || readNow(s, f.at);
@@ -239,18 +239,24 @@ export function orderRefusal(events, configurations, kind) {
 }
 
 /**
- * Why a skill is not trialled or installed yet, its fight reading (`fights`, its code's measure's,
- * every one read at the states its gate decides at, `FIGHT_GATE`) not showing it helps: holding
- * it, the fight's gap ahead of not holding it above twice its error. Null where it shows so: its trial
- * and installing cost hours, spent only on a skill that wins. A task with a `trade` (`Trade`: a cost
+ * Why a skill is not trialled or installed yet, or null where it is shown to help: its trial and installing cost hours, spent only on a
+ * skill that wins. Its whole games (`whole`, `wholeOf`) say so where any was played and is sure either way. Else its fight reading does
+ * (`fights`, its code's measure's, every one read at the states its gate decides at, `FIGHT_GATE`): holding it, the fight's gap ahead of
+ * not holding it above twice its error. A task with a `trade` (`Trade`: a cost
  * in fights the owner allows for how it moves) asks only that it fight no worse there, its gap not
  * under none by more than twice its error: what it may cost is read in bouts, by its mirror, trial
  * and finish.
  */
-export const notWinning = (fights, trade) => !fights ? "its fights are not read" : fights.failed ? `its fights are not read: ${fights.failed}`
-  : trade !== undefined ? (fights.gap >= -2 * fights.se ? null : `it fights worse: holding it, the fight is ${fights.gap} ± ${fights.se} behind not holding it, at ${fights.read} states; its trade allows a cost in bouts, read by its mirror, not a loss here`)
-  : fights.gap > 2 * fights.se ? null
-  : `it does not fight better yet: holding it, the fight is ${fights.gap} ± ${fights.se} ahead of not holding it, at ${fights.read} states; develop it until that gap is above twice its error`;
+export const notWinning = (fights, trade, whole) => {
+  const lost = whole.find(({ gain }) => gain < 0);
+  if (lost) return `it wins less in whole games: ${lost.said}`;
+  if (whole.some(({ gain }) => gain > 0)) return null;
+  return !fights ? "its fights are not read" : fights.failed ? `its fights are not read: ${fights.failed}`
+    : trade !== undefined ? (fights.gap >= -2 * fights.se ? null : `it fights worse: holding it, the fight is ${fights.gap} ± ${fights.se} behind not holding it, at ${fights.read} states; its trade allows a cost in bouts, read by its mirror, not a loss here`)
+    : fights.gap > 2 * fights.se ? null
+    : `it does not fight better yet: holding it, the fight is ${fights.gap} ± ${fights.se} ahead of not holding it, at ${fights.read} states; develop it until that gap is above twice its error`
+      + (whole.length ? `. Its whole games do not tell either: ${whole.map(({ said }) => said).join("; ")}` : `. Where it should pay over longer than the ${fights.horizon} s these read, ask for whole games, which nothing plays by itself: its mirror (run, about ten minutes), then a Crypt set with it and without`);
+};
 
 /** What each stage of the recipe but the install runs does, for the hub's page. */
 const DOES = {
@@ -318,7 +324,7 @@ export function stagesOf(s, step, code, { doing = null, queued = () => false, wi
  * its method, path and body, `by` the caller), preceded by a take (`then` the call after it) where
  * no one holds it. The instruction says why; this says what, so an agent reads one line a turn.
  */
-export function nextOf(id, step, stages, { holder = null, fights, trade, paired, error = null, probing = false, best = null, unready = null, asked = true, measuring = null, stopped = null, moved = null, pair = [] } = {}) {
+export function nextOf(id, step, stages, { holder = null, lost = null, paired, error = null, probing = false, best = null, unready = null, asked = true, measuring = null, stopped = null, moved = null, pair = [] } = {}) {
   const post = (action, body = {}) => ({ method: "POST", path: `/tasks/${id}/${action}`, body: { by: "<you>", ...body } });
   const hub = (say) => ({ who: "hub", say: `${say}: GET /tasks/${id}?wait=${WAIT} returns once it moves`, call: null });
   // The hub reverts nothing, so a run of changes short of the best is said here, where the next one is chosen.
@@ -351,7 +357,6 @@ export function nextOf(id, step, stages, { holder = null, fights, trade, paired,
   // A run running or asked for is the hub's turn whichever stage it is at: a run that prices the skill is run before its trial, the first stage not done (the head punch's fingerprint ran with its next saying "run its trial", yours, and a wait on it was answered at once, 2026-12-07).
   const busy = stages.find((one) => one.phase !== "develop" && (one.state === "now" || one.state === "queued"));
   if (busy) return hub(`the hub is running its ${busy.name}`);
-  const lost = notWinning(fights, trade);
   // The first stage not done. A run to run again on the code as it stands waits until no other is left: each run that writes moves the code, and asks it again.
   const open = stages.filter((one) => one.phase !== "develop" && one.state !== "done");
   const at = open.find((one) => one.state !== "again" && one.phase !== "close") ?? open[0];

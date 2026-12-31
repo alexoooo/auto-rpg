@@ -218,7 +218,7 @@ import { loneTrial } from "./lone.mjs";
 import { rowNames, sized, sizeFaults } from "./sizes.mjs";
 import { COPY_EVERY, openRecord, RECORD } from "./record.mjs";
 import { LoggedRuns } from "./logged-runs.mjs";
-import { mixFault, worseMixed } from "./mixed.mjs";
+import { mixFault, readBeside, worseMixed } from "./mixed.mjs";
 import { KEPT, kindIn } from "./crypt-moments.mjs";
 import { LOADS, mixes } from "./crypt-play.mjs";
 import { cryptRead, DRIVER, startsIn } from "./crypt-starts.mjs";
@@ -329,10 +329,10 @@ const fighterNames = once((all) => Object.fromEntries(all.filter((e) => e.type =
 
 /**
  * The fighter `configuration`'s bouts against `opponents` (`hub/play.mjs`), at the league's gaps or at `starts` of them spread over those, each
- * moved by `dither` m, their decisions recorded where `trace` is given: its answer, or `{ failed }`.
+ * moved by `dither` m, their decisions recorded where `trace` is given, `kept` an earlier play of them to check and keep: its answer, or `{ failed }`.
  */
-const bouts = (configuration, opponents, starts = null, tree = ROOT, dither = 0, signal = undefined, trace = null) =>
-  ranScript("hub/play.mjs", { fighter: configuration, opponents, ...(starts ? { starts } : {}), ...(dither ? { dither } : {}), ...(trace ? { trace } : {}) }, tree, signal);
+const bouts = (configuration, opponents, starts = null, tree = ROOT, dither = 0, signal = undefined, trace = null, kept = null) =>
+  ranScript("hub/play.mjs", { fighter: configuration, opponents, ...(starts ? { starts } : {}), ...(dither ? { dither } : {}), ...(trace ? { trace } : {}), ...(kept ? { kept } : {}) }, tree, signal);
 /** The code `hub/play.mjs` plays a fighter's bouts on (`POST /lapses`). */
 const played = repository(ROOT, ["hub/play.mjs"]);
 
@@ -592,13 +592,13 @@ async function keepMoments(asked, configurations) {
   } finally { drilling.splice(drilling.indexOf(asked), 1); }
 }
 
-/** Record what the crypt set in log `set` came to (`CryptRead`), as `by` asked it, for the fix its log names if one: its log's reading, once. False where the log holds none. */
-async function recordCrypt(set, by) {
+/** Record what the crypt set in log `set` came to (`CryptRead`), as `by` asked it, for the fix its log names if one: its log's reading, once, and the `seconds` it took where known. False where the log holds none. */
+async function recordCrypt(set, by, seconds = null) {
   if (facts().some((e) => e.type === "crypt" && e.set === set)) return true;
-  const { asked, read } = await cryptRead(join(ROOT, ".tmp/rootbound", `${set}.log`));
+  const { asked, kept, read } = await cryptRead(join(ROOT, ".tmp/rootbound", `${set}.log`));
   if (!read) return false;
   const { commit, code: _, fix, ...played } = asked;
-  record({ type: "crypt", at: now(), by, commit, set, ...(fix ? { fix, worse: worseMixed(read) } : {}), asked: played, read });
+  record({ type: "crypt", at: now(), by, commit, set, ...(fix ? { fix, worse: worseMixed(read) } : {}), asked: played, read, ...(seconds && !kept ? { seconds } : {}) });
   return true;
 }
 
@@ -677,7 +677,9 @@ async function readLapses(asked, configurations) {
     if (signal.aborted) return;
     // A worktree's bouts are its code's, played as a probe plays one: the main tree is not moved for them.
     const code = tree ? repository(tree, ["hub/play.mjs"]) : played, changed = code.uncommitted(), traced = TRACE;
-    const { key, answer, moved } = await onOneCode(code, () => bouts(configurations[fighter], opponents.map((id) => ({ id, configuration: configurations[id] })), starts, tree ?? ROOT, dither, signal, traced ? { fighter } : null));
+    // The newest play kept of the same bouts: where some of them come out as they did, the rest are not played again.
+    const last = playsOn(fighter, opponents, starts).findLast((e) => (e.dither ?? 0) === dither), kept = last ? keptBouts(last) : null;
+    const { key, answer, moved } = await onOneCode(code, () => bouts(configurations[fighter], opponents.map((id) => ({ id, configuration: configurations[id] })), starts, tree ?? ROOT, dither, signal, traced ? { fighter } : null, kept));
     if (traced) await pruneTraced();
     if (signal.aborted) return console.error(`${fighter}'s lapses were stopped (DELETE /lapses/${fighter}): nothing of them kept`);
     if (moved) return console.error(`${fighter}'s lapses were not read: the working tree's code changed while they were played`);
@@ -687,8 +689,8 @@ async function readLapses(asked, configurations) {
     const plays = fix && beside ? playsOf(beside.fighter, opponents, starts, beside.code).plays : [], worse = plays.length && plays.every(Boolean)
       ? opponents.flatMap((one) => worseBeside(besidePlays(playedAgainst(answer.bouts, one, fighter), plays.map((play) => playedAgainst(keptBouts(play) ?? [], one, beside.fighter)))).map((said) => `against ${one}: ${said}`)) : null;
     record({ type: "lapses", at: now(), by, commit: head(), code: key, ...(tree ? { tree: relative(ROOT, tree).replaceAll("\\", "/") } : {}), ...(changed.length ? { changed } : {}), fighter, configurations, opponents,
-      starts, dither, ...(beside ? { beside } : {}), ...(worse ? { fix, worse } : {}), seconds: Math.round((Date.now() - began) / 1000), count: answer.bouts.length, read, bouts: answer.bouts });
-    commit(`${fighter}'s lapses against ${opponents.join(", ")}, ${answer.bouts.length} bouts`);
+      starts, dither, ...(beside ? { beside } : {}), ...(worse ? { fix, worse } : {}), ...(answer.checked ? { same: { commit: last.same?.commit ?? last.commit, checked: answer.checked } } : {}), seconds: Math.round((Date.now() - began) / 1000), count: answer.bouts.length, read, bouts: answer.bouts });
+    commit(`${fighter}'s lapses against ${opponents.join(", ")}, ${answer.bouts.length} bouts${answer.checked ? `, kept from ${last.commit.slice(0, 9)}: ${answer.checked} played again came out the same` : ""}`);
   } finally { reading.splice(reading.indexOf(asked), 1); stoppers.delete(asked); }
 }
 
@@ -709,20 +711,24 @@ function stopLapses(id) {
   return { withdrawn, stopped, ...(stopped.length ? { kept: "nothing of a play stopped: its bouts are kept only once all are played" } : {}) };
 }
 
+/** Whether set `e` is fighter `id`'s against `opponents` at `starts`, on the main tree. */
+const sameSet = (id, opponents, starts) => (e) => e.fighter === id && !e.tree && [...e.opponents].sort().join() === [...opponents].sort().join() && e.starts === starts;
+/** Fighter `id`'s lapses kept of such a set (`sameSet`), on the main tree with nothing changed, in the order played. */
+const playsOn = (id, opponents, starts) => facts().filter((e) => e.type === "lapses" && !e.changed && sameSet(id, opponents, starts)(e));
+
 /**
  * The plays a set is read beside (`DITHERS`): fighter `id`'s lapses against `opponents` at `starts`, on the main tree's code `code` with
  * nothing changed, the newest of each dither (null, none) and, of those not kept, those being played or waiting their turn.
  */
 function playsOf(id, opponents, starts, code) {
-  const same = (e) => e.fighter === id && !e.tree && [...e.opponents].sort().join() === [...opponents].sort().join() && e.starts === starts;
-  const kept = facts().filter((e) => e.type === "lapses" && same(e) && !e.changed && e.code === code);
+  const same = sameSet(id, opponents, starts), kept = playsOn(id, opponents, starts).filter((e) => e.code === code);
   const plays = DITHERS.map((dither) => kept.findLast((e) => (e.dither ?? 0) === dither) ?? null);
   return { plays, coming: DITHERS.filter((dither, k) => !plays[k] && reading.some((one) => same(one) && one.dither === dither && one.code === code)) };
 }
 
-/** About how long `count` bouts take here, minutes, from the newest reading of at least `play` bouts (a play's) that says how long it took: a smaller one is mostly its start; null, none does. */
+/** About how long `count` bouts take here, minutes, from the newest reading, all of it played, of at least `play` bouts (a play's) that says how long it took: a smaller one is mostly its start; null, none does. */
 function minutesFor(count, play) {
-  const last = facts().findLast((e) => e.type === "lapses" && e.seconds && e.count >= play);
+  const last = facts().findLast((e) => e.type === "lapses" && e.seconds && !e.same && e.count >= play);
   return last ? Math.round(last.seconds / last.count * count / 60) : null;
 }
 
@@ -784,17 +790,17 @@ const nodeIn = (args, cwd) => spawn(process.execPath, args, { cwd, stdio: ["igno
 const logged = new LoggedRuns({ root: ROOT, node: nodeIn, queue: (job, what, fix) => run(job, undefined, fix ? "fixes" : "jobs", fix ?? what), now });
 /** The networks trained for whoever asks (`hub/trainings.mjs`). */
 const trainings = new Trainings({ root: ROOT, runs: logged, now });
-/** The Warrior the Crypt's fights are played with, but for his Mind and his skills. */
+/** The Warrior the Crypt's fights are played with, but for his Mind, his skills and, where a set says so, what he holds. */
 const WARRIOR = { body: "man", physique: {}, attributes: {}, loadout: ["empty", "empty"] };
 /** Why the Crypt's fights do not take the Warrior's `skills` or his `party`'s Commander, or null. */
-const cryptRefusal = ({ skills, party }) => {
+const cryptRefusal = ({ skills, party, loadout = WARRIOR.loadout }) => {
   const faults = party ? commanderFaults(COMMANDERS, party) : [];
   if (faults.length) return `party: ${faults.join("; ")}`;
   // The game passes over a skill it does not have, so a misspelt one would play another fighter unsaid.
-  return skills && !variationsOf({ ...WARRIOR, skills }) ? "skills: one is not among those the Warrior is offered" : null;
+  return skills && !variationsOf({ ...WARRIOR, loadout, skills }) ? "skills: one is not among those the Warrior is offered" : null;
 };
 /** Why the game does not take the Warrior `made`, whole or in part (`{ mind, skills, party }`), or null. */
-const warriorRefusal = (made) => cryptRefusal(made) ?? (made.mind ? boutRefusal({ ...WARRIOR, mind: made.mind, skills: made.skills ?? characterNamed(modelCharacter(WARRIOR.body)).skills }) : null);
+const warriorRefusal = (made) => cryptRefusal(made) ?? (made.mind ? boutRefusal({ ...WARRIOR, loadout: made.loadout ?? WARRIOR.loadout, mind: made.mind, skills: made.skills ?? characterNamed(modelCharacter(WARRIOR.body)).skills }) : null);
 /** The rows the main checkout keeps of `evaluation`, by key. */
 const keptRows = (evaluation) => rowStore(evaluation).rows;
 /** The measuring command's arguments for the measure `asked`. */
@@ -813,9 +819,10 @@ const SETS = ["diagnosis", "development", "wide", "reserved", "additional", "fre
 
 /** A set of the Crypt as `POST /tasks/rootbound` asks it, not yet played: the route's refusal, or `start`, which has it played in its turn and answers; as a check of the fix `fix`, before all that waits.
  * `ended` is called once the set is over: its log's name, its commit, its hours and its `plays`, null where it did not end. */
-function askCrypt({ by, set, mind, skills, party, changes, places, swings, fallen, moments, draws, tree = "." }, fix, ended = () => {}) {
+function askCrypt({ by, set, mind, skills, party, loadout, changes, places, swings, fallen, moments, draws, tree = "." }, fix, ended = () => {}) {
   const answered = (status, body) => ({ status, body });
   if (!SETS.includes(set) && !/^\d+(,\d+)*$/.test(set)) return answered(400, { error: "Neither a Rootbound set nor seeds, 1112,1147", sets: SETS });
+  if (loadout !== undefined && !(Array.isArray(loadout) && mind && set !== "arena" && !fallen && !moments && inFocus({ body: WARRIOR.body, loadout }))) return answered(400, { error: "loadout: what he holds, [left, right], of a fighter of hub/focus.json, with a whole mind, and only in the Crypt's own runs" });
   if (skills && set === "arena") return answered(400, { error: "The Arena pairs are played with the Warrior's own skills" });
   if (party && set === "arena") return answered(400, { error: "The Arena pairs have no Commander" });
   const kind = moments === true ? "steps" : KEPT.find((one) => one === moments), of = typeof moments === "string" && !kind ? moments : null;
@@ -828,17 +835,17 @@ function askCrypt({ by, set, mind, skills, party, changes, places, swings, falle
   const beside = of !== null && kindIn(join(ROOT, ".tmp/rootbound"), of) === "kicks";
   if (moments && (SETS.includes(set) || places || swings || (beside ? !Array.isArray(changes) : changes)))
     return answered(400, { error: "moments: of listed seeds and no other recording; kicks kept are played with each change alone beside none, any other with no change" });
-  const refused = cryptRefusal({ skills, party });
+  const refused = cryptRefusal({ skills, party, loadout });
   if (refused) return answered(400, { error: refused });
   if (fix && (moments || !changes)) return answered(400, { error: "changes: a fix is checked with it on and off, in a set and of no moments" });
   if (changes) {
-    const fault = SETS.includes(set) ? "a set of listed seeds" : mixFault({ mind, skills, party }, changes, set.split(",").length,
+    const fault = SETS.includes(set) ? "a set of listed seeds" : mixFault({ mind, skills, party, ...loadout && { loadout } }, changes, set.split(",").length,
       warriorRefusal);
     if (fault) return answered(400, { error: `changes: ${fault}` });
   }
   // A fix is held to its own check alone, and so to none of a skill's readings before.
   const early = !fix && orderRefusal(facts(), [skills, ...Array.isArray(changes) ? changes.map((change) => change?.skills) : []]
-    .filter(Array.isArray).map((held) => ({ ...WARRIOR, skills: held })), of || fallen ? "kept" : "crypt");
+    .filter(Array.isArray).map((held) => ({ ...WARRIOR, ...loadout && { loadout }, skills: held })), of || fallen ? "kept" : "crypt");
   if (early) return answered(409, { error: early });
   const checkout = logged.checkout(tree);
   const refusal = checkout ? checkout.refusal() : `no checkout ${tree}`;
@@ -846,18 +853,20 @@ function askCrypt({ by, set, mind, skills, party, changes, places, swings, falle
   // What it plays is the game's code, so a commit of anything else while it waits does not stop it.
   const commit = checkout.commit(), gameCode = () => repository(checkout.path, LOADS).codeKey(), awaited = gameCode();
   const play = async log => {
+    const began = Date.now();
     if (gameCode() !== awaited || checkout.refusal()) return log.say("Stopped: the game's code changed while waiting.");
     // The game the checkout plays, this hub's own driver, which says what a start keeps, and the Node that runs both.
     const code = [awaited, ...played.git(["hash-object", ...DRIVER, ...moments ? ["hub/crypt-moments.mjs"] : []]).split(/\s+/), process.version].join(" ");
-    const asked = { code, mind, skills, party, changes, places, swings, fallen, moments: moments && { of, kind, folder: join(ROOT, CRYPT_MOMENTS, of ? "" : basename(log.file, ".log")) }, draws };
+    const asked = { code, mind, skills, party, loadout, changes, places, swings, fallen, moments: moments && { of, kind, folder: join(ROOT, CRYPT_MOMENTS, of ? "" : basename(log.file, ".log")) }, draws };
     log.say(JSON.stringify({ commit, set, fix, ...asked }));
     await log.play(["hub/rootbound.mjs", set, pathToFileURL(join(checkout.path, "/")).href, JSON.stringify(asked), join(ROOT, ".tmp/rootbound")], ROOT);
     await log.written();
     // The record keeps the Crypt's sets; one at a fallen skeleton is a study's, which records what it read of it.
-    const read = fallen ? (await cryptRead(log.file)).read !== null : await recordCrypt(basename(log.file, ".log"), by);
+    const read = fallen ? (await cryptRead(log.file)).read !== null : await recordCrypt(basename(log.file, ".log"), by, Math.round((Date.now() - began) / 1000));
     return read ? startsIn(log.file) : null;
   };
-  return { start: () => answered(202, logged.start("rootbound", { by, set, tree, commit }, BUDGET_HOURS, async log => {
+  const timed = facts().findLast((e) => e.type === "crypt" && e.seconds), minutes = timed && !SETS.includes(set) ? Math.round(timed.seconds / timed.read.starts * set.split(",").length / 60) : null;
+  return { start: () => answered(202, logged.start("rootbound", { by, set, tree, commit, minutes }, BUDGET_HOURS, async log => {
     const began = Date.now();
     let plays = null;
     try { plays = await play(log) ?? null; } finally { ended({ log: basename(log.file, ".log"), commit, hours: (Date.now() - began) / 3600e3, plays }); }
@@ -896,7 +905,7 @@ function askLapses(body, fix) {
     const itself = !tree && fighter === id;
     if (!itself) ask({ by: body.by, fighter, opponents, starts, ...(tree ? { tree } : {}), beside: { fighter: id, code }, ...(fix ? { fix } : {}), since: now() });
     return answered(202, { reading, baseline: { fighter: id, code, kept: plays.filter(Boolean).length, coming: coming.length, playing: missing.length, bouts: count, minutes: count ? minutesFor(count, count / missing.length) : 0,
-      said: `its baseline's three plays on the main tree's code: ${plays.filter(Boolean).length} kept, ${coming.length} coming, ${missing.length} played first (${count} bouts${!count ? "" : minutesFor(count, count / missing.length) === null ? ", how long not known until a reading of a play's size says how long it took" : `, about ${minutesFor(count, count / missing.length)} minutes`})${itself ? "; the set is the first of them" : ""}` },
+      said: `its baseline's three plays on the main tree's code: ${plays.filter(Boolean).length} kept, ${coming.length} coming, ${missing.length} played first (${count} bouts${!count ? "" : minutesFor(count, count / missing.length) === null ? ", how long not known until a reading of a play's size says how long it took" : `, about ${minutesFor(count, count / missing.length)} minutes, or a quarter of that where they come out as last kept`})${itself ? "; the set is the first of them" : ""}` },
       then: `GET /lapses/${fighter}` });
   } };
 }
@@ -906,7 +915,7 @@ const started = (asked) => asked.start?.() ?? asked;
 
 /** What a fix may be checked by, by its route (`fixWorkflow`'s `plays`): each a play that reads a fighter with a change beside one without, and the `type` of the fact that says what it read. */
 const CHECKS = {
-  "/tasks/rootbound": { type: "crypt", ask: askCrypt, tried: ({ mind, skills, party, changes }) => mixes({ mind, skills, party }, changes).filter(({ on }) => on.length).map(warriorRefusal) },
+  "/tasks/rootbound": { type: "crypt", ask: askCrypt, tried: ({ mind, skills, party, loadout, changes }) => mixes({ mind, skills, party, ...loadout && { loadout } }, changes).filter(({ on }) => on.length).map(warriorRefusal) },
   "/lapses": { type: "lapses", ask: askLapses, tried: ({ fighter }) => [ratings.panelRefusal(configurationIn(pool(facts()).fighters, fighter))] },
 };
 
@@ -933,12 +942,12 @@ const QUIET = ["applied", "drop", "take", "withdraw", "report", "stop", "close"]
 const WAIT_MOST = 600;
 /**
  * **A skill task in brief** (`GET /tasks/<id>`, everything with `?full`): what it is, its step and
- * the one thing it waits on (`next`), its code's look and fight reading, and
+ * the one thing it waits on (`next`), its code's look, fight reading and whole games, and
  * its last few facts; the head punch's whole task was 133 KB, read each turn.
  */
-const brief = ({ id, step, holder, error, measuring, measuringSaid, next, stopped, follows, input: { body, variation, cell, hub, due, worth, cause, bar, maxUntouched, regression, rising, feet, trade, with: held }, looked, strips, shows, fights, facts: all }) => ({
+const brief = ({ id, step, holder, error, measuring, measuringSaid, next, stopped, follows, input: { body, variation, cell, hub, due, worth, cause, bar, maxUntouched, regression, rising, feet, trade, with: held }, looked, strips, shows, fights, whole, facts: all }) => ({
   id, body, variation, cell, hub, due, worth, cause, ...(stopped ? { stopped } : {}), ...(follows ? { follows } : {}), maxUntouched, regression, rising, ...(bar ? { bar } : {}), ...(feet ? { feet } : {}), ...(trade !== null && trade !== undefined ? { trade } : {}), ...(held?.length ? { with: held } : {}), step, holder, error, measuring, measuringSaid, next, looked, strips, shows,
-  fights, facts: all.slice(-5), more: `GET /tasks/${id}?full: its instruction, its ${all.length} facts and its stages`,
+  fights, whole, facts: all.slice(-5), more: `GET /tasks/${id}?full: its instruction, its ${all.length} facts and its stages`,
 });
 /** What a look's file is served as: its strips and its counts. */
 const LOOK_TYPES = { ".png": "image/png", ".json": "application/json", ".md": "text/markdown; charset=utf-8" };
@@ -970,10 +979,15 @@ createServer(async (request, response) => {
     const of = request.method === "POST" && first === "tasks" && !QUIET.includes(action) ? skills.list().find((one) => one.id === id)?.input : null;
     if (of && !inFocus({ body: of.body })) throw new Unfocused(of.body);
     if (path === "/tasks/rootbound") {
+      const sets = ["set", "beside"].map((name) => new URL(request.url, `http://localhost:${PORT}`).searchParams.get(name));
+      if (request.method === "GET" && sets.some(Boolean)) {
+        const logs = sets.map((set) => /^[0-9a-f]{12}$/.test(set ?? "") ? join(ROOT, ".tmp/rootbound", `${set}.log`) : null), [set, beside] = await Promise.all(logs.map((log) => log && existsSync(log) ? startsIn(log) : null));
+        return set && beside ? send(response, 200, readBeside(set, beside)) : send(response, 400, { error: "set and beside: each the log of a set kept" });
+      }
       if (request.method === "GET") return send(response, 200, {
         id: "rootbound", sets: SETS, running: logged.running("rootbound"),
-        steps: ["POST /tasks/rootbound { by, set, tree?, mind?, skills?, party?, changes?, places?, swings?, fallen?, moments?, draws? }",
-          "Optionally choose a worktree on a commit of main, a Warrior Mind config and, in the Crypt, all the skills he has and his party's Commander config.",
+        steps: ["POST /tasks/rootbound { by, set, tree?, mind?, skills?, loadout?, party?, changes?, places?, swings?, fallen?, moments?, draws? }",
+          "Optionally choose a worktree on a commit of main, a Warrior Mind config and, in the Crypt, all the skills he has, what he holds ([left, right]) and his party's Commander config.",
           "changes: [{ name, mind?, skills?, party? }] reads many changes from one set of listed seeds: each is what it sets of the mind, skills or party the request gives whole,",
           "is on in half the starts, and is read at the log's end as wins, time to clear (180 s where not won), falls and wins with no gap over 10 s, with it and without. Play those that win together once after.",
           "In the Crypt, places: true keeps, by decision, his places beside a body lying, the ways there and how each body lies: more log.",
@@ -985,6 +999,7 @@ createServer(async (request, response) => {
           "The set saves plays two starts beside runs loaded from saves of them, and says whether and where the two part.",
           "A start a kept log holds, the same fighter on the same code, is read from it; one asked to keep more than it did is played.",
           "Read the returned log for each case's observations and result. What a set came to is in the record as it ends, named by its log.",
+          "GET /tasks/rootbound?set=<a log's name>&beside=<another's> reads two sets played, whatever their code, start by start, and plays nothing.",
           "POST /tasks/rootbound { by, record: <a log's name> } records what a set played before came to."],
       });
       if (request.method === "POST") {

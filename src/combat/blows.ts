@@ -5,13 +5,13 @@ import { pointsInto } from "./points.ts";
 import type { BuiltBody } from "../core/bodies/build/build-body.ts";
 import type { ContactPair } from "../core/physics/engine.ts";
 import type { Vec3 } from "../core/quantity.ts";
-import type { BodySpec, FaceSpec, PlaceSpec } from "../core/bodies/spec/body.ts";
+import type { FaceSpec, PlaceSpec } from "../core/bodies/spec/body.ts";
 import { deepFreeze } from "../core/state.ts";
 import { watchTouches, type Part, type Touch, type TouchWatch } from "./touches.ts";
 import type { World } from "../core/world/world.ts";
 import type { Hold } from "../core/bodies/build/contact-mass.ts";
 import type { MuscleDriver } from "../core/bodies/muscle/driver.ts";
-import { partThickness, woundBody, type Pool, type Wound } from "./pool.ts";
+import { thicknessOf, woundBody, type Pool, type Wound } from "./pool.ts";
 import { joltDamage, pointLoadDamage, pointWound, sideDamage, type Mechanism, type Rulebook } from "./rulebook.ts";
 import { joltEnergy } from "./impact.ts";
 import { energyShares } from "./share.ts";
@@ -137,14 +137,6 @@ interface BlowState {
   readonly touches: object;
   readonly blows: LandedBlow[];
 }
-
-/** Each spec's parts' thicknesses, m (`partThickness`), found once a spec. */
-const THICKNESS = new WeakMap<BodySpec, ReadonlyMap<string, number>>();
-const thicknessOf = (spec: BodySpec): ReadonlyMap<string, number> => {
-  let made = THICKNESS.get(spec);
-  if (!made) THICKNESS.set(spec, made = new Map([...partThickness(spec)].map(([name, q]) => [name, q.value])));
-  return made;
-};
 
 /**
  * **The surface a blow touches** (`watchBlows`' `surfaceOf`): the item that owns the shape, or

@@ -489,6 +489,10 @@ const SOURCES = Object.freeze(ownerQuoted({
     for: "Opens the experimental travel command envelope to the curriculum's requested paces; operating limits are "
       + "established by travel confirmation.",
   },
+  "steady-jog": {
+    kind: "tuned",
+    for: "The fastest the steady jog goes forward: the soonest over 9 m through a turn, each fall counted as 5 s.",
+  },
   "run-envelope": {
     kind: "asset", file: "assets/skills/locomotion/run/run-envelope.bin",
     what: "How fast the walk and run (src/skills/locomotion/run/run/run.ts) free to run walked each "

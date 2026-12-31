@@ -19,14 +19,15 @@ async function saidBy(file) {
   return null;
 }
 
-/** What the log `file` of a set was asked, and what the set came to (`readMixed`), null for one not played to its end. */
+/** What the log `file` of a set was asked, how many of its starts were `kept` ones, and what the set came to (`readMixed`), null for one not played to its end. */
 export async function cryptRead(file) {
-  let asked = null, read = null;
+  let asked = null, kept = 0, read = null;
   if (existsSync(file)) for await (const line of linesOf(file)) {
     if (!asked) asked = JSON.parse(line);
+    else if (line.startsWith("{\"kept\":")) kept = JSON.parse(line).kept.length;
     else if (line.startsWith("{\"read\":")) ({ read } = JSON.parse(line));
   }
-  return { asked, read };
+  return { asked, kept, read };
 }
 
 /** What a start's `result` comes to, each a number: what a set is read by (`readMixed`) and a study judges and predicts (`cryptContest`). */
@@ -50,9 +51,9 @@ export async function startsIn(file) {
 }
 
 /** A start's name by what it plays: the code, the fighter with the changes on in it (`mixes`), and the start itself. */
-function naming({ code, mind = null, skills = null, party = null, changes }) {
-  const played = new Map((changes ? mixes({ mind, skills, party }, changes) : []).map(({ on, ...made }) => [on.join("\n"), made]));
-  return ({ on = [], ...start }) => JSON.stringify([code, played.get(on.join("\n")) ?? { mind, skills, party }, start]);
+function naming({ code, mind = null, skills = null, party = null, loadout, changes }) {
+  const fighter = { mind, skills, party, ...loadout && { loadout } }, played = new Map((changes ? mixes(fighter, changes) : []).map(({ on, ...made }) => [on.join("\n"), made]));
+  return ({ on = [], ...start }) => JSON.stringify([code, played.get(on.join("\n")) ?? fighter, start]);
 }
 
 /**

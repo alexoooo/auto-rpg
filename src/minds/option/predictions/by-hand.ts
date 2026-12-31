@@ -167,7 +167,8 @@ const WAYS = handSet<Readonly<Record<GuessedWay, Prior>>>({
  * **The guesses, set by hand** (`Guesses`).
  *
  * A strike: `throws` blows from its stronger limb at the surface it expects to meet, else its region's first segment
- * (`Predictions.blows` at `BLOW_SPEED`), each landing as often as its record says (`record`, of its action with its
+ * (`Predictions.blows` at `BLOW_SPEED`), each meeting it with what the strike strikes with
+ * (`GuessedStrike.meets`: an edge cuts, a point goes in) and landing as often as its record says (`record`, of its action with its
  * limbs), as long as its record says it runs; and down as often as a clinch takes it down in the
  * time it has left (`clinched`).
  *
@@ -179,7 +180,7 @@ const WAYS = handSet<Readonly<Record<GuessedWay, Prior>>>({
  * A way up or a brace: `WAYS`.
  */
 export const BY_HAND: Guesses = Object.freeze<Guesses>({
-  strike(at, { action, throws, target, forecast }, progress) {
+  strike(at, { action, throws, meets, target, forecast }, progress) {
     const own = record(at.sight.report.ledger, action);
     const expected = forecast(at);
     const seconds = Math.max(own.seconds, expected?.seconds ?? 0);
@@ -188,7 +189,9 @@ export const BY_HAND: Guesses = Object.freeze<Guesses>({
     const segment = aimed?.kind === "body" && at.focus ? regionSegments(at.focus.spec, aimed.region)[0] : undefined;
     const struck = expected?.segment ?? segment ?? at.focus?.spec.marks.high ?? "";
     let blow = -Infinity;
-    for (let i = 0; i < action.effectors.length; i++) blow = Math.max(blow, at.predictions.blows(action.effectors[i]!, struck, speed));
+    for (let i = 0; i < action.effectors.length; i++) {
+      blow = Math.max(blow, at.predictions.blows(action.effectors[i]!, struck, speed, meets));
+    }
     return {
       done: own.lands, dealt: throws * own.lands * blow, taken: 0, seconds, recovers: 0,
       down: clinched(at, Math.max(0, seconds - progress)), ends: [],

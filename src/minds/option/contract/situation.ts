@@ -1,7 +1,7 @@
 import type { GroundReading, Position } from "../../../control/ground-reading.ts";
 import type { MotorUnmet } from "../../../control/motor.ts";
 import type { StepPhase } from "../../../control/balance/goal.ts";
-import type { Rulebook } from "../../../combat/rulebook.ts";
+import type { Mechanism, Rulebook } from "../../../combat/rulebook.ts";
 import type { BodySense } from "../../../core/bodies/senses.ts";
 import type { BearingEnd, BodySpec } from "../../../core/bodies/spec/body.ts";
 import type { Cover } from "../../../skills/framework/intent.ts";
@@ -159,9 +159,9 @@ export interface Predictions {
   readonly turned: (foe: BodySense, x: number, z: number, seconds: number) => Pick<Percepts, "around" | "facing">;
   /**
    * The focus's life a blow of a limb of the body's takes at a segment of the focus's, closing on
-   * it at `closing` m/s, by the rules; 0 with no focus.
+   * it at `closing` m/s and meeting it with `meets`, by the rules; 0 with no focus.
    */
-  readonly blows: (limb: string, segment: string, closing: number) => number;
+  readonly blows: (limb: string, segment: string, closing: number, meets: Mechanism) => number;
 }
 
 /**

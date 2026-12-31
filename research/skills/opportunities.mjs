@@ -253,7 +253,7 @@ async function worker() {
         return { time, on, life, stage: stage?.stage, phase: stage?.phase };
       });
       const damage = began === null ? null : contacts.reduce((sum, c) => sum + (c.phase === "commit" ? c.life : 0), 0);
-      const impacts = row.impacts.filter(hit => hit.sides.some(s => s.side === side && s.part === limb));
+      const impacts = row.impacts.filter(hit => hit.sides.some(s => s.side === side && s.segment === limb));
       // Play the unchanged fighter for exactly as long, from the same state. Observe its first action.
       let baseline = null;
       // The selection records its first choice before the diagnostic forces one.

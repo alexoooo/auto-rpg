@@ -1,3 +1,4 @@
+import { isKind, partOf } from "../../catalog.ts";
 import { choiceKey, orderable } from "../../../game/arena/choice-watch.ts";
 import { buttonInput as button } from "./inputs.ts";
 import { refused, type Readiness, type Region } from "../../../skills/framework/action.ts";
@@ -5,11 +6,8 @@ import type { MenuEntry } from "../../../skills/framework/menu.ts";
 import type { StrikeChoice } from "../../../minds/command/commands.ts";
 import { partLabel } from "../../../game/part-label.ts";
 
-/** A skill's name as a person reads it: `straight-punch`, Straight punch. */
-const skillText = (skill: string): string => {
-  const words = skill.replaceAll("-", " ");
-  return words.charAt(0).toUpperCase() + words.slice(1);
-};
+/** A skill's name as a person reads it: its part's own (`Part.label`). */
+const skillText = (skill: string): string => isKind(skill) ? partOf({ kind: skill }).label : skill;
 const regionText = (region: Region): string => region.kind === "mark" ? region.mark : partLabel(region.segment).toLowerCase();
 const limbText = (limb: string): string => partLabel(limb).toLowerCase();
 

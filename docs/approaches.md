@@ -7,7 +7,7 @@ What each approach has done and has not, and why, by area:
 | [travel](approaches/travel.md) | the run, the walk, where the feet go |
 | [standing up](approaches/standing-up.md) | the ways up from the ground |
 | [unarmed strikes](approaches/unarmed-strikes.md) | the punches, the low kick, how a strike is measured |
-| [weapon strikes](approaches/weapon-strikes.md) | the club swing, the thrust, the cut |
+| [weapon strikes](approaches/weapon-strikes.md) | the club swing, the thrust, the slash |
 | [guarding](approaches/guarding.md) | the ward, the cover, the back step |
 | [the Crypt](approaches/crypt.md) | what made the empty-handed Warrior clear it sooner, what did not, how a change is read there |
 | [minds](approaches/minds.md) | what a Mind is after, how it prices and searches, how one is measured |
@@ -35,8 +35,8 @@ What the skills do wrong in the game as it stands (read 2026-12-24).
 - **A step going round the standing foot is asked metres aside** early in its swing, 226 of 27051 steps by .5 m or more. Mended (`4e69e6d6c`) it
   saved no falls that show: at most 3 in 100 such steps, 6 in 100 of the falls after them. So it is not worth taking up again for the falls.
 - **Balance under a push** stops and settles short: 31 of 128 trials pass, none falls.
-- **A Warrior with a sword or a club and the other hand empty only punches**, one bout each against the still opponent. With
-  a sword and shield he uses the sword.
+- **A sword slash takes less than half of what a thrust does**, .031 of a life a throw for .077 ([weapon strikes](approaches/weapon-strikes.md)).
+- **A Warrior with a club and the other hand empty only punched**, one bout against the still opponent.
 - **The woman, the skeleton and the reptile, empty-handed, did not beat the still opponent** in 90 s, one bout each. They were never developed.
 - **The woman and the skeleton under their own Minds do not get up** from the back or the front, one throw each way and 20 s
   to rise in; from a side both did. The skeleton's Options run by rank had it up each way in 10 to 15 s, the woman's in 8 to 17.

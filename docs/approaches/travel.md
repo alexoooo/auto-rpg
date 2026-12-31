@@ -66,6 +66,13 @@ last kill, 7.0 s for 7.4 walking (-.40 ± .44; the middle one -.44), 4 falls for
 (`fix-myanc2kx`), so it is the Warrior's by default, to be run only where he is ordered. Told new ways at random
 it falls .50 times a minute for .30 walking. No help: walking steps held until it goes or faces its way, its walk's width, a slow pace until it faces its way, the foot planted aside; the walk's and the run's steps swapped only as a foot lands, past a margin, or by his speed over
 .25 s (.52, .52 and .66 falls a minute for .47).
+**A slight turn is the one that fells him, and `run/steady-jogging` mends most of it on the drill, and nothing in the Crypt.** Of 480 jogs through one turn, held to 2.4 m/s, 32 fell at 20 to 25 degrees and 3 or 4 at 75 to 90. His steps sway the way he
+goes 15 degrees to each side, and near the 29 degrees of `BRAKES_FIRST` and `TURNS_ONTO` each sway began or ended his braking, 3.6 times a corner; and asked all his envelope holds (6.5 m/s, a training run's
+ceiling that no jog was measured at) while he still went the old way, he surged along it and sank. The way he goes evened over .3 s, and his pace held to 3 m/s: of 2,400 jogs of 9 m, first leg 2.5 or
+4.5 m, turns of 15 to 90 degrees, 2.5% fell, for 8.1% evened with no top; .13 s later over the 9 m, .14 sooner with a fall counted as 5 s. Evened alone against neither, on 2,880 jogs a leg, 8.1% for 10.8 and
+5.4 for 7.7, .1 s sooner. *Shown on the drill.* In the Crypt he was out no sooner and fell a little
+oftener ([where a run's time goes](crypt.md#where-a-runs-time-goes)), so it is a setting, off: one turn in the open, begun from a stand, does not tell how he does on the way out. No help: the angle moved to 46 degrees (37 of 240 fell at 45), the turn taken along a curve, corners taken
+faster; his pace held until he is round is safer and slower.
 **On a short way with bends no run was quicker**, before both of these and not played since: three legs of 1.6 to 3.2 m with turns of 15 to 70 degrees, 144 plays, he walks in 6.5 s and never falls; jogging
 he took 6.1 s and fell on 13, and braking first 7.3 s and 2. The Crypt's way out is such a way: 7.3 s for 7.8 with falls on 10 of 68 for 3 (`fix-my8er11k`).
 His Mind prices a jog .5 s too quick over any way: it is priced as at speed at once from a stand or a corner.

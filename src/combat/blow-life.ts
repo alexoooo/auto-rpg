@@ -1,8 +1,8 @@
 import { carriedAt, segmentOf, type BodySpec } from "../core/bodies/spec/body.ts";
 import { handSet } from "../core/hand-set.ts";
 import { impactEnergy, joltEnergy } from "./impact.ts";
-import { lifeFactor } from "./pool.ts";
-import { joltDamage, sideDamage, type Rulebook } from "./rulebook.ts";
+import { lifeFactor, thicknessOf } from "./pool.ts";
+import { joltDamage, pointWound, sideDamage, type Mechanism, type Rulebook } from "./rulebook.ts";
 import { secondShare } from "./share.ts";
 
 /** How fast a limb closes on what it strikes in a blow not under way to measure, m/s. */
@@ -53,14 +53,23 @@ function strikingStiffness(spec: BodySpec, limb: string): number | null {
   return carriedAt(spec, limb) ? null : segmentOf(spec, limb)?.surface.stiffness.value ?? null;
 }
 
+/** How deep the point of what `limb` of `spec` holds can go in, m; null where it holds none. */
+function pointDepth(spec: BodySpec, limb: string): number | null {
+  for (const { surface: { directed } } of carriedAt(spec, limb)?.item.contacts ?? []) {
+    if (directed?.mechanism === "point") return directed.depth?.value ?? null;
+  }
+  return null;
+}
+
 /**
  * **The life a blow of `limb` of `striker` takes from `struck`'s segment `at`** (`limb` an
  * effector's segment, `hand.left` or `foot.right`; `at` its head, its `marks.high`, unless named),
  * by `rules`: its energy closing at `closing` m/s into that segment (`blowEnergy`), the segment's
- * share of it by the two faces' stiffness (`energyShares`, `secondShare`), priced blunt as the rules price a
- * side's damage (`sideDamage`) with, on a part that holds a brain, its jolt (`joltDamage`), at the
- * segment's cost in life (`lifeFactor`), over the struck body's full life. An edge or a point is
- * priced as its blunt impact, the limb's own model. A search asks it at every state a strike is
+ * share of it by the two faces' stiffness (`energyShares`, `secondShare`), priced as the rules price what
+ * it meets the segment with (`meets`): a held point by how deep it goes (`pointWound`), all else as a
+ * side's damage (`sideDamage`); with, on a part that holds a brain, its jolt (`joltDamage`), at the
+ * segment's cost in life (`lifeFactor`), over the struck body's full life. A body's own point wounds
+ * by its press and not its blow, so its blow is blunt. A search asks it at every state a strike is
  * priced by hand, so it takes its arguments by place.
  */
 export function blowLife(
@@ -70,12 +79,17 @@ export function blowLife(
   struck: BodySpec,
   closing: number,
   at = struck.marks.high,
+  meets: Mechanism = "blunt",
 ): number {
   const face = segmentOf(struck, at)?.surface?.stiffness.value ?? null;
   const share = secondShare(strikingStiffness(striker, limb), face);
   const jolt = struck.wounds.brain?.includes(at)
     ? joltEnergy(strikingMass(striker, limb), segmentMass(struck, at), closing, segmentMass(struck, at))
     : 0;
-  return (sideDamage(rules, "blunt", blowEnergy(striker, limb, struck, at, closing), share, 0) + joltDamage(rules, jolt))
-    * lifeFactor(rules, struck, at) / struck.wounds.hp.value;
+  const energy = blowEnergy(striker, limb, struck, at, closing);
+  const life = struck.wounds.hp.value;
+  const depth = meets === "point" ? pointDepth(striker, limb) : null;
+  const damage = depth !== null && share > 0 ? pointWound(rules, share * energy, depth, thicknessOf(struck).get(at)!, life).damage
+    : sideDamage(rules, meets === "point" ? "blunt" : meets, energy, share, 0);
+  return (damage + joltDamage(rules, jolt)) * lifeFactor(rules, struck, at) / life;
 }
