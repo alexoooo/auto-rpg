@@ -208,9 +208,10 @@ const banked = (entrants, bank) => {
 /**
  * A fork's refusal of its bank's saves as the code now builds the game (`Duel.load`'s "built
  * otherwise" of a part's memory, the physics' "built otherwise" or "older format" of its world):
- * every save a bank holds was made so, and the matchups are banked again on the game in hand.
+ * every save a bank holds was made so, and the matchups are banked again on the game in hand. Or its
+ * finding them gone (`fork-bank.mjs`): a bank keeps its lines when a newer one takes its saves' room.
  */
-const REFUSED_SAVE = /built otherwise|in an older format/;
+const REFUSED_SAVE = /built otherwise|in an older format|saves are gone/;
 
 /** The fights a matchup's bank holds: each state saved, by its bout, side, tick and what it is. Null where it has no bank. */
 const fightsIn = (entrants, bank) => {
