@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
-import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
-import { join, resolve, relative } from "node:path";
-import { pathToFileURL } from "node:url";
+import { cp, mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
+import { dirname, join, resolve, relative } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS, EXTMeshoptCompression, KHRMeshQuantization, KHRTextureBasisu } from "@gltf-transform/extensions";
 import { MeshoptEncoder, MeshoptDecoder, MeshoptSimplifier } from "meshoptimizer";
@@ -25,18 +25,29 @@ async function filesUnder(directory) {
   return (await Promise.all(entries.map(entry => entry.isDirectory() ? filesUnder(join(directory, entry.name)) : [join(directory, entry.name)]))).flat().sort();
 }
 
-async function inputKey() {
-  const files = [CATALOG, join(ROOT, "package-lock.json"),
-    ...Object.values(catalog().characters).map(asset => join(ROOT, asset.source)),
-    ...Object.values(catalog().models).map(asset => join(ROOT, asset.source)),
-    ...Object.values(catalog().textures).map(asset => join(ROOT, asset.source)),
-    ...await filesUnder(join(ROOT, "assets/art/textures")), ...(await filesUnder(join(ROOT, "scripts/art"))).filter(file => /\.(mjs|py)$/.test(file)),
-    ...["morph_export.py", "phases.py"].map(name => join(ROOT, "scripts/character-lab/realistic", name))];
+/** The scripts a character's export runs. */
+const exportScripts = async () => [
+  ...(await filesUnder(join(ROOT, "scripts/art"))).filter(file => file.endsWith(".py")),
+  ...["morph_export.py", "phases.py"].map(name => join(ROOT, "scripts/character-lab/realistic", name)),
+];
+
+/** One digest of `files`, by their paths and bytes, a text's line ends counted as one. */
+async function digestOf(files) {
   return digest(Buffer.from(JSON.stringify(await Promise.all(files.map(async file => {
     let bytes = await readFile(file);
     if (/\.(json|mjs|py)$/.test(file)) bytes = Buffer.from(bytes.toString("utf8").replace(/\r\n/g, "\n"));
     return [relative(ROOT, file).replaceAll("\\", "/"), digest(bytes)];
   })))));
+}
+
+async function inputKey() {
+  return digestOf([CATALOG, join(ROOT, "package-lock.json"),
+    ...Object.values(catalog().characters).map(asset => join(ROOT, asset.source)),
+    ...Object.values(catalog().models).map(asset => join(ROOT, asset.source)),
+    ...Object.values(catalog().textures).map(asset => join(ROOT, asset.source)),
+    ...await filesUnder(join(ROOT, "assets/art/textures")),
+    ...(await filesUnder(join(ROOT, "scripts/art"))).filter(file => file.endsWith(".mjs")),
+    ...await exportScripts()]);
 }
 
 function io() {
@@ -120,7 +131,6 @@ const REPAINTED = .012;
 /** Leaves out the corners a mesh can lose while its surface stays within `tolerance` m of where it was. */
 async function thin(document, tolerance) {
   await MeshoptSimplifier.ready;
-  document.createExtension(KHRMeshQuantization).setRequired(true);
   for (const mesh of document.getRoot().listMeshes()) for (const primitive of mesh.listPrimitives()) {
     const corners = primitive.getAttribute("POSITION").getArray();
     const looks = [["NORMAL", TURNED], ["COLOR_0", REPAINTED]].flatMap(([name, weight]) => {
@@ -138,24 +148,47 @@ async function thin(document, tolerance) {
       place.forEach((to, from) => { if (to < count) next.set(values.subarray(from * size, (from + 1) * size), to * size); });
       accessor.setArray(next);
     }
-    // A byte holds a normal to half a degree and a colour to a step no eye finds; as floats they are half the file.
-    for (const [name, Bytes, full] of [["NORMAL", Int8Array, 127], ["COLOR_0", Uint8Array, 255]]) {
-      const accessor = primitive.getAttribute(name);
-      if (!accessor) continue;
-      const elements = Array.from({ length: accessor.getCount() }, (_, i) => accessor.getElement(i, []));
-      accessor.setArray(Bytes.from(elements.flat(), value => Math.round(value * full))).setNormalized(true);
+  }
+}
+
+/** `shares` of one, as whole parts of `full` that add up to it: what rounding leaves over goes to the shares it cut most. */
+function wholeShares(shares, full) {
+  const exact = shares.map(share => share * full), parts = exact.map(Math.floor);
+  const order = shares.map((_, i) => i).sort((a, b) => (exact[b] - parts[b]) - (exact[a] - parts[a]));
+  for (let left = full - parts.reduce((sum, part) => sum + part, 0), i = 0; left > 0; left--, i++) parts[order[i % order.length]]++;
+  return parts;
+}
+
+/** What a corner's numbers are kept as: a byte holds a normal to half a degree, and a colour or a bone's share to a step no eye finds. */
+const PACKED = {
+  NORMAL: { Bytes: Int8Array, of: values => values.map(value => Math.round(value * 127)) },
+  COLOR_0: { Bytes: Uint8Array, of: values => values.map(value => Math.round(value * 255)) },
+  WEIGHTS_0: { Bytes: Uint8Array, of: values => wholeShares(values, 255) },
+};
+
+/** Keeps each corner's numbers as bytes (`PACKED`): as floats they are a third to a half of a model. */
+function pack(document) {
+  document.createExtension(KHRMeshQuantization).setRequired(true);
+  const primitives = document.getRoot().listMeshes().flatMap(mesh => mesh.listPrimitives());
+  for (const [name, { Bytes, of }] of Object.entries(PACKED)) {
+    for (const accessor of new Set(primitives.map(primitive => primitive.getAttribute(name)).filter(Boolean))) {
+      const elements = Array.from({ length: accessor.getCount() }, (_, i) => of(accessor.getElement(i, [])));
+      accessor.setArray(Bytes.from(elements.flat())).setNormalized(true);
     }
   }
 }
 
 /**
  * Standalone GLBs retain their frames, metadata and exact accessor bytes, but for a model given a `tolerance` in the
- * catalogue, whose source is finer than it is drawn (`thin`).
+ * catalogue, whose source is finer than it is drawn (`thin`, `pack`).
  */
 export async function compressModel(source, tolerance = 0) {
   await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready]);
   const document = await io().readBinary(source);
-  if (tolerance) await thin(document, tolerance);
+  if (tolerance) {
+    await thin(document, tolerance);
+    pack(document);
+  }
   const expected = dataSignature(document);
   const structure = doc => JSON.stringify({
     nodes: doc.getRoot().listNodes().map(node => [node.getName(), node.getTranslation(), node.getRotation(), node.getScale(), node.listChildren().map(child => child.getName()), node.getMesh()?.getName(), node.getExtras()]),
@@ -250,9 +283,35 @@ async function writeModel(document, folder, name, structure) {
   return { uri, resources: [...new Set([uri, ...(output.json.buffers ?? []).flatMap(b => b.uri ? [b.uri] : []), ...output.json.images.map(i => i.uri)])] };
 }
 
-async function character(id, { source, alphaCutoffs = {} }, work, folder, tools, profile) {
-  const raw = join(work, "lossless", `${id}.glb`);
-  await run(tools.blender, ["--background", "--disable-autoexec", "--python-exit-code", "1", "--python", "scripts/art/blender.py", "--", "export", source, raw]);
+/** Where a build in `work` keeps `id`'s lossless export. */
+const losslessExport = (work, id) => join(work, "lossless", `${id}.glb`);
+
+/** Exports `id` from its master, or takes the export kept of that master and those scripts: its images are named by their bytes. */
+async function exportCharacter(id, { source }, work, blender) {
+  const kept = join(CACHE, "exports", `${await digestOf([join(ROOT, source), ...await exportScripts()])}.glb`);
+  if (!existsSync(kept)) {
+    const made = `${kept}.part.glb`;
+    await run(blender, ["--background", "--disable-autoexec", "--python-exit-code", "1", "--python", "scripts/art/blender.py", "--",
+      "export", source, made]);
+    await rename(made, kept);
+  }
+  await mkdir(join(work, "lossless"), { recursive: true });
+  await cp(kept, losslessExport(work, id));
+}
+
+/** `source` compressed (`compressModel`), kept by its bytes and by the recipe, so a build does again only what changed. */
+async function keptModel(source, tolerance) {
+  const recipe = await Promise.all([fileURLToPath(import.meta.url), join(ROOT, "package-lock.json")].map(file => readFile(file)));
+  const kept = join(CACHE, "models", `${digest(Buffer.concat([Buffer.from(String(tolerance)), ...recipe, source]))}.glb`);
+  if (!existsSync(kept)) {
+    await mkdir(dirname(kept), { recursive: true });
+    await writeFile(kept, await compressModel(source, tolerance));
+  }
+  return readFile(kept);
+}
+
+async function character(id, { alphaCutoffs = {} }, work, folder, tools, profile) {
+  const raw = losslessExport(work, id);
   const document = await io().read(raw), root = document.getRoot();
   for (const [name, cutoff] of Object.entries(alphaCutoffs)) {
     const material = root.listMaterials().find(material => material.getName() === name);
@@ -261,6 +320,7 @@ async function character(id, { source, alphaCutoffs = {} }, work, folder, tools,
   }
   const structure = { nodes: root.listNodes().map(node => [node.getName(), node.getTranslation(), node.getRotation(), node.getScale()]), meshes: root.listMeshes().map(mesh => mesh.getName()) };
   await compressTextures(document, folder, tools.ktx, profile);
+  pack(document);
   const geometry = document.createBuffer().setURI("geometry.bin"), animations = document.createBuffer().setURI("animations.bin");
   const animationAccessors = new Set(root.listAnimations().flatMap(animation => animation.listSamplers().flatMap(sampler => [sampler.getInput(), sampler.getOutput()])));
   for (const accessor of root.listAccessors()) accessor.setBuffer(animationAccessors.has(accessor) ? animations : geometry);
@@ -379,14 +439,16 @@ async function buildAssets({ force = false } = {}) {
     const assets = {}, spec = catalog();
     await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready]);
     await mkdir(folder, { recursive: true });
+    console.log("Exporting the characters");
+    await Promise.all(Object.entries(spec.characters).map(([id, asset]) => exportCharacter(id, asset, work, tools.blender)));
     for (const [id, asset] of Object.entries(spec.characters)) {
-      console.log(`Exporting ${id}`);
+      console.log(`Compressing ${id}`);
       assets[id] = await character(id, asset, work, folder, tools, spec.profile);
     }
     const models = {}, textures = {};
     for (const [id, asset] of Object.entries(spec.models)) {
       console.log(`Compressing ${id}`);
-      const uri = await put(folder, await compressModel(await readFile(join(ROOT, asset.source)), asset.tolerance), "glb", "models/");
+      const uri = await put(folder, await keptModel(await readFile(join(ROOT, asset.source)), asset.tolerance), "glb", "models/");
       models[id] = { uri, resources: [uri] };
     }
     for (const [id, asset] of Object.entries(spec.textures)) {

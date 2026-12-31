@@ -47,7 +47,7 @@ or updates the physics metadata. Building art needs Windows x64 or Linux x64: th
 executables of those exact versions. Node tools are pinned in the lockfile. The first build
 downloads the toolchain; later builds need only changed inputs.
 
-The cache key covers sources, original textures, recipes, compiler scripts and pinned tools.
+A character's export, a model or a map whose source has not changed is taken from `.cache/art/`. The cache key covers sources, original textures, recipes, compiler scripts and pinned tools.
 `.cache/art/builds/<key>/lossless/` contains inspection GLBs. Node measurement scripts resolve
 them through `scripts/art/paths.mjs`. Cache data is disposable and excluded from build identity;
 the source inputs remain part of that identity.
@@ -71,7 +71,9 @@ at quality 200; normal and material data use UASTC quality 2 and Zstandard level
 built offline, colour is sRGB, and normal/material channels are linear. Textures keep their alpha
 channels. Materials keep their source transparency mode unless the catalog sets a cutout threshold
 for the character material. Identical encoded textures share a URL. Geometry and animation use
-lossless Meshopt compression; names, authored rig frames, skin weights and topology are retained.
+lossless Meshopt compression; names, authored rig frames, positions and topology are retained. A character's normals and
+skin weights are kept as bytes (`pack`, `scripts/art/assets.mjs`), a corner's weights still adding up to one; the lossless
+exports hold them as authored. The catalogue's `dimension` delivers a map smaller than the profile's limit.
 Standalone textures use their original encoding when the KTX2 candidate would be larger; either
 selected variant has one hashed delivery URL. A source image is never upscaled. Texture sampling,
 normal conventions and physical repeat scales belong to the runtime material descriptors.
