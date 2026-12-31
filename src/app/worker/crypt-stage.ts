@@ -152,7 +152,7 @@ async function buildCryptRun(context: GameContext, start: CryptStart, { cues, mi
       onBlow: (blow) => { if (seen(blow.point)) cues.push(...debrisCues(blow, builtOf)); } }, context));
     const apply = cryptInput(run);
     apply({ kind: "lead", lead: start.lead });
-    return { run, prepared, apply, dispose: scope.dispose };
+    return { run, prepared, builtOf, apply, dispose: scope.dispose };
   });
 }
 
@@ -204,8 +204,8 @@ export async function cryptStage(
     const cues: SoundCue[] = [];
     const building = await buildCryptRun(context, start, { ...runtime, cues });
     if (isRefused(building)) return building;
-    const { run, prepared, apply } = scope.own(building);
-    const hits = damageCues(() => run.blows);
+    const { run, prepared, builtOf, apply } = scope.own(building);
+    const hits = damageCues(() => run.blows, builtOf);
     const hearing = scope.own(hearRun(run, (cue) => { cues.push(cue); }));
     const tape: CryptTapeEntry[] = [];
     const roster = run.actors.map((actor) => ({ id: actor.id,

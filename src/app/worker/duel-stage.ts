@@ -169,7 +169,7 @@ export async function duelStage(
     const main = scope.own(await played(context, start, { onBlow: (blow) => { cues.push(...debrisCues(blow, builtOf)); } }, minds));
     scope.own(main.playback);
     const { world, duel, playback } = main;
-    const hits = damageCues(() => duel.blows, world.time);
+    const hits = damageCues(() => duel.blows, builtOf, world.time);
     const sides = SIDES.map((side) => ({
       id: side, built: duel.duelists[side].built, wears: wornBy(duelBody(start.recipe, side).character),
     }));
