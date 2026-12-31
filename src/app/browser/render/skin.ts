@@ -15,8 +15,8 @@ import { characterAssetUrl } from "./art-assets.ts";
 import type { DrawnBody, DrawnSegment } from "./drawn-body.ts";
 import { FIT_SCALE } from "../../../core/bodies/human/model.ts";
 import type { HumanModel } from "../../../core/bodies/human/rig.ts";
-import { CLUB_GRIP } from "./club-grip.ts";
-import { fistTurns } from "./fist.ts";
+import { gripOn, HAND_SEAT } from "./grips.ts";
+import { fistTurns, seatOf } from "./fist.ts";
 import { FIST, type RestBone } from "../../../core/bodies/human/fist.ts";
 
 import { skinReference } from "./body-deformation.ts";
@@ -38,9 +38,9 @@ const womanRig = dataInCode(new URL("../../../../assets/humanoid/woman.bin", imp
  * fixed. The rig's bind pose is the spec's reference pose (the spec's segment ends are the rig's
  * bone ends), so at the reference pose the skin is its bind pose, scaled by the fit scale.
  * Finger bones hold a grip against their parents, between the relaxed hand and a fist as the
- * caller's closure says; a hand that holds something is closed on it (`CLUB_GRIP`). The arm's
- * twist helpers follow their own segment, with no share of the next one's twist; a wrist turned far
- * shows a pinch. A part cut off is drawn apart from the body (`skinApart`).
+ * caller's closure says; a hand that holds something is closed on its handle (`gripOn`) and seated on it
+ * (`HAND_SEAT`). A forearm's twist helpers turn with the hand part of the way (`TWIST_SHARES`), so a turned
+ * wrist does not pinch; the upper arm's follow their own segment. A part cut off is drawn apart from the body (`skinApart`).
  */
 interface RigBone {
   readonly host: string;
@@ -55,6 +55,16 @@ const RIGS: Readonly<Record<HumanModel, Rig>> = {
   man: manRig as Rig,
   woman: womanRig as Rig,
 };
+
+/**
+ * **How much of the hand's turn about the forearm each of its twist helpers takes**, by its number in the rig, the elbow's
+ * first: the skin between the elbow and the wrist is weighted over them, so it winds along the whole forearm as flesh
+ * does. As the rig's own poses are authored (`distribute_twist`, `scripts/character-lab/realistic/rig.py`).
+ */
+const TWIST_SHARES: Readonly<Record<string, number>> = { 1: .4, 2: .75 };
+
+/** How thick what a bare hand has caught hold of is taken to be, m. */
+const GRASPED = .018;
 
 const TRUNK = ["upperTrunk", "middleTrunk", "lowerTrunk"] as const;
 
@@ -92,6 +102,21 @@ const localMatrix = (node: TransformNode): Matrix =>
   Matrix.Compose(node.scaling, node.rotationQuaternion ?? Quaternion.FromEulerVector(node.rotation), node.position);
 const segmentMatrix = (node: TransformNode): Matrix =>
   Matrix.Compose(Vector3.One(), node.rotationQuaternion!, node.position);
+
+/**
+ * How far `hand` is turned about `forearm`'s own line from the reference pose, rad: the part of its turn
+ * that is the forearm's twist, without the wrist's bend. None for a hand cut off.
+ */
+function twistOf(forearm: DrawnSegment, hand: DrawnSegment, bind: Quaternion): number {
+  if (hand.attached !== forearm.attached) return 0;
+  const turn = Quaternion.Inverse(forearm.node.rotationQuaternion!).multiply(hand.node.rotationQuaternion!).multiply(bind);
+  const angle = 2 * Math.atan2(turn.y, turn.w);
+  return angle - 2 * Math.PI * Math.round(angle / (2 * Math.PI));
+}
+
+/** `segment`'s frame in the reference pose, as a turn. */
+const frameTurn = ({ frame }: DrawnSegment): Quaternion => Quaternion.RotationQuaternionFromAxis(
+  Vector3.FromArray(frame.x), Vector3.FromArray(frame.y), Vector3.FromArray(frame.z));
 
 /** The trunk segment whose span holds `point` (body frame), or the nearest span's. */
 function trunkSegment(built: DrawnBody, point: Vector3): DrawnSegment {
@@ -153,11 +178,12 @@ export function dressBody(built: DrawnBody, { skin, container, scene, clothing, 
 
   const fit = Matrix.Scaling(FIT_SCALE.value, FIT_SCALE.value, FIT_SCALE.value);
   const relaxed = rig.grips.empty;
-  // A hand closes into a fist, or on what it holds.
+  // A hand closes into a fist, or on what it holds, or on what a bare one has caught hold of.
   const holding = {
     left: carriedAt(built.spec, "hand.left") !== undefined,
     right: carriedAt(built.spec, "hand.right") !== undefined,
   };
+  const seat = { left: Vector3.Zero(), right: Vector3.Zero() };
   const fist = new Map<string, Quaternion>();
   const gripping = new Map<string, Quaternion>();
   for (const side of ["r", "l"] as const) {
@@ -170,9 +196,12 @@ export function dressBody(built: DrawnBody, { skin, container, scene, clothing, 
         position: node.position.clone(),
       });
     }
-    const closed = holding[side === "r" ? "right" : "left"] ? CLUB_GRIP[skin] : FIST[skin];
-    for (const [name, turn] of fistTurns(bones, side, closed)) fist.set(name, turn);
-    for (const [name, turn] of fistTurns(bones, side, CLUB_GRIP[skin])) gripping.set(name, turn);
+    const which = side === "r" ? "right" : "left";
+    const held = carriedAt(built.spec, `hand.${which}`)?.item;
+    const grip = gripOn(skin, held?.grip?.value ?? GRASPED);
+    if (held) seat[which] = seatOf(bones, side, HAND_SEAT);
+    for (const [name, turn] of fistTurns(bones, side, held ? grip : FIST[skin])) fist.set(name, turn);
+    for (const [name, turn] of fistTurns(bones, side, grip)) gripping.set(name, turn);
   }
   // Parents come before children: `getDescendants` walks depth first.
   const rows = nodes.filter((node) => rig.bones[nameOf(node)]).map((node) => {
@@ -187,7 +216,7 @@ export function dressBody(built: DrawnBody, { skin, container, scene, clothing, 
       localMatrix(node).decompose(scaling, rotation, position);
       const finger = { hand: (name.endsWith("_r") ? "right" : "left") as Side, scaling, rotation, position,
         open: gripQuaternion(open), fist: shut, grip: gripping.get(name)! };
-      return { node, segment: null, onSegment: new Matrix(), finger };
+      return { node, segment: null, onSegment: new Matrix(), finger, twist: null };
     }
     const host = HOSTS[rig.bones[name]!.host];
     if (!host) throw new Error(`${skin}: bone ${name} has host ${rig.bones[name]!.host}, which names no core segment`);
@@ -195,8 +224,20 @@ export function dressBody(built: DrawnBody, { skin, container, scene, clothing, 
     const size = built.spec.stature.value / plainSpec(skin).stature.value;
     const segment = host === "trunk" ? trunkSegment(built, atFit.getTranslation().scale(size)) : built.segments.get(host);
     if (!segment) throw new Error(`${skin}: no segment ${host} for bone ${name}`);
+    const reference = skinReference(built, segment.spec.name);
+    const side: Side = name.endsWith("_r") ? "right" : "left";
+    const helper = /^forearm_twist_(\d)_[rl]$/.exec(name)?.[1];
+    if (helper) {
+      const hand = built.segments.get(`hand.${side}`)!;
+      const share = TWIST_SHARES[helper]!;
+      const bind = Quaternion.Inverse(frameTurn(hand)).multiply(frameTurn(segment));
+      // A seated hand draws the forearm's skin out with it, over the same length as its turn.
+      const drawn = Matrix.Translation(0, holding[side] ? share * HAND_SEAT.forward * FIT_SCALE.value : 0, 0);
+      return { node, segment, onSegment: atFit.multiply(reference).multiply(drawn), finger: null, twist: { share, hand, bind } };
+    }
     // The bone at x1 in the segment's reference frame; times the segment as achieved, the bone.
-    return { node, segment, onSegment: atFit.multiply(skinReference(built, segment.spec.name)), finger: null };
+    const placed = name === `hand_${side[0]}` ? Matrix.Translation(seat[side].x, seat[side].y, seat[side].z).multiply(atFit) : atFit;
+    return { node, segment, onSegment: placed.multiply(reference), finger: null, twist: null };
   });
 
   const meshes = nodes.filter((node): node is Mesh => node instanceof Mesh && node.getTotalVertices() > 0);
@@ -233,7 +274,10 @@ export function dressBody(built: DrawnBody, { skin, container, scene, clothing, 
       }
       const parent = row.node.parent as TransformNode;
       const parentMatrix = achieved.get(parent) ?? rest.get(parent) ?? Matrix.IdentityReadOnly;
-      const world = row.segment ? row.onSegment.multiply(segmentMatrix(row.segment.node)) : row.onSegment.multiply(parentMatrix);
+      const { twist } = row;
+      const turned = twist && Matrix.RotationY(twist.share * twistOf(row.segment, twist.hand, twist.bind));
+      const placed = turned ? row.onSegment.multiply(turned) : row.onSegment;
+      const world = placed.multiply(row.segment ? segmentMatrix(row.segment.node) : parentMatrix);
       achieved.set(row.node, world);
       world.multiplyToRef(Matrix.Invert(parentMatrix), relative);
       row.node.rotationQuaternion ??= Quaternion.Identity();

@@ -1,4 +1,4 @@
-import { fistTurns as authoredTurns } from "../../src/core/bodies/human/fist.ts";
+import { fistTurns as authoredTurns, palmOf } from "../../src/core/bodies/human/fist.ts";
 // Measures a hand pose on the human skin, offline: CPU-skins `base__skin` from the GLB and
 // reports, for every pair of hand parts that do not share a joint, how deep one's vertices sit
 // inside the other (behind the nearest vertex of the other, along its normal), mm.
@@ -54,6 +54,27 @@ export function restBones(glb, side) {
   return out;
 }
 
+/** Each skin's vertices and triangles that are of a `side`'s hand, and every vertex's part (a joint's index, -1 elsewhere): read once a skin. */
+const HANDS = new WeakMap();
+function handOf(glb, side) {
+  let sides = HANDS.get(glb);
+  if (!sides) HANDS.set(glb, sides = {});
+  if (sides[side]) return sides[side];
+  const handPart = new RegExp(`^(hand|(thumb|index|middle|ring|pinky)_0[123])_${side}$`);
+  const names = glb.joints.map((j) => glb.nodes[j].name);
+  const count = glb.positions.length / 3, part = new Int32Array(count).fill(-1), own = [], triangles = [];
+  for (let i = 0; i < count; i++) {
+    let best = -1, bestW = 0;
+    for (let c = 0; c < 4; c++) { const w = glb.weights[i * 4 + c]; if (w > bestW) { bestW = w; best = glb.jointsOf[i * 4 + c]; } }
+    if (handPart.test(names[best])) { part[i] = best; own.push(i); }
+  }
+  for (let f = 0; f < glb.indices.length; f += 3) {
+    const [a, b, c] = glb.indices.subarray(f, f + 3);
+    if (part[a] >= 0 && part[b] >= 0 && part[c] >= 0) triangles.push([a, b, c]);
+  }
+  return sides[side] = { names, part, own, triangles, pos: new Float64Array(count * 3), normal: new Float64Array(count * 3) };
+}
+
 /** Skinned hand vertices with `turns` (name -> quaternion on the rest local) applied. */
 export function skinHand(glb, side, turns) {
   const world = new Map();
@@ -67,16 +88,9 @@ export function skinHand(glb, side, turns) {
     return m;
   };
   const skinM = glb.joints.map((j, k) => Matrix.FromArray(Array.from(glb.ibm.subarray(k * 16, k * 16 + 16))).multiply(worldOf(j)));
-  const names = glb.joints.map((j) => glb.nodes[j].name);
-  const handPart = new RegExp(`^(hand|(thumb|index|middle|ring|pinky)_0[123])_${side}$`);
-  const count = glb.positions.length / 3;
-  const pos = new Float64Array(count * 3), part = new Int32Array(count).fill(-1);
+  const { names, part, own, triangles, pos, normal } = handOf(glb, side);
   const v = new Vector3(), t = new Vector3();
-  for (let i = 0; i < count; i++) {
-    let best = -1, bestW = 0;
-    for (let c = 0; c < 4; c++) { const w = glb.weights[i * 4 + c]; if (w > bestW) { bestW = w; best = glb.jointsOf[i * 4 + c]; } }
-    if (!handPart.test(names[best])) continue;
-    part[i] = best;
+  for (const i of own) {
     v.set(glb.positions[i * 3], glb.positions[i * 3 + 1], glb.positions[i * 3 + 2]);
     let x = 0, y = 0, z = 0;
     for (let c = 0; c < 4; c++) {
@@ -88,18 +102,15 @@ export function skinHand(glb, side, turns) {
     pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z;
   }
   // Area-weighted vertex normals over the triangles wholly in the hand.
-  const normal = new Float64Array(count * 3);
-  for (let f = 0; f < glb.indices.length; f += 3) {
-    const a = glb.indices[f], b = glb.indices[f + 1], c = glb.indices[f + 2];
-    if (part[a] < 0 || part[b] < 0 || part[c] < 0) continue;
+  for (const i of own) normal.fill(0, i * 3, i * 3 + 3);
+  for (const [a, b, c] of triangles) {
     const ux = pos[b * 3] - pos[a * 3], uy = pos[b * 3 + 1] - pos[a * 3 + 1], uz = pos[b * 3 + 2] - pos[a * 3 + 2];
     const wx = pos[c * 3] - pos[a * 3], wy = pos[c * 3 + 1] - pos[a * 3 + 1], wz = pos[c * 3 + 2] - pos[a * 3 + 2];
     const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
     for (const k of [a, b, c]) { normal[k * 3] += nx; normal[k * 3 + 1] += ny; normal[k * 3 + 2] += nz; }
   }
   const verts = [];
-  for (let i = 0; i < count; i++) {
-    if (part[i] < 0) continue;
+  for (const i of own) {
     const l = Math.hypot(normal[i * 3], normal[i * 3 + 1], normal[i * 3 + 2]) || 1;
     verts.push({ part: names[part[i]], p: [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]], n: [normal[i * 3] / l, normal[i * 3 + 1] / l, normal[i * 3 + 2] / l] });
   }
@@ -121,23 +132,26 @@ const digit = (name) => /^[a-z]+/.exec(name)[0];
 export function penetration(verts, cap = 0.012, only = null) {
   const byPart = new Map();
   for (const v of verts) { if (!byPart.has(v.part)) byPart.set(v.part, []); byPart.get(v.part).push(v); }
+  // Each part's places end to end, which the search below reads millions of.
+  const parts = [...byPart].map(([part, list]) => ({ part, list, at: Float64Array.from(list.flatMap(({ p }) => p)), mine: !only || only(part) }));
   const worst = new Map();
-  for (const v of verts) {
-    const mine = !only || only(v.part);
-    for (const [other, list] of byPart) {
-      if (adjacent(v.part, other) || (!mine && !only(other))) continue;
-      // The thumb's base is part of the palm.
-      if ((/^thumb_01/.test(v.part) && /^hand/.test(other)) || (/^thumb_01/.test(other) && /^hand/.test(v.part))) continue;
-      let best = null, bestD = cap * cap;
-      for (const a of list) {
-        const dx = v.p[0] - a.p[0], dy = v.p[1] - a.p[1], dz = v.p[2] - a.p[2], d = dx * dx + dy * dy + dz * dz;
-        if (d < bestD) { bestD = d; best = a; }
+  for (const { part, list, mine } of parts) for (const { part: other, list: others, at, mine: theirs } of parts) {
+    if (adjacent(part, other) || (!mine && !theirs)) continue;
+    // The thumb's base is part of the palm.
+    if ((/^thumb_01/.test(part) && /^hand/.test(other)) || (/^thumb_01/.test(other) && /^hand/.test(part))) continue;
+    let deepest = 0;
+    for (const { p: [x, y, z] } of list) {
+      let best = -1, bestD = cap * cap;
+      for (let k = 0; k < at.length; k += 3) {
+        const dx = x - at[k], dy = y - at[k + 1], dz = z - at[k + 2], d = dx * dx + dy * dy + dz * dz;
+        if (d < bestD) { bestD = d; best = k; }
       }
-      if (!best) continue;
-      const depth = -((v.p[0] - best.p[0]) * best.n[0] + (v.p[1] - best.p[1]) * best.n[1] + (v.p[2] - best.p[2]) * best.n[2]);
-      const key = [v.part, other].sort().join(" / ");
-      if (depth > (worst.get(key) ?? 0)) worst.set(key, depth);
+      if (best < 0) continue;
+      const { p, n } = others[best / 3];
+      deepest = Math.max(deepest, -((x - p[0]) * n[0] + (y - p[1]) * n[1] + (z - p[2]) * n[2]));
     }
+    const key = [part, other].sort().join(" / ");
+    if (deepest > (worst.get(key) ?? 0)) worst.set(key, deepest);
   }
   return [...worst].map(([pair, depth]) => [pair, +(depth * 1000).toFixed(1)]).sort((a, b) => b[1] - a[1]);
 }
@@ -173,6 +187,15 @@ export function nelderMead(f, x0, step, iterations) {
     }
   }
   return simplex.sort((a, b) => a.f - b.f)[0];
+}
+
+/** The palm's `forward` and `palmar` axes on the resting skin, unit vectors in the GLB's rest frame. */
+export function palmAxes(glb, side) {
+  const { forward, palmar } = palmOf(restBones(glb, side), side);
+  let turn = Quaternion.Identity();
+  for (let i = glb.nodes.findIndex((n) => n.name === `hand_${side}`); i !== undefined; i = glb.nodes[i].parent) turn = glb.nodes[i].rotation.multiply(turn);
+  const turned = ({ x, y, z }) => new Vector3(x, y, z).applyRotationQuaternion(turn).asArray();
+  return { forward: turned(forward), palmar: turned(palmar) };
 }
 
 /** Authored body-art turns in the skin sampler's quaternion representation. */

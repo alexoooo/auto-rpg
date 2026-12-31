@@ -89,7 +89,7 @@ const FINGERS = ["index", "middle", "ring", "pinky"] as const;
 const UP = new Vector3(0, 1, 0);
 
 /** The palm's axes in the hand bone's frame. */
-interface PalmFrame {
+export interface PalmFrame {
   readonly forward: Vector3;
   readonly palmar: Vector3;
   readonly radial: Vector3;
@@ -155,6 +155,15 @@ function swing(from: Vector3, to: Vector3, math: AuthoringMath): Quaternion {
   return axisTurn(axis.scaleInPlace(1 / sin), math.atan2(sin, cos), math);
 }
 
+const coreBones = (given: ReadonlyMap<string, RestBone>) => new Map<string, CoreRestBone>([...given].map(([name, bone]) => [name, {
+  parent: bone.parent,
+  rotation: new Quaternion(bone.rotation.x, bone.rotation.y, bone.rotation.z, bone.rotation.w),
+  position: new Vector3(bone.position.x, bone.position.y, bone.position.z),
+}]));
+
+/** The palm's axes of `side`'s hand, from the rest transforms `fistTurns` takes. */
+export const palmOf = (given: ReadonlyMap<string, RestBone>, side: "r" | "l"): PalmFrame => palmFrame(coreBones(given), side);
+
 /**
  * Each finger and thumb bone's turn in `pose`, on its rest local rotation. `bones` holds the rest
  * transforms of `hand_{side}` and every bone under it.
@@ -165,11 +174,7 @@ export function fistTurns(
   pose: FistPose,
   math: AuthoringMath,
 ): Map<string, Quaternion> {
-  const bones = new Map<string, CoreRestBone>([...given].map(([name, bone]) => [name, {
-    parent: bone.parent,
-    rotation: new Quaternion(bone.rotation.x, bone.rotation.y, bone.rotation.z, bone.rotation.w),
-    position: new Vector3(bone.position.x, bone.position.y, bone.position.z),
-  }]));
+  const bones = coreBones(given);
   const { orientation } = handSpace(bones, `hand_${side}`);
   const palm = palmFrame(bones, side);
   const target = new Map<string, Quaternion>([[`hand_${side}`, Quaternion.Identity()]]);
