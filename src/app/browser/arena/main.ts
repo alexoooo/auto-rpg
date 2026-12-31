@@ -1,5 +1,5 @@
 import { PlaybackSpeed } from "../ui/playback-speed.ts";
-import { Engine } from "@babylonjs/core/Engines/engine.js";
+import type { Engine } from "@babylonjs/core/Engines/engine.js";
 // `scene.createPickingRay` is this module's patch: without it the build compiles and the ray is missing.
 import "@babylonjs/core/Culling/ray.js";
 import { HUMAN_HASTE, hasteText } from "../../../core/bodies/human/attributes.ts";
@@ -30,8 +30,8 @@ import { GameAudio } from "../audio/game-audio.ts";
 import { unhookConsole } from "../console-hook.ts";
 import { need as find } from "../dom.ts";
 import { damageFlashes } from "../render/damage-flashes.ts";
-import { readDrawing } from "../render/draw-budget.ts";
 import { dresserFor, type Dresser } from "../render/dress.ts";
+import { gameEngine, graphics } from "../render/graphics.ts";
 import { movementRoutes } from "../render/movement-routes.ts";
 import { pickingCoordinates } from "../render/picking.ts";
 import { drawnReady, warmScene } from "../render/ready.ts";
@@ -233,14 +233,14 @@ class ArenaPage {
     // The trial shown puts its choices in the address, so the pickers show them when the reel is left.
     if (reel) context.replace(caseSearch(reel.trials[reel.at]!.world.recipe) + this.reelAt());
     this.canvas = this.need<HTMLCanvasElement>("stage");
-    this.engine = new Engine(this.canvas, true, { stencil: true, antialias: true });
+    this.engine = gameEngine(this.canvas);
     context.own(() => {
       this.engine.stopRenderLoop();
       this.engine.dispose();
     });
     this.level = readLevel(address.search);
     this.openingGap = readGap(address.search, this.level) ?? LEVELS[this.level].gap.default;
-    this.arena = buildArena(this.engine, context.signal, readDrawing(address.search, "full"));
+    this.arena = buildArena(this.engine, context.signal);
     const { scene, camera, shadows } = this.arena;
     context.own(() => scene.dispose());
     this.routes = movementRoutes(scene);
@@ -313,7 +313,7 @@ class ArenaPage {
     this.measurement = new URLSearchParams(address.search).get("measure") === "1" ? arenaMeasurement(document.body) : null;
     this.engine.onResizeObservable.add(this.requestFrame);
     this.engine.onContextRestoredObservable.add(this.requestFrame);
-    this.requestFrame();
+    context.own(graphics.watch(this.requestFrame));
     context.own(() => this.measurement?.dispose());
     this.hookConsole();
   }
@@ -1034,7 +1034,6 @@ class ArenaPage {
     });
     const active = this.running && !!bout && !bout.news?.verdict && !bout.news?.done;
     const simulated = this.shownTime - shownBefore;
-    if (active) this.arena.drawing.frame(timing.interval / 1000);
     this.measurement?.record({ ...timing, simulated, time: this.shownTime, hz: bout?.link.hz ?? 0, active });
     // A view change can need fresh shaders. Keep drawing until the frozen view is complete.
     if (still && drawnReady(scene)) {

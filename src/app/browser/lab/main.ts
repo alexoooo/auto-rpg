@@ -1,9 +1,9 @@
 import type { Hook } from "../../../core/bodies/step-host.ts";
 import { unhookConsole } from "../console-hook.ts";
 import { sceneProfile } from "../render/scene-profile.ts";
+import { gameEngine } from "../render/graphics.ts";
 import { warmScene } from "../render/ready.ts";
 import { ArcRotateCamera } from "@babylonjs/core/Cameras/arcRotateCamera.js";
-import { Engine } from "@babylonjs/core/Engines/engine.js";
 import { DirectionalLight } from "@babylonjs/core/Lights/directionalLight.js";
 import { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight.js";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
@@ -128,7 +128,7 @@ export async function bootLab(address: LabAddress & { readonly scenario: Scenari
   const location = context.address;
   const need = <T extends HTMLElement>(id: string): T => find<T>(id, context.root);
   const canvas = need<HTMLCanvasElement>("stage");
-  const engine = new Engine(canvas, true, { stencil: true });
+  const engine = gameEngine(canvas);
   context.own(() => engine.dispose());
   const scene = new Scene(engine);
   context.own(() => scene.dispose());
@@ -502,7 +502,6 @@ export async function bootLab(address: LabAddress & { readonly scenario: Scenari
     audio.setView(camera.position, camera.target.subtract(camera.position));
     audio.update();
   });
-  window.addEventListener("resize", () => engine.resize(), { signal: context.signal });
   // For the console: a hidden tab does not render, so a check steps the world by hand
   // (`__lab.drive()`, `__lab.world().step(n)`, then `scene.render()`).
   Object.assign(window, { __lab: {

@@ -1,6 +1,7 @@
 import {
   CAMERA_MODES, PROJECTIONS, VIEW_MODES, type CameraMode, type Projection, type ViewMode, type ViewSettings,
 } from "../../../game/appearance/view.ts";
+import { graphics, QUALITIES, type Quality } from "../render/graphics.ts";
 import { choice, entries, when, type Control, type Named } from "./controls.ts";
 
 const VIEWS: Named<ViewMode> = {
@@ -14,6 +15,15 @@ const CAMERAS: Named<CameraMode> = {
   side: { name: "Side" },
 };
 const DRAWN: Named<Projection> = { orthographic: { name: "Orthographic" }, perspective: { name: "Perspective" } };
+const DRAWN_AT: Named<Quality> = {
+  full: { name: "Full", title: "Every pixel of the screen, however slowly" },
+  high: { name: "High", title: "At most 1920 × 1080, and less where frames come slowly" },
+  reduced: { name: "Reduced", title: "At most 1280 × 720, with coarser shadows" },
+};
+
+/** The game's one graphics setting: every screen shows it, and what is chosen on one holds on all. */
+export const qualityChoice = (): Control =>
+  choice("Quality", entries(QUALITIES, DRAWN_AT), () => graphics.quality, quality => graphics.choose(quality));
 
 /**
  * A view panel reads settings and requests edits; its screen owns their application and persistence.
@@ -24,6 +34,7 @@ export function viewControls(read: () => ViewSettings, change: (patch: Partial<V
   return [
     choice("View", entries(VIEW_MODES, VIEWS), () => read().view, view => change({ view })),
     ...cameraChoices(read, change, cameras),
+    qualityChoice(),
   ];
 }
 

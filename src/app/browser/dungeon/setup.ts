@@ -23,9 +23,8 @@ export interface DungeonSetup {
   /** The level chosen, and what is chosen of it where it can be laid out in more ways than one. */
   readonly scenario: DungeonScenario;
   readonly choices: LevelChoices;
-  /** Writes the level, its layout and its quality to `url`, each only where it means something. */
+  /** Writes the level and its layout to `url`, each only where it means something. */
   writeLevel(url: URL): void;
-  readonly quality: HTMLSelectElement;
   readonly partyCommander: HTMLSelectElement;
   readonly enemyCommander: HTMLSelectElement;
   /** The link carries each Commander that differs from the level's default. */
@@ -69,10 +68,8 @@ function dungeonSetup(context: ScreenContext): DungeonSetup {
   const companions = linkedCompanions(setupQuery);
   companionCount.querySelector<HTMLInputElement>(`input[value="${companions.length}"]`)!.checked = true;
   const scenes = need<HTMLFieldSetElement>("dungeon-scene");
-  const quality = need<HTMLSelectElement>("dungeon-quality");
   const layout = need<HTMLSelectElement>("dungeon-layout");
   scenes.querySelector<HTMLInputElement>(`input[value="${scenarioNamed(setupQuery.get("scene")) ?? "generated"}"]`)!.checked = true;
-  quality.value = setupQuery.get("quality") === "reduced" ? "reduced" : "high";
   const dead = need<HTMLSelectElement>("dungeon-dead");
   dead.value = setupQuery.get("dead") === "2" ? "2" : "0";
   const bodies = need<HTMLSelectElement>("dungeon-bodies");
@@ -81,8 +78,7 @@ function dungeonSetup(context: ScreenContext): DungeonSetup {
   layout.value = linkedLayout !== null && Object.hasOwn(LAYOUTS, linkedLayout) ? linkedLayout : "cut";
   const scenario = (): DungeonScenario => scenarioNamed(choice(scenes))!;
   const showLevelFields = () => {
-    const { crypt, layouts } = SCENARIOS[scenario()];
-    quality.parentElement!.hidden = !crypt;
+    const { layouts } = SCENARIOS[scenario()];
     for (const field of [layout, dead, bodies]) field.parentElement!.hidden = !layouts;
   };
   showLevelFields();
@@ -143,7 +139,6 @@ function dungeonSetup(context: ScreenContext): DungeonSetup {
     const { crypt, layouts } = SCENARIOS[scenario()];
     const written = {
       scene: crypt ? scenario() : null,
-      quality: crypt ? quality.value : null,
       layout: layouts ? layout.value : null,
       dead: layouts && dead.value !== "0" ? dead.value : null,
       bodies: layouts && bodies.value !== "fade" ? bodies.value : null,
@@ -165,7 +160,7 @@ function dungeonSetup(context: ScreenContext): DungeonSetup {
   return {
     seedInput, get players() { return players; }, get scenario() { return scenario(); },
     get choices() { return { layout: layout.value as LayoutName, dead: Number(dead.value), passable: bodies.value === "fade" }; },
-    writeLevel, quality, partyCommander, enemyCommander, writeCommanders,
+    writeLevel, partyCommander, enemyCommander, writeCommanders,
   };
 }
 

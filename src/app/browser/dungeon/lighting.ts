@@ -10,6 +10,7 @@ import type { Scene } from "@babylonjs/core/scene.js";
 import "@babylonjs/core/Materials/Textures/Loaders/hdrTextureLoader.js";
 import "@babylonjs/core/Rendering/geometryBufferRendererSceneComponent.js";
 import "@babylonjs/core/Rendering/prePassRendererSceneComponent.js";
+import { graphics } from "../render/graphics.ts";
 import { isTactical } from "../render/scene-profile.ts";
 import { FORGE_GRADE, GRADE, postPipeline, type Grade } from "../render/post.ts";
 import { publicAssetUrl } from "../asset-url.ts";
@@ -133,6 +134,8 @@ export function lightDungeon(scene: Scene, camera: FreeCamera, { map, torches, a
   /** The floor each torch lights, by its cell. */
   const floors = torches.map(torch => cellKey(map, { x: torch.cell.x + torch.facing.x, z: torch.cell.z + torch.facing.z }));
 
+  /** Whether the game's quality has corners darkened. */
+  let corners = true;
   let ao: SSAO2RenderingPipeline | null = null;
   let post: DefaultRenderingPipeline | null = null;
   let zoom = 10;
@@ -151,8 +154,8 @@ export function lightDungeon(scene: Scene, camera: FreeCamera, { map, torches, a
     post?.dispose();
     ao = post = null;
     // Without SSAO there is no prepass consumer; its unrendered target cannot become ready.
-    if (!presentationEnabled || !look.ssao) scene.disablePrePassRenderer();
-    if (presentationEnabled && look.ssao) {
+    if (!presentationEnabled || !look.ssao || !corners) scene.disablePrePassRenderer();
+    if (presentationEnabled && look.ssao && corners) {
       ao = new SSAO2RenderingPipeline("dungeon.ao", scene, { ssaoRatio: DUNGEON_LOOK.ssao.ratio, blurRatio: 1 }, [camera]);
       ao.radius = DUNGEON_LOOK.ssao.radius;
       ao.totalStrength = DUNGEON_LOOK.ssao.totalStrength;
@@ -163,6 +166,11 @@ export function lightDungeon(scene: Scene, camera: FreeCamera, { map, torches, a
     if (presentationEnabled && look.post) post = postPipeline(scene, camera, profile.grade);
   };
   buildPost();
+  const unwatch = graphics.watch(terms => {
+    if (terms.corners === corners) return;
+    ({ corners } = terms);
+    buildPost();
+  });
 
   let explored: ReadonlySet<number> = new Set();
   const showFlames = () => fires.flames.forEach((flame, i) => { flame.isVisible = look.torches && explored.has(floors[i]!); });
@@ -209,6 +217,7 @@ export function lightDungeon(scene: Scene, camera: FreeCamera, { map, torches, a
     },
     strength: (i) => fires.strength(i),
     dispose() {
+      unwatch();
       fires.dispose();
       ao?.dispose(true);
       post?.dispose();

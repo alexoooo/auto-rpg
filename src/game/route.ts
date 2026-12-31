@@ -21,7 +21,7 @@ export function routeFor(search: string): Route {
 
 /**
  * The address of a screen, relative so it keeps the path it is resolved against. The rest of
- * `search` is kept: a screen's own settings (the crypt's `?quality=`, say) survive a trip through
+ * `search` is kept: a screen's own settings (the Dungeon's `?layout=`, say) survive a trip through
  * the menu.
  */
 export function playHref(route: Exclude<Route, "menu">, search = ""): string {

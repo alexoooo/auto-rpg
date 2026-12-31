@@ -1,4 +1,4 @@
-import { drawBudget, type Drawing, type DrawBudget } from "../render/draw-budget.ts";
+import { graphics } from "../render/graphics.ts";
 import { Scene } from "@babylonjs/core/scene.js";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera.js";
 import { DirectionalLight } from "@babylonjs/core/Lights/directionalLight.js";
@@ -29,7 +29,6 @@ export interface Arena {
   scene: Scene;
   camera: FreeCamera;
   shadows: ShadowGenerator;
-  drawing: DrawBudget;
   setLevel(level: ArenaLevel): Promise<void>;
   setEnabled(on: boolean): void;
   /** Keeps the room out of the way between the camera and the targets (`ArenaRoom`). */
@@ -68,7 +67,7 @@ const ARENA_LIGHT = Object.freeze({
  * The arena's scene: its light, its room and its solids, drawn. The world that steps the bout, in a
  * worker (`src/app/worker/`), holds the solids as fixed colliders (`addArenaSolids`).
  */
-export function buildArena(engine: Engine, signal: AbortSignal, mode: Drawing): Arena {
+export function buildArena(engine: Engine, signal: AbortSignal): Arena {
   const scene = new Scene(engine);
   scene.clearColor = new Color4(...ARENA_LIGHT.clear);
   scene.ambientColor = new Color3(...ARENA_LIGHT.ambient);
@@ -99,7 +98,10 @@ export function buildArena(engine: Engine, signal: AbortSignal, mode: Drawing): 
   shadows.filteringQuality = ShadowGenerator.QUALITY_MEDIUM;
   shadows.bias = ARENA_LIGHT.shadow.bias;
   shadows.normalBias = ARENA_LIGHT.shadow.normalBias;
-  const drawing = drawBudget({ engine, signal, mode });
+  signal.addEventListener("abort", graphics.watch(terms => {
+    const size = ARENA_LIGHT.shadow.size * terms.shadows;
+    if (shadows.mapSize !== size) shadows.mapSize = size;
+  }), { once: true });
 
   let world: ArenaRoom | undefined;
   let fire: BurningLights | undefined;
@@ -128,7 +130,7 @@ export function buildArena(engine: Engine, signal: AbortSignal, mode: Drawing): 
   let request = 0;
 
   return {
-    scene, camera, shadows, drawing,
+    scene, camera, shadows,
     async setLevel(next) {
       const revision = ++request;
       const templates = levelDefinition(next).furniture.length

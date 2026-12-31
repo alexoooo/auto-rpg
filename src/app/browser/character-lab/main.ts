@@ -1,7 +1,6 @@
 import { PlaybackSpeed } from "../ui/playback-speed.ts";
 import { HDRCubeTexture } from "@babylonjs/core/Materials/Textures/hdrCubeTexture.js";
 import "./style.css";
-import { Engine } from "@babylonjs/core/Engines/engine.js";
 import { Scene } from "@babylonjs/core/scene.js";
 import { ArcRotateCamera } from "@babylonjs/core/Cameras/arcRotateCamera.js";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
@@ -24,14 +23,13 @@ import { modelCharacter } from "../../../core/bodies/models.ts";
 import { garmentsFor, SLOTS, tintOf, wearing, wornIn, type Slot } from "../../../game/appearance/garments.ts";
 import { LOOKS, wornBy } from "../../../game/appearance/models.ts";
 import { dye } from "../render/dyed.ts";
+import { gameEngine, graphics } from "../render/graphics.ts";
 import { need } from "../dom.ts";
 
 type Triple = readonly [number, number, number];
 
 /** The studio the models stand in, set by eye: its backdrop, grade, lights, shadow and plinth. */
 const STAGE = Object.freeze({
-  /** The page draws at one pixel for every `pixelRatio` of the device's, and never finer than the page's own. */
-  pixelRatio: 1.5,
   backdrop: [.155, .202, .198] as Triple,
   fog: Object.freeze({ start: 5, end: 15 }),
   environmentSize: 256,
@@ -79,8 +77,7 @@ const colour = ([r, g, b]: Triple): Color3 => new Color3(r, g, b);
 const vector = ([x, y, z]: Triple): Vector3 => new Vector3(x, y, z);
 
 const canvas = need<HTMLCanvasElement>("stage");
-const engine = new Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true });
-engine.setHardwareScalingLevel(Math.max(1, window.devicePixelRatio / STAGE.pixelRatio));
+const engine = gameEngine(canvas, { preserveDrawingBuffer: true });
 const scene = new Scene(engine);
 scene.clearColor = Color4.FromColor3(colour(STAGE.backdrop), 1);
 scene.fogMode = Scene.FOGMODE_LINEAR;
@@ -122,6 +119,7 @@ const rim = new DirectionalLight("cool-rim", vector(STAGE.rim.direction), scene)
 rim.intensity = STAGE.rim.intensity;
 rim.diffuse = colour(STAGE.rim.diffuse);
 const shadow = new ShadowGenerator(STAGE.shadow.size, key);
+graphics.watch(terms => { shadow.mapSize = STAGE.shadow.size * terms.shadows; });
 shadow.useBlurExponentialShadowMap = true;
 shadow.blurKernel = STAGE.shadow.blurKernel;
 shadow.darkness = STAGE.shadow.darkness;
@@ -336,8 +334,6 @@ buttons("[data-pose]").forEach((button) => button.addEventListener("click", () =
 need("reset").addEventListener("click", resetCamera);
 need("grip-view").addEventListener("click", inspectGrip);
 canvas.addEventListener("keydown", onKey);
-const observer = new ResizeObserver(() => engine.resize());
-observer.observe(canvas);
 need("play").addEventListener("click", () => {
   playing = !playing;
   if (pose === "inspection") {
@@ -365,7 +361,6 @@ let disposed = false;
 function dispose(): void {
   if (disposed) return;
   disposed = true;
-  observer.disconnect();
   engine.stopRenderLoop();
   for (const asset of assets.values()) asset.dispose();
   scene.dispose();

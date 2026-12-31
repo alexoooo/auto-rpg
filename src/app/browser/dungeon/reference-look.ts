@@ -32,8 +32,7 @@ import type { Point } from "../../../game/dungeon/map.ts";
 import { cameraToward } from "../../../game/dungeon/bearing.ts";
 import { nearestTo } from "../render/burning-lights.ts";
 import { valueNoise } from "../render/glsl-noise.ts";
-
-export type ReferenceQuality = "high" | "reduced";
+import { graphics } from "../render/graphics.ts";
 
 /** Where the reference chamber's floor is wet: the middle of each patch, m. */
 const REFERENCE_DAMP: readonly Point[] = [{x:6.1,z:7},{x:11.6,z:11.3},{x:13.5,z:8.2}];
@@ -48,6 +47,8 @@ const DAMP_REACH = Object.freeze({ x: 3.8, z: 2.7 });
  * shadow drawn from `near` to `far` m. A fire on the floor has a light in its place that falls all round.
  */
 const TORCH_SHADOW = Object.freeze({
+  /** A spot's shadow map's side at the best quality, px; each of the six sides of a point's is half that. */
+  size: 2048,
   lift: .1,
   down: -1,
   cone: Math.PI * .68,
@@ -178,17 +179,6 @@ export function cutawayShader({ map, placements }: CryptRoomPlan): string {
 function facesAway(x: number, z: number, azimuth: number): boolean {
   return x * Math.sin(azimuth) + z * Math.cos(azimuth) < CUTAWAY.facing;
 }
-/** The side of a torch's shadow map at each quality, px. */
-function shadowMapSize(quality: ReferenceQuality): number {
-  switch (quality) {
-    case "high": return 2048;
-    case "reduced": return 1024;
-    default: {
-      const never: never = quality;
-      throw new Error(`Unknown quality: ${String(never)}`);
-    }
-  }
-}
 /** The front walls remain as low sills: a cutaway, never a change to collision. */
 class CryptCutaway extends MaterialPluginBase {
   private readonly shader: string;
@@ -296,10 +286,9 @@ interface Caster {
   feet(): Point;
 }
 
-/** What the reference look dresses: the level drawn, at a quality, seen from `azimuth`, in `look`. */
+/** What the reference look dresses: the level drawn, seen from `azimuth`, in `look`. */
 interface ReferenceSetting {
   readonly level: DungeonWorld;
-  readonly quality: ReferenceQuality;
   readonly azimuth: number;
   readonly look: ChamberLook;
   /** The bodies in it now. */
@@ -319,7 +308,7 @@ export interface ReferenceDressing {
 
 /** Visual-only owner: all solid props have already been built by the level (`buildDungeonWorld`). */
 export async function dressReference(scene: Scene, setting: ReferenceSetting): Promise<ReferenceDressing> {
-  const { level, quality, azimuth, look, bodies } = setting;
+  const { level, azimuth, look, bodies } = setting;
   const art = await loadArtAssets();
   const container=await sceneModel(art.model(look.model),scene);
   container.addAllToScene();
@@ -522,6 +511,13 @@ export async function dressReference(scene: Scene, setting: ReferenceSetting): P
     readonly light: PointLight | SpotLight;
     at: TorchPlacement | null;
   }
+  const resized: (()=>void)[]=[];
+  let share=1;
+  const unwatch=graphics.watch(terms=>{
+    if (terms.shadows === share) return;
+    share=terms.shadows;
+    for (const resize of resized) resize();
+  });
   const lampOf=(round: boolean, i: number): Lamp=>{
     const name=`reference.shadow.${round ? "floor" : "wall"}.${i}`;
     const light=round ? new PointLight(name,Vector3.Zero(),scene)
@@ -530,13 +526,22 @@ export async function dressReference(scene: Scene, setting: ReferenceSetting): P
     light.range=TORCH_SHADOW.range;
     light.shadowMinZ=TORCH_SHADOW.near;
     light.shadowMaxZ=TORCH_SHADOW.far;
-    const shadow=new ShadowGenerator(shadowMapSize(quality)/(light instanceof PointLight ? 2 : 1),light);
+    const shadowSize=()=>TORCH_SHADOW.size*share/(light instanceof PointLight ? 2 : 1);
+    const shadow=new ShadowGenerator(shadowSize(),light);
     shadow.usePercentageCloserFiltering=true;
     shadow.bias=.001;
     shadow.normalBias=.018;
-    const map=shadow.getShadowMap()!;
-    map.renderList=still;
-    map.getCustomRenderList=(face)=>casting(light,face);
+    const cast=()=>{
+      const map=shadow.getShadowMap()!;
+      map.renderList=still;
+      map.getCustomRenderList=(face)=>casting(light,face);
+    };
+    cast();
+    // A map of another size is another map, which is told again what to draw.
+    resized.push(()=>{
+      shadow.mapSize=shadowSize();
+      cast();
+    });
     // The stone is dark and takes a light this strong. A body is several times as bright and takes only the fire's own.
     light.includedOnlyMeshes=level.surfaces;
     shadows.push(shadow);
@@ -583,6 +588,7 @@ export async function dressReference(scene: Scene, setting: ReferenceSetting): P
       for (const {lamps} of groups) for (const {light: lamp,at} of lamps) if (at) lamp.intensity=look.fire*strength(torches.indexOf(at));
     },
     dispose() {
+      unwatch();
       scene.onBeforeRenderObservable.remove(observer);
       shadows.forEach(shadow=>shadow.dispose());
       groups.forEach(({lamps})=>lamps.forEach(lamp=>lamp.light.dispose()));

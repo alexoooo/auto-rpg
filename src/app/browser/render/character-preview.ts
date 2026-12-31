@@ -1,6 +1,5 @@
 import { warmScene } from "./ready.ts";
-import { canvasScaling } from "./scene-profile.ts";
-import { Engine } from "@babylonjs/core/Engines/engine.js";
+import { gameEngine, graphics } from "./graphics.ts";
 import { Scene } from "@babylonjs/core/scene.js";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera.js";
 import { Camera } from "@babylonjs/core/Cameras/camera.js";
@@ -79,8 +78,7 @@ async function showHeroLineup(canvas: HTMLCanvasElement,
   characters: readonly CharacterConfig[], signal: AbortSignal, appearances: readonly Appearance[] = [],
   shapes?: (error: unknown) => void): Promise<HeroLineup> {
   signal.throwIfAborted();
-  const engine = new Engine(canvas, true, { alpha: true, preserveDrawingBuffer: true });
-  engine.setHardwareScalingLevel(canvasScaling());
+  const engine = gameEngine(canvas, { alpha: true, preserveDrawingBuffer: true });
   const scene = new Scene(engine);
   scene.clearColor = new Color4(0, 0, 0, 0);
   scene.environmentTexture = new HDRCubeTexture(publicAssetUrl("/assets/env.hdr"), scene, 128);
@@ -123,8 +121,10 @@ async function showHeroLineup(canvas: HTMLCanvasElement,
   };
   const resize = new ResizeObserver(draw);
   resize.observe(canvas);
+  const unwatch = graphics.watch(draw);
   const dispose = () => {
     resize.disconnect();
+    unwatch();
     for (const skin of skins) skin?.dispose();
     for (const body of bodies) body?.dispose();
     scene.dispose();

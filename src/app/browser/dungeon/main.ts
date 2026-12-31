@@ -6,7 +6,7 @@ import { playerControls, type PlayerControls } from "../ui/player-controls.ts";
 import { isRefused, type Refused } from "../../../core/refusal.ts";
 import type { SkeletonArt } from "../../../core/bodies/human/skeleton-art.ts";
 import { ContactShade } from "../render/contact-shade.ts";
-import { drawBudget, readDrawing, type DrawBudget } from "../render/draw-budget.ts";
+import { gameEngine } from "../render/graphics.ts";
 import { sceneProfile, visualGroup, type SceneProfile } from "../render/scene-profile.ts";
 import { solidGeometry, type SolidGeometry } from "../render/solid-geometry.ts";
 import { viewControls } from "../ui/view-controls.ts";
@@ -19,7 +19,7 @@ import type { SolidSense } from "../../../core/bodies/object-senses.ts";
 import { warmScene } from "../render/ready.ts";
 import { loadArtAssets } from "../render/art-assets.ts";
 import { browserTextures } from "../render/surface.ts";
-import { Engine } from "@babylonjs/core/Engines/engine.js";
+import type { Engine } from "@babylonjs/core/Engines/engine.js";
 import { Scene } from "@babylonjs/core/scene.js";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera.js";
 import { Vector3, Matrix } from "@babylonjs/core/Maths/math.vector.js";
@@ -57,7 +57,7 @@ import { dungeonStone, stoneQuery } from "./stone.ts";
 
 import type { CryptRoomPlan } from "../../../game/dungeon/crypt-plan.ts";
 import { REFERENCE_TORCHES } from "../../../game/dungeon/reference.ts";
-import { cryptLook, dressReference, REFERENCE_LOOK, type ReferenceDressing, type ReferenceQuality } from "./reference-look.ts";
+import { cryptLook, dressReference, REFERENCE_LOOK, type ReferenceDressing } from "./reference-look.ts";
 import { need as find } from "../dom.ts";
 import { carriedName, type Item } from "../../../core/bodies/items/carried.ts";
 import { haulOf } from "../../../game/dungeon/haul.ts";
@@ -84,9 +84,6 @@ function verdictText(run: RunView): string {
   }
 }
 
-/** The most a crypt draws at the quality "reduced", px. */
-const REDUCED = Object.freeze({ width: 1280, height: 720 });
-
 /** Mount a dungeon whose DOM and resources belong to this screen's lifetime. */
 export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => void {
   const location = context.address;
@@ -95,7 +92,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
   const start = need<HTMLButtonElement>("start");
   const speed = new PlaybackSpeed();
   const partyList = need<HTMLOListElement>("party-list");
-  const { seedInput, writeLevel, quality, partyCommander, enemyCommander, writeCommanders } = setup;
+  const { seedInput, writeLevel, partyCommander, enemyCommander, writeCommanders } = setup;
   // Every camera but Side: it stands level and close beside the hero, where a room's wall is in its way.
   const cameras = CAMERA_MODES.filter(mode => mode !== "side");
   let view = readViewSettings(location.search, { view: "world", camera: "isometric", projection: "orthographic" }, cameras);
@@ -136,8 +133,6 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     readonly hover: EnemyHover;
     readonly probe: LookProbe;
     readonly meter: FrameMeter;
-    /** How many pixels the canvas draws. */
-    readonly drawing: DrawBudget;
     /** Ends every listener the page added. */
     readonly abort: AbortController;
     readonly signal: AbortSignal;
@@ -154,7 +149,6 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     haul: readonly Item[] | null;
     /** The end panel's way on: null until `wireControls` has made it. */
     next: NextLevel | null;
-    selectedQuality: ReferenceQuality;
     /** Each side's Commander (`DungeonRunOptions.party`, `enemies`). */
     commanders: { party: CommanderConfig; enemies: CommanderConfig };
 
@@ -202,7 +196,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
 
   /** The page before its first run: the engines, the sound, the look's probe and the frame meter. */
   function createPage(skeletonArt: Promise<SkeletonArt>): DungeonPage {
-    const engine = new Engine(canvas, true, { stencil: true, antialias: true });
+    const engine = gameEngine(canvas);
     const hover = new EnemyHover();
     const sound = document.createElement("div");
     const audio = new GameAudio({ dungeon: true, mount: sound });
@@ -246,7 +240,6 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       hover,
       probe: lookProbe(engine, () => page.scene && page.lighting ? { scene: page.scene, lighting: page.lighting } : null),
       meter,
-      drawing: drawBudget({ engine, signal: context.signal, mode: readDrawing(context.address.search, "adaptive") }),
       abort,
       signal: abort.signal,
       party: null,
@@ -256,7 +249,6 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       stock: [],
       haul: null,
       next: null,
-      selectedQuality: "high",
       commanders: { party: { kind: "follow-leader" }, enemies: { kind: "mob" } },
       seed: 0,
       cryptPlan: null,
@@ -407,7 +399,6 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     page.seed = seed;
     page.cryptPlan = cryptPlan;
     page.haul = null;
-    page.drawing.limit(crypt && page.selectedQuality === "reduced" ? REDUCED : null);
 
     const scene = page.scene = new Scene(engine);
     page.routes = movementRoutes(scene);
@@ -492,7 +483,6 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       stillShown();
       page.referenceLook = await dressReference(scene, {
         level: run.level,
-        quality: page.selectedQuality,
         azimuth,
         look: cryptPlan ? cryptLook(cryptPlan) : REFERENCE_LOOK,
         bodies: () => run.actors,
@@ -500,7 +490,6 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       stillShown();
       // The lantern shows who fights; the fires alone light the stone.
       lighting.lantern.excludedMeshes = run.level.surfaces;
-      if (page.selectedQuality === "reduced") lighting.setLook({ ssao: false });
     }
     if (run.level.solids.length !== solids) {
       throw new Error(`The dungeon's look added ${run.level.solids.length - solids} colliders; cosmetics carry none.`);
@@ -511,7 +500,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     run.present();
     lighting.refreshFog(run.explored);
     showScreen("playing");
-    page.drawing.fit();
+    engine.resize();
     framing(page);
     const physical: SolidSense[] = [];
     // What hides a fighter stands in two pieces, so that the cut can take the upper and leave its footprint.
@@ -642,7 +631,6 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       page.stock = [left, right].filter(carried => carried !== "empty");
       page.selectedScenario = setup.scenario;
       page.selectedChoices = setup.choices;
-      page.selectedQuality = quality.value === "reduced" ? "reduced" : "high";
       page.commanders = {
         party: kindOf(COMMANDERS, partyCommander.value)!.defaults,
         enemies: kindOf(COMMANDERS, enemyCommander.value)!.defaults,
@@ -943,7 +931,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       return;
     }
     if (page.freshFrame) meter.reset();
-    const { interval } = meter.frame(() => {
+    meter.frame(() => {
       const seconds = page.freshFrame ? 0 : engine.getDeltaTime() / 1000;
       page.freshFrame = false;
       const playing = () => run.status === "playing";
@@ -1000,7 +988,6 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       }
       scene.render();
     });
-    if (!page.paused) page.drawing.frame(interval / 1000);
   }
 
   /** Ends the page: its sound, its listeners, its loop, the run on show and the engine. */
