@@ -3,7 +3,8 @@ import { deepFreeze } from "../../core/state.ts";
 
 /** Where a garment is worn, from the head down, and what a page calls each place. A body has at most one garment in each. */
 export const SLOTS = Object.freeze({
-  head: "Head", face: "Face", shirt: "Shirt", coat: "Coat", chest: "Chest", wrists: "Wrists", belt: "Belt", legs: "Legs", feet: "Feet",
+  head: "Head", face: "Face", shirt: "Shirt", coat: "Coat", chest: "Chest", shoulder: "Shoulder",
+  wrists: "Wrists", belt: "Belt", legs: "Legs", feet: "Feet",
 });
 export type Slot = keyof typeof SLOTS;
 /** What a dressed body always has on: the art holds no skin under them. */
@@ -88,9 +89,14 @@ export const BARE: Clothing = Object.freeze([]);
 /** What a kind of character wears: a garment every one of them has on, or a list that each takes one of, null for none of them. */
 export type Wardrobe = readonly (string | readonly (string | null)[])[];
 
-/** Every outfit of `wardrobe`: a body's number, counted round them, is its place in each of the lists. */
+/**
+ * Every outfit of `wardrobe`, as many as there are before they repeat: a body's number, counted round them, is its place in
+ * each of the lists.
+ */
 export function outfits(wardrobe: Wardrobe): readonly Clothing[] {
-  const count = wardrobe.reduce((product, entry) => typeof entry === "string" ? product : product * entry.length, 1);
+  const lists = wardrobe.filter((entry) => typeof entry !== "string");
+  let count = 1;
+  while (lists.some(({ length }) => count % length !== 0)) count += 1;
   return Array.from({ length: count }, (_, number) =>
     wardrobe.flatMap((entry) => typeof entry === "string" ? entry : entry[number % entry.length] ?? []));
 }

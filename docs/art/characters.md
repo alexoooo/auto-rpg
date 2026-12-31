@@ -28,11 +28,17 @@ of every body it fits, and its entry (`garments` in `assets/characters/character
 | `tint` | what its colours are multiplied by, or absent for as they are |
 
 **A garment in another colour is an entry with three fields**: its `label`, `cut`, the garment whose meshes it is, and its own `tint`. It fits, covers and sounds as that
-one does, and adds nothing to the download. Bodies in one tint share a material (`src/app/browser/render/dyed.ts`).
+one does, and adds nothing to the download. Bodies in one tint share a material (`src/app/browser/render/dyed.ts`). A tint only darkens, so a garment that
+comes in many colours is cut in undyed linen or rawhide, and its entries give the colours.
 
 What a body or a character has on is its `wears`, a list of garments. In a character's, an entry can be a list to choose from, `null` for nothing: each of
 its kind takes one by its number among those it is shown with (`wornBy`), so two bandits side by side differ and a level looks the same each time it is played.
-Lists of different lengths give the most outfits. A dressed body always has a shirt and trousers, since the art holds no skin
+Lists of different lengths give the most outfits, and `null` for a cape or a vest changes the outline, which
+tells more at the Crypt's zoom than a colour does.
+
+**Red and polished steel are the Warrior's.** The Bandits are in moss, slate, ochre, brown and bare linen, so that he is found at a glance among them.
+
+A dressed body always has a shirt and trousers, since the art holds no skin
 under them; `base`, the head, the hands and the eyes, is always drawn. A hard piece, a buckle or a shoulder plate, is a mesh that follows one bone.
 
 The Warrior's clothes are cut by `scripts/character-lab/realistic/warrior.py` and the Bandit's by `bandit.py` beside it; each run in Blender by itself
@@ -61,7 +67,7 @@ export keeps them apart for the scripts that measure them.
 | A fabric's light and dark, 512 pixels | about 65 kB |
 | A fabric's normals, 512 pixels | 240 to 320 kB, so only where the light and dark alone look flat |
 
-The Bandit's seven garments, hood, beard and both fabrics are 1.2 MB of the man's 4.3. All of a body's garments are in its one file, worn or not. That is the simplest while those
+The Bandit's garments, beard and both fabrics are 1.2 MB of the man's 4.3. All of a body's garments are in its one file, worn or not. That is the simplest while those
 nobody on a screen wears are under 2 MB; past that, give each garment a file.
 
 ## Where each file comes from

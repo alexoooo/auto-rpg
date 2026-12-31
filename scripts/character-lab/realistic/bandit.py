@@ -20,11 +20,10 @@ from warrior import Pattern, angles, belt, blend, breast, finish, skirt
 
 # How far apart each material's maps repeat, mm.
 REPEAT = {'Homespun': 360, 'Cracked hide': 420, 'Pitted iron': 420}
-RUST = (.092, .019, .015)
+# What a garment that comes in many colours is cut in: its entries in characters.json say what it is dyed.
 LINEN = (.150, .125, .088)
-MOSS = (.056, .052, .032)
+RAWHIDE = (.150, .118, .082)
 UMBER = (.052, .033, .022)
-SOOT = (.046, .037, .029)
 STRIPS = (.088, .060, .039)
 HIDE = (.050, .029, .018)
 TAN = (.078, .041, .021)
@@ -35,6 +34,10 @@ IRON = (.17, .16, .15)
 
 # Turns a place before noise is read at it, whose lumps otherwise line up with the body and look like checked cloth.
 ASKEW = Euler((.7, .5, .9)).to_matrix()
+
+
+def shade(colour, by):
+    return tuple(c * by for c in colour)
 
 
 def ramp(x, *knots):
@@ -249,14 +252,14 @@ def trousers(source, rig, material):
 
     def tone(p):
         dirt = ramp(p.z, (420, .62), (560, .8), (700, 1))
-        return tuple(c * dirt for c in MOSS)
+        return shade(LINEN, dirt)
     return loose(source, 'patched-trousers__cloth', rig, material,
                  lambda p: 130 < p.z < 1109 and abs(p.x) < 310, lift, tone, lambda p: 330 < p.z < 960)
 
 
 def knees(rig, over, cloth):
     """Squares of other cloth sewn over the holes."""
-    for side, down, round_, wide, high, tone in [('l', .95, -.1, .62, 60, UMBER), ('r', .62, .35, .55, 56, STRIPS), ('r', 1, -.2, .5, 42, RUST)]:
+    for side, down, round_, wide, high, tone in [('l', .95, -.1, .62, 60, shade(LINEN, .65)), ('r', .62, .35, .55, 56, shade(LINEN, 1.35)), ('r', 1, -.2, .5, 42, shade(LINEN, .5))]:
         limb = Limb(rig, over, 'thigh_' + side, 'calf_' + side)
         cloth.tone = tone
         rows = []
@@ -310,8 +313,8 @@ def shirt(source, body, rig, material):
     return Over.of(linen, rig)
 
 
-def vest(body, legs, sleeves, hide, cloth):
-    """A jerkin cut low at the neck, its skirt torn into strips, under a short torn cape."""
+def vest(body, legs, hide, cloth):
+    """A jerkin cut low at the neck, its skirt torn into strips."""
     ring = angles(56)
 
     def top(a):
@@ -326,14 +329,14 @@ def vest(body, legs, sleeves, hide, cloth):
             row.append((body.clear(p, 19), weights) if t == 1 else
                        (p + Vector((sin(a), -cos(a), 0)) * (2 + 3.5 * rough(p, 70, 70, 24)), weights))
         rows.append(row)
-    hide.tone = HIDE
+    hide.tone = RAWHIDE
     hide.surface(rows, closed=True)
-    hide.tone = TAN
+    hide.tone = shade(RAWHIDE, 1.4)
     hide.welt(rows[-1], 3.5, closed=True)
     for a in (.62, -.62, 1.5, -1.5, pi - .7, pi + .7):
-        hide.tone = BLACK
+        hide.tone = shade(RAWHIDE, .35)
         hide.welt([breast(a, z, 3.5) for z in range(1090, 1360, 30)], 2.2)
-    hide.tone = TAN
+    hide.tone = shade(RAWHIDE, 1.4)
     # The opening down the chest, and the thong that laces it.
     for a in (-.05, .05):
         hide.welt([breast(a, z, 5) for z in range(1090, 1440, 25)], 3)
@@ -345,8 +348,8 @@ def vest(body, legs, sleeves, hide, cloth):
     for sign, side in [(1, 'l'), (-1, 'r')]:
         for k in range(7):
             length = .80 + .34 * noise.noise(Vector((k * 1.73 + .4, sign * 3.1, .5)))
-            tone = (HIDE, UMBER, HIDE)[k % 3]
-            hide.tone = lambda p, tone=tone: tuple(c * ramp(p.z, (740, .7), (950, 1.05)) for c in tone)
+            tone = shade(RAWHIDE, (1, .75, 1.1)[k % 3])
+            hide.tone = lambda p, tone=tone: shade(tone, ramp(p.z, (740, .7), (950, 1.05)))
             rows = []
             for j in range(9):
                 row = []
@@ -358,7 +361,10 @@ def vest(body, legs, sleeves, hide, cloth):
                     row.append((p if j < 2 else legs.clear(p, 5 + 4 * (k % 2)), weights))
                 rows.append(row)
             hide.surface(rows)
-    under = joined(hide.over(), sleeves)
+
+
+def cape(body, under, cloth):
+    """A short torn cape over the shoulders, with a thick roll at the neck."""
     # The cape is star-shaped about the breastbone: over the shoulders, and down the chest and the back.
     heart = Vector((0, -15, 1490))
     ways = []
@@ -371,17 +377,16 @@ def vest(body, legs, sleeves, hide, cloth):
             torn = .24 * noise.noise(Vector((i * .61, 4.2, .3))) + .11 * (i % 3 == 0)
             e = .92 + (low + torn - .92) * t
             ways[-1].append(Vector((s * cos(e), -cos(a) * cos(e), sin(e))))
-    rows = drape([[heart] * 72] * 11, ways, body, 28, under, 6, closed=True)
+    rows = drape([[heart] * 72] * 11, ways, body, 28, under, 11, closed=True)
     rows = [[(p + way * (3.5 * sin(9 * a + j * .2) * j / 10 + 2.5 * sin(4 * a + 1) + 2.5), weights)
              for (p, weights), way, a in zip(row, line, angles(72))] for j, (row, line) in enumerate(zip(rows, ways))]
-    cloth.tone = lambda p: tuple(c * ramp(p.z, (1380, .72), (1560, 1)) for c in SOOT)
+    cloth.tone = lambda p: shade(LINEN, ramp(p.z, (1380, .72), (1560, 1)))
     cloth.surface(rows, closed=True)
     rows = []
     for h, r in [(16, 12), (22, 17), (17, 24), (7, 21), (0, 29), (-12, 35), (-26, 31), (-34, 22)]:
         rows.append([body.out(Vector((0, -20, 1606 + h - 34 * cos(a))), Vector((sin(a), -cos(a), 0)),
                               r + 3 * sin(4 * a + h * .1) + 2 * sin(9 * a)) for a in angles(48)])
     cloth.surface(rows, closed=True)
-    return cloth.over()
 
 
 def baldric(body, under, hide, iron):
@@ -493,8 +498,8 @@ def girdle(legs, hem, hide, cloth, iron):
         cloth.welt([(base + across * (47 + 3 * k) * sin(t) + Vector((0, 0, (82 - 4 * k) * cos(t))) + out * (4 * sin(3 * t + k)), {'pelvis': 1})
                     for t in angles(24)], 6.5, closed=True)
     cloth.welt([belt(-1.70, h, 24 + 10 * sin((h + 30) / 60 * pi)) for h in (-50, -30, 0, 26)], 6)
-    # The red rag, tucked in at the front of the hip.
-    cloth.tone = RUST
+    # A rag, tucked in at the front of the hip.
+    cloth.tone = STRIPS
     rows = []
     for j in range(12):
         row = []
@@ -582,7 +587,6 @@ def scarf(body, cape, cloth):
             way = Vector((sin(a) * cos(e), -cos(a) * cos(e), sin(e)))
             line.append((crown + way * (r + band + fold), {'head': 1}))
         rows.append(line)
-    # Undyed: the scarf's entry gives its colour.
     cloth.tone = LINEN
     cloth.surface(rows + [[(crown + Vector((0, 0, reach[-1][0] + 9)), {'head': 1})] * count], closed=True)
     knot = rows[3][count // 2][0] + Vector((0, 10, -6))
@@ -641,6 +645,8 @@ def hood(body, under, cloth):
             wide = reach * (1 + .12 * abs(sin(a))) + 5 * noise.noise(Vector((i * .7, reach, 3)))
             above = middle + Vector((sin(a) * wide, -cos(a) * wide, 1900))
             spots = [spot for spot, _, _, _ in (over.tree.ray_cast(above + Vector((0, 0, -225)), Vector((0, 0, -1))) for over in (body, under)) if spot]
+            # Past the edge of what is under it, it hangs.
+            spots.append(Vector((above.x, above.y, laid[-1][i].z - 34)))
             line.append(max(spots, key=lambda p: p.z) + Vector((0, 0, 13 + 3 * sin(i * 1.1))))
         laid.append(line)
     for _ in range(3):
@@ -660,7 +666,7 @@ def hood(body, under, cloth):
             ends.append([p + inward * 5 - along * 2, p + inward * 8 + along * 14])
         rows.append([(p, held(p)) for p in [ends[0][1], ends[0][0], *line, ends[1][0], ends[1][1]]])
     top = Vector((0, -58, max(p.z for p in laid[0]) + 2))
-    cloth.tone = SOOT
+    cloth.tone = LINEN
     cloth.surface([[(top, {'head': 1})] * len(rows[0])] + rows)
 
 
@@ -718,7 +724,7 @@ def beard(body, rig):
     return obj
 
 
-SET = ('headscarf', 'hood', 'short-beard', 'rolled-shirt', 'leather-vest', 'wrist-wraps', 'pouch-belt', 'patched-trousers', 'wrapped-boots')
+SET = ('headscarf', 'hood', 'short-beard', 'rolled-shirt', 'leather-vest', 'ragged-cape', 'shoulder-guard', 'wrist-wraps', 'pouch-belt', 'patched-trousers', 'wrapped-boots')
 
 
 def dress(rig):
@@ -745,18 +751,25 @@ def dress(rig):
     sleeves = shirt(source, body, rig, homespun)
 
     def jerkin(cloth, hide, metal):
-        cape = vest(body, legs, sleeves, hide, cloth)
-        hem = hide.over()
-        baldric(body, joined(cape, hem), hide, metal)
-        under = joined(cape, hide.over())
-        shoulder(rig, cape, hide, metal)
-        return under, hem
-    cape, hem = cut('leather-vest', jerkin)
+        vest(body, legs, hide, cloth)
+        return hide.over()
+    hem = cut('leather-vest', jerkin)
+    chest = joined(hem, sleeves)
+
+    def mantle(cloth, hide, metal):
+        cape(body, chest, cloth)
+        return cloth.over()
+    over = joined(cut('ragged-cape', mantle), chest)
+
+    def guard(cloth, hide, metal):
+        baldric(body, over, hide, metal)
+        shoulder(rig, over, hide, metal)
+    cut('shoulder-guard', guard)
     cut('wrist-wraps', lambda cloth, hide, metal: wraps(rig, body, cloth))
     cut('pouch-belt', lambda cloth, hide, metal: girdle(legs, hem, hide, cloth, metal))
     cut('wrapped-boots', lambda cloth, hide, metal: boots(rig, body, hide, cloth, metal))
-    cut('headscarf', lambda cloth, hide, metal: scarf(body, cape, cloth))
-    cut('hood', lambda cloth, hide, metal: hood(body, cape, cloth))
+    cut('headscarf', lambda cloth, hide, metal: scarf(body, over, cloth))
+    cut('hood', lambda cloth, hide, metal: hood(body, over, cloth))
     beard(body, rig)
 
 
