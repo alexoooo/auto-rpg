@@ -40,13 +40,29 @@ cuts its own again in the saved master and leaves the rest. The Bandit's are lai
 skin weights. His cloth is all one material and his hide another: what tells two pieces apart, and the dirt and wear on them, are colours on their corners.
 
 The hide's creases and the cloth's weave are photographs', Poly Haven's `fabric_leather_02` (<https://polyhaven.com/a/fabric_leather_02>) and
-`hessian_230` (<https://polyhaven.com/a/hessian_230>), both CC0 1.0 and kept in `assets/character-lab/fabrics/`. Of both he has the light and dark,
-without the colour, and of the leather the normals too, at 512 pixels.
+`hessian_230` (<https://polyhaven.com/a/hessian_230>), both CC0 1.0 and kept in `assets/character-lab/fabrics/`. `fabrics.py` takes the light and dark of both,
+without the colour, and the normals of the leather, at 512 pixels, so one picture serves a garment of any colour. The Warrior's leather, linen and red wool are of the same two.
 
 The Bandit's beard is strips of the hair's own picture, which thins out at its lower edge.
 
 A body makes only the meshes it wears. The delivered model joins the meshes of one garment and one material, so each is one draw; the lossless
 export keeps them apart for the scripts that measure them.
+
+### Whether a new garment needs new art
+
+1. **Does the look need it?** Cut it in the fabrics there are and look at it in the Crypt. Add a picture only for a fault that can be named there.
+2. **Can it be seen?** At its closest zoom the Crypt shows about 540 pixels to the metre on a screen 2,000 pixels tall, and about 190 at the zoom it opens at.
+3. **What does it add to one screen's download?** The limit in the art build is of everything on the server, which no player downloads whole.
+
+| Piece | Costs |
+|---|---|
+| Another garment in a new colour | nothing |
+| A thousand corners | about 20 kB |
+| A fabric's light and dark, 512 pixels | about 65 kB |
+| A fabric's normals, 512 pixels | 240 to 320 kB, so only where the light and dark alone look flat |
+
+The Bandit's seven garments, hood, beard and both fabrics are 1.2 MB of the man's 4.3. All of a body's garments are in its one file, worn or not. That is the simplest while those
+nobody on a screen wears are under 2 MB; past that, give each garment a file.
 
 ## Where each file comes from
 

@@ -10,6 +10,7 @@ import bpy
 from mathutils import Vector
 from boots import fit_toes
 from cloth import refit
+from fabrics import coloured, tile
 
 
 def blend(a, b, f):
@@ -28,6 +29,10 @@ def finish(name, source, colour, metal, roughness):
     inputs['Metallic'].default_value = metal
     inputs['Roughness'].default_value = roughness
     return material
+
+
+def made_of(name, source, colour, roughness, fabric, creased=False):
+    return coloured(finish(name, source, colour, 0, roughness), colour, fabric, creased)
 
 
 def hammered_finish(material):
@@ -500,14 +505,15 @@ def dress(rig):
     hammered_finish(steel)
     gold = finish('Gilt bronze', 'Aged brass', (.54, .29, .087), .74, .33)
     edging = finish('Blued edges', 'Blackened steel', (.066, .059, .052), .5, .47)
-    leather = finish('Oiled oxhide', 'Worn saddle leather', (.115, .037, .013), 0, .51)
-    red = finish('Madder wool', 'Woven charcoal linen', (.156, .014, .012), 0, .84)
-    linen = finish('Padded linen', 'Woven charcoal linen', (.066, .042, .03), 0, .82)
+    leather = made_of('Oiled oxhide', 'Worn saddle leather', (.115, .037, .013), .51, 'fabric_leather_02', creased=True)
+    red = made_of('Madder wool', 'Woven charcoal linen', (.156, .014, .012), .84, 'hessian_230')
+    linen = made_of('Padded linen', 'Woven charcoal linen', (.066, .042, .03), .82, 'hessian_230')
     twill = finish('Twill', 'Wool trousers', (.051, .041, .037), 0, .85)
-    boot = finish('Waxed boots', 'Worn saddle leather', (.067, .030, .016), 0, .58)
+    boot = made_of('Waxed boots', 'Worn saddle leather', (.067, .030, .016), .58, 'fabric_leather_02', creased=True)
     for obj in bpy.data.objects:
         if obj.name.startswith('jacket__'):
             obj.data.materials[0] = linen
+            tile(obj, 360)
         elif obj.name == 'trousers__cloth':
             obj.data.materials[0] = twill
         elif obj.name.startswith('boots__'):

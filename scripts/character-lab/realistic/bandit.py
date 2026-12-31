@@ -14,11 +14,10 @@ from mathutils import Euler, Vector, noise
 from mathutils.bvhtree import BVHTree
 from mathutils.interpolate import poly_3d_calc
 from cloth import patch, refit
+from fabrics import BRIGHT, coloured, tile
 from rig import spread
 from warrior import Pattern, angles, belt, blend, breast, finish, skirt
 
-# A corner's colour is a byte, so a material is this bright and its corners say how much of that they have.
-BRIGHT = .3
 # How far apart each material's maps repeat, mm.
 REPEAT = {'Homespun': 360, 'Cracked hide': 420, 'Pitted iron': 420}
 RUST = (.092, .019, .015)
@@ -152,25 +151,10 @@ class Cloth(Pattern):
 
     def sew(self, name, rig, material):
         obj = super().sew(name, rig, material)
-        tile(obj)
+        tile(obj, REPEAT[material.name])
         paint(obj, self.colours)
         spread(obj, rig)
         return obj
-
-
-def tile(obj):
-    """Lays out the maps of `obj` so that they repeat as far apart as its material's do (`REPEAT`)."""
-    data = obj.data
-    uv = data.uv_layers.active.data
-    cloth = 0
-    laid = 0
-    for face in data.polygons:
-        loops = list(face.loop_indices)
-        for i, j in zip(loops, loops[1:] + loops[:1]):
-            cloth += (data.vertices[data.loops[i].vertex_index].co - data.vertices[data.loops[j].vertex_index].co).length * 1000
-            laid += (uv[i].uv - uv[j].uv).length
-    for corner in uv:
-        corner.uv *= cloth / laid / REPEAT[data.materials[0].name]
 
 
 def paint(obj, colours):
@@ -197,69 +181,9 @@ def paint(obj, colours):
         attribute.data[i].color = (*(max(0, min(1, c * shade / BRIGHT)) for c in colour), 1)
 
 
-FABRICS = Path(__file__).resolve().parents[3] / 'assets/character-lab/fabrics'
-# The side a fabric's maps are kept at: the closest a level is seen from shows no more of it.
-GRAIN = 512
-
-
-def photograph(name):
-    """A map of a photographed fabric, its numbers as they are in the file, `GRAIN` across."""
-    import numpy as np
-    image = bpy.data.images.load(str(FABRICS / f'{name}_1k.jpg'))
-    image.colorspace_settings.name = 'Non-Color'
-    image.scale(GRAIN, GRAIN)
-    pixels = np.empty(GRAIN * GRAIN * 4, dtype=np.float32)
-    image.pixels.foreach_get(pixels)
-    bpy.data.images.remove(image)
-    return pixels.reshape(-1, 4)
-
-
-def tileable(name, pixels, colour):
-    if name in bpy.data.images:
-        bpy.data.images.remove(bpy.data.images[name])
-    image = bpy.data.images.new(name, width=GRAIN, height=GRAIN)
-    image.colorspace_settings.name = 'sRGB' if colour else 'Non-Color'
-    image.pixels.foreach_set(pixels.ravel())
-    image.pack()
-    return image
-
-
-def shade(fabric, contrast):
-    """A fabric's own light and dark about `BRIGHT`, its colour left out."""
-    import numpy as np
-    pixels = photograph(f'{fabric}_diff')
-    light = (pixels[:, :3] ** 2.2) @ (.2126, .7152, .0722)
-    pixels[:, :3] = (np.clip(BRIGHT * (light / light.mean()) ** contrast, 0, 1) ** (1 / 2.2))[:, None]
-    return tileable(f'{fabric} shade', pixels, True)
-
-
-def painted(name, source, roughness, fabric=None, contrast=1, creased=False):
-    """A material as bright as `BRIGHT` whose colour is its corners', with the grain of `source`.
-    `fabric` lends it its light and dark, and, where it is `creased`, its normals too."""
-    material = finish(name, source, (BRIGHT,) * 3, 0, roughness)
-    tree = material.node_tree
-    for node in [node for node in tree.nodes if node.type in ('VERTEX_COLOR', 'MIX') or node.name == 'Fabric']:
-        tree.nodes.remove(node)
-    wear = tree.nodes.new('ShaderNodeVertexColor')
-    wear.layer_name = 'Wear'
-    mix = tree.nodes.new('ShaderNodeMix')
-    mix.data_type = 'RGBA'
-    mix.blend_type = 'MULTIPLY'
-    mix.inputs['Factor'].default_value = 1
-    colours = [socket for socket in mix.inputs if socket.type == 'RGBA']
-    colours[0].default_value = (BRIGHT, BRIGHT, BRIGHT, 1)
-    tree.links.new(wear.outputs['Color'], colours[1])
-    result, = [socket for socket in mix.outputs if socket.type == 'RGBA']
-    tree.links.new(result, tree.nodes['Principled BSDF'].inputs['Base Color'])
-    if fabric:
-        weave = tree.nodes.new('ShaderNodeTexImage')
-        weave.name = 'Fabric'
-        weave.image = shade(fabric, contrast)
-        tree.links.new(weave.outputs['Color'], colours[0])
-    if creased:
-        bump, = [node for node in tree.nodes if node.type == 'NORMAL_MAP']
-        bump.inputs['Color'].links[0].from_node.image = tileable(f'{fabric} normals', photograph(f'{fabric}_nor_gl'), False)
-    return material
+def painted(name, source, roughness, fabric=None, creased=False):
+    """A material whose colour is its corners' (`Wear`), with the grain of `source` or of a photographed `fabric`."""
+    return coloured(finish(name, source, (BRIGHT,) * 3, 0, roughness), 'Wear', fabric, creased)
 
 
 def loose(source, name, rig, material, where, lift, tone, fine=lambda p: True):
@@ -276,7 +200,7 @@ def loose(source, name, rig, material, where, lift, tone, fine=lambda p: True):
         v.co += by
     bm.to_mesh(obj.data)
     bm.free()
-    tile(obj)
+    tile(obj, REPEAT[material.name])
     for face in obj.data.polygons:
         face.use_smooth = True
     obj.data.update()
@@ -801,8 +725,8 @@ def dress(rig):
     for obj in list(bpy.data.objects):
         if obj.name.split('__')[0] in SET:
             bpy.data.objects.remove(obj, do_unlink=True)
-    homespun = painted('Homespun', 'Padded linen', .9, 'hessian_230', 1)
-    cowhide = painted('Cracked hide', 'Oiled oxhide', .66, 'fabric_leather_02', 1.6, creased=True)
+    homespun = painted('Homespun', 'Padded linen', .9, 'hessian_230')
+    cowhide = painted('Cracked hide', 'Oiled oxhide', .66, 'fabric_leather_02', creased=True)
     iron = painted('Pitted iron', 'Tempered plate', .5)
     source = bpy.data.objects['base__anatomy']
     body = Over.of(source, rig)
