@@ -83,7 +83,7 @@ function dungeonSetup(context: ScreenContext): DungeonSetup {
   };
   showLevelFields();
   const roster = need("run-players");
-  let players = new RunPlayers(roster, setupQuery, SCENARIOS[scenario()].terms);
+  let players = new RunPlayers(roster, setupQuery, SCENARIOS[scenario()].terms, context.signal);
   players.show(linkedHero, companions);
   const updateParty = () => {
     const hero = choice(heroChoices);
@@ -123,7 +123,7 @@ function dungeonSetup(context: ScreenContext): DungeonSetup {
     if (next === players.terms) return;
     drafts.set(players.terms, { players, party: partyCommander.value, enemies: enemyCommander.value });
     const draft = drafts.get(next);
-    players = draft?.players ?? new RunPlayers(roster, new URLSearchParams(), next);
+    players = draft?.players ?? new RunPlayers(roster, new URLSearchParams(), next, context.signal);
     partyCommander.value = draft?.party ?? defaults().party.kind;
     enemyCommander.value = draft?.enemies ?? defaults().enemies.kind;
     updateParty();

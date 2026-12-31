@@ -14,11 +14,14 @@ import type { LinkedFighter } from "../../../game/fighter-link.ts";
 import type { EntryRule } from "../../../minds/catalog/catalog.ts";
 import type { MindConfig } from "../../../minds/catalog/config.ts";
 import { walksStaggered } from "../../../skills/locomotion/walk/index.ts";
+import { isPackage, PACKAGE, packageCheck, type PackageConfig } from "../../../minds/package/controller.ts";
+import { loadPackages } from "../../package/named.ts";
 import { MINDS, partOf, skillsFor, treeData, treeObeys } from "../../catalog.ts";
 import { DUMMY, frontierFor, styleOf, type FrontierFighter } from "../../frontier.ts";
 import { mindKey, mindOf } from "../../hub/facts.ts";
 import type { PlayerPanel } from "./player-panel.ts";
 import { CONTROLS, controlCharacter, controlsFor, defaultControl, writeFighter } from "../setup.ts";
+import { addAI, aiFiles, aiName, aisFor } from "./ai-files.ts";
 import { attributeEditor } from "./attribute-editor.ts";
 import { mindEditor } from "./mind-editor.ts";
 import { skillEditor } from "./skill-editor.ts";
@@ -39,6 +42,8 @@ function option(value: string, textContent: string): HTMLOptionElement {
 /** The screen supplies its rules and, in the Arena, a live portrait and a worker to preload the mind. */
 interface PlayerHost {
   readonly entry: readonly EntryRule[];
+  /** Ends with the screen. */
+  readonly signal: AbortSignal;
   /** Scenario attributes overriding the controller's defaults, before the player's overrides. */
   readonly base: AttributeOverrides;
   readonly warm: ((keys: readonly StoredKey[]) => void) | null;
@@ -50,9 +55,14 @@ interface PlayerHost {
 interface Offer {
   readonly control: string;
   readonly fighter?: string;
+  /** An AI from a file, by the file's name. */
+  readonly file?: string;
   readonly name: string;
   readonly plays: boolean;
 }
+
+/** The value of the choice that opens an AI's file. */
+const ADD = "add";
 
 /** One player on either setup screen, from the pickers through the body and mind checks before play. */
 export class PlayerSetup {
@@ -69,6 +79,8 @@ export class PlayerSetup {
   /** The controller's field and its picker. */
   private readonly controller = field("Controller");
   private readonly controlPicker = document.createElement("select");
+  /** Opens a file of an AI, for the last choice of the controller's picker. */
+  private readonly opener = document.createElement("input");
   /** What each hand holds, and the row the two pickers stand in. */
   private readonly hands: Record<Side, HTMLSelectElement>;
   private readonly equipment = document.createElement("div");
@@ -78,7 +90,10 @@ export class PlayerSetup {
   /** The mind's tree (`mindEditor`), its preset's until changed, folded under "Mind". */
   private readonly settings = document.createElement("details");
   private readonly editor;
-  /** Said under the pickers where the person leads a side whose mind takes no orders (`treeObeys`): its mind plays it as its own. */
+  /**
+   * Said under the pickers: why an AI from a file cannot play the body, or what it says of it; and that a mind takes no orders
+   * (`treeObeys`) where the person leads its side, so it plays as its own.
+   */
   private readonly warning = document.createElement("p");
   private readonly skillPanel;
   /** The attributes' base the panel shows, as text: the chosen mind's character (`controlCharacter`). */
@@ -118,9 +133,12 @@ export class PlayerSetup {
     });
 
     this.controlPicker.setAttribute("aria-label", `${label.toLowerCase()} controller`);
-    for (const [value, name] of Object.entries(CONTROLS)) this.controlPicker.append(option(value, name));
-    this.controlPicker.value = chosen.control;
+    this.controlPicker.append(option(chosen.control, ""));
+    this.opener.type = "file";
+    this.opener.accept = ".txt";
+    this.opener.hidden = true;
     this.controller.append(this.controlPicker);
+    choices.append(this.opener);
     this.equipment.className = "contender-equipment";
     picks.append(this.equipment, this.controller);
     this.hands = { left: this.handPicker("left", chosen.loadout), right: this.handPicker("right", chosen.loadout) };
@@ -150,6 +168,8 @@ export class PlayerSetup {
     choices.append(this.attributePanel.element, this.skillPanel.element, this.warning, this.settings);
 
     this.controlPicker.addEventListener("change", () => this.controlPicked());
+    this.opener.addEventListener("change", () => void this.filePicked());
+    aiFiles.addEventListener("change", () => this.offer(), { signal: host.signal });
     for (const hand of SIDES) {
       this.hands[hand].addEventListener("change", () => {
         this.hands[hand].blur();
@@ -171,7 +191,7 @@ export class PlayerSetup {
     return this.panel.select.value;
   }
 
-  /** The controller picked: a mind preset's id. */
+  /** The controller picked (`Control`). */
   get control(): string {
     return this.controlPicker.value;
   }
@@ -261,8 +281,15 @@ export class PlayerSetup {
   nameControl(): void {
     this.host.warm?.(this.editor.faults.length ? [] : treeData(this.editor.config));
     this.offer();
-    const takesNone = this.host.leads() && !treeObeys(this.editor.config);
-    this.warning.textContent = takesNone ? "Takes no orders" : "";
+    const mind = this.editor.config;
+    const check = isPackage(mind) ? packageCheck(this.editorSpec(), mind) : null;
+    if (check && isRefused(check)) this.warn(check.refused);
+    else this.warn(check?.note ?? null, this.host.leads() && !treeObeys(mind) ? "Takes no orders" : null);
+  }
+
+  /** Says each of `words` under the pickers. */
+  private warn(...words: readonly (string | null)[]): void {
+    this.warning.textContent = words.flatMap((one) => one ? [`${one[0]!.toUpperCase()}${one.slice(1)}`] : []).join(". ");
     this.warning.hidden = this.warning.textContent === "";
   }
 
@@ -292,12 +319,13 @@ export class PlayerSetup {
     // The mind it plays stays while its character and what it holds do, the dummy on any that can play it; another starts on
     // its own default. One the link names stays whether the body can play it or not: its panel says why, and the bout is not played.
     const body = `${this.character} ${loadoutKey(loadout)}`;
-    const linked = this.listedFor === null && Object.hasOwn(MINDS, previous);
-    const kept = linked || choices.includes(previous) && (this.listedFor === body || previous === DUMMY);
+    const packaged = previous === PACKAGE;
+    const linked = this.listedFor === null && (packaged || Object.hasOwn(MINDS, previous));
+    const kept = linked || (packaged || choices.includes(previous)) && (this.listedFor === body || previous === DUMMY);
     this.listedFor = body;
     this.dummy = choices.includes(DUMMY);
     const control = kept ? previous : defaultControl(model, loadout, this.character);
-    this.controlPicker.replaceChildren(option(control, CONTROLS[control]!));
+    this.controlPicker.replaceChildren(option(control, ""));
     this.showSettings(this.control !== previous ? MINDS[this.control]!.config : this.editor.config);
   }
 
@@ -349,6 +377,7 @@ export class PlayerSetup {
   private showSettings(config: MindConfig): void {
     this.based();
     this.skillPanel.refresh();
+    this.skillPanel.element.hidden = isPackage(config);
     this.editor.set(config, this.editorSpec());
     this.settings.hidden = partOf(config).fields.length === 0 && partOf(config).slots.length === 0;
     this.nameControl();
@@ -362,11 +391,13 @@ export class PlayerSetup {
   /**
    * Lists the side's fighters, the weakest first, and selects the one it is: the dummy, the hub's rated ones for it
    * and what it holds (`rated`), each by its style's name and its rating, or the body's default where none is rated;
-   * and, where its mind, skills or attributes are none of theirs, its own.
+   * and, where its mind, skills or attributes are none of theirs, its own; then the AIs from files made for it and what it holds.
    */
   private offer(): void {
     const fallback = defaultControl(this.model(), this.loadout(), this.character);
-    const mind = mindKey(this.editor.config);
+    const { config } = this.editor;
+    const playing = isPackage(config) ? config.file : null;
+    const mind = mindKey(config);
     const key = (list: readonly string[]) => JSON.stringify([...list].sort());
     const offers = skillsFor(this.editorSpec());
     const offered = new Set(offers.flatMap((offer) => offer.variations.map((variation) => `${offer.skill}/${variation}`)));
@@ -390,17 +421,22 @@ export class PlayerSetup {
       };
     });
     const list = [...this.dummy ? [preset(DUMMY, CONTROLS[DUMMY]!)] : [], ...rated.length ? rated : [preset(fallback, "Default")]];
-    if (!list.some((one) => one.plays)) {
+    if (playing === null && !list.some((one) => one.plays)) {
       const linked = preset(this.control, CONTROLS[this.control]!);
       list.push(linked.plays && this.control !== fallback ? linked : { ...linked, name: "Custom", plays: true });
     }
-    this.controlPicker.replaceChildren(...list.map(({ control, name, fighter }) => {
+    const files = aisFor(this.model(), this.loadout());
+    // One a link names is listed whatever it was made for.
+    for (const file of playing === null || files.includes(playing) ? files : [...files, playing]) {
+      list.push({ control: PACKAGE, file, name: aiName(file), plays: file === playing });
+    }
+    this.controlPicker.replaceChildren(...list.map(({ control, name, fighter, file }) => {
       const element = option(control, name);
       if (fighter) element.dataset.fighter = fighter;
+      if (file) element.dataset.file = file;
       return element;
-    }));
+    }), option(ADD, "Add AI..."));
     this.controlPicker.selectedIndex = list.findIndex((one) => one.plays);
-    this.controller.hidden = list.length < 2;
   }
 
   /**
@@ -409,7 +445,16 @@ export class PlayerSetup {
    */
   private controlPicked(): void {
     this.controlPicker.blur();
-    const picked = this.controlPicker.selectedOptions[0]?.dataset.fighter;
+    if (this.control === ADD) {
+      this.offer();
+      this.opener.click();
+      return;
+    }
+    const { fighter: picked, file } = this.controlPicker.selectedOptions[0]!.dataset;
+    if (file) {
+      void this.playFile(file);
+      return;
+    }
     const fighter = this.rated().find((one) => one.fighter === picked);
     if (fighter) {
       this.frontPicker.value = fighter.configuration.front ?? "";
@@ -422,6 +467,37 @@ export class PlayerSetup {
     const own = fighter && typeof fighter.configuration.mind !== "string" ? fighter.configuration.mind : null;
     this.showSettings(own ?? MINDS[this.control]!.config);
     if (fighter) void this.drawPreview();
+  }
+
+  /** The AI from `file` is picked: its file is loaded, and it is the side's Mind. */
+  private async playFile(file: string): Promise<void> {
+    const config: PackageConfig = { kind: PACKAGE, file, settings: {} };
+    try { await loadPackages(config); } catch (error) {
+      this.offer();
+      this.warn(error instanceof Error ? error.message : String(error));
+      return;
+    }
+    // The picker may have moved on while it loaded.
+    if (this.controlPicker.selectedOptions[0]?.dataset.file === file) this.showSettings(config);
+  }
+
+  /** A file is chosen: the AI in it is added, and picked. */
+  private async filePicked(): Promise<void> {
+    const chosen = this.opener.files?.[0];
+    this.opener.value = "";
+    if (!chosen) return;
+    try {
+      const added = await addAI(chosen, this.panel.choices);
+      if (added === null) return;
+      if (isRefused(added)) {
+        this.warn(added.refused);
+        return;
+      }
+      const config: PackageConfig = { kind: PACKAGE, file: added, settings: {} };
+      await loadPackages(config);
+      this.controlPicker.replaceChildren(option(PACKAGE, ""));
+      this.showSettings(config);
+    } catch (error) { this.warn(error instanceof Error ? error.message : String(error)); }
   }
 
   /**

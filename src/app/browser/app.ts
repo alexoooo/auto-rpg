@@ -43,13 +43,17 @@ async function mount(source: Promise<{ default: string }>, context: ScreenContex
 async function open(route: Route, context: ScreenContext): Promise<void> {
   const root = context.root;
   const check = () => context.signal.throwIfAborted();
-  const loadFitData = async () => {
-    const { CONTEXT } = await import("./context.ts");
+  /** What a screen needs before it reads its address: the skills' fits, the AIs from files there are and those the address names. */
+  const loadSetup = async () => {
+    const [{ CONTEXT }, { listAIs }, { loadPackages }] = await Promise.all([
+      import("./context.ts"), import("./ui/ai-files.ts"), import("../package/named.ts"),
+    ]);
     check();
-    await CONTEXT.catalog.loadFitData();
+    const named = [...new URLSearchParams(context.address.search).values()];
+    await Promise.all([CONTEXT.catalog.loadFitData(), listAIs(), loadPackages(named)]);
     check();
   };
-  if (route !== "menu" && route !== "tools" && route !== "arena") await loadFitData();
+  if (route !== "menu" && route !== "tools" && route !== "arena") await loadSetup();
   switch (route) {
     case "menu": {
       document.title = "Auto-RPG";
@@ -85,7 +89,7 @@ async function open(route: Route, context: ScreenContext): Promise<void> {
       const prepare = async (entry: Contenders | null) => {
         const [world, { bootArena }] = await Promise.all([
           import("./worker/client.ts").then(({ arenaWorldWorker }) => arenaWorldWorker(context.signal)),
-          import("./arena/main.ts"), loadFitData(),
+          import("./arena/main.ts"), loadSetup(),
         ]);
         check();
         await bootArena(context, entry, world);

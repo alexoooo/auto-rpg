@@ -3,6 +3,7 @@ import type { BodySpec } from "../../core/bodies/spec/body.ts";
 import type { BodyControl } from "../../core/bodies/body-control.ts";
 import { isRefused } from "../../core/refusal.ts";
 import { controller, NO_POSTURE, type Controller, type MindSurface } from "../catalog/controller.ts";
+import type { MindConfig } from "../catalog/config.ts";
 import type { BodyHost, Mind, MindHandle } from "../mind.ts";
 import type { BodyNumbers } from "../mirror.ts";
 import type { MindReport } from "../report.ts";
@@ -30,6 +31,9 @@ export interface PackageConfig {
 
 /** The kind of a Mind that is a file. */
 export const PACKAGE = "package";
+
+/** Whether `mind` is an AI from a file. */
+export const isPackage = (mind: MindConfig): mind is PackageConfig => mind.kind === PACKAGE;
 
 /** The data key of the AI's file called `file`. */
 export const packageKey = (file: string): `package@${string}` => `package@${file}`;

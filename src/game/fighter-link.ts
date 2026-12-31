@@ -8,6 +8,7 @@ import { FIGHT_ENTRY } from "../minds/catalog/catalog.ts";
 import { mindLinks, type LinkedMind } from "../minds/catalog/config-link.ts";
 import type { MindConfig } from "../minds/catalog/config.ts";
 import { presetFitsModel } from "../minds/catalog/controller.ts";
+import { isPackage, PACKAGE, packageOf } from "../minds/package/controller.ts";
 import { appearanceFor, type Appearance } from "./appearance/appearance.ts";
 import { readAttributes, writeAttributes } from "./attribute-link.ts";
 import type { GameContext } from "./context.ts";
@@ -24,7 +25,8 @@ import { readSkills, writeSkills } from "./skill-link.ts";
  * - `<scope>.skills` its skills in place of its character's (`readSkills`);
  * - `<scope>.loadout` what its hands hold, the left's first (`loadoutKey`);
  * - `<scope>.front` the foot it keeps ahead, `left` or `right`, where that is chosen and not by what it holds;
- * - `<scope>.control` the preset its Mind is, or was changed from, and `<scope>.mind` its Mind's whole tree where it was changed;
+ * - `<scope>.control` the preset its Mind is, or was changed from, and `<scope>.mind` its Mind's whole tree where it was changed, or
+ *   the file its AI is;
  * - `<scope>.appearance` its look, which is no part of the fighter.
  */
 
@@ -73,7 +75,7 @@ export function pickCharacter(query: URLSearchParams, scope: string, character: 
   query.set(`${scope}.loadout`, loadoutKey(own));
 }
 
-/** A side's choice of mind (`MINDS`), by its preset's id. */
+/** A side's choice of mind: a preset's id (`MINDS`), or `PACKAGE` for an AI from a file, which its Mind names. */
 export type Control = string;
 
 /** What a setup's pickers hold for a fighter, and its address says of it. */
@@ -103,7 +105,7 @@ export interface LinkedFighter extends FighterChoices {
 export function createFighterLinks(context: Pick<GameContext, "catalog" | "defaultMind" | "modelRefusal">) {
   const { defaultMind, modelRefusal } = context;
   const MINDS = context.catalog.minds;
-  const { parseMind, writeMind } = mindLinks(context.catalog);
+  const { parseMind, readMind, writeMind } = mindLinks(context.catalog);
 
   /** The selectable controllers' names on the page, by id. */
   const CONTROLS: Readonly<Record<Control, string>> =
@@ -153,17 +155,17 @@ export function createFighterLinks(context: Pick<GameContext, "catalog" | "defau
     const front = isSide(foot) ? foot : undefined;
     const bodyWith = (over: AttributeOverrides) =>
       fighterBody({ character, attributes: over, skills: null, loadout, ...front ? { front } : {} });
+    const text = query.get(`${scope}.mind`);
+    const own = readMind(text, {});
     const named = query.get(`${scope}.control`);
-    const control = named !== null && Object.hasOwn(MINDS, named) ? named
+    const control = own && isPackage(own) ? PACKAGE : named !== null && Object.hasOwn(MINDS, named) ? named
       : defaultControl(model, loadout, character, isRefused(bodyWith(attributes)) ? undefined : attributes);
-    const preset = MINDS[control]!.config;
     const admitted = bodyWith(controlCharacter(control, attributes));
     const body = isRefused(admitted) ? bodyWith(controlCharacter(control)) : admitted;
-    const text = query.get(`${scope}.mind`);
     const read = parseMind(text, isRefused(body) ? modelHolding(model, EMPTY_LOADOUT) : body.spec, FIGHT_ENTRY);
     return {
       character, attributes, skills, loadout, front, control, appearance: linkedAppearance(query, scope, model),
-      mind: read?.config ?? preset,
+      mind: read?.config ?? MINDS[control]!.config,
       faults: isRefused(body) ? [body.refused] : read?.faults ?? [],
       unread: text !== null && read === null ? `The link's ${scope} mind is no mind this build has; its preset is shown.` : null,
     };
@@ -183,17 +185,21 @@ export function createFighterLinks(context: Pick<GameContext, "catalog" | "defau
     query.set(`${scope}.loadout`, loadoutKey(loadout));
     if (front === undefined) query.delete(`${scope}.front`);
     else query.set(`${scope}.front`, front);
-    if (control === null) query.delete(`${scope}.control`);
-    else query.set(`${scope}.control`, control);
+    // A Mind that is an AI from a file says so itself.
+    const preset = control === null || mind && isPackage(mind) ? null : control;
+    if (preset === null) query.delete(`${scope}.control`);
+    else query.set(`${scope}.control`, preset);
     const text = mind && writeMind(mind);
-    if (text === null || control !== null && text === writeMind(MINDS[control]!.config)) query.delete(`${scope}.mind`);
+    if (text === null || preset !== null && text === writeMind(MINDS[preset]!.config)) query.delete(`${scope}.mind`);
     else query.set(`${scope}.mind`, text);
     writeAppearance(query, scope, characterNamed(character).model, appearance);
   }
 
-  /** What a page calls the Mind of `choices`: its preset's name, or custom where it differs from the preset. */
-  const controllerLabel = ({ control, mind }: LinkedFighter): string =>
-    JSON.stringify(mind) === JSON.stringify(MINDS[control]!.config) ? CONTROLS[control]! : `Custom (from ${CONTROLS[control]})`;
+  /** What a page calls the Mind of `choices`: its preset's name, custom where it differs from the preset, or an AI's by its file. */
+  function controllerLabel({ control, mind }: LinkedFighter): string {
+    if (isPackage(mind)) return packageOf(mind.file)?.about.name ?? `AI ${mind.file}`;
+    return JSON.stringify(mind) === JSON.stringify(MINDS[control]!.config) ? CONTROLS[control]! : `Custom (from ${CONTROLS[control]})`;
+  }
 
   return { CONTROLS, controlCharacter, controlsFor, defaultControl, chosenFighter, readFighter, writeFighter, controllerLabel };
 }

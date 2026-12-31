@@ -22,7 +22,7 @@ export function dataInCode(url: URL): unknown {
 }
 
 /** The bytes at `url`: the file read, in Node, else fetched. */
-async function bytesAt(url: URL): Promise<Uint8Array<ArrayBuffer>> {
+export async function bytesAt(url: URL): Promise<Uint8Array<ArrayBuffer>> {
   if (url.protocol === "file:") {
     const files = node?.getBuiltinModule?.("node:fs/promises") as { readFile(path: URL): Promise<Uint8Array<ArrayBuffer>> } | undefined;
     if (!files) throw new Error(`${url.href}: a file is read only in Node`);

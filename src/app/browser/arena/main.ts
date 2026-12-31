@@ -58,6 +58,7 @@ import { arenaMeasurement } from "./measure.ts";
 import { reelTrials, type Trial } from "./reel.ts";
 import { buildArena } from "./scene.ts";
 import { PlayerSetup } from "../ui/player-setup.ts";
+import { loadPackages } from "../../package/named.ts";
 import { contenderPortrait } from "../render/character-preview.ts";
 import { ARENA_SIDES } from "./sides.ts";
 import { trialOverlay, type TrialOverlay } from "./trial-overlay.ts";
@@ -382,6 +383,7 @@ class ArenaPage {
       const draw = contenderPortrait(card.portrait, context.signal, this.artMissed);
       return new PlayerSetup(card.player, linked[side], {
         entry,
+        signal: context.signal,
         base: {},
         leads: () => this.youPicker.value === side,
         warm: (keys) => this.world.warm(side, keys),
@@ -1102,6 +1104,7 @@ export async function bootArena(context: ScreenContext, entry: Contenders | null
     bootNote.textContent = trials.refused;
     return;
   }
+  await loadPackages(trials);
   context.signal.throwIfAborted();
   const reel = link && trials ? { link, trials, at: link.at, auto: link.auto } : null;
   await new ArenaPage(context, entry, arenaWorld, reel).open();

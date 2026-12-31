@@ -1,9 +1,13 @@
 import { FORMAT, type Package, type PackageAbout, type PackageProgram } from "../../minds/package/format.ts";
+import { bytesAt } from "../../core/data/asset.ts";
 import { sha256Text } from "../../evaluation/sha256.ts";
+import { KEPT } from "./kept.ts";
+import { storedText } from "./stored.ts";
 
 /**
- * **The files of AIs**, wherever the game runs: where each is kept, and how one is read and run. In Node they are in
- * `.cache/packages/`, where `scripts/pack-ai.mjs` writes them.
+ * **The files of AIs**, wherever the game runs: where each is kept, and how one is read and run. The game's own (`KEPT`) are with its
+ * data. Any other is in `.cache/packages/` in Node, where `scripts/pack-ai.mjs` writes it, and in a page where the player added it
+ * (`storedText`).
  */
 
 /** What an AI's file is called after its name (`packageName`). */
@@ -30,16 +34,18 @@ export function aboutOf(text: string): PackageAbout | null {
   } catch { return null; }
 }
 
-/** What stands for the script of a file made for another format, which is not run. */
-const otherFormat = (format: number): PackageProgram => {
-  const refused = `it was made for ${format < FORMAT ? "an older" : "a newer"} version of the game`;
-  return { check: () => ({ refused }), start() { throw new Error(refused); } };
-};
+/** Why a file made for `format`, another than the game's, is not run. */
+export const otherFormat = (format: number): string => `it was made for ${format < FORMAT ? "an older" : "a newer"} version of the game`;
+
+/** What stands for the script of a file that is not run, for `refused`. */
+const unrun = (refused: string): PackageProgram => ({ check: () => ({ refused }), start() { throw new Error(refused); } });
 
 /** The text of the AI's file called `file`; null where it is not here. */
 export async function packageText(file: string): Promise<string | null> {
+  const kept = KEPT.find((one) => one.file === file);
+  if (kept) return new TextDecoder().decode(await bytesAt(kept.url));
   const files = node?.getBuiltinModule?.("node:fs/promises") as { readFile(path: URL, encoding: "utf8"): Promise<string> } | undefined;
-  if (!files) return null;
+  if (!files) return storedText(file);
   const folder = new URL(/* @vite-ignore */ "../../../.cache/packages/", import.meta.url);
   try { return await files.readFile(new URL(`${file}${PACKAGE_ENDING}`, folder), "utf8"); } catch { return null; }
 }
@@ -52,7 +58,7 @@ export async function runPackage(file: string, text: string): Promise<Package> {
   if (packageName(text) !== file) throw new Error(`the AI's file ${file} holds another: its bytes are not what its name says`);
   const about = aboutOf(text);
   if (!about) throw new Error(`the file ${file} is no AI of this game`);
-  if (about.format !== FORMAT) return { about, program: otherFormat(about.format) };
+  if (about.format !== FORMAT) return { about, program: unrun(otherFormat(about.format)) };
   return { about, program: await (new Function(text) as () => PackageProgram | Promise<PackageProgram>)() };
 }
 

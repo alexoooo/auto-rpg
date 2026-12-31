@@ -68,6 +68,7 @@ export class RunPlayers {
   private readonly slots = new Map<string, Slot>();
   private readonly query: URLSearchParams;
   readonly terms: Terms;
+  private readonly signal: AbortSignal;
   /** Why each Mind the address carries that could not be read could not. */
   readonly unread: string[] = [];
   private readonly holder: HTMLElement;
@@ -77,10 +78,11 @@ export class RunPlayers {
   private active: Slot[] = [];
   private selected = HERO_ID;
 
-  constructor(holder: HTMLElement, query: URLSearchParams, terms: Terms) {
+  constructor(holder: HTMLElement, query: URLSearchParams, terms: Terms, signal: AbortSignal) {
     this.holder = holder;
     this.query = query;
     this.terms = terms;
+    this.signal = signal;
     this.buttons.className = "roster";
   }
 
@@ -127,7 +129,7 @@ export class RunPlayers {
     // The hero already has a character picker above the roster.
     if (id === HERO_ID) panel.characterField.hidden = true;
     const player = new PlayerSetup(panel, linked, {
-      entry: FIGHT_ENTRY, leads: () => party, warm: null, preview: null,
+      entry: FIGHT_ENTRY, signal: this.signal, leads: () => party, warm: null, preview: null,
       base: party ? {} : this.terms.battle?.enemy?.attributes ?? {},
     });
     const button = document.createElement("button");
