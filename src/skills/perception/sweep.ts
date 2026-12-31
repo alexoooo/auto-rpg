@@ -40,6 +40,8 @@ export interface Crossing {
   readonly normal: Vec3;
   readonly time: number;
   readonly closing: number;
+  /** How the point that met it goes past it, m/s. */
+  readonly going: Vec3;
 }
 
 /**
@@ -66,7 +68,7 @@ function crossedBetween(foe: BodySense, segment: string, start: SweepSample, end
     const time = start.time + dt * ((at[0] - from[0]) * dx + (at[1] - from[1]) * dy + (at[2] - from[2]) * dz) / span;
     if (first && time >= first.time) continue;
     const closing = -(dx * normal[0] + dy * normal[1] + dz * normal[2]) / dt;
-    first = { segment, point: k, at: shift(at, time), normal, time, closing };
+    first = { segment, point: k, at: shift(at, time), normal, time, closing, going: [dx / dt, dy / dt, dz / dt] };
   }
   return first;
 }

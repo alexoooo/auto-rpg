@@ -8,7 +8,7 @@ import type { CarriedStrikeMaking } from "../shared/carried-strike.ts";
 import { handMotion, handStroke, type HandMotion } from "../shared/hand-stroke.ts";
 import { eachHand } from "../shared/hands.ts";
 import { strikeExecutor } from "../shared/strike-executor.ts";
-import { POSED, type Cut, type CutPath } from "./cut-path.ts";
+import { POSED, type Cut, type CutAsk, type CutPath } from "./cut-path.ts";
 
 /** How many times its seconds a wind may take. */
 const LATE = 2;
@@ -21,8 +21,10 @@ export interface HandCut extends CutPath {
   readonly times: Pick<Cut, "windSeconds" | "cutSeconds" | "recover" | "pathSeconds" | "follow">;
   /** Where each freedom is to be as it is wound up. */
   readonly wound: Pose;
-  /** Each freedom `time` into a swing that `began` as it did. */
-  swung(began: Began, time: number): Readonly<Record<string, FreedomPath>>;
+  /** How much further out than its own path its swing goes, m, as it begins; none, it has the one path. */
+  outward?(ask: CutAsk): number;
+  /** Each freedom `time` into a swing that `began` as it did and goes `out` m further out than its own path. */
+  swung(began: Began, time: number, out: number): Readonly<Record<string, FreedomPath>>;
   /** How it goes on once a body has stopped its blade; none, it goes on as it was. */
   readonly drawn?: Drawn;
 }
@@ -41,6 +43,8 @@ export interface Drawn {
 interface CutMotion extends HandMotion {
   from: Began;
   paths: Readonly<Record<string, FreedomPath>>;
+  /** How much further out than its own path its swing goes, m. */
+  out: number;
   /** How far into its swing a body stopped its blade, s, and each freedom's angle then, once one has. */
   stopped: { readonly at: number; readonly from: Pose } | null;
 }
@@ -68,7 +72,7 @@ export function cutExecutor<S>(
     readiness: (view, hand, { target }) => cuts[hand]!.readiness({ view, target }),
     begin(view, hand, request) {
       const at = resolve(view, request.target, request.action, request.effector)!;
-      const motion: CutMotion = { ...handMotion(hand), from: {}, paths: {}, stopped: null };
+      const motion: CutMotion = { ...handMotion(hand), from: {}, paths: {}, out: 0, stopped: null };
       stage(view, motion);
       return { motion, aim: at };
     },
@@ -81,7 +85,10 @@ export function cutExecutor<S>(
       return time >= LATE * times.windSeconds
         || Object.entries(wound).every(([channel, goal]) => Math.abs((view.angles[channel] ?? 0) - goal) <= POSED);
     },
-    strike: (view, { motion }) => stage(view, motion),
+    strike(view, { motion, request: { target } }) {
+      stage(view, motion);
+      motion.out = cuts[motion.hand]!.outward?.({ view, target }) ?? 0;
+    },
     touches: (met) => met?.kind === "body",
     over({ time, motion }, touched) {
       const { times: { cutSeconds, follow = cutSeconds }, drawn } = cuts[motion.hand]!;
@@ -101,7 +108,7 @@ export function cutExecutor<S>(
           }
           return { paths: motion.paths = motion.stopped
             ? drawn!.goes(motion.stopped.from, time - motion.stopped.at)
-            : swung(motion.from, time) };
+            : swung(motion.from, time, motion.out) };
         }
         case "release": return {};
         default: {

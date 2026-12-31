@@ -171,10 +171,13 @@ export function arcCut(spec: BodySpec, hand: Side, arc: Arc): HandCut {
   }, SHORT);
   const { table, faces } = led!;
   const nominal = (time: number) => table[Math.max(0, Math.min(steps, Math.round(time / NEARBY)))]!;
-  const anglesAt = (time: number): Pose => {
+  /** Its angles `time` into it, the hand by halfway `out` m further ahead than the arc has it. */
+  const anglesAt = (time: number, out: number): Pose => {
     const near = nominal(time);
     const angles = near.map((joint) => [...joint]);
-    solve(angles, near, heldAt(arc, time), faces);
+    const held = heldAt(arc, time);
+    const ahead = out * through(time, [0, (setsOff + ends) / 2]);
+    solve(angles, near, { ...held, grip: add(held.grip, [0, 0, ahead]) }, faces);
     return poseOf(angles);
   };
   const goes = (time: number, of: readonly Vec3[]): readonly Vec3[] =>
@@ -235,8 +238,8 @@ export function arcCut(spec: BodySpec, hand: Side, arc: Arc): HandCut {
     },
     wound,
     // What the wind left each freedom short of its place it makes up as it swings.
-    swung(began, time) {
-      const [before, now, after] = [-NEARBY, 0, NEARBY].map((off) => anglesAt(time + off));
+    swung(began, time, out) {
+      const [before, now, after] = [-NEARBY, 0, NEARBY].map((off) => anglesAt(time + off, out));
       return Object.fromEntries(Object.entries(now!).map(([channel, angle]) => {
         const [a, c] = [before![channel]!, after![channel]!];
         const short: [number, number, number] = [0, 0, 0];
