@@ -217,6 +217,11 @@ export function createRapierPhysics(R: Rapier, { hz, gravity }: PhysicsOptions, 
   let freed = false;
   const xyz = (v: Vec3) => ({ x: v[0], y: v[1], z: v[2] });
   const xyzw = (q: Quaternion) => ({ x: q.x, y: q.y, z: q.z, w: q.w });
+  /**
+   * Which colliders meet (Rapier's interaction groups: what a collider is, over what it meets): each kind meets every other, but a
+   * body set passable (`SegmentBody.setPassable`) and one that is not.
+   */
+  const MEETS = { world: 0x0001_ffff, body: 0x0002_ffff, passable: 0x0004_0005 } as const;
   /** The contract's contact: its friction, averaged, and no bounce. */
   const contact = (desc: RAPIER.ColliderDesc): RAPIER.ColliderDesc => desc
     .setFriction(CONTACT_FRICTION).setFrictionCombineRule(R.CoefficientCombineRule.Average)
@@ -662,7 +667,7 @@ export function createRapierPhysics(R: Rapier, { hz, gravity }: PhysicsOptions, 
 
   /** A collider with no body: fixed in the world, under the contract's contact. */
   const fixed = (desc: RAPIER.ColliderDesc, asked: unknown): FixedCollider => {
-    const handle = raw.createCollider(contact(desc)).handle;
+    const handle = raw.createCollider(contact(desc).setCollisionGroups(MEETS.world)).handle;
     makeup.addFixed(handle, ["fixed", asked]);
     let gone = false;
     return {
@@ -742,7 +747,7 @@ export function createRapierPhysics(R: Rapier, { hz, gravity }: PhysicsOptions, 
         .setCanSleep(false));
       const colliders = shapes.map((shape, k) => {
         const material = preparedMaterials[k];
-        const desc = contact(colliderOf(shape)).setDensity(0);
+        const desc = contact(colliderOf(shape)).setDensity(0).setCollisionGroups(MEETS.body);
         // Rapier combines two colliders' coefficients by the rule of the higher priority, and Max is the highest.
         if (material?.friction !== undefined) desc.setFriction(material.friction).setFrictionCombineRule(R.CoefficientCombineRule.Max);
         const handle = raw.createCollider(desc, rigid).handle;
@@ -826,6 +831,10 @@ export function createRapierPhysics(R: Rapier, { hz, gravity }: PhysicsOptions, 
           unread();
           contactsFresh = false;
           rigid.setBodyType(fixed ? R.RigidBodyType.Fixed : R.RigidBodyType.Dynamic, true);
+        },
+        setPassable() {
+          contactsFresh = false;
+          for (const handle of colliders) raw.getCollider(handle).setCollisionGroups(MEETS.passable);
         },
         gapTo(point) {
           let gap = Infinity;

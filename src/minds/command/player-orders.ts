@@ -39,6 +39,9 @@ const UNHINDERED: Readonly<Going> = Object.freeze<Going>({
 const choiceOf = (of: StrikeChoice): StrikeChoice => ({ ...(of.skill === undefined ? {} : { skill: of.skill }),
   ...(of.limb === undefined ? {} : { limb: of.limb }), ...(of.region === undefined ? {} : { region: structuredClone(of.region) }) });
 
+/** How far ahead of a member the keys are taken to send it, m: past a door from as far as it opens. */
+const STEERED = 3;
+
 /** How near the way it was told to face a member counts as turned to it, radians. */
 const TURNED = Math.PI / 8;
 
@@ -74,6 +77,8 @@ export interface Told {
    * gives way as soon as something else calls the member, and stands until then.
    */
   readonly over: boolean;
+  /** Where it is sent: its order's point, its drawn route's end, or `STEERED` m on the way the keys steer it; null, nowhere. */
+  readonly to: GroundPoint | null;
   /** What to tell the person of the walk it asks, or "". */
   readonly notice: string;
 }
@@ -296,6 +301,18 @@ export function playerOrders(level: TeamLevel): PlayerOrders {
     return null;
   };
 
+  /** Where the person sends `member` (`Told.to`). */
+  const sentTo = (view: TeamSenses, member: MemberSense, { order, end }: Memory): GroundPoint | null => {
+    if (steering(view, member)) {
+      const { x, z } = view.lead!.keys!;
+      const length = distance({ x: 0, z: 0 }, { x, z });
+      return length > 0 ? { x: member.at.x + STEERED * x / length, z: member.at.z + STEERED * z / length } : null;
+    }
+    if (order.kind === "move") return { ...order.destination };
+    const last = order.kind === "force" ? end ?? order.route.points.at(-1) : undefined;
+    return last ? { ...last } : null;
+  };
+
   /** What `order` has a member doing, in a word or two. */
   const task = (order: Exclude<TeamOrder, { kind: "idle" }>): string => {
     switch (order.kind) {
@@ -443,6 +460,7 @@ export function playerOrders(level: TeamLevel): PlayerOrders {
             ...(target ? { foes: [target.id], ...(order.kind === "lock" ? choiceOf(order) : {}) } : {}),
           },
           over: !steers && (faced || order.kind !== "hold" && stuck),
+          to: sentTo(view, member, mind),
           notice: move?.kind !== "place" ? "" : mind.opening ? "Approaching door"
             : status === "unreachable" ? "Destination unreachable" : status === "stalled" ? "Movement stalled" : "",
         });

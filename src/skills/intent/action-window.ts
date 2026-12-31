@@ -6,7 +6,7 @@ import type { Window } from "../framework/action.ts";
 import type { Vec3 } from "../../core/quantity.ts";
 import { groundRoute, ROUNDS, type GroundWay, type RoundName, type WayRules } from "../perception/downed/route.ts";
 import { placeMovement, stands, SWAY, type GroundPoint, type MovementRequest } from "../framework/movement.ts";
-import type { BodySense } from "../../core/bodies/senses.ts";
+import { liesInTheWay, type BodySense } from "../../core/bodies/senses.ts";
 import type { Clearance } from "../framework/navigation.ts";
 import { struckBy, swungFrom } from "../perception/sweep.ts";
 import { lyingAxis } from "../perception/targets.ts";
@@ -256,8 +256,8 @@ function lyingUnder(view: BodyView, window: Window): BodySense | null {
   return view.senses.others.find((other) => other.id === window.on && other.down) ?? null;
 }
 
-/** The bodies `view` senses lying or out of the fight. */
-const lyingBodies = (view: BodyView): readonly BodySense[] => view.senses.others.filter((other) => other.down || other.out);
+/** The bodies `view` senses lying or out of the fight, and in the way. */
+const lyingBodies = (view: BodyView): readonly BodySense[] => view.senses.others.filter(liesInTheWay);
 
 /** The body lying or out of the fight nearest `window`'s target, but the one that target is on; null with none. */
 function lyingNear(view: BodyView, window: Window): BodySense | null {

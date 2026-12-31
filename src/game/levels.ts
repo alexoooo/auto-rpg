@@ -27,6 +27,8 @@ export interface LevelAsk {
   readonly out: number | null;
   /** How long it has been in the fight with nothing to do where it is, s; null while it has something to do. */
   readonly waited: number | null;
+  /** Whether others go through it (`BodySense.passable`): one out of the fight for good, from when its fall has ended. */
+  readonly passable: boolean;
 }
 
 /**
@@ -42,15 +44,12 @@ export interface LevelRule {
    */
   readonly company: number;
   readonly clear: number;
-  /**
-   * The same two where the fixed body lies out of the fight, m. It is as long as a body, and one that falls beside it has its limbs
-   * against it from farther off: under a body that does not give he cannot get up.
-   */
-  readonly beside: number;
-  readonly apart: number;
   /** How long a body in the fight stands waiting before it may be fixed, s: long enough to come to rest, where it may be seen. */
   readonly pause: number;
-  /** How long a body out of the fight lies loose before it may be fixed, s: long enough for its fall to end. */
+  /**
+   * How long a body out of the fight lies loose before it may be fixed, s: long enough for its fall to end. One that others go through
+   * lies loose as long again, as it may have lain on one of them, and then is fixed whoever is near.
+   */
   readonly settle: number;
 }
 
@@ -84,9 +83,10 @@ export function levelsOf(bodies: readonly LevelAsk[], rule: LevelRule): BodyLeve
   return bodies.map((body) => {
     const fighting = body.out === null;
     const fixed = body.level === "fixed";
-    const idle = fighting ? body.waited !== null && (fixed || body.waited >= rule.pause) : body.out! >= rule.settle;
-    const [nearer, farther] = fighting ? [rule.company, rule.clear] : [rule.beside, rule.apart];
-    const nearby = near(body.at, body.side, fighting, body, bodies, fixed ? nearer : farther, fixed ? rule.wake : rule.rest);
+    const idle = fighting ? body.waited !== null && (fixed || body.waited >= rule.pause)
+      : body.out! >= (body.passable ? 2 : 1) * rule.settle;
+    const nearby = !body.passable
+      && near(body.at, body.side, fighting, body, bodies, fixed ? rule.company : rule.clear, fixed ? rule.wake : rule.rest);
     return idle && !nearby ? "fixed" : fighting ? "full" : "limp";
   });
 }

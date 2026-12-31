@@ -23,6 +23,8 @@ interface Sensed {
   down?(): boolean;
   /** Its life, a fraction of its full life (`Pool.bar`); whole, unless given. */
   life?(): number;
+  /** Whether others go through it (`BodySense.passable`); never, unless given. */
+  passable?(): boolean;
   readonly solids?: readonly SolidSense[];
 }
 
@@ -65,10 +67,10 @@ const SEGMENT = 17;
 /**
  * A body's own numbers in a frame, after its segments' (`BODY` in all), each by where it starts:
  * the centre of the parts on it and that centre's velocity, whether it is out, whether it is
- * down, its life and its observation time. A numeric layout.
+ * down, its life, its observation time and whether others go through it. A numeric layout.
  */
-const BODY_AT = { centre: 0, velocity: 3, out: 6, down: 7, life: 8, time: 9 } as const;
-const BODY = 10;
+const BODY_AT = { centre: 0, velocity: 3, out: 6, down: 7, life: 8, time: 9, passable: 10 } as const;
+const BODY = 11;
 
 /** How many numbers one frame of a body of `segments` segments holds: each segment's, then the body's own. */
 function frameLength(segments: number): number {
@@ -144,6 +146,7 @@ export function createSenses(world: World, clock?: { readonly begins: number; re
     frame[bodyAt + BODY_AT.down] = down ? 1 : 0;
     frame[bodyAt + BODY_AT.life] = life;
     frame[bodyAt + BODY_AT.time] = world.time;
+    frame[bodyAt + BODY_AT.passable] = entry.sensed.passable?.() ? 1 : 0;
   };
   /** `frame` of `entry` into what one of its showings (`Shown`) shows: the numbers `read` wrote, each taken from where it wrote it. */
   const show = (entry: Carried, frame: Float64Array, { view, sense }: Shown): void => {
@@ -167,6 +170,7 @@ export function createSenses(world: World, clock?: { readonly begins: number; re
     sense.down = frame[bodyAt + BODY_AT.down] === 1;
     sense.life = frame[bodyAt + BODY_AT.life]!;
     sense.time = frame[bodyAt + BODY_AT.time]!;
+    sense.passable = frame[bodyAt + BODY_AT.passable] === 1;
   };
   /** Each of `entry`'s showings from the frame as many steps old as the reaction time it is shown at. */
   const showAll = (entry: Carried): void => {

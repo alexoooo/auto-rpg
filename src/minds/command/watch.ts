@@ -31,6 +31,10 @@ export function noticeMetres(
 }
 /** One who lies at his post notices only who comes this near, m. */
 const STIRRED = 1.5;
+/** Whether `member` lies at his post still: he is held there, and so looks no way. One who has got up watches as the others do. */
+const lies = ({ post, heading }: MemberView): boolean => post?.does.kind === "lie" && heading === null;
+/** Whether a shout wakes `member`: anybody but the dead, who lie until somebody is by them. */
+const hears = (member: MemberView): boolean => !lies(member) || member.post?.does.kind === "lie" && member.post.does.known;
 /** The most who go after a foe at once; a shout calls no group that would make those called more. */
 export const MOST_CALLED = 4;
 
@@ -51,7 +55,7 @@ function watchful(level: TeamLevel, { ahead, around, word, shout }: Notices) {
   return {
     state, sight: Math.max(ahead, around), most: MOST_CALLED, close: around,
     notices(member: MemberView, foe: { readonly at: GroundPoint }, alert: boolean): boolean {
-      if (!alert && member.post?.does.kind === "lie") return level.sees(member.at, foe.at, STIRRED);
+      if (!alert && lies(member)) return level.sees(member.at, foe.at, STIRRED);
       return level.sees(member.at, foe.at, noticeMetres({ ahead, around }, member.at, alert ? null : looks(member), foe.at));
     },
     tells({ time, members }: { readonly time: number; readonly members: readonly MemberView[] },
@@ -68,7 +72,7 @@ function watchful(level: TeamLevel, { ahead, around, word, shout }: Notices) {
         if (!at) continue;
         for (const other of members) {
           const group = groupOf(other);
-          if (groups[group] || !level.sees(member.at, other.at, shout)) continue;
+          if (groups[group] || !hears(other) || !level.sees(member.at, other.at, shout)) continue;
           if (called() + members.filter(one => groupOf(one) === group).length > MOST_CALLED) continue;
           groups[group] = { since: time, last: { at: { ...at }, time } };
         }

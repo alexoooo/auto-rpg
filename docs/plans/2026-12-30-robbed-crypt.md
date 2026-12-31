@@ -298,7 +298,7 @@ not so slow as to be funny.
 - **At the end** the panel that says "Crypt cleared" lists what he got. There is nothing to pick up, and nothing on the way asks him to.
 - **He may leave early** (`DungeonBattle.leave: "any time"`). The gate opens to one whom a person sends to it or steers there, and to all once every foe is dead. It does not
   stand open from the start: a hero shoved through it in a fight would end the level by accident. He gets what lies in the places whose foes are all
-  dead, and in those nobody held. If he falls he gets nothing. The verdict is then "Escaped".
+  dead, and in those nobody held, if he has seen it. If he dies he gets nothing. The verdict is then "Escaped".
 - **The Level-clearer plays as before**, and only a person's order takes him out sooner. While a foe is alive neither `exit` nor `frontier` gives him the way out or any floor
   beyond the gate: `explorationGoal` answers the exit before all else, and one step past the gate ends the level.
 - **What it is for**: "Next level" on that panel starts a new seed, with a choice for each hand from what he has won so far and what he came with. What he has won lasts as
@@ -310,6 +310,15 @@ not so slow as to be funny.
 
 A session that did none of the work is told to refute it. It plays ten seeds of each layout, the Level-clearer leading and by hand, and looks for: a level that reads as
 the Random Crypt did; a place where he is stuck; a foe who notices through a wall; a wall that hides a fight. What it finds is mended.
+
+**It was refuted**: in 5 of the 30 levels he stayed stuck to the end. He came to his feet standing on the dead, fell again, and so on. Now
+- others go through the dead once their fall has ended (`BodySense.passable`): they lie as they fell, and are nobody's to trip on or to be walled in by. Only this
+  level does so. In the Rootbound Crypt and the others the dead are as they were;
+- a walker shut in by fallen bodies steps over one, where it had stood for good;
+- a click on the gate sends him out by it, and the gate opens only to one sent or steered past it, not to one told anything at all near it;
+- nobody waits within 3 m of the gate, and the rounds keep out of sight of the start where some can;
+- what hangs on a rack is on one that the camera sees the front of;
+- a shout does not wake the dead.
 
 Then [the crypt's art](../art/crypt.md) and [the architecture](../architecture.md#command) say what is there, `.tmp/robbed-crypt/` goes, and this plan is deleted.
 
@@ -327,6 +336,7 @@ Then [the crypt's art](../art/crypt.md) and [the architecture](../architecture.m
 
 ## What the owner may want to turn round
 
+- One walks through the dead here, as in most games of the kind. It could be a choice in the menu.
 - The way out opens before all are dead only to one a person sends or steers to it.
 - The dead that were never stirred do not count as foes left alive.
 - His life is whole again at each new level, as today.

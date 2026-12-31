@@ -21,8 +21,8 @@ import { saveState } from "../../core/state.ts";
 import { createWorld, loadWorld, type World, type WorldSave } from "../../core/world/world.ts";
 import type { MindPlace } from "../../minds/seat/apart.ts";
 import { contactLabels } from "../contact-labels.ts";
-import { atExit, canSee, clearSegment, distance, explorationGoal, longestUnseen, findPath, knownExit, reveal, sightIndex, walkable,
-  type DungeonMap, type Point, type SightIndex } from "./map.ts";
+import { atExit, canSee, clearSegment, distance, explorationGoal, longestUnseen, findPath, knownExit, pastGate, reveal, sightIndex,
+  walkable, type DungeonMap, type Point, type SightIndex } from "./map.ts";
 import type { PlayerLead } from "../player-input.ts";
 import { dungeonSolids, type DungeonLevel } from "./solids.ts";
 import { CAMERA_PITCH } from "./bearing.ts";
@@ -182,16 +182,16 @@ export const WAKE_METRES = 16;
  * `company` and `clear`) keeps a body on the line from being fixed and let go by turns.
  */
 export const LEVELS: LevelRule = Object.freeze({
-  wake: WAKE_METRES, rest: 18, company: 4, clear: 5, beside: 4, apart: 5, pause: 0, settle: 10,
+  wake: WAKE_METRES, rest: 18, company: 4, clear: 5, pause: 0, settle: 10,
 });
 /**
  * The same in a level that says who waits at each spawn (`DungeonMap.posts`): a foe is held at his post, in
  * sight or out of it, until his Commander calls him away or one of the party is near enough to strike him, and again once he is back and
- * at rest. A friend lets him go only by coming near enough to run into him, and a body that lies, by coming near
- * enough to fall over it. The dead are fixed sooner, and so is one who lies at his post.
+ * at rest. A friend lets him go only by coming near enough to run into him. One who lies at his post is fixed
+ * sooner, and so are the dead, whom others go through once they have fallen (`BodySense.passable`).
  */
 const POSTED_LEVELS: LevelRule = Object.freeze({
-  wake: 2.5, rest: 3.5, company: 1.2, clear: 1.8, beside: 2.5, apart: 3.5, pause: 2, settle: 3,
+  wake: 2.5, rest: 3.5, company: 1.2, clear: 1.8, pause: 2, settle: 3,
 });
 /**
  * How much farther than the levels' lines that let a fixed enemy go (`LevelRule.wake`, `company`)
@@ -339,6 +339,8 @@ interface ActorMemory {
   laid: number | null;
   /** Since when it has waited at its post, s; null while it does not. */
   waits: number | null;
+  /** Whether others go through it: dead, its fall ended, in a level where they do (`levels`). */
+  passable: boolean;
   readonly home: Point;
   fighter: { readonly body: object; readonly mind: object; readonly pool: object; readonly built: object } | null;
 }
@@ -454,7 +456,7 @@ export class DungeonRun {
       const info = cryptModel(model, character.spec);
       const does = side === "enemy" ? this.map.posts?.[this.enemies.length]?.does : undefined;
       const lying = does?.kind === "lie" ? does : null;
-      const memory: ActorMemory = { outAt: null, laid: lying ? 0 : null, waits: null, home: { ...at }, fighter: null };
+      const memory: ActorMemory = { outAt: null, laid: lying ? 0 : null, waits: null, passable: false, home: { ...at }, fighter: null };
       this.state.actors[id] = memory;
       const actor: DungeonActor = {
         id,
@@ -517,6 +519,7 @@ export class DungeonRun {
     actor.fighter = enlist(this.world, {
       id: actor.id, side: actor.side, spec: this.specOf(actor), ...actor.lies ? laidOut(actor) : standing(actor),
       rules: this.rules, senses: this.senses, out: () => !actor.alive || !actor.known,
+      passable: () => this.state.actors[actor.id]!.passable,
       solids: () => this.level.sensedSolids,
       mind: actor.mind, catalog: this.context.catalog, name: `crypt ${actor.side}`, seed: seedOf(this.options.seed, actor.id),
       phase: phaseOf(this.actors.indexOf(actor)),
@@ -557,6 +560,7 @@ export class DungeonRun {
           // One that lies is out of the fight until it is stirred, as the dead are for good.
           out: actor.alive && !actor.lies ? null : this.clock - (actor.outAt ?? memory.laid ?? this.clock),
           waited: memory.waits === null ? null : this.clock - memory.waits,
+          passable: memory.passable,
         };
       }),
     };
@@ -643,8 +647,22 @@ export class DungeonRun {
       actor.outAt = this.clock;
       actor.fighter.body.assist.withdraw();
     }
+    if (this.map.posts) this.pass();
     const { actors, asks } = this.asks();
     levelsOf(asks, this.rule).forEach((level, i) => actors[i]!.fighter!.body.setLevel(level));
+  }
+
+  /**
+   * Let everybody through each of the dead whose fall has ended. A small level's fights are fought where the dead lie, and one who
+   * falls among them does not get to his feet: he comes up standing on them, and falls again.
+   */
+  private pass(): void {
+    for (const actor of this.actors) {
+      const memory = this.state.actors[actor.id]!;
+      if (!actor.fighter || memory.passable || actor.outAt === null || this.clock - actor.outAt < this.rule.settle) continue;
+      memory.passable = true;
+      for (const segment of actor.fighter.built.segments.values()) segment.body.setPassable();
+    }
   }
 
   /** Whether `actor`, who lies, is stirred now: his team has something for him, he is hurt, or a blow has just wounded somebody by him. */
@@ -720,8 +738,10 @@ export class DungeonRun {
     this.level.updateDoors({
       actors: this.actors.filter(a => a.fighter && a.alive).map(a => a.feet()),
       cleared: this.cleared,
-      leaving: this.map.battle?.leave === "any time"
-        ? this.party.filter(member => member.fighter && member.alive && this.team.told(member.id)).map(member => member.feet()) : [],
+      leaving: this.map.battle?.leave === "any time" ? this.party.filter(member => {
+        const to = member.fighter && member.alive ? this.team.sentTo(member.id) : null;
+        return to && pastGate(this.map, to);
+      }).map(member => member.feet()) : [],
     });
     const party = this.team.step(this.partySenses(this.clock >= this.nextPerception));
     if (party.looked) this.nextPerception = this.clock + RUN_TIMING.perceive;

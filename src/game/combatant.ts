@@ -38,6 +38,8 @@ export interface Enlistment extends Pick<MindWiring, "name" | "orders" | "contac
   readonly solids?: readonly SolidSense[] | (() => readonly SolidSense[]);
   /** Whether it is out of the fight, asked once a step for what it and the others sense. */
   out(): boolean;
+  /** Whether others go through it (`BodySense.passable`), asked with that; never, unless given. */
+  passable?(): boolean;
   readonly mind: MindConfig;
   /** The catalog its mind is made from (`Catalog`): the game's, or the toolkit's for the core's own tasks. */
   readonly catalog: Catalog;
@@ -118,7 +120,8 @@ export function enlist(world: World, enlisting: Enlistment): Combatant {
   const pool = createPool(spec, rules);
   // The mind is made after the senses carry its body; it is asked whether the body is down from the first step.
   let minded: Minded | null = null;
-  const sensed = { id, side, built, out: enlisting.out, down: () => minded?.body.down ?? false,
+  const sensed = { id, side, built, out: enlisting.out,
+    passable: () => enlisting.passable?.() ?? false, down: () => minded?.body.down ?? false,
     life: enlisting.life ? () => enlisting.life!(pool) : () => pool.bar() };
   let source: readonly SolidSense[] | undefined;
   let granted: readonly SolidSense[] | undefined;

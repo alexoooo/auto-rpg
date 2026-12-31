@@ -183,6 +183,8 @@ export interface DungeonWorld {
   readonly solids: readonly DungeonSolid[];
   /** Materials may be dressed; visibility follows the doors as they open (`opened`). */
   readonly doorVisuals: { wood: Mesh; iron: Mesh }[];
+  /** What is drawn of the way out's gate. */
+  readonly gate: readonly Mesh[];
   /** Opens the doors of these ids, as the run in the worker says it opened them: their leaves hidden. */
   opened(ids: readonly number[]): void;
   /**
@@ -318,6 +320,7 @@ export function buildDungeonWorld(scene: Scene, map: DungeonMap, look: DungeonSu
     fog, surfaces, markers: [exit],
     solids: level.solids,
     doorVisuals: doors.flatMap(door => door.leaf.length ? [{ wood: door.leaf[0]!, iron: door.leaf[1]! }] : []),
+    gate: map.battle ? doors[map.battle.exitDoor]!.leaf : [],
     opened(ids: readonly number[]) { level.opened(ids); },
     yields() {
       for (const one of map.yields ?? []) {

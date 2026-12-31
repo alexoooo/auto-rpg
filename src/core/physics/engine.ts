@@ -86,6 +86,8 @@ export interface SegmentBody {
   readonly massProperties: MassProperties;
   /** Hold the body still where it is, or let it go again. */
   setFixed(fixed: boolean): void;
+  /** From now on nothing touches the body but the world's fixed colliders and other bodies set so. */
+  setPassable(): void;
   /**
    * How far `point` (world, m) is from the nearest of the body's shapes' surfaces, m: 0 inside
    * one. Where the body is now.

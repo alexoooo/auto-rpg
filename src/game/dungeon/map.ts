@@ -51,7 +51,7 @@ export interface Post extends Pick<MemberPost, "group" | "does"> {
 
 /**
  * What lies somewhere to be won: the item, where it is, how high, m, and how it is turned, hung with its hilt up or laid flat; and the
- * groups who hold the place it is in (`Post.group`). It goes to a party that leaves with all of them dead (`haulOf`).
+ * groups who hold the place it is in (`Post.group`). It goes to a party that has seen it and leaves with all of them dead (`haulOf`).
  */
 export interface Yield {
   readonly item: Item;
@@ -90,7 +90,7 @@ export function knownExit(map: DungeonMap, explored: ReadonlySet<number>): Point
 }
 
 /** Whether `at` is past the doorway a battle ends at; false in an expedition, which has none. */
-function pastGate(map: DungeonMap, at: Point): boolean {
+export function pastGate(map: DungeonMap, at: Point): boolean {
   if (!map.battle) return false;
   const door = map.doors[map.battle.exitDoor]!;
   const { axis, point } = door;

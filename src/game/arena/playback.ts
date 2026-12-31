@@ -6,7 +6,7 @@ import type { Verdict } from "./fight.ts";
 const AFTERMATH_SECONDS = 3;
 /** Defeated bodies stay loose throughout the aftermath; survivors retain their own control. */
 const AFTERMATH_LEVELS = Object.freeze({
-  wake: 0, rest: 0, company: 0, clear: 0, beside: 0, apart: 0, pause: 0, settle: AFTERMATH_SECONDS,
+  wake: 0, rest: 0, company: 0, clear: 0, pause: 0, settle: AFTERMATH_SECONDS,
 });
 
 /**
@@ -27,7 +27,7 @@ export function arenaPlayback(duel: Duel, until = Infinity) {
     const { winner, ending } = state.verdict;
     const asks = SIDES.map(side => {
       const { body } = duel.duelists[side];
-      return { side, level: body.level, at: body.physical.centre, waited: null,
+      return { side, level: body.level, at: body.physical.centre, waited: null, passable: false,
         out: ending !== "time" && side !== winner ? 0 : null };
     });
     levelsOf(asks, AFTERMATH_LEVELS).forEach((level, i) => duel.duelists[SIDES[i]!].body.setLevel(level));

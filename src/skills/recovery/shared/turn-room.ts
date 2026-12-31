@@ -1,3 +1,4 @@
+import { liesInTheWay } from "../../../core/bodies/senses.ts";
 import type { BodyView } from "../../../control/body.ts";
 import type { Side } from "../../../core/bodies/bilateral.ts";
 import { segmentOf, type BodySpec } from "../../../core/bodies/spec/body.ts";
@@ -30,7 +31,7 @@ export function turnRoom(spec: BodySpec): (view: BodyView, side: Side) => number
     const dz = right.z * step;
     // The body's frame stands at its feet: lying, that is a leg's length from its hips.
     const { x, y, z } = middle.applyRotationQuaternionToRef(root.rotation, hips).addInPlace(root.position);
-    const lying = senses.others.flatMap((other) => other.down || other.out ? stepObstacle(view, other).bounds : []);
+    const lying = senses.others.flatMap((other) => liesInTheWay(other) ? stepObstacle(view, other).bounds : []);
     const room = roomAmong([...footprints(senses.solids ?? NO_SOLIDS, y, legs.support.y), ...lying], y, radius);
     let free = 0;
     // Hips at the middle, it is about as long above them as below.

@@ -294,7 +294,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     need("run-verdict").textContent = verdictText(run);
     need("run-time").textContent = `${run.clock.toFixed(1)} s`;
     if (ended && !page.haul) {
-      page.haul = haulOf(run.map, run.status, (spawn) => run.enemies[spawn]!.news.alive);
+      page.haul = haulOf(run.map, run.status, spawn => run.enemies[spawn]!.news.alive, at => run.explored.has(cellKey(run.map, at)));
       page.stock.push(...page.haul);
       page.next!.offer(page.stock, page.roster!.party[0]!.fighter.loadout);
     }
@@ -798,6 +798,9 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
         const hit = scene.pick(p.x, p.y, mesh => mesh.isVisible && run.targetAt(mesh) !== null, false, camera);
         const target = hit?.pickedMesh ? run.targetAt(hit.pickedMesh) : null;
         if (target) return { kind: "attack", foe: target.id };
+        const leaf = scene.pick(p.x, p.y, mesh => mesh.isVisible && run.level.gate.some(part => part === mesh), false, camera);
+        const out = run.wayOut(leaf?.pickedMesh ?? null, p.ground);
+        if (out) return { kind: "go", destination: out };
         return p.ground && run.explored.has(cellKey(run.map, p.ground)) ? { kind: "go", destination: p.ground } : null;
       },
       order: command => {

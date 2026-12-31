@@ -27,6 +27,8 @@ const POSTS = Object.freeze({
   asleepOdds: 3,
   /** The least between the two places one on his rounds goes between. */
   rounds: 8,
+  /** The least from anybody, on his rounds too, to the gate. */
+  gate: 3,
 });
 
 /** Those who wait together: where each stands, and what the map says of him. */
@@ -149,7 +151,10 @@ export function postsIn(
     taken.push(...places);
     return true;
   };
-  const unseen = (at: Point) => walkable(map, at, LEVEL.clearance) && !canSee(map, map.start, at, map.size, index);
+  const gates = map.doors.map(({ point }) => point);
+  /** Whether `at` is out of sight of the start, and clear of the gate. */
+  const away = (at: Point) => !canSee(map, map.start, at, map.size, index) && gates.every(gate => distance(at, gate) >= POSTS.gate);
+  const unseen = (at: Point) => walkable(map, at, LEVEL.clearance) && away(at);
   const home = shell.rooms[shell.camp];
   const camp = about(home.centre, POSTS.fire, POSTS.camp, "camp",
     at => unseen(at) && routeLength(map, map.start, at, LEVEL.clearance) !== null, pick);
@@ -161,11 +166,13 @@ export function postsIn(
   shuffle(spots, pick);
   const wayIn = waysIn(map, shell);
   if (!spots.some(({ at, room }) => place(onWatch(map, wayIn, room, at, "watch")))) return { refused: "no place for one on watch" };
-  const rounds = spots.some(({ at, room }, i) => {
+  /** One on rounds, all of them `hidden` from the start or not. */
+  const rounds = (hidden: boolean) => spots.some(({ at, room }, i) => {
     const other = spots.slice(i + 1).find(spot => spot.room !== room && distance(spot.at, at) >= POSTS.rounds);
-    return other !== undefined && place(onRounds(at, other.at, "rounds"));
+    const group = other && onRounds(at, other.at, "rounds");
+    return !!group && (!hidden || lookouts(map, group).every(({ at }) => away(at))) && place(group);
   });
-  if (!rounds) return { refused: "no place for one on his rounds" };
+  if (!rounds(true) && !rounds(false)) return { refused: "no place for one on his rounds" };
   for (const [i, { at }] of spots.entries()) {
     if (waiting.length === most) break;
     const size = Math.min(most - waiting.length, 2 + pick(2));

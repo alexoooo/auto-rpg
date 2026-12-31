@@ -35,6 +35,10 @@ export interface Senses {
   readonly solids?: readonly SolidSense[];
 }
 
+/** Whether `other` lies where one would fall over it: down or out of the fight, and nobody goes through it. */
+export const liesInTheWay = (other: Pick<BodySense, "down" | "out" | "passable">): boolean =>
+  (other.down || other.out) && !other.passable;
+
 /**
  * **Another body, as sensed**: everything physical of it, whether it is still in the fight, and
  * its life as a whole, never a part's hit points. A planner's choice of foe reads `side`, `out` and `centre`,
@@ -51,6 +55,8 @@ export interface BodySense {
   readonly out: boolean;
   /** Whether it is down by its own body's rule (`PhysicalBody.down`): what anyone who sees it lying sees. */
   readonly down: boolean;
+  /** Whether others go through it: dead, and left where it fell out of everybody's way. Absent, they do not. */
+  readonly passable?: boolean;
   /** Its life, a fraction of its full life (`Pool.bar`), as late as every reading of it. */
   readonly life: number;
   /** Its centre of mass and that centre's velocity, world. */

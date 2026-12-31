@@ -15,14 +15,17 @@ const holdersOf = (room: Room, waiting: readonly { readonly at: Point; readonly 
   [...new Set(waiting.filter(({ at, post: { does } }) => within(room, at) && (does.kind === "lie" ? does.known : does.kind === "stand"))
     .map(({ post }) => post.group))];
 
+/** Whether what hangs on a piece turned so is seen: the game looks at a level from its corner of least x and z. Else its rack hides it. */
+const shows = (turn: number): boolean => sin(turn) + cos(turn) < .5;
+
 /** The furniture an item is put on, and how it is put there. */
 const SETS = Object.freeze({ rack: "hung", tomb: "flat", altar: "flat" } as const);
 const isSet = (piece: string): piece is keyof typeof SETS => Object.hasOwn(SETS, piece);
 
 /**
  * **What there is to win in a building**, each where it is seen and on a piece of its own: a sword, hung on the camp's rack where it has
- * one, and a buckler laid on a tomb or an altar. Either goes elsewhere where that is taken or missing, to a place that somebody holds
- * before one that nobody does, and is left out where there is none.
+ * one that shows it, and a buckler laid on a tomb or an altar. Either goes elsewhere where that is taken or missing, to a place that
+ * somebody holds before one that nobody does, and is left out where there is none.
  */
 export function yieldsIn(
   rooms: readonly Room[], camp: number, placements: readonly CryptPlacement[],
@@ -48,7 +51,8 @@ export function yieldsIn(
     const before = { x: at.x + sin(turn) * out, z: at.z + cos(turn) * out };
     yields.push({ item, at: before, height: hung ? HUNG : height, turn, set: SETS[piece], held });
   };
-  put("sword", ({ piece, room, held }) => (piece === "rack" ? room === camp ? 4 : 1 : 0) + (held.length ? 2 : 0));
-  put("buckler", ({ piece, held }) => (piece === "rack" ? 0 : 1) + (held.length ? 2 : 0));
+  const hidden = ({ piece, turn }: typeof places[number]) => piece === "rack" && !shows(turn) ? 8 : 0;
+  put("sword", place => (place.piece === "rack" ? place.room === camp ? 4 : 1 : 0) + (place.held.length ? 2 : 0) - hidden(place));
+  put("buckler", place => (place.piece === "rack" ? 0 : 1) + (place.held.length ? 2 : 0) - hidden(place));
   return yields;
 }

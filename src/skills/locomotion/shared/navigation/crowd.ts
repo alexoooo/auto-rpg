@@ -5,7 +5,7 @@ import { gaitPace } from "../../../../control/balance/walk-envelope.ts";
 import { bodyClearance, sensedHeights } from "./sensed-bounds.ts";
 import type { GroundPoint } from "../../../framework/movement.ts";
 import type { SolidSense } from "../../../../core/bodies/object-senses.ts";
-import type { Senses } from "../../../../core/bodies/senses.ts";
+import { liesInTheWay, type Senses } from "../../../../core/bodies/senses.ts";
 
 /**
  * How a body keeps clear of its own side's standing bodies and every fallen one (`crowdWalk`,
@@ -142,8 +142,8 @@ interface Lying {
 }
 
 /**
- * The footprint of each fallen body of either side, down or out of the fight, as `senses` show it now, `was` being what was kept of
- * them (`footprintOf`).
+ * The footprint of each fallen body of either side, down or out of the fight and in the way (`liesInTheWay`), as `senses`
+ * show it now, `was` being what was kept of them (`footprintOf`).
  * It writes nothing of `was`: whoever steps keeps the answer for the next step, and whoever only asks lets it go.
  *
  * A footprint grows from the one kept to take in where the parts lie now, so a body twitching where it lies comes to one footprint
@@ -153,7 +153,7 @@ interface Lying {
 export function lyingNow(senses: Pick<Senses, "others">, was: FallenMemory): FallenMemory {
   let now: Map<string, Lying> | null = null;
   for (const other of senses.others) {
-    if (!(other.down || other.out)) continue;
+    if (!liesInTheWay(other)) continue;
     const lies = footprintOf(other);
     if (!lies) continue;
     const { x0, x1, y0, y1, z0, z1 } = lies;

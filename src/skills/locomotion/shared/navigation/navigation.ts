@@ -283,11 +283,12 @@ export function routeWalker(spec: BodySpec): Navigator {
     }
     /**
      * Where no way leads to `goal`, it steps out of the clearance it stands in, as a way may lead there from outside; out of it
-     * already, it goes over the nearest body fallen that it does not yet; or stands.
+     * already, or with no step out of it, it goes over the nearest body fallen that it does not yet; or stands.
      */
     const stranded = (goal: GroundPoint | null) => {
       const out = clearanceExit(atHeight(here, centre.y), radius, about);
-      if (!out && fallen.length) {
+      const walk = out ? straight(out[0], out[1]) : { move: null, face: null };
+      if (!walk.move && fallen.length) {
         let nearest = "";
         let least = Infinity;
         for (const [id, { x, z }] of state.lying) {
@@ -303,7 +304,6 @@ export function routeWalker(spec: BodySpec): Navigator {
         update("moving", null, goal);
         return { move: null, face: null };
       }
-      const walk = out ? straight(out[0], out[1]) : { move: null, face: null };
       update(walk.move ? "moving" : "unreachable", null, goal);
       return walk;
     };

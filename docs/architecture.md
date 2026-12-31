@@ -428,7 +428,8 @@ any page.
   (`crippleLimb`); an edge strong enough severs (`cutOff`). A body is out when slain, beheaded or
   maimed.
 - **Levels** (`levelsOf`, `src/game/levels.ts`): a body with nothing to do and nobody near is `fixed`; any
-  other is `full` in the fight and `limp` out of it.
+  other is `full` in the fight and `limp` out of it. In a level that posts its foes the living go through the dead once
+  their fall has ended (`BodySense.passable`).
 
 ## The screens
 

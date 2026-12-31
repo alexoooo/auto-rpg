@@ -14,7 +14,7 @@ import type { ActorNews, BodyLook, CryptCard, CryptNews, LookedNews } from "../.
 import { BODY_HEAD } from "../../worker/frame.ts";
 import { CAMERA_PITCH } from "../../../game/dungeon/bearing.ts";
 import type { PlayerLead } from "../../../game/player-input.ts";
-import { cellKey, type DungeonMap, type Point } from "../../../game/dungeon/map.ts";
+import { cellKey, distance, pastGate, type DungeonMap, type Point } from "../../../game/dungeon/map.ts";
 import { actorName, HERO_ID, type PreparedDungeonCharacters, type RunStatus } from "../../../game/dungeon/run.ts";
 import { idleOf, type Idle } from "./idle.ts";
 import type { DungeonSurfaces } from "./stone.ts";
@@ -300,6 +300,17 @@ export class RunView {
   /** The enemy standing in sight whose body this mesh belongs to, or null: a click on one attacks it. */
   targetAt(mesh: AbstractMesh): ViewActor | null {
     return this.enemies.find((actor) => actor.drawn && actor.alive && actor.meshes.includes(mesh) && this.shown(actor)) ?? null;
+  }
+
+  /**
+   * Where a click sends the party that is on the gate of a level it may leave at any time (`mesh`), or on the ground (`at`) past it,
+   * once somebody has seen the gate: out by it. Null for any other click.
+   */
+  wayOut(mesh: AbstractMesh | null, at: Point | null): Point | null {
+    const { map, explored, level } = this;
+    if (map.battle?.leave !== "any time" || !level.gate.some(leaf => leaf === mesh) && !(at && pastGate(map, at))) return null;
+    const { point } = map.doors[map.battle.exitDoor]!;
+    return [...explored].some(key => distance({ x: key % map.size, z: Math.floor(key / map.size) }, point) < 2) ? { ...map.exit } : null;
   }
 
   /** The party member whose body this mesh belongs to, standing, or null: a click on one selects it. */

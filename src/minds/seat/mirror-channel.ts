@@ -119,11 +119,11 @@ const SENSED_SEGMENT_AT = { configuration: 0, position: 1, rotation: 4, centre: 
 const SENSED_SEGMENT = 17;
 /**
  * A sensed body's own numbers, after its segments' (`SENSED_BODY` in all), each by where it
- * starts: its centre and velocity, whether it is out, whether it is down, its life and its
- * observation time (NaN where none was read). A numeric layout.
+ * starts: its centre and velocity, whether it is out, whether it is down, its life, its
+ * observation time (NaN where none was read) and whether others go through it. A numeric layout.
  */
-const SENSED_BODY_AT = { centre: 0, velocity: 3, out: 6, down: 7, life: 8, time: 9 } as const;
-const SENSED_BODY = 10;
+const SENSED_BODY_AT = { centre: 0, velocity: 3, out: 6, down: 7, life: 8, time: 9, passable: 10 } as const;
+const SENSED_BODY = 11;
 /** How many numbers a sensed body of `segments` segments holds: each segment's, then the body's own. */
 function sensedLength(segments: number): number {
   return SENSED_SEGMENT * segments + SENSED_BODY;
@@ -396,6 +396,7 @@ export function mirrorWriter(
       into[k + SENSED_BODY_AT.down] = other.down ? 1 : 0;
       into[k + SENSED_BODY_AT.life] = other.life;
       into[k + SENSED_BODY_AT.time] = other.time ?? NaN;
+      into[k + SENSED_BODY_AT.passable] = other.passable ? 1 : 0;
       k += SENSED_BODY;
     }
     const sensed = senses.objects;
@@ -951,6 +952,7 @@ export function mirrorBody(statics: MirrorStatics, channel: MirrorChannel): Mirr
         other.out = a[bodyAt + SENSED_BODY_AT.out] === 1;
         other.down = a[bodyAt + SENSED_BODY_AT.down] === 1;
         other.life = a[bodyAt + SENSED_BODY_AT.life]!;
+        other.passable = a[bodyAt + SENSED_BODY_AT.passable] === 1;
         const time = a[bodyAt + SENSED_BODY_AT.time]!;
         if (Number.isNaN(time)) delete other.time;
         else other.time = time;

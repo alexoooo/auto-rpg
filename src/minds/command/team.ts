@@ -35,8 +35,8 @@ export interface Team {
   report(member: string): MemberReport;
   /** Whether nothing calls `member` away from its post: a body its host may fix there. */
   waits(member: string): boolean;
-  /** Whether `member` does what a person told it, or is steered by one. */
-  told(member: string): boolean;
+  /** Where a person sends or steers `member` (`Told.to`), or null. */
+  sentTo(member: string): GroundPoint | null;
   /** What to tell the person of the walks they asked for, or "". */
   readonly notice: string;
 }
@@ -70,6 +70,8 @@ export function createTeam(level: TeamLevel, commander: Commander | null): Team 
     doors: {} as Record<string, { opening: Opening | null }>,
     /** The members busy with what a person told them, by id. */
     busy: [] as string[],
+    /** Where a person sends each of them that it sends anywhere, by id. */
+    sent: {} as Record<string, GroundPoint>,
     notice: "",
   };
 
@@ -129,6 +131,8 @@ export function createTeam(level: TeamLevel, commander: Commander | null): Team 
       // A new order plans only for those given it. A member handed back needs a fresh plan of its Commander.
       const objectives = command(senses, free, senses.look || free.some(member => state.busy.includes(member.id)));
       state.busy = busy;
+      state.sent = {};
+      for (const [id, { to, over }] of told) if (to && !over) state.sent[id] = to;
       state.led = {};
       state.notice = "";
       const orders = new Map<string, Orders>();
@@ -150,7 +154,7 @@ export function createTeam(level: TeamLevel, commander: Commander | null): Team 
       return { ...person.report(member) ?? { task, forced: false }, selected: person.selected(member) };
     },
     waits: member => state.led[member]?.waits ?? !state.busy.includes(member),
-    told: member => state.busy.includes(member),
+    sentTo: member => state.sent[member] ?? null,
     get notice() { return state.notice; },
   };
 }
