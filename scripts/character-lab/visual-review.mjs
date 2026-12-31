@@ -8,7 +8,7 @@ const out='.tmp/character-lab/repair';await mkdir(out,{recursive:true});
 try{
  await page.goto(process.argv[2]??'http://127.0.0.1:5183/character-lab/');await page.waitForFunction(()=>window.__characterLab?.ready);await page.waitForTimeout(1200);
  for(const id of [process.argv[3]??'man']){
-  await page.locator(`[data-character=${id}]`).click();await page.locator(`[data-armour=${process.argv[4]==='armour'}]`).click();
+  await page.locator(`[data-character=${id}]`).click();await page.selectOption('[data-slot=chest]',{index:process.argv[4]==='armour'?1:0});
   for(const weapon of ['sword','shield','bow']){
    await page.selectOption('#weapon',weapon);await page.evaluate(()=>window.__characterLab.sample(0));await page.locator('#grip-view').click();
    for(const [view,alpha,beta]of[['palm',.3,.5],['outside',3.8,.65],['front',1.7,1.3]]){

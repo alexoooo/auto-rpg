@@ -13,6 +13,25 @@ toe, stretching only vertices ahead of the ball. The heel, ankle, cuff and skin 
 authored fit. The Warrior's welt is cut around that fitted toe. World views and the Character Lab
 use the same exported geometry.
 
+## Clothes
+
+**A garment is a group of meshes on the body's own skeleton, and one entry of data.** Each of its meshes is named `<garment>__<part>` in the master
+of every body it fits, and its entry (`garments` in `assets/characters/characters.json`, read by `src/game/appearance/garments.ts`) says:
+
+| Field | Says |
+|---|---|
+| `label` | what the Lab and the Character Lab call it |
+| `fits` | the art that has its meshes. The art build stops if a master has them and is not named, or is named and has none |
+| `slot` | where it is worn (`SLOTS`); a body has at most one garment in each |
+| `covers` | the parts of the body's own art hidden under it: `hair`, `forearm`, `feet` |
+| `sounds` | `boot` or `armour`, or absent for one that makes no sound of its own |
+
+What a body or a character has on is its `wears`, a list of garments. A dressed body always has a shirt and trousers, since the art holds no skin
+under them; `base`, the head, the hands and the eyes, is always drawn. A hard piece, a buckle or a shoulder plate, is a mesh that follows one bone.
+
+A body makes only the meshes it wears. The delivered model joins the meshes of one garment and one material, so each is one draw; the lossless
+export keeps them apart for the scripts that measure them.
+
 ## Where each file comes from
 
 | File | Made by | Read by |

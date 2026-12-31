@@ -5,7 +5,8 @@ import type { CommandedBody } from "../../../minds/seat/hosted-body.ts";
 import type { BuiltBody, BuiltSegment } from "../../../core/bodies/build/build-body.ts";
 import { contactMass } from "../../../core/bodies/build/contact-mass.ts";
 import { isBodyModel, modelCharacter } from "../../../core/bodies/models.ts";
-import { BARE, wornBy, type Clothing } from "../../../game/appearance/models.ts";
+import { BARE, type Clothing } from "../../../game/appearance/garments.ts";
+import { wornBy } from "../../../game/appearance/models.ts";
 import type { World } from "../../../core/world/world.ts";
 import { CATCH_UP_MS } from "../../../game/lab/player.ts";
 

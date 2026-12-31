@@ -1,6 +1,6 @@
 import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import type { Side } from "../../../core/bodies/bilateral.ts";
-import type { Clothing } from "../../../game/appearance/models.ts";
+import type { Clothing } from "../../../game/appearance/garments.ts";
 
 /** Inputs belonging to one dressed body, never to a cached asset. */
 export interface SkinOptions {
@@ -13,6 +13,5 @@ export interface SkinOptions {
 export interface SkinView {
   readonly meshes: readonly Mesh[];
   setEnabled(enabled: boolean): void;
-  wear(clothing: Clothing): void;
   dispose(): void;
 }

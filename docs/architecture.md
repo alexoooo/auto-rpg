@@ -64,7 +64,8 @@ names a body for everything measured on it.
   character: the Arena then offers it, and the Crypt too where `crypt.hero` says so. A name in it that is no anatomy, item, art,
   skill or Mind is refused as the file loads. It has the skills measured for it and no others: what was trained on another body
   is not lent to it, so its strikes wait on its own training. A new anatomy is its own shapes and joints, and its row in
-  `ANATOMIES`; new art its row in `ARTS` (`src/app/browser/render/dress.ts`).
+  `ANATOMIES`; new art its row in `ARTS` (`src/app/browser/render/dress.ts`); a new garment its meshes and its entry in `garments`
+  ([clothes](art/characters.md#clothes)).
 - **A character** (`CharacterConfig`, `resolveCharacter`) is a body plus its skills: a list of each variation of a skill it has,
   `skill/variation`, several of one skill if it likes, each a skill of its own to its mind. It can have attributes, items,
   a Mind and clothing (`wornBy`) of its own, each its body's where it says nothing, and one marked `foe` is offered as no hero of

@@ -1,6 +1,7 @@
 """The Warrior's harness. Patterns in millimetres in the man's rest frame, +x left, -y front.
 Run on the saved master to refit the clothes without replacing its anatomy or actions.
 """
+from functools import partial
 from math import cos, sin, pi, tau
 import bpy
 from mathutils import Vector
@@ -144,6 +145,7 @@ class Pattern:
             face.use_smooth = True
         for loop, coords in zip(uv.data, self.uvs):
             loop.uv = coords
+        return obj
 
 
 def angles(count):
@@ -276,31 +278,35 @@ def waist(hide, brass, dark):
     brass.stud(belt(-.21, 0, 10), 8)
 
 
+def skirt(sign, side, t, a, lift=None):
+    """A point of a skirt's half and its weights: `t` down from the belt to mid-thigh, `a` from the front round to the back."""
+    b = .008 + a * (pi - .016)
+    # Follow the seat at hip height, then tuck under it as the skirt splits.
+    # A direct flare from the belt to the hem leaves a hollow over the thighs.
+    x = sin(b)
+    y = cos(b)
+    top = Vector((193*x, -36 - 143*y*(1 + .24*x*x), 1105))
+    hip = Vector((208*x, -19 - 148*y*(1 + .33*x*x), 1000))
+    angle = 1.54*b - .85
+    bottom = Vector((110 + 132*sin(angle), -44 - 134*cos(angle),
+                     724 + 62*x*x + 17*y + 26*abs(y)**12))
+    if t < .33:
+        p = top.lerp(hip, t/.33)
+    else:
+        p = hip.lerp(bottom, (t - .33)/.67)
+    # Give the front of each thigh clearance as the knee comes up.
+    p.y -= 28 * t * (1-t) * max(0, y)
+    p.x += 32 * max(0, t - .5) * abs(y)**6
+    if lift is None:
+        lift = (2 + 4*t) * sin(19*b + t) + 2*sin(8*b - 2*t)
+    p += Vector((x, -y, 0)) * (lift + 9*sin(t*pi))
+    p.x *= sign
+    return p, blend('pelvis', 'thigh_' + side, min(1, max(0, t - .16) * 1.55))
+
+
 def skirts(sign, side, wool, binding, plate, brass, dark, hide):
     # Separate skirts for riding. The upper hem hangs from the belt, the lower wraps each thigh.
-    def hem(t, a, lift=None):
-        b = .008 + a * (pi - .016)
-        # Follow the seat at hip height, then tuck under it as the skirt splits.
-        # A direct flare from the belt to the hem leaves a hollow over the thighs.
-        x = sin(b)
-        y = cos(b)
-        top = Vector((193*x, -36 - 143*y*(1 + .24*x*x), 1105))
-        hip = Vector((208*x, -19 - 148*y*(1 + .33*x*x), 1000))
-        angle = 1.54*b - .85
-        bottom = Vector((110 + 132*sin(angle), -44 - 134*cos(angle),
-                         724 + 62*x*x + 17*y + 26*abs(y)**12))
-        if t < .33:
-            p = top.lerp(hip, t/.33)
-        else:
-            p = hip.lerp(bottom, (t - .33)/.67)
-        # Give the front of each thigh clearance as the knee comes up.
-        p.y -= 28 * t * (1-t) * max(0, y)
-        p.x += 32 * max(0, t - .5) * abs(y)**6
-        if lift is None:
-            lift = (2 + 4*t) * sin(19*b + t) + 2*sin(8*b - 2*t)
-        p += Vector((x, -y, 0)) * (lift + 9*sin(t*pi))
-        p.x *= sign
-        return p, blend('pelvis', 'thigh_' + side, min(1, max(0, t - .16) * 1.55))
+    hem = partial(skirt, sign, side)
     rows = [[hem(t/10, i/48) for i in range(49)] for t in range(10, -1, -1)]
     wool.surface(rows, reverse=sign < 0)
     # A gusset closes each split above the crotch. Below it each leg swings freely.
@@ -484,7 +490,7 @@ def dress(rig):
     from boots import fit_toes
     fit_toes(rig)
     for obj in list(bpy.data.objects):
-        if obj.name.startswith(('armour__', 'boots__welt_', 'base__coat_')):
+        if obj.name.startswith(('plate__', 'boots__welt_', 'coat__', 'belt__welt_')):
             bpy.data.objects.remove(obj, do_unlink=True)
     steel = finish('Tempered plate', 'Blackened steel', (.225, .227, .22), .74, .42)
     hammered_finish(steel)
@@ -496,29 +502,29 @@ def dress(rig):
     twill = finish('Twill', 'Wool trousers', (.051, .041, .037), 0, .85)
     boot = finish('Waxed boots', 'Worn saddle leather', (.067, .030, .016), 0, .58)
     for obj in bpy.data.objects:
-        if obj.name.startswith(('base__jacket', 'base__collar')):
+        if obj.name.startswith('jacket__'):
             obj.data.materials[0] = linen
-        elif obj.name == 'base__trousers':
+        elif obj.name == 'trousers__cloth':
             obj.data.materials[0] = twill
         elif obj.name.startswith('boots__'):
             obj.data.materials[0] = boot
 
     plate, brass, dark, hide = (Pattern() for _ in range(4))
-    wool, binding, fittings, backing = (Pattern() for _ in range(4))
+    wool, binding, fittings, backing, girdle = (Pattern() for _ in range(5))
     straps, sole, studs, shaft = (Pattern() for _ in range(4))
     collar(wool)
     cuirass(plate, brass, dark, hide)
-    waist(binding, fittings, backing)
+    waist(girdle, fittings, backing)
     for sign, side in [(1, 'l'), (-1, 'r')]:
         skirts(sign, side, wool, binding, plate, brass, dark, hide)
         arms(rig, sign, side, plate, brass, dark, hide)
         legs(sign, side, plate, brass, dark, hide)
         boots(sign, side, straps, sole, studs, shaft)
     for name, pattern, material in [
-        ('armour__plate', plate, steel), ('armour__trim', brass, gold),
-        ('armour__edges', dark, edging), ('armour__harness', hide, leather),
-        ('base__coat_buckle', fittings, gold), ('base__coat_edges', backing, edging),
-        ('base__coat_wool', wool, red), ('base__coat_binding', binding, leather),
+        ('plate__steel', plate, steel), ('plate__trim', brass, gold),
+        ('plate__edges', dark, edging), ('plate__harness', hide, leather),
+        ('belt__welt_buckle', fittings, gold), ('belt__welt_edges', backing, edging),
+        ('coat__wool', wool, red), ('coat__binding', binding, leather), ('belt__welt_strap', girdle, leather),
         ('boots__welt_shaft', shaft, boot),
         ('boots__welt_straps', straps, leather), ('boots__welt_sole', sole, edging), ('boots__welt_studs', studs, gold)
     ]:

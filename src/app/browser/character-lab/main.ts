@@ -21,7 +21,8 @@ import {
   CHARACTERS, clipFor, gripHand, visiblePart, WEAPONS, type CharacterId, type Loadout, type PoseId, type WeaponId,
 } from "../../../game/appearance/characters.ts";
 import { modelCharacter } from "../../../core/bodies/models.ts";
-import { wornBy } from "../../../game/appearance/models.ts";
+import { garmentsFor, SLOTS, wearing, wornIn, type Slot } from "../../../game/appearance/garments.ts";
+import { LOOKS, wornBy } from "../../../game/appearance/models.ts";
 import { need } from "../dom.ts";
 
 type Triple = readonly [number, number, number];
@@ -148,7 +149,7 @@ let pose: PoseId = "loop";
 let ready = false;
 /** Each character keeps the kit it was last given. */
 const loadouts = Object.fromEntries(IDS.map((id) =>
-  [id, { ...wornBy(modelCharacter(id)), weapon: CHARACTERS[id].weapon }])) as Record<CharacterId, Loadout>;
+  [id, { wears: wornBy(modelCharacter(id)), weapon: CHARACTERS[id].weapon }])) as Record<CharacterId, Loadout>;
 const assets = new Map<CharacterId, AssetContainer>();
 let seconds = 0;
 let playing = true;
@@ -211,6 +212,23 @@ function showCharacter(kit: Loadout): void {
   }
 }
 
+/** What the chosen character can have in `slot`, as a row of the page; none where nothing is made for it. */
+function clothesRow(slot: Slot, kit: Loadout): readonly HTMLElement[] {
+  const garments = garmentsFor(LOOKS[current].art, slot);
+  if (garments.length === 0) return [];
+  const row = Object.assign(document.createElement("label"), { className: "equipment-row" });
+  const select = document.createElement("select");
+  select.dataset.slot = slot;
+  select.replaceChildren(...garments.map(({ value, name }) => new Option(name, value ?? "")));
+  select.value = wornIn(kit.wears, slot) ?? "";
+  select.addEventListener("change", () => {
+    kit.wears = wearing(kit.wears, slot, select.value || null);
+    sync();
+  });
+  row.append(Object.assign(document.createElement("strong"), { textContent: SLOTS[slot] }), select);
+  return [row];
+}
+
 /** Marks the page's controls and writes its labels for the chosen character, kit and pose. */
 function showControls(kit: Loadout): void {
   const character = CHARACTERS[current];
@@ -219,10 +237,7 @@ function showControls(kit: Loadout): void {
     button.setAttribute("aria-pressed", String(selected));
     button.classList.toggle("selected", selected);
   });
-  for (const slot of ["boots", "armour"] as const) {
-    buttons(`[data-${slot}]`).forEach((button) =>
-      button.setAttribute("aria-pressed", String(button.dataset[slot] === String(kit[slot]))));
-  }
+  need("clothes").replaceChildren(...(Object.keys(SLOTS) as Slot[]).flatMap((slot) => clothesRow(slot, kit)));
   buttons("[data-pose]").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.pose === pose)));
   need<HTMLSelectElement>("weapon").value = kit.weapon;
   need("character-title").textContent = character.name;
@@ -303,12 +318,6 @@ buttons("[data-character]").forEach((button) => button.addEventListener("click",
   seconds = 0;
   if (ready) sync();
 }));
-for (const slot of ["boots", "armour"] as const) {
-  buttons(`[data-${slot}]`).forEach((button) => button.addEventListener("click", () => {
-    loadouts[current][slot] = button.dataset[slot] === "true";
-    sync();
-  }));
-}
 need<HTMLSelectElement>("weapon").replaceChildren(...Object.entries(WEAPONS).map(([id, { name }]) => new Option(name, id)));
 need<HTMLSelectElement>("weapon").addEventListener("change", (event) => {
   loadouts[current].weapon = (event.target as HTMLSelectElement).value as WeaponId;

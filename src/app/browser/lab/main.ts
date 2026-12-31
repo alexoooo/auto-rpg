@@ -265,12 +265,12 @@ export async function bootLab(address: LabAddress & { readonly scenario: Scenari
     back.href = labHref({ ...to, scenario: null }, location.search);
     rig.choose(to.camera, to.projection);
     // Clothing is the skin's alone: it changes no body, so nothing is rebuilt.
-    current?.skin.wear(to);
+    current?.skin.wear(to.wears);
     if (current && current.appearance !== to.appearance) {
       const loaded = current;
       loaded.appearance = to.appearance;
       skinReady = loaded.skin.replace(dresserFor(to.model, scene, { appearance: to.appearance }),
-        { clothing: to, closure: hand => loaded.run.closure(hand) });
+        { clothing: to.wears, closure: hand => loaded.run.closure(hand) });
       void skinReady.catch(error => { if (!disposed) {
         loadError.hidden = false;
         loadError.textContent = String(error);

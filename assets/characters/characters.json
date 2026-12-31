@@ -3,13 +3,15 @@
     "man": {
       "anatomy": "man", "hp": 6, "steadiness": 0, "character": "warrior",
       "items": "empty,sword", "mind": "option-walking", "minds": { "empty,empty": "option-tuned" },
-      "art": "man", "tint": "#8c99a8", "wears": { "boots": true, "armour": true },
+      "art": "man", "tint": "#8c99a8",
+      "wears": ["jacket", "coat", "plate", "belt", "trousers", "boots"],
       "crypt": { "hero": true, "radius": 0.35 }
     },
     "woman": {
       "anatomy": "woman", "hp": 4, "steadiness": 0, "character": "rogue",
       "items": "empty,sword", "mind": "option-standard",
-      "art": "woman", "tint": "#809e8c", "wears": { "boots": true, "armour": true },
+      "art": "woman", "tint": "#809e8c",
+      "wears": ["jacket", "leather-armour", "belt", "trousers", "boots"],
       "crypt": { "hero": true, "radius": 0.35 }
     },
     "skeleton": {
@@ -28,6 +30,15 @@
       "items": "empty,empty", "mind": "option-aggressive",
       "art": "rat", "tint": "#6e6258"
     }
+  },
+  "garments": {
+    "jacket": { "label": "Linen jacket", "fits": ["man", "woman"], "slot": "shirt", "covers": ["forearm"] },
+    "coat": { "label": "Red coat", "fits": ["man"], "slot": "coat" },
+    "plate": { "label": "Plate armour", "fits": ["man"], "slot": "chest", "sounds": "armour" },
+    "leather-armour": { "label": "Leather armour", "fits": ["woman"], "slot": "chest", "sounds": "armour" },
+    "belt": { "label": "Leather belt", "fits": ["man", "woman"], "slot": "belt" },
+    "trousers": { "label": "Wool trousers", "fits": ["man", "woman"], "slot": "legs" },
+    "boots": { "label": "Leather boots", "fits": ["man", "woman"], "slot": "feet", "covers": ["feet"], "sounds": "boot" }
   },
   "characters": {
     "warrior": {
@@ -53,7 +64,7 @@
       ]
     },
     "bandit": {
-      "model": "man", "label": "Bandit", "foe": true, "wears": { "boots": true, "armour": false },
+      "model": "man", "label": "Bandit", "foe": true, "wears": ["jacket", "coat", "belt", "trousers", "boots"],
       "items": "empty,empty", "attributes": { "hp": 2 },
       "skills": [
         "straight-punch/moving",

@@ -4,30 +4,14 @@ from mathutils import Matrix,Vector,Quaternion
 from mathutils.kdtree import KDTree
 
 def prepare(rig):
- if 'upperarm_swing_l' not in rig.data.bones:
+ fresh='upperarm_swing_l' not in rig.data.bones
+ if fresh:
   bpy.context.view_layer.objects.active=rig;rig.hide_set(False);rig.select_set(True);bpy.ops.object.mode_set(mode='EDIT')
   for side in ['l','r']:
    source=rig.data.edit_bones['upperarm_'+side]
    for label in ['swing','twist']:
     bone=rig.data.edit_bones.new(f'upperarm_{label}_{side}');bone.head=source.head;bone.tail=source.tail;bone.roll=source.roll;bone.parent=source.parent
   bpy.ops.object.mode_set(mode='OBJECT')
-  for o in bpy.context.scene.objects:
-   if o.type!='MESH' or o.get('authoringOnly'):continue
-   for side in ['l','r']:
-    original=o.vertex_groups.get('upperarm_'+side)
-    if original is None:continue
-    swing=o.vertex_groups.get('upperarm_swing_'+side) or o.vertex_groups.new(name='upperarm_swing_'+side)
-    twist=o.vertex_groups.get('upperarm_twist_'+side) or o.vertex_groups.new(name='upperarm_twist_'+side)
-    upper=rig.data.bones['upperarm_'+side];axis=upper.tail_local-upper.head_local;length=axis.length;axis.normalize()
-    for vertex in o.data.vertices:
-     total=sum(g.weight for g in vertex.groups if g.group==original.index)
-     if total<.001:continue
-     original.remove([vertex.index])
-     if o.get('rigidBone')=='upperarm_'+side:swing.add([vertex.index],total,'REPLACE');continue
-     t=max(0,min(1,(vertex.co-upper.head_local).dot(axis)/length))
-     pair=(swing,twist) if t<.5 else (twist,original);f=t*2 if t<.5 else (t-.5)*2
-     pair[0].add([vertex.index],total*(1-f),'REPLACE');pair[1].add([vertex.index],total*f,'REPLACE')
-    if o.get('rigidBone')=='upperarm_'+side:o['rigidBone']='upperarm_swing_'+side
  if 'arrow_flight' not in rig.data.bones:
   bpy.context.view_layer.objects.active=rig;rig.hide_set(False);rig.select_set(True);bpy.ops.object.mode_set(mode='EDIT')
   source=rig.data.edit_bones['hand_l'];bone=rig.data.edit_bones.new('arrow_flight');bone.head=source.head;bone.tail=source.tail;bone.roll=source.roll
@@ -42,21 +26,9 @@ def prepare(rig):
     bone.head=wrist.head;bone.tail=wrist.tail;bone.roll=wrist.roll
     bone.parent=rig.data.edit_bones['lowerarm_'+side];bone.use_deform=True
   bpy.ops.object.mode_set(mode='OBJECT')
+ if fresh:
   for o in bpy.context.scene.objects:
-   if o.type!='MESH' or o.get('rigidBone') or o.get('authoringOnly'):continue
-   for side in ['l','r']:
-    names=['lowerarm_'+side,f'forearm_twist_1_{side}',f'forearm_twist_2_{side}','hand_'+side]
-    groups=[o.vertex_groups.get(name) or o.vertex_groups.new(name=name) for name in names]
-    elbow=rig.data.bones[names[0]].head_local;wrist=rig.data.bones[names[-1]].head_local;axis=wrist-elbow;length=axis.length;axis.normalize()
-    for vertex in o.data.vertices:
-     total=sum(g.weight for g in vertex.groups if g.group in [groups[0].index,groups[-1].index])
-     if total<.001:continue
-     t=(vertex.co-elbow).dot(axis)/length
-     if t<.12:continue
-     t=max(0,min(1,t));knots=[.12,.45,.78,1]
-     j=next((j for j in range(3) if t<=knots[j+1]),2);f=(t-knots[j])/(knots[j+1]-knots[j])
-     for g in groups:g.remove([vertex.index])
-     groups[j].add([vertex.index],total*(1-f),'REPLACE');groups[j+1].add([vertex.index],total*f,'REPLACE')
+   if o.type=='MESH' and not o.get('authoringOnly'):spread(o,rig)
  # Seam tubes must deform with their own garment, not a guessed rigid bone.
  for o in list(bpy.context.scene.objects):
   if '_seam' not in o.name:continue
@@ -72,14 +44,44 @@ def prepare(rig):
     name=source.vertex_groups[entry.group].name;group=o.vertex_groups.get(name) or o.vertex_groups.new(name=name)
     group.add([vertex.index],entry.weight/total,'REPLACE')
   if 'rigidBone' in o:del o['rigidBone']
- for o in bpy.context.scene.objects:
-  if o.type!='MESH' or o.get('authoringOnly'):continue
-  for v in o.data.vertices:
-   weights=sorted([(g.group,g.weight) for g in v.groups if g.weight>1e-6],key=lambda pair:pair[1],reverse=True)
-   if len(weights)<=4:continue
-   for index,_ in weights:o.vertex_groups[index].remove([v.index])
-   total=sum(weight for _,weight in weights[:4])
-   for index,weight in weights[:4]:o.vertex_groups[index].add([v.index],weight/total,'REPLACE')
+
+def spread(o,rig):
+ """Shares the weights `o` has on an upper arm and a forearm out over their twist helpers, four bones to a corner."""
+ for side in ['l','r']:
+  original=o.vertex_groups.get('upperarm_'+side)
+  if original is None:continue
+  swing=o.vertex_groups.get('upperarm_swing_'+side) or o.vertex_groups.new(name='upperarm_swing_'+side)
+  twist=o.vertex_groups.get('upperarm_twist_'+side) or o.vertex_groups.new(name='upperarm_twist_'+side)
+  upper=rig.data.bones['upperarm_'+side];axis=upper.tail_local-upper.head_local;length=axis.length;axis.normalize()
+  for vertex in o.data.vertices:
+   total=sum(g.weight for g in vertex.groups if g.group==original.index)
+   if total<.001:continue
+   original.remove([vertex.index])
+   if o.get('rigidBone')=='upperarm_'+side:swing.add([vertex.index],total,'REPLACE');continue
+   t=max(0,min(1,(vertex.co-upper.head_local).dot(axis)/length))
+   pair=(swing,twist) if t<.5 else (twist,original);f=t*2 if t<.5 else (t-.5)*2
+   pair[0].add([vertex.index],total*(1-f),'REPLACE');pair[1].add([vertex.index],total*f,'REPLACE')
+  if o.get('rigidBone')=='upperarm_'+side:o['rigidBone']='upperarm_swing_'+side
+ if not o.get('rigidBone'):
+  for side in ['l','r']:
+   names=['lowerarm_'+side,f'forearm_twist_1_{side}',f'forearm_twist_2_{side}','hand_'+side]
+   groups=[o.vertex_groups.get(name) or o.vertex_groups.new(name=name) for name in names]
+   elbow=rig.data.bones[names[0]].head_local;wrist=rig.data.bones[names[-1]].head_local;axis=wrist-elbow;length=axis.length;axis.normalize()
+   for vertex in o.data.vertices:
+    total=sum(g.weight for g in vertex.groups if g.group in [groups[0].index,groups[-1].index])
+    if total<.001:continue
+    t=(vertex.co-elbow).dot(axis)/length
+    if t<.12:continue
+    t=max(0,min(1,t));knots=[.12,.45,.78,1]
+    j=next((j for j in range(3) if t<=knots[j+1]),2);f=(t-knots[j])/(knots[j+1]-knots[j])
+    for g in groups:g.remove([vertex.index])
+    groups[j].add([vertex.index],total*(1-f),'REPLACE');groups[j+1].add([vertex.index],total*f,'REPLACE')
+ for v in o.data.vertices:
+  weights=sorted([(g.group,g.weight) for g in v.groups if g.weight>1e-6],key=lambda pair:pair[1],reverse=True)
+  if len(weights)<=4:continue
+  for index,_ in weights:o.vertex_groups[index].remove([v.index])
+  total=sum(weight for _,weight in weights[:4])
+  for index,weight in weights[:4]:o.vertex_groups[index].add([v.index],weight/total,'REPLACE')
 
 def distribute_twist(rig,side):
  bpy.context.view_layer.update()

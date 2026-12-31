@@ -2,3 +2,4 @@
 
 .stage-bottom{gap:12px}.stage-bottom input{flex:1;min-width:30px;accent-color:#d0b17c}.stage-tools{gap:6px}.stage-tools button{font-size:10px}.stage-label{bottom:145px;opacity:.85}@media(max-width:800px){.stage-tools{flex-wrap:wrap}.stage-label{bottom:165px}.stage-bottom{left:12px;right:12px;gap:6px}}
 .stage.inspecting .stage-label{display:none}
+.equipment-row select{width:62%;padding:8px}.equipment-row{margin-bottom:9px}

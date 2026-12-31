@@ -77,7 +77,6 @@ export function dresserFor(model: BodyModel, scene: Scene, options: DresserOptio
       return {
         ...shapes,
         setEnabled(enabled) { for (const mesh of shapes.meshes) mesh.setEnabled(enabled); },
-        wear() { /* Collision shapes have no clothing. */ },
       };
     };
   }).then(dress => (built, instance) => {

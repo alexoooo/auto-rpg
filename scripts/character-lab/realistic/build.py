@@ -1,7 +1,7 @@
 """Character Lab: customized CC0 MPFB anatomy and authored equipment/motion.
 Run through rebuild.ps1, which downloads MPFB under .tools/mpfb and runs Blender from the repository root.
 """
-import bpy, bmesh, sys, math, json, hashlib
+import bpy, sys, math, json, hashlib
 from pathlib import Path
 from mathutils import Vector, Matrix, Quaternion
 ROOT=Path(__file__).resolve().parents[3]
@@ -9,6 +9,7 @@ sys.path.insert(0,str(ROOT/'.tools/mpfb/mpfb2-master/src'))
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 sys.path.insert(0,str(ROOT/'scripts/art'))
 from source_images import unpack_images
+from cloth import mesh,tube,patch,finish_edges,bare,forearms
 import mpfb
 bpy.utils.extension_path_user=lambda *a,**k:str(ROOT/'.tools/mpfb/user')
 mpfb.get_preference=lambda k:{'mpfb_user_data':str(ROOT/'.tools/mpfb/user'),'mpfb_second_root':str(ROOT/'.tools/mpfb/assets'),'mpfb_shelf_label':'Character Lab'}.get(k)
@@ -37,57 +38,6 @@ def material(name,color,metal=0,rough=.6,texture=True):
   node=m.node_tree.nodes.new('ShaderNodeTexImage');node.image=normal;convert=m.node_tree.nodes.new('ShaderNodeNormalMap');m.node_tree.links.new(node.outputs['Color'],convert.inputs['Color']);m.node_tree.links.new(convert.outputs['Normal'],p.inputs['Normal'])
  return m
 
-def mesh(name,verts,faces,mat,rig,bone=None,weights=None):
- d=bpy.data.meshes.new(name);d.from_pydata(verts,[],faces);d.update();o=bpy.data.objects.new(name,d);bpy.context.collection.objects.link(o);o.data.materials.append(mat)
- for f in d.polygons:f.use_smooth=True
- if bone:weights=[{bone:1} for _ in verts];o['rigidBone']=bone
- if weights:
-  for key in set(k for row in weights for k in row):
-   g=o.vertex_groups.new(name=key)
-   for i,row in enumerate(weights):
-    if row.get(key,0)>0:g.add([i],row[key],'REPLACE')
- o.parent=rig;o.modifiers.new('Deform','ARMATURE').object=rig
- # Stable planar UVs for metal/leather surfaces generated in anatomical space.
- uv=d.uv_layers.new(name='UVMap')
- for f in d.polygons:
-  for li in f.loop_indices:
-   v=d.vertices[d.loops[li].vertex_index].co;uv.data[li].uv=(v.x*2+v.y,v.z*2)
- return o
-
-def tube(name,points,radii,mat,rig,bone,n=12):
- points=[Vector(p) for p in points];verts=[];prev=None
- for i,p in enumerate(points):
-  t=(points[min(i+1,len(points)-1)]-points[max(0,i-1)]).normalized()
-  if prev is None:
-   ref=min([Vector((1,0,0)),Vector((0,1,0)),Vector((0,0,1))],key=lambda v:abs(v.dot(t)))
-   u=t.cross(ref).normalized()
-  else:u=(prev-t*prev.dot(t)).normalized()
-  v=t.cross(u);prev=u;r=radii[i] if isinstance(radii,list) else radii
-  for j in range(n):verts.append(p+r*(u*math.cos(j*2*math.pi/n)+v*math.sin(j*2*math.pi/n)))
- faces=[]
- for i in range(len(points)-1):
-  for j in range(n):a=i*n+j;b=i*n+(j+1)%n;faces.append((a,b,b+n,a+n))
- faces.extend([tuple(reversed(range(n))),tuple((len(points)-1)*n+j for j in range(n))])
- return mesh(name,verts,faces,mat,rig,bone)
-
-def patch(body,name,predicate,offset,mat,rig,bone=None,smooth=0):
- # Copy real surface topology, UVs and skin weights; preserve shared seam vertices.
- source=body.data;selected=[f for f in source.polygons if predicate(f.center)]
- ids=sorted(set(i for f in selected for i in f.vertices));mapping={v:i for i,v in enumerate(ids)}
- verts=[source.vertices[i].co+source.vertices[i].normal*offset for i in ids]
- faces=[tuple(mapping[i] for i in f.vertices) for f in selected]
- weights=[{body.vertex_groups[g.group].name:g.weight for g in source.vertices[i].groups if body.vertex_groups[g.group].name in rig.data.bones} for i in ids]
- o=mesh(name,verts,faces,mat,rig,bone,weights)
- if source.uv_layers.active:
-  for dst,src in zip(o.data.polygons,selected):
-   for dl,sl in zip(dst.loop_indices,src.loop_indices):o.data.uv_layers.active.data[dl].uv=source.uv_layers.active.data[sl].uv
- if smooth:
-  bm=bmesh.new();bm.from_mesh(o.data)
-  for _ in range(smooth):bmesh.ops.smooth_vert(bm,verts=list(bm.verts),factor=.25,use_axis_x=True,use_axis_y=True,use_axis_z=True)
-  bm.to_mesh(o.data);bm.free()
- solid=o.modifiers.new('Seam thickness','SOLIDIFY');solid.thickness=.003 if 'armour' not in name else .006;solid.offset=0
- return o
-
 def body_and_rig(kind):
  for old in list(bpy.data.objects):bpy.data.objects.remove(old,do_unlink=True)
  for a in list(bpy.data.actions):bpy.data.actions.remove(a)
@@ -109,7 +59,7 @@ def body_and_rig(kind):
   if o.type!='MESH':continue
   evaluated=o.evaluated_get(deps);data=bpy.data.meshes.new_from_object(evaluated,preserve_all_data_layers=True,depsgraph=deps)
   o.modifiers.clear();o.data=data;o.modifiers.new('Deform','ARMATURE').object=rig
-  o.name='base__'+('anatomy' if o==body else o.name.replace(' ','_'))
+  o.name=('hair__' if 'short02' in o.name or 'ponytail01' in o.name else 'base__')+('anatomy' if o==body else o.name.replace(' ','_'))
   for p in o.data.polygons:p.use_smooth=True
  h=max(v.co.z for v in body.data.vertices);factor=(1.73 if female else 1.88)/h
  for o in bpy.context.scene.objects:
@@ -136,50 +86,23 @@ def build(kind):
  string=material('Linen string',(.48,.43,.33),rough=.9,texture=False)
  # Fully connected pelvis and legs underneath the jacket.
  def trouser(p):return .13<p.z<hip+.10 and abs(p.x)<.31
- patch(body,'base__trousers',trouser,.012,pants,rig)
+ patch(body,'trousers__cloth',trouser,.012,pants,rig)
  # Tailored jacket follows continuous shoulders, underarms and elbows.
  def torso(p):return p.z>hip-.06 and p.z<neck-.015 and (abs(p.x)<abs(wrist.x)-.065 or p.z>wrist.z+.05)
- jacket=patch(body,'base__jacket',torso,.022,cloth,rig)
- # Relax cut boundaries into sewn hems. Skin topology supplies the fit; the
- # boundary finish avoids a stair-step cut across the source polygon rows.
- def finish_edges(o,mat):
-  counts={}
-  for f in o.data.polygons:
-   for edge in f.edge_keys:counts[edge]=counts.get(edge,0)+1
-  links={}
-  for (a,c),count in counts.items():
-   if count==1:links.setdefault(a,[]).append(c);links.setdefault(c,[]).append(a)
-  unseen=set(links);serial=0
-  while unseen:
-   start=next(iter(unseen));loop=[start];prev=None;cur=start
-   while True:
-    options=[v for v in links[cur] if v!=prev]
-    if not options:break
-    nxt=options[0]
-    if nxt==start:break
-    if nxt in loop:break
-    loop.append(nxt);prev,cur=cur,nxt
-   unseen.difference_update(loop)
-   if len(loop)<5:continue
-   pts=[o.data.vertices[i].co.copy() for i in loop]
-   for _ in range(4):pts=[p*.5+(pts[(i-1)%len(pts)]+pts[(i+1)%len(pts)])*.25 for i,p in enumerate(pts)]
-   for i,p in zip(loop,pts):o.data.vertices[i].co=p
-   centre=sum(pts,Vector())/len(pts)
-   bone=o.get('rigidBone') or ('lowerarm_'+('l' if centre.x>0 else 'r') if abs(centre.x)>.30 else 'pelvis' if centre.z<hip+.16 else 'neck_01')
-   tube(o.name+'_seam'+str(serial),pts+[pts[0]],.005,mat,rig,bone,8);serial+=1
- finish_edges(jacket,cloth)
+ jacket=patch(body,'jacket__cloth',torso,.022,cloth,rig)
+ finish_edges(jacket,cloth,rig)
  # Body coverage is removed only in the exported visible skin, not the source anatomy.
- exposed=patch(body,'base__skin',lambda p:p.z>.12 and not(trouser(p) or torso(p)),.0005,body.data.materials[0],rig)
- exposed.modifiers.remove(exposed.modifiers.get('Seam thickness'))
- feet=patch(body,'bare__feet',lambda p:p.z<.15,0,body.data.materials[0],rig)
- feet.modifiers.remove(feet.modifiers.get('Seam thickness'))
+ # The skin under a shirt and trousers is never shown: a body always wears both.
+ hands=bare(body,'base__skin',lambda p:p.z>.12 and not(trouser(p) or torso(p)),rig)
+ bare(body,'feet__skin',lambda p:p.z<.15,rig,0)
+ forearms(body,hands,rig)
  # Keep the source in the editable file but omit it from runtime export.
  body.hide_render=True;body.hide_set(True);body['authoringOnly']=True
  if female:
   # Torso shell fitted to the underlying surface, with softened contours.
   chestLimit=b['upperarm_l'].head_local.x*.92
-  cuirass=patch(body,'armour__cuirass',lambda p:hip+.065<p.z<neck-.024 and abs(p.x)<chestLimit,.047,leather,rig,'spine_03',4)
-  finish_edges(cuirass,trim)
+  cuirass=patch(body,'leather-armour__cuirass',lambda p:hip+.065<p.z<neck-.024 and abs(p.x)<chestLimit,.047,leather,rig,'spine_03',4)
+  finish_edges(cuirass,trim,rig)
   for s,sign in [('l',1),('r',-1)]:
    sh=b['upperarm_'+s].head_local;el=b['lowerarm_'+s].head_local;wr=b['hand_'+s].head_local
    # Layered overlapping shoulder plates, sized from the anatomical shoulder.
@@ -192,16 +115,16 @@ def build(kind):
       a=math.pi*q/16;verts.append(centre+axis*((k-1)*.027)+radius*(up*math.cos(a)+side*math.sin(a)))
     for k in range(2):
      for q in range(16):i=k*17+q;faces.append((i,i+1,i+18,i+17))
-    o=mesh('armour__shoulder_'+s+str(j),verts,faces,leather,rig,'upperarm_'+s)
+    o=mesh('leather-armour__shoulder_'+s+str(j),verts,faces,leather,rig,'upperarm_'+s)
     solid=o.modifiers.new('Plate thickness','SOLIDIFY');solid.thickness=.005
-    tube('armour__shoulder_edge_'+s+str(j),verts[34:51],.0028,trim,rig,'upperarm_'+s)
+    tube('leather-armour__shoulder_edge_'+s+str(j),verts[34:51],.0028,trim,rig,'upperarm_'+s)
    # Fitted forearm cuff built from skin topology, avoiding primitive cuffs cutting the wrist.
    axis=(wr-el).normalized()
-   bracer=patch(body,'armour__bracer_'+s,lambda p,el=el,wr=wr,axis=axis,sign=sign:sign*p.x>0 and .25<(p-el).dot(axis)/(wr-el).length<.94 and (p-(el+axis*(p-el).dot(axis))).length<.095,.033,leather,rig,'lowerarm_'+s)
-   finish_edges(bracer,trim)
+   bracer=patch(body,'leather-armour__bracer_'+s,lambda p,el=el,wr=wr,axis=axis,sign=sign:sign*p.x>0 and .25<(p-el).dot(axis)/(wr-el).length<.94 and (p-(el+axis*(p-el).dot(axis))).length<.095,.033,leather,rig,'lowerarm_'+s)
+   finish_edges(bracer,trim,rig)
    calf=b['calf_'+s].head_local
-   knee=patch(body,'armour__knee_'+s,lambda p,sign=sign,calf=calf:sign*p.x>0 and abs(p.z-calf.z)<.068 and p.y<calf.y-.015,.027,steel,rig,'calf_'+s)
-   finish_edges(knee,trim)
+   knee=patch(body,'leather-armour__knee_'+s,lambda p,sign=sign,calf=calf:sign*p.x>0 and abs(p.z-calf.z)<.068 and p.y<calf.y-.015,.027,steel,rig,'calf_'+s)
+   finish_edges(knee,trim,rig)
  for s in ('l','r'):
   ankle=b['foot_'+s].head_local
   verts=[];faces=[];weights=[];cx=ankle.x
@@ -218,11 +141,11 @@ def build(kind):
  section=[v.co for v in body.data.vertices if abs(v.co.z-waist)<.018 and abs(v.co.x)<.3]
  rx=max(abs(p.x) for p in section)+.027;lo=min(p.y for p in section);hi=max(p.y for p in section);cy=(lo+hi)/2;ry=(hi-lo)/2+.027
  verts=[(rx*math.cos(j*math.pi/32),cy+ry*math.sin(j*math.pi/32),waist+dz) for dz in [-.022,.022] for j in range(64)]
- belt=mesh('base__belt',verts,[(j,(j+1)%64,(j+1)%64+64,j+64) for j in range(64)],leather,rig,'pelvis')
+ belt=mesh('belt__strap',verts,[(j,(j+1)%64,(j+1)%64+64,j+64) for j in range(64)],leather,rig,'pelvis')
  thick=belt.modifiers.new('Leather thickness','SOLIDIFY');thick.thickness=.004
- tube('base__buckle',[(-.027,cy-ry-.007,waist-.024),(.027,cy-ry-.007,waist-.024),(.027,cy-ry-.007,waist+.024),(-.027,cy-ry-.007,waist+.024),(-.027,cy-ry-.007,waist-.024)],.004,trim,rig,'pelvis',8)
+ tube('belt__frame',[(-.027,cy-ry-.007,waist-.024),(.027,cy-ry-.007,waist-.024),(.027,cy-ry-.007,waist+.024),(-.027,cy-ry-.007,waist+.024),(-.027,cy-ry-.007,waist-.024)],.004,trim,rig,'pelvis',8)
  collar=[(.071*math.cos(j*math.pi/32),-.017+.063*math.sin(j*math.pi/32),neck-.021) for j in range(65)]
- tube('base__collar',collar,.014,cloth,rig,'neck_01',12)
+ tube('jacket__collar',collar,.014,cloth,rig,'neck_01',12)
  from motion import author_motion
  author_motion(rig,kind,(leather,steel,trim,blade,wood,string),mesh,tube)
  if not female:

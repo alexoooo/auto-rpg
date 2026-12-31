@@ -1,6 +1,6 @@
 import { carriedAt } from "../../../core/bodies/spec/body.ts";
 import { HAND_CONFIGURATION } from "../../../core/bodies/human/hand-configurations.ts";
-import type { Clothing } from "../../../game/appearance/models.ts";
+import { showsGroup, type Clothing } from "../../../game/appearance/garments.ts";
 import type { SkinOptions, SkinView } from "./skin-view.ts";
 import type { AssetContainer } from "@babylonjs/core/assetContainer.js";
 import { sceneModel } from "./asset-cache.ts";
@@ -14,7 +14,6 @@ import { characterAssetUrl } from "./art-assets.ts";
 import type { DrawnBody, DrawnSegment } from "./drawn-body.ts";
 import { FIT_SCALE } from "../../../core/bodies/human/model.ts";
 import type { HumanModel } from "../../../core/bodies/human/rig.ts";
-import { visiblePart } from "../../../game/appearance/characters.ts";
 import { CLUB_GRIP } from "./club-grip.ts";
 import { fistTurns } from "./fist.ts";
 import { FIST, type RestBone } from "../../../core/bodies/human/fist.ts";
@@ -121,7 +120,7 @@ interface HumanSkinOptions extends SkinOptions {
 
 /**
  * Dress `built` in `skin` from `container`, which `loadSkin` loaded into `scene`, wearing
- * `clothing`; no Character Lab weapon is ever shown. `closure` says, each frame, how far each empty
+ * `clothing`: only the meshes it shows are made, and never a Character Lab weapon's. `closure` says, each frame, how far each empty
  * hand is closed into a fist, 0 relaxed to 1 closed; a hand that holds something (`BodySpec.held`)
  * is closed on its haft.
  */
@@ -130,7 +129,10 @@ export function dressBody(built: DrawnBody, { skin, container, scene, clothing, 
   const prefix = `${skin}.skin.`;
   // Materials stay the container's, which the scene owns and other bodies share: a body part never
   // disposes them.
-  const instance = container.instantiateModelsToScene((name) => prefix + name, false, { doNotInstantiate: true });
+  const instance = container.instantiateModelsToScene((name) => prefix + name, false, {
+    doNotInstantiate: true, predicate: (part: unknown) => !(part instanceof Mesh) || part.getTotalVertices() === 0
+      || showsGroup(clothing, part.name.split("__")[0]!),
+  });
   const nodes = instance.rootNodes.flatMap((root) => [root, ...root.getDescendants(false)]) as TransformNode[];
   const nameOf = (node: TransformNode) => node.name.slice(prefix.length);
 
@@ -199,24 +201,16 @@ export function dressBody(built: DrawnBody, { skin, container, scene, clothing, 
   const meshes = nodes.filter((node): node is Mesh => node instanceof Mesh && node.getTotalVertices() > 0);
   // Each bone's segment, by the bone's node: a finger's is its hand's; a bone no row carries stays with the body.
   const carriers = new Map(rows.map((row) => [row.node, row.finger ? `hand.${row.finger.hand}` : row.segment!.spec.name]));
-  // Each worn mesh is drawn apart while it is shown; one never worn, a Character Lab weapon, never is.
   const parting = meshes.filter((mesh) => mesh.skeleton).map((mesh) => ({ mesh, part: skinApart(mesh, built,
     mesh.skeleton!.bones.reduce<(string | null)[]>((by, bone) => {
       by[bone.getIndex()] = carriers.get(bone.getTransformNode() as TransformNode) ?? null;
       return by;
     }, [])) }));
-  let worn: Mesh[] = [];
-  let enabled = true;
-  const wear = (to: Clothing) => {
-    worn = meshes.filter((mesh) => visiblePart(nameOf(mesh), { ...to, weapon: "empty" }));
-    for (const mesh of meshes) mesh.setEnabled(enabled && worn.includes(mesh));
-  };
   for (const mesh of meshes) {
     mesh.isPickable = false;
     // The mesh's bounds are its bind pose's where it was authored; the body walks away from them.
     mesh.alwaysSelectAsActiveMesh = true;
   }
-  wear(clothing);
 
   const achieved = new Map<TransformNode, Matrix>();
   const relative = new Matrix();
@@ -248,11 +242,9 @@ export function dressBody(built: DrawnBody, { skin, container, scene, clothing, 
   const observer = scene.onBeforeRenderObservable.add(update);
   return {
     meshes,
-    setEnabled(to) {
-      enabled = to;
-      for (const mesh of worn) mesh.setEnabled(enabled);
+    setEnabled(enabled) {
+      for (const mesh of meshes) mesh.setEnabled(enabled);
     },
-    wear,
     dispose() {
       scene.onBeforeRenderObservable.remove(observer);
       instance.dispose();

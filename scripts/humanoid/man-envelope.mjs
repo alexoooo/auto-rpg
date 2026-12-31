@@ -4,7 +4,7 @@
  *
  * - `palm` and `fist`: the hands, as `hand-envelope.mjs` measures them, without the palm patch's
  *   centre.
- * - `foot` and `toes`: the bare foot (`bare__feet`'s vertices the foot's bones weigh most on) cut by
+ * - `foot` and `toes`: the bare foot (`feet__skin`'s vertices the foot's bones weigh most on) cut by
  *   the vertical plane through the rig's ball head square to the ball bone's horizontal direction;
  *   each piece's hull holds its side's vertices and the points where the mesh's edges cross the
  *   plane. `sole` and `pad` are their patches: the corners within `PATCH` of the piece's lowest,
@@ -87,7 +87,7 @@ async function foot(side) {
   const raw = glb(), s = SUFFIX[side], bones = new Set([`foot_${s}`, `ball_${s}`]);
   const names = raw.json.skins[0].joints.map((node) => raw.json.nodes[node].name);
   const points = [], kept = [], edges = new Set();
-  for (const mesh of raw.json.meshes.filter((m) => m.name.replace(/\.001$/, "") === "bare__feet")) {
+  for (const mesh of raw.json.meshes.filter((m) => m.name.replace(/\.001$/, "") === "feet__skin")) {
     for (const primitive of mesh.primitives) {
       const positions = accessorRows(raw, primitive.attributes.POSITION);
       const joints = accessorRows(raw, primitive.attributes.JOINTS_0), weights = accessorRows(raw, primitive.attributes.WEIGHTS_0);

@@ -63,6 +63,35 @@ async function put(folder, bytes, extension, prefix = "") {
   return uri;
 }
 
+/**
+ * Makes one mesh of the meshes of a garment, or of a body's own part, that are of one material: `<group>__<part>`, by the
+ * first of them. Each mesh is drawn by itself, for every body, light and shadow.
+ */
+function joinMeshes(document) {
+  const root = document.getRoot(), first = new Map();
+  for (const node of root.listNodes()) {
+    const mesh = node.getMesh();
+    if (!mesh || mesh.listPrimitives().length !== 1) continue;
+    const [primitive] = mesh.listPrimitives();
+    if (primitive.listTargets().length) continue;
+    const key = JSON.stringify([node.getName().split("__")[0], root.listMaterials().indexOf(primitive.getMaterial()), root.listSkins().indexOf(node.getSkin())]);
+    const into = first.get(key);
+    if (!into) { first.set(key, { primitive, node }); continue; }
+    assert.deepEqual(node.getMatrix(), into.node.getMatrix(), `${node.getName()} and ${into.node.getName()} stand in one place`);
+    const semantics = into.primitive.listSemantics(), corners = into.primitive.getAttribute("POSITION").getCount();
+    assert.deepEqual(primitive.listSemantics().sort(), [...semantics].sort(), `${node.getName()} and ${into.node.getName()} have the same data`);
+    for (const semantic of semantics) {
+      const [to, from] = [into.primitive, primitive].map(one => one.getAttribute(semantic));
+      const joined = new (to.getArray().constructor)([...to.getArray(), ...from.getArray()]);
+      into.primitive.setAttribute(semantic, to.clone().setArray(joined));
+    }
+    const [to, from] = [into.primitive, primitive].map(one => one.getIndices());
+    into.primitive.setIndices(to.clone().setArray(new Uint32Array([...to.getArray(), ...Array.from(from.getArray(), corner => corner + corners)])));
+    primitive.dispose(); mesh.dispose(); node.dispose();
+  }
+  for (const accessor of root.listAccessors()) if (accessor.listParents().every(parent => parent === root)) accessor.dispose();
+}
+
 function textureKinds(document) {
   const kinds = new Map();
   for (const material of document.getRoot().listMaterials()) {
@@ -318,6 +347,7 @@ async function character(id, { alphaCutoffs = {} }, work, folder, tools, profile
     assert.ok(material, `${id}: unknown cutout material ${name}`);
     material.setAlphaMode("MASK").setAlphaCutoff(cutoff);
   }
+  joinMeshes(document);
   const structure = { nodes: root.listNodes().map(node => [node.getName(), node.getTranslation(), node.getRotation(), node.getScale()]), meshes: root.listMeshes().map(mesh => mesh.getName()) };
   await compressTextures(document, folder, tools.ktx, profile);
   pack(document);
@@ -386,6 +416,11 @@ export async function checkAssets(folder = OUTPUT) {
     const structure = doc => ({ nodes: doc.nodes.map(node => [node.name, node.translation ?? [0, 0, 0], node.rotation ?? [0, 0, 0, 1], node.scale ?? [1, 1, 1]]), meshes: doc.meshes.map(mesh => mesh.name) });
     assert.deepEqual(structure(model), asset.structure, `${id}: rig or mesh structure changed`);
     assert.deepEqual(structure(animated), asset.structure, `${id}: animated rig changed`);
+    const groups = new Set(model.nodes.filter(node => node.mesh !== undefined).map(node => node.name.split("__")[0]));
+    const { garments } = json(join(ROOT, "assets/characters/characters.json"));
+    for (const [garment, { fits }] of Object.entries(garments)) {
+      assert.equal(groups.has(garment), fits.includes(id), `${id}: garment ${garment} has meshes where it fits, and only there`);
+    }
     for (const uri of asset.model.resources) base.add(uri);
     for (const variant of [asset.model, asset.animated]) {
       const doc = json(join(folder, variant.uri));

@@ -1,7 +1,8 @@
 import { airOf, hearTouches, type Air } from "../audio/body-sounds.ts";
 import type { SoundCue, SoundPoint } from "../audio/cues.ts";
 import type { BuiltBody } from "../../core/bodies/build/build-body.ts";
-import { wornBy, type Clothing } from "../appearance/models.ts";
+import type { Clothing } from "../appearance/garments.ts";
+import { wornBy } from "../appearance/models.ts";
 import { cellKey } from "./map.ts";
 import type { DungeonActor, DungeonRun } from "./run.ts";
 

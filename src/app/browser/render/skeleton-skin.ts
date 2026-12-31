@@ -146,7 +146,6 @@ export function dressSkeleton(built: DrawnBody, { pieces, art }: SkeletonDress, 
   return {
     meshes,
     setEnabled(enabled) { for (const mesh of meshes) mesh.setEnabled(enabled); },
-    wear() { /* The skeleton wears nothing. */ },
     dispose() {
       scene.onBeforeRenderObservable.remove(observer);
       for (const mesh of meshes) mesh.dispose(false, false);

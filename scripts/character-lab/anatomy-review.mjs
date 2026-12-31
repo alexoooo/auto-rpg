@@ -24,7 +24,7 @@ try {
   if(pose==='raised'||pose==='crouched') await page.locator('summary').click();
   await page.locator(`[data-pose=${pose}]`).click();
   if(pose==='raised'||pose==='crouched') await page.locator('summary').click();
-  await page.locator(`[data-armour=${armour}]`).click();await page.locator('#reset').click();
+  await page.selectOption('[data-slot=chest]',{index:armour?1:0});await page.locator('#reset').click();
   for(const [view,alpha] of [['front',Math.PI/2+.3],['back',-Math.PI/2+.3],['side',Math.PI+.3]]) {
    await page.evaluate(alpha=>{const l=window.__characterLab;l.camera.alpha=alpha;l.camera.radius=2.9;l.camera.target.y=1.18;l.render();},alpha);
    await page.locator('#stage').screenshot({path:`.tmp/character-lab/anatomy-${id}-${weapon}-${pose}-${armour?"plate":"cloth"}-${view}.png`});

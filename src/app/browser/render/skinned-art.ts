@@ -181,7 +181,6 @@ export function dressSkinnedArt(built: DrawnBody, art: SkinnedArt, scene: Scene)
   return {
     meshes: [mesh],
     setEnabled(enabled) { mesh.setEnabled(enabled); },
-    wear() { /* A creature wears nothing. */ },
     dispose() {
       scene.onBeforeRenderObservable.remove(observer);
       mesh.dispose(false, false);

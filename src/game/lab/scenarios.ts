@@ -1,7 +1,8 @@
 import { readViewSettings, viewSearch, type ViewSettings } from "../appearance/view.ts";
 import { appearanceFor, type Appearance } from "../appearance/appearance.ts";
 import { playHref } from "../route.ts";
-import { wornBy } from "../appearance/models.ts";
+import { clothingFault, type Clothing } from "../appearance/garments.ts";
+import { LOOKS, wornBy } from "../appearance/models.ts";
 import { HUMANOID_MODELS, modelCharacter, modelLabel, modelSpec, type BodyModel } from "../../core/bodies/models.ts";
 import { CARRIED, type Loadout } from "../../core/bodies/items/carried.ts";
 import type { GameContext } from "../context.ts";
@@ -62,14 +63,13 @@ const infoOf = (scenario: ScenarioId | null): ScenarioInfo | undefined => SCENAR
 
 export const MODELS: readonly { readonly id: BodyModel; readonly name: string }[] =
   HUMANOID_MODELS.map((id) => ({ id, name: modelLabel(id) }));
-/** The hands that hold, and the clothing worn or not, as the loadout names them. */
+/** The hands that hold, as the loadout names them. */
 export const LAB_HANDS = ["right", "left"] as const;
-export const LAB_WORN = ["boots", "armour"] as const;
 
 /**
  * **A loadout**: the body, what each hand holds, and what it wears. The body and the hands are
- * physical: they make the spec (`loadout.ts`). Boots and armour are the skin's meshes alone; the
- * core has no clothing, and the boot is in the foot's shape whatever the skin shows.
+ * physical: they make the spec (`loadout.ts`). Clothes are the skin's meshes alone; the
+ * core has none, and the boot is in the foot's shape whatever the skin shows.
  */
 /** A loadout: the model, what each hand holds, and the clothing worn. */
 export type LabLoadout = {
@@ -82,8 +82,9 @@ export type LabLoadout = {
    * (`AttributeSpec.haste`); null is the character's.
    */
   readonly haste: number | null;
+  readonly wears: Clothing;
 }
-  & Loadout & Readonly<Record<(typeof LAB_WORN)[number], boolean>>;
+  & Loadout;
 
 /**
  * The physics and control rates on offer, Hz: the game's (`PHYSICS_HZ`, which the test pins
@@ -144,7 +145,7 @@ export interface LabAddress extends LabLoadout, ViewSettings {
 
 const KEYS = [
   "groundLevel", "groundRise", "groundStart", "groundPosture", "groundDegrees", "groundImpulse", "groundFoe", "groundGusts",
-  "scenario", "model", "appearance", "right", "left", "boots", "armour", "crippled", "cut", "mind",
+  "scenario", "model", "appearance", "right", "left", "wears", "crippled", "cut", "mind",
   "hz", "view", "camera", "projection", "targets", "targetPart", "seed",
 ] as const;
 
@@ -248,6 +249,7 @@ export function createLabScenarios(context: GameContext) {
     const attributes = readAttributes(query, "body");
     const model = MODELS.find((m) => m.id === query.get("model"))?.id ?? MODELS[0].id;
     const worn = wornBy(modelCharacter(model));
+    const asked = query.get("wears")?.split(",");
     const bounded = (key: string, lo: number, hi: number, fallback: number): number => {
       const text = query.get(key);
       const value = text === null || text.trim() === "" ? NaN : Number(text);
@@ -273,8 +275,7 @@ export function createLabScenarios(context: GameContext) {
       appearance: appearanceFor(model, query.get("appearance")),
       right: CARRIED.find((h) => h === query.get("right")) ?? "empty",
       left: CARRIED.find((h) => h === query.get("left")) ?? "empty",
-      boots: flag(query.get("boots"), worn.boots),
-      armour: flag(query.get("armour"), worn.armour),
+      wears: asked && clothingFault(LOOKS[model].art, asked) === null ? asked : worn,
       steadiness: attributes.steadiness ?? null,
       haste: attributes.haste ?? null,
       crippled: modelSpec(model).wounds.limbs.find((limb) => limb.name === query.get("crippled"))?.name ?? null,
@@ -312,8 +313,7 @@ export function createLabScenarios(context: GameContext) {
     if (appearance !== "default") query.set("appearance", appearance);
     query.set("right", address.right);
     query.set("left", address.left);
-    query.set("boots", address.boots ? "1" : "0");
-    query.set("armour", address.armour ? "1" : "0");
+    if (address.wears.length > 0) query.set("wears", address.wears.join(","));
     writeAttributes(query, "body", loadoutAttributes(address));
     if (address.crippled !== null) query.set("crippled", address.crippled);
     if (address.cut !== null) query.set("cut", address.cut);

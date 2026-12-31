@@ -1,4 +1,4 @@
-import { BARE } from "../../../game/appearance/models.ts";
+import type { Clothing } from "../../../game/appearance/garments.ts";
 import type { DrawnBody } from "./drawn-body.ts";
 import type { Dresser } from "./dress.ts";
 import type { SkinOptions, SkinView } from "./skin-view.ts";
@@ -6,11 +6,23 @@ import type { SkinOptions, SkinView } from "./skin-view.ts";
 /** A body's replaceable skin, including requests whose assets are still loading. */
 export interface SkinSlot extends SkinView {
   replace(loading: Promise<Dresser>, options: SkinOptions): Promise<void>;
+  /** Draws the body anew in `clothing`: a view has only the meshes its body wears. */
+  wear(clothing: Clothing): void;
 }
 
 /** The latest request owns the skin. Visibility and clothing also apply while assets are loading. */
 export function skinSlot(built: DrawnBody, changed: () => void = () => {}): SkinSlot {
-  const state = { view: null as SkinView | null, revision: 0, disposed: false, enabled: true, clothing: BARE };
+  const state = { view: null as SkinView | null, revision: 0, disposed: false, enabled: true,
+    dress: null as Dresser | null, options: null as SkinOptions | null };
+  const draw = (): void => {
+    if (!state.dress || !state.options) return;
+    const view = state.dress(built, state.options);
+    view.setEnabled(state.enabled);
+    const previous = state.view;
+    state.view = view;
+    previous?.dispose();
+    changed();
+  };
   return {
     get meshes() { return state.view?.meshes ?? []; },
     async replace(loading, options) {
@@ -19,7 +31,7 @@ export function skinSlot(built: DrawnBody, changed: () => void = () => {}): Skin
         return;
       }
       const revision = ++state.revision;
-      state.clothing = options.clothing;
+      state.options = options;
       let dress: Dresser;
       try { dress = await loading; }
       catch (error) {
@@ -27,23 +39,21 @@ export function skinSlot(built: DrawnBody, changed: () => void = () => {}): Skin
         throw error;
       }
       if (state.disposed || state.revision !== revision) return;
-      const view = dress(built, { ...options, clothing: state.clothing });
-      view.setEnabled(state.enabled);
-      const previous = state.view;
-      state.view = view;
-      previous?.dispose();
-      changed();
+      state.dress = dress;
+      draw();
     },
     setEnabled(enabled) {
       state.enabled = enabled;
       state.view?.setEnabled(enabled);
     },
     wear(clothing) {
-      state.clothing = clothing;
-      state.view?.wear(clothing);
+      if (!state.options || state.options.clothing === clothing) return;
+      state.options = { ...state.options, clothing };
+      draw();
     },
     dispose() {
       state.disposed = true;
+      state.dress = null;
       state.revision++;
       state.view?.dispose();
       state.view = null;

@@ -1,10 +1,13 @@
 import { appearancesFor, wearsClothing } from "../../../../game/appearance/appearance.ts";
+import { garmentsFor, SLOTS, wearing, wornIn, type Slot } from "../../../../game/appearance/garments.ts";
+import { modelCharacter } from "../../../../core/bodies/models.ts";
+import { LOOKS, wornBy } from "../../../../game/appearance/models.ts";
 import { loadoutAttributes } from "../../../../game/lab/loadout.ts";
 import { attributeEditor } from "../../ui/attribute-editor.ts";
-import { LAB_HANDS, LAB_WORN, MODELS, labStaging } from "../../../../game/lab/scenarios.ts";
+import { LAB_HANDS, MODELS, labStaging } from "../../../../game/lab/scenarios.ts";
 import { labPresets, labWithMind, scenarioMind } from "../../setup.ts";
 import { CARRIED, carriedName } from "../../../../core/bodies/items/carried.ts";
-import { choice, entries, fold, following, group, menu, switches, when, type Control, type Named } from "../../ui/controls.ts";
+import { choice, fold, following, group, menu, when, type Control } from "../../ui/controls.ts";
 import { mindEditor } from "../../ui/mind-editor.ts";
 import { writeMind } from "../../setup.ts";
 import type { LabPage } from "./sections.ts";
@@ -12,10 +15,6 @@ import type { BodySpec } from "../../../../core/bodies/spec/body.ts";
 
 const HANDS: Readonly<Record<(typeof LAB_HANDS)[number], string>> = { right: "Right hand", left: "Left hand" };
 const HOLDS = CARRIED.map((value) => ({ value, name: carriedName(value) }));
-const WORN: Named<(typeof LAB_WORN)[number]> = {
-  boots: { name: "Boots" },
-  armour: { name: "Armour" },
-};
 
 /** A limb's name as a person reads it: `leg.front.left`, "Left front leg". */
 const limbName = (name: string): string => {
@@ -48,7 +47,7 @@ export function characterSection(page: LabPage): readonly Control[] {
   return [
     group("Body", [
       choice("Type", MODELS.map(({ id, name }) => ({ value: id, name })), () => page.shown.model,
-        (model) => page.load({ ...page.shown, model, appearance: "default" })),
+        (model) => page.load({ ...page.shown, model, appearance: "default", wears: wornBy(modelCharacter(model)) })),
       when(() => appearancesFor(page.shown.model).length > 1,
         following(() => page.shown.model, model => menu("Appearance", appearancesFor(model).map(row => ({ value: row.id, name: row.name })),
           () => page.shown.appearance, appearance => page.show({ ...page.shown, appearance })))),
@@ -61,10 +60,13 @@ export function characterSection(page: LabPage): readonly Control[] {
     group("Items", [
       ...LAB_HANDS.map((hand) =>
         choice(HANDS[hand], HOLDS, () => page.shown[hand], (one) => page.load({ ...page.shown, [hand]: one }))),
-      when(() => wearsClothing(page.shown.model, page.shown.appearance),
-        switches("Wears", entries(LAB_WORN, WORN), (part) => page.shown[part],
-          (part) => page.show({ ...page.shown, [part]: !page.shown[part] }))),
     ]),
+    when(() => wearsClothing(page.shown.model, page.shown.appearance),
+      following(() => page.shown.model, model => group("Clothes", (Object.keys(SLOTS) as Slot[]).flatMap((slot) => {
+        const garments = garmentsFor(LOOKS[model].art, slot);
+        return garments.length === 0 ? [] : [menu(SLOTS[slot], garments, () => wornIn(page.shown.wears, slot),
+          (garment) => page.show({ ...page.shown, wears: wearing(page.shown.wears, slot, garment) }))];
+      })))),
     group("Mind", [
       following(() => page.spec, spec => {
         const presets = labPresets(spec, page.shown.scenario, page.shown);

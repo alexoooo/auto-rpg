@@ -115,7 +115,6 @@ export function dressRobot(built: DrawnBody, scene: Scene, appearance: Robot, op
   return {
     meshes,
     setEnabled(enabled) { for (const mesh of meshes) mesh.setEnabled(enabled); },
-    wear() { /* Shell panels are the appearance; human clothing does not cover them. */ },
     dispose() {
       scene.onBeforeRenderObservable.remove(observer);
       for (const mesh of meshes) mesh.dispose(false, false);

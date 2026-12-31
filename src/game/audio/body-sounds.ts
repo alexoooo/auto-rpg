@@ -4,7 +4,7 @@ import { lowsOf } from "../../control/ground.ts";
 import { centreOfToRef, turnOfToRef } from "../../core/bodies/read-motion.ts";
 import { watchTouches, type Touch, type TouchWatch } from "../../combat/touches.ts";
 import type { World } from "../../core/world/world.ts";
-import type { Clothing } from "../appearance/models.ts";
+import { heardAs, type Clothing } from "../appearance/garments.ts";
 import { standsOn, type Substance } from "../../core/bodies/spec/body.ts";
 import { impactCue, soundsOf, substanceOf, swishStrength, type SoundCue, type SoundKind, type SoundPoint } from "./cues.ts";
 
@@ -34,7 +34,7 @@ interface Heard {
 
 /** What a body's foot sounds of on the ground. */
 function footOf({ built, wears }: Heard): SoundKind {
-  if (wears.boots) return "boot";
+  if (heardAs(wears, "boot")) return "boot";
   return built.spec.substance === "bone" ? "boneFoot" : "paw";
 }
 
@@ -62,7 +62,7 @@ export function hearTouches<B extends Heard>(
     const sounds = !on && feet.get(of.body)!.has(of.segment.spec.name)
       ? [footOf(of.body)]
       : soundsOf(substanceOf(built, of.segment), on ? substanceOf(on.body.built, on.segment) : "stone");
-    const armoured = of.body.wears.armour || (on !== null && on.body.wears.armour);
+    const armoured = heardAs(of.body.wears, "armour") || (on !== null && heardAs(on.body.wears, "armour"));
     return armoured ? [...sounds, "armour"] : sounds;
   };
   const watch: TouchWatch<B> = watchTouches(world, [...place.keys()], {

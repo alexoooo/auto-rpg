@@ -610,7 +610,7 @@ async function character(id) {
           if (crossed) crossings++;
           hash.update(written([crossed, skull.lastTriangle]));
         }
-        const body = surfaceIndex([mesh("base__jacket"), mesh("base__trousers"), head], cache);
+        const body = surfaceIndex([mesh("jacket__cloth"), mesh("trousers__cloth"), head], cache);
         for (const [from, to] of SPANS) for (const shift of [Vector3.Zero(), CLEAR]) {
           const crossed = body.intersects(point(from).add(shift), point(to).add(shift));
           probes++;

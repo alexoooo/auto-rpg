@@ -7,7 +7,7 @@ import type { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGener
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
-import type { Clothing } from "../../../game/appearance/models.ts";
+import type { Clothing } from "../../../game/appearance/garments.ts";
 import type { ViewMode } from "../../../game/appearance/view.ts";
 import type { ArenaSeat as Side } from "../../../game/arena/seat.ts";
 import type { DuelCard } from "../../worker/duel-stage.ts";

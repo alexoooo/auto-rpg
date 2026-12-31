@@ -20,7 +20,8 @@ import { puppetBody, type Puppet } from "./puppet.ts";
 import { handsOf } from "./strike-hands.ts";
 import { dresserFor } from "./dress.ts";
 import { appearanceFor, type Appearance } from "../../../game/appearance/appearance.ts";
-import { wornBy, type Clothing } from "../../../game/appearance/models.ts";
+import type { Clothing } from "../../../game/appearance/garments.ts";
+import { wornBy } from "../../../game/appearance/models.ts";
 import { skinSlot, type SkinSlot } from "./skin-slot.ts";
 import { publicAssetUrl } from "../asset-url.ts";
 

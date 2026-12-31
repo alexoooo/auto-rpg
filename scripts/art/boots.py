@@ -5,7 +5,7 @@ import bpy
 def fit_toes(rig):
     # The boot's toe encloses the bare foot. Stretch only its toe box beyond the ball;
     # the ankle, cuff and heel retain their authored fit and skin weights.
-    bare = bpy.data.objects['bare__feet']
+    bare = bpy.data.objects['feet__skin']
     for side in ('l', 'r'):
         boot = bpy.data.objects['boots__' + side]
         sign = 1 if rig.data.bones['foot_' + side].head_local.x > 0 else -1

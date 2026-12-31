@@ -30,8 +30,8 @@ import { writeData } from "../data-file.mjs";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 export const ENVELOPE_MESHES = Object.freeze([
-  "base__skin", "bare__feet", "base__jacket", "base__jacket_seam0", "base__jacket_seam1",
-  "base__jacket_seam2", "base__jacket_seam3", "base__trousers", "base__belt", "base__collar",
+  "base__skin", "feet__skin", "jacket__cloth", "jacket__cloth_seam0", "jacket__cloth_seam1",
+  "jacket__cloth_seam2", "jacket__cloth_seam3", "trousers__cloth", "belt__strap", "jacket__collar",
   "boots__l", "boots__r", "boots__cuff_l", "boots__cuff_r",
 ]);
 

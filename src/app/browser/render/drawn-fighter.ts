@@ -3,7 +3,7 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
-import type { Clothing } from "../../../game/appearance/models.ts";
+import type { Clothing } from "../../../game/appearance/garments.ts";
 import type { ViewMode } from "../../../game/appearance/view.ts";
 import { bodyBetween, posePuppet, type Between } from "../worker/client.ts";
 import { drawBody, drawCarried, type BodyShapes } from "./body-shapes.ts";
