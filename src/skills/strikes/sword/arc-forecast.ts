@@ -10,7 +10,7 @@ import { crossings, type Crossing } from "../../perception/sweep.ts";
 import { MIDDLE, POINTS, swingOf, type CutPath, type Footing, type KnownSwing } from "./cut-path.ts";
 
 /** How many places to stand a swing is tried from. */
-const STANDS = 8;
+const STANDS = 14;
 
 /** The share of the most its edge could do from any of them that a place must give to be stood at, the furthest that does. */
 const STOOD = .9;
@@ -19,7 +19,7 @@ const STOOD = .9;
 const THROWN = .6;
 
 /** How far off its place a body may stand, m, and off the way it faces there, rad. */
-const NEAR = .1;
+const NEAR = .06;
 const FACING = .3;
 
 /** What a swing would do: the energy its edge would put in, J, and the first it cuts, where it puts most. */
@@ -32,7 +32,8 @@ interface Work {
  * **What a swing does to all it goes through**, by the energy its edge puts into it, whatever part that is: each part it crosses
  * takes its blow's (`impactEnergy`), and leaves the blade as much slower as the two masses say, whether the edge met it or
  * something blunt did. So a held-out hand is little and hardly stops it, and a trunk behind it is much and does. It stands where its
- * edge would do about the most it could, and is thrown from where it would do near that.
+ * edge would do about the most it could, the furthest off there is, so that the end of the blade is what cuts; and is thrown from
+ * where it would do near that and no nearer.
  */
 export function arcForecast(spec: BodySpec, hand: Side, swing: KnownSwing): CutPath {
   const { path, through, winds, cutSeconds, pace } = swing;
@@ -84,7 +85,7 @@ export function arcForecast(spec: BodySpec, hand: Side, swing: KnownSwing): CutP
       });
       const most = Math.max(...stands.map(({ energy }) => energy));
       if (most === 0 && here.energy === 0) return { kind: "beyond", reason: "its path cuts nothing there" };
-      const stand = stands.find(({ energy }) => energy >= STOOD * most) !;
+      const stand = stands.find(({ energy }) => energy >= STOOD * most)!;
       const [ahead, across] = [stand.off * cos(aside), stand.off * sin(aside)];
       const { hit } = here.energy >= THROWN * most ? here : stand;
       const window: Window = {
@@ -92,6 +93,9 @@ export function arcForecast(spec: BodySpec, hand: Side, swing: KnownSwing): CutP
         along: [ahead - NEAR, ahead + NEAR], across: [across - NEAR, across + NEAR], facing: FACING, speed: pace,
         ...(hit ? { strike: { segment: hit.segment, seconds, closing: hit.closing } } : {}),
       };
+      // Nearer than its place it would go in deeper than the arm can pull it out of.
+      const near = most > 0 && hypot(foe.centre.x - position.x, foe.centre.z - position.z) < stand.off - NEAR;
+      if (near) return { kind: "position", window, reason: "too near" };
       if (here.energy < THROWN * most) return { kind: "position", window, reason: "would cut more from there" };
       return hypot(velocity.x, velocity.z) <= pace ? { kind: "ready", window } : { kind: "position", window, reason: "fast" };
     },
