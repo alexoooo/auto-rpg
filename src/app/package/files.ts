@@ -1,4 +1,4 @@
-import type { PackageProgram } from "../../minds/package/format.ts";
+import { FORMAT, type Package, type PackageAbout, type PackageProgram } from "../../minds/package/format.ts";
 import { sha256Text } from "../../evaluation/sha256.ts";
 
 /**
@@ -15,6 +15,27 @@ const node = (globalThis as { readonly process?: { getBuiltinModule?(id: string)
 /** The name of the AI whose file is `text`: the first 16 digits of the SHA-256 of its bytes. */
 export const packageName = (text: string): string => sha256Text(text).slice(0, 16);
 
+/** How an AI's file begins: its first line is a comment, which holds what it says it is (`PackageAbout`). */
+const FIRST = "// ";
+
+/** An AI's file: `about` in its first line, then `script`, which returns its answers (`PackageProgram`) or a promise of them. */
+export const packageFile = (about: PackageAbout, script: string): string => `${FIRST}${JSON.stringify(about)}\n${script}`;
+
+/** What the AI's file `text` says it is, of which nothing is run; null where it is no AI's file. */
+export function aboutOf(text: string): PackageAbout | null {
+  if (!text.startsWith(FIRST)) return null;
+  try {
+    const about = JSON.parse(text.slice(FIRST.length, text.indexOf("\n"))) as PackageAbout | null;
+    return typeof about?.format === "number" && typeof about.name === "string" && Array.isArray(about.bodies) ? about : null;
+  } catch { return null; }
+}
+
+/** What stands for the script of a file made for another format, which is not run. */
+const otherFormat = (format: number): PackageProgram => {
+  const refused = `it was made for ${format < FORMAT ? "an older" : "a newer"} version of the game`;
+  return { check: () => ({ refused }), start() { throw new Error(refused); } };
+};
+
 /** The text of the AI's file called `file`; null where it is not here. */
 export async function packageText(file: string): Promise<string | null> {
   const files = node?.getBuiltinModule?.("node:fs/promises") as { readFile(path: URL, encoding: "utf8"): Promise<string> } | undefined;
@@ -24,18 +45,19 @@ export async function packageText(file: string): Promise<string | null> {
 }
 
 /**
- * **The AI whose file, called `file`, is `text`**: the text is one script that returns it, run with the game's own rights. Refused
- * where the bytes are not what the name says, so a name means one AI for good.
+ * **The AI whose file, called `file`, is `text`**: its script is run with the game's own rights. Refused where the bytes are
+ * not what the name says, so a name means one AI for good.
  */
-export async function runPackage(file: string, text: string): Promise<PackageProgram> {
+export async function runPackage(file: string, text: string): Promise<Package> {
   if (packageName(text) !== file) throw new Error(`the AI's file ${file} holds another: its bytes are not what its name says`);
-  const program = await (new Function(text) as () => PackageProgram | Promise<PackageProgram>)();
-  if (typeof program?.about?.format !== "number") throw new Error(`the file ${file} is no AI of this game`);
-  return program;
+  const about = aboutOf(text);
+  if (!about) throw new Error(`the file ${file} is no AI of this game`);
+  if (about.format !== FORMAT) return { about, program: otherFormat(about.format) };
+  return { about, program: await (new Function(text) as () => PackageProgram | Promise<PackageProgram>)() };
 }
 
 /** The AI called `file`, read and run (`Catalog.loadData`). */
-export async function loadPackage(file: string): Promise<PackageProgram> {
+export async function loadPackage(file: string): Promise<Package> {
   const text = await packageText(file);
   if (text === null) throw new Error(`the AI ${file} is not here: add its file`);
   return runPackage(file, text);

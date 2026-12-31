@@ -10,13 +10,13 @@ import { MIND_APART, type At } from "../seat/apart.ts";
 import { commandReader, type CommandReader } from "../seat/mirror-channel.ts";
 import { described, describedRules } from "./described.ts";
 import {
-  FORMAT, type Met, type PackageCheck, type PackageFighter, type PackageProgram, type PackageSays, type PackageSettings,
+  type Met, type PackageCheck, type Package, type PackageFighter, type PackageProgram, type PackageSays, type PackageSettings,
 } from "./format.ts";
 
 declare module "../../core/data/store.ts" {
   interface DataOf {
     /** Each AI's file, by its name: `package@<file>`. */
-    readonly package: PackageProgram;
+    readonly package: Package;
   }
 }
 
@@ -35,16 +35,14 @@ export const PACKAGE = "package";
 export const packageKey = (file: string): `package@${string}` => `package@${file}`;
 
 /** The AI whose file is called `file`, where it is loaded; null where it is not. */
-export const packageOf = (file: string): PackageProgram | null => loadedData<"package">(packageKey(file));
+export const packageOf = (file: string): Package | null => loadedData<"package">(packageKey(file));
 
 /** Whether the AI `config` names can play a body of `spec`, as the AI says (`PackageProgram.check`), or why there is nothing to ask. */
 export function packageCheck(spec: BodySpec, { file, settings }: PackageConfig): PackageCheck {
   if (file === "") return { refused: "no AI is chosen" };
-  const program = packageOf(file);
-  if (!program) return { refused: `the AI ${file} is not here: add its file` };
-  const { format } = program.about;
-  if (format !== FORMAT) return { refused: `it was made for ${format < FORMAT ? "an older" : "a newer"} version of the game` };
-  return program.check(described(spec), settings);
+  const found = packageOf(file);
+  if (!found) return { refused: `the AI ${file} is not here: add its file` };
+  return found.program.check(described(spec), settings);
 }
 
 /** What `says` leaves out is what a Mind that says nothing of it reports. */
@@ -158,11 +156,11 @@ export const PACKAGE_MIND: Controller = controller<PackageConfig>({
   },
   obeys: ({ file }) => packageOf(file)?.about.obeys ?? false,
   create(host, { file, settings }): MindSurface {
-    const program = packageOf(file);
-    if (!program) throw new Error(`the AI ${file} is not loaded`);
+    const found = packageOf(file);
+    if (!found) throw new Error(`the AI ${file} is not loaded`);
     if (host.experiment) throw new Error("an experiment sets a Mind's command layers, and an AI from a file has its own");
     const { mind } = host.take((_own, numbers): MindHandle<PackageMind> => {
-      const made = new PackageMind(host, numbers, program, settings);
+      const made = new PackageMind(host, numbers, found.program, settings);
       return { mind: made, name: PACKAGE, holder: () => made.said.holder ?? PACKAGE, dispose: () => made.end() };
     });
     return { state: MIND_APART, report: reportOf(() => mind.said) };

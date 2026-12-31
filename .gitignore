@@ -21,6 +21,10 @@ public/assets/generated/
 # The fight record: a bout a row, by matchup (research/minds/record.mjs). `npm run clean` leaves it.
 .cache/record/
 
+# AIs as files of their own, by the digits of their bytes (scripts/pack-ai.mjs), until they are deleted by hand.
+# `npm run clean` leaves them.
+.cache/packages/
+
 # The hub's record, its facts and their bouts (hub/record.mjs): one hub's own. `npm run clean` leaves it.
 .cache/hub/
 

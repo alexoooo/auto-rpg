@@ -148,8 +148,8 @@ interface SeatHost {
    * (`decide`).
    */
   handle(seat: number, ask: SeatAsk, channel: MirrorChannel): void;
-  /** Carry out seat `seat`'s last step's decision, where it is still to come. */
-  decide(seat: number): void;
+  /** Carry out seat `seat`'s last step's decision, where it is still to come, under `orders` where they are given only now. */
+  decide(seat: number, orders?: Orders | null): void;
   /** What seat `seat`'s mind says as it stands, its menu aside: as it is made, and as each answer leaves it (`SeatSays`). */
   says(seat: number): SeatSays<ReportNow>;
   /** Seat `seat`'s menu as its last ask for it found it, its last step's decision carried out first. */
@@ -215,7 +215,11 @@ export function seatHost(catalogs: Readonly<Record<string, Catalog>>): SeatHost 
     think(seated.mind, seated.mirror);
   };
   return {
-    decide: (seat) => decide(seats.get(seat)),
+    decide(seat, orders) {
+      const seated = seats.get(seat);
+      if (seated && orders !== undefined) seated.orders.now = orders;
+      decide(seated);
+    },
     handle(seat, ask, channel) {
       decide(seats.get(seat));
       switch (ask.kind) {

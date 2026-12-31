@@ -27,7 +27,7 @@ export type PackageBody = Omit<BodySpec, "skills">;
 /** What a player set of an AI, by each setting's id: only what differs from what the AI starts at. */
 export type PackageSettings = Readonly<Record<string, boolean | number | string>>;
 
-/** **What a file says it is**, which its first line holds too, so that a list of files runs none of them. */
+/** **What a file says it is**, in its first line, so that a list of files runs none of them. */
 export interface PackageAbout {
   readonly format: number;
   readonly name: string;
@@ -96,9 +96,14 @@ export interface PackageFighter {
   says(): PackageSays;
 }
 
-/** **An AI, as its file gives it.** */
+/** **An AI, as its file's script gives it.** */
 export interface PackageProgram {
-  readonly about: PackageAbout;
   check(body: PackageBody, settings: PackageSettings): PackageCheck;
   start(given: PackageStart): PackageFighter;
+}
+
+/** **An AI's file, read**: what it says it is, and its script's answers. */
+export interface Package {
+  readonly about: PackageAbout;
+  readonly program: PackageProgram;
 }
