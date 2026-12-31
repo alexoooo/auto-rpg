@@ -7,7 +7,7 @@ import { deepFreeze } from "../../../core/state.ts";
 import { validPressureModel } from "./exchange/pressure-model.ts";
 import { validObservedPressure } from "./exchange/observed.ts";
 import { type DownBy, ProfileExchange } from "./exchange/profile.ts";
-import { BY_HAND, FACED, UNFAMILIAR } from "./by-hand.ts";
+import { BY_HAND, UNFAMILIAR } from "./by-hand.ts";
 import { atExit, ownSteps, predicted, type OutcomeModel } from "../../../skills/framework/outcomes.ts";
 import { validPredictors } from "../../../skills/framework/predictor/predictor.ts";
 import { choice, optionalChoice } from "../../../parts/fields.ts";
@@ -30,8 +30,7 @@ import { STRIKE_OUTCOMES, strikeOutcomes, validStrikeOutcome } from "./strike-ou
  * priced by its skill's predictor (the default), or by one model of all it brought from the stance it started in
  * (`measured`, `strikeOutcomes`), where they are fitted for its skill, body and foe. A second down
  * costs what its posture's rate says (the default), or what the foe's pressure takes from a body
- * standing where it lies (`pressure`, `downCost`). A strike nothing measured is guessed to meet the
- * foe blunt (the default) or with what it strikes with, its edge or its point (`faced`, `guessedBlow`).
+ * standing where it lies (`pressure`, `downCost`).
  */
 interface MeasuredConfig {
   readonly kind: "measured";
@@ -43,7 +42,6 @@ interface MeasuredConfig {
   readonly walkArrivalTime?: "measured";
   readonly strikeOutcomes?: "measured";
   readonly downCost?: Exclude<DownBy, "posture">;
-  readonly guessedBlow?: "faced";
 }
 
 const DEFAULT_PRESSURE = "observed";
@@ -76,7 +74,7 @@ export const MEASURED_PREDICTIONS = deepFreeze<PredictionsPart<MeasuredConfig>>(
   role: "predictions", label: "Measured, by hand where nothing is", slots: [], defaults: { kind: "measured" },
   keys: {
     kind: true, pressure: true, walkStart: true, round: true, sways: true, strikesTo: true, walkArrivalTime: true,
-    strikeOutcomes: true, downCost: true, guessedBlow: true,
+    strikeOutcomes: true, downCost: true,
   },
   fields: [
     choice<MeasuredConfig, "pressure">(
@@ -112,10 +110,6 @@ export const MEASURED_PREDICTIONS = deepFreeze<PredictionsPart<MeasuredConfig>>(
       "downCost", "A second down costs", "What its posture did",
       () => [["pressure", "The foe's pressure where it lies"]],
     ),
-    optionalChoice<MeasuredConfig, "guessedBlow">(
-      "guessedBlow", "A strike not measured is priced", "As a blunt blow",
-      () => [["faced", "By its edge or its point"]],
-    ),
   ],
   fits: anyBody,
   faults: () => [],
@@ -139,7 +133,7 @@ export const MEASURED_PREDICTIONS = deepFreeze<PredictionsPart<MeasuredConfig>>(
       walkArrivalTime: config.walkArrivalTime === "measured"
         ? measured("walk-arrival-time", validWalkArrivalTime, walkArrivalTime, body, data) : null,
       strikeOutcomes: config.strikeOutcomes === "measured" ? strikeOutcomes(strikeFits(body, data), body) : null,
-      guesses: config.guessedBlow === "faced" ? FACED : BY_HAND,
+      guesses: BY_HAND,
     };
   },
 });
