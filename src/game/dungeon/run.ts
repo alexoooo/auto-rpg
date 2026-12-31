@@ -152,6 +152,8 @@ export interface DungeonActor {
   readonly lies: boolean;
   /** Whether it is seen for what it is; one that lies among the dead is taken for one of them until it is stirred. */
   readonly known: boolean;
+  /** Whether others go through it (`BodySense.passable`): dead, its fall ended, in a level where they do. */
+  readonly passable: boolean;
   /** The run's clock when it was first found out of the fight, s; null while it is in it. */
   outAt: number | null;
   /** Its pool's bar: 1 whole, 0 spent. */
@@ -182,16 +184,16 @@ export const WAKE_METRES = 16;
  * `company` and `clear`) keeps a body on the line from being fixed and let go by turns.
  */
 export const LEVELS: LevelRule = Object.freeze({
-  wake: WAKE_METRES, rest: 18, company: 4, clear: 5, pause: 0, settle: 10,
+  wake: WAKE_METRES, rest: 18, company: 4, clear: 5, beside: 4, apart: 5, pause: 0, settle: 10,
 });
 /**
  * The same in a level that says who waits at each spawn (`DungeonMap.posts`): a foe is held at his post, in
  * sight or out of it, until his Commander calls him away or one of the party is near enough to strike him, and again once he is back and
  * at rest. A friend lets him go only by coming near enough to run into him. One who lies at his post is fixed
- * sooner, and so are the dead, whom others go through once they have fallen (`BodySense.passable`).
+ * sooner, and so are the dead. Where others go through them (`DungeonMap.passable`), nobody near lets them go again.
  */
 const POSTED_LEVELS: LevelRule = Object.freeze({
-  wake: 2.5, rest: 3.5, company: 1.2, clear: 1.8, pause: 2, settle: 3,
+  wake: 2.5, rest: 3.5, company: 1.2, clear: 1.8, beside: 2.5, apart: 3.5, pause: 2, settle: 3,
 });
 /**
  * How much farther than the levels' lines that let a fixed enemy go (`LevelRule.wake`, `company`)
@@ -480,6 +482,7 @@ export class DungeonRun {
         get fixed() { return this.fighter?.body.level === "fixed"; },
         get lies() { return memory.laid !== null && this.alive; },
         get known() { return !this.lies || lying!.known; },
+        get passable() { return memory.passable; },
         get vitality() { return this.fighter?.pool.bar() ?? 1; },
         get target() {
           const id = this.fighter?.minded.report?.focus ?? null;
@@ -647,14 +650,14 @@ export class DungeonRun {
       actor.outAt = this.clock;
       actor.fighter.body.assist.withdraw();
     }
-    if (this.map.posts) this.pass();
+    if (this.map.passable) this.pass();
     const { actors, asks } = this.asks();
     levelsOf(asks, this.rule).forEach((level, i) => actors[i]!.fighter!.body.setLevel(level));
   }
 
   /**
-   * Let everybody through each of the dead whose fall has ended. A small level's fights are fought where the dead lie, and one who
-   * falls among them does not get to his feet: he comes up standing on them, and falls again.
+   * Let everybody through each of the dead whose fall has ended. One who falls among solid ones does not get to his feet: he comes
+   * up standing on them, and falls again.
    */
   private pass(): void {
     for (const actor of this.actors) {

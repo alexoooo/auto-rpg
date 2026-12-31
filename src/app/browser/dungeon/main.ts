@@ -243,7 +243,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       party: null,
       roster: null,
       selectedScenario: "generated",
-      selectedChoices: { layout: "cut", dead: 0 },
+      selectedChoices: { layout: "cut", dead: 0, passable: true },
       stock: [],
       haul: null,
       next: null,
@@ -536,6 +536,10 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     stillShown();
     await warmScene(scene, page.signal);
     stillShown();
+    const putBack = run.rehearse();
+    await warmScene(scene, page.signal);
+    stillShown();
+    putBack();
     page.freshFrame = true;
     setPaused(page, false);
     /** From a console: `step(n)` takes `n` steps in the worker, then draws the newest, as a hidden tab needs. */

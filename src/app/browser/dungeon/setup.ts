@@ -75,13 +75,15 @@ function dungeonSetup(context: ScreenContext): DungeonSetup {
   quality.value = setupQuery.get("quality") === "reduced" ? "reduced" : "high";
   const dead = need<HTMLSelectElement>("dungeon-dead");
   dead.value = setupQuery.get("dead") === "2" ? "2" : "0";
+  const bodies = need<HTMLSelectElement>("dungeon-bodies");
+  bodies.value = setupQuery.get("bodies") === "solid" ? "solid" : "fade";
   const linkedLayout = setupQuery.get("layout");
   layout.value = linkedLayout !== null && Object.hasOwn(LAYOUTS, linkedLayout) ? linkedLayout : "cut";
   const scenario = (): DungeonScenario => scenarioNamed(choice(scenes))!;
   const showLevelFields = () => {
     const { crypt, layouts } = SCENARIOS[scenario()];
     quality.parentElement!.hidden = !crypt;
-    for (const field of [layout, dead]) field.parentElement!.hidden = !layouts;
+    for (const field of [layout, dead, bodies]) field.parentElement!.hidden = !layouts;
   };
   showLevelFields();
   const roster = need("run-players");
@@ -144,6 +146,7 @@ function dungeonSetup(context: ScreenContext): DungeonSetup {
       quality: crypt ? quality.value : null,
       layout: layouts ? layout.value : null,
       dead: layouts && dead.value !== "0" ? dead.value : null,
+      bodies: layouts && bodies.value !== "fade" ? bodies.value : null,
     };
     for (const [key, value] of Object.entries(written)) {
       if (value === null) searchParams.delete(key);
@@ -161,7 +164,7 @@ function dungeonSetup(context: ScreenContext): DungeonSetup {
   });
   return {
     seedInput, get players() { return players; }, get scenario() { return scenario(); },
-    get choices() { return { layout: layout.value as LayoutName, dead: Number(dead.value) }; },
+    get choices() { return { layout: layout.value as LayoutName, dead: Number(dead.value), passable: bodies.value === "fade" }; },
     writeLevel, quality, partyCommander, enemyCommander, writeCommanders,
   };
 }

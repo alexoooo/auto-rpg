@@ -6,7 +6,7 @@ import type { Verdict } from "./fight.ts";
 const AFTERMATH_SECONDS = 3;
 /** Defeated bodies stay loose throughout the aftermath; survivors retain their own control. */
 const AFTERMATH_LEVELS = Object.freeze({
-  wake: 0, rest: 0, company: 0, clear: 0, pause: 0, settle: AFTERMATH_SECONDS,
+  wake: 0, rest: 0, company: 0, clear: 0, beside: 0, apart: 0, pause: 0, settle: AFTERMATH_SECONDS,
 });
 
 /**

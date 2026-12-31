@@ -109,16 +109,19 @@ function inhabited(shell: Shell, seed: number, events: ReadonlySet<EventName>, d
 }
 
 /** **The Robbed Crypt of `seed`** in the style `layout`: a building furnished, a camp in it, those who wait, and `dead` who lie among
- * its tombs and get up, or as many as there is floor for. Buildings are drawn
+ * its tombs and get up, or as many as there is floor for; `passable` says whether one walks through those who fall. Buildings are drawn
  * until one is sound and has a place for all of that, `TRIES` at the most. */
-export function generateRobbedCrypt(seed: number, layout: LayoutName, dead: number): CryptRoomPlan | Refused {
+export function generateRobbedCrypt(seed: number, layout: LayoutName, dead: number, passable = true): CryptRoomPlan | Refused {
   const pick = pickOf(seed);
   const events = eventsOf(pickOf((seed ^ EVENT_SALT) >>> 0));
   let why = "";
   for (let tries = 0; tries < TRIES; tries++) {
     const shell = shellOf(LAYOUTS[layout](pick), events, pick);
     const one = isRefused(shell) ? shell : sound(shell) ?? inhabited(shell, seed, events, dead);
-    if (!isRefused(one)) return one;
+    if (!isRefused(one)) {
+      one.map.passable = passable;
+      return one;
+    }
     why = one.refused;
   }
   return { refused: `Robbed Crypt ${seed}, ${layout}: ${why}` };

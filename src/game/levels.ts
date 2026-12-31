@@ -44,6 +44,12 @@ export interface LevelRule {
    */
   readonly company: number;
   readonly clear: number;
+  /**
+   * The same two where the fixed body lies out of the fight, m. It is as long as a body, and one that falls beside it has its limbs
+   * against it from farther off: under a body that does not give he cannot get up. Not asked of one that others go through.
+   */
+  readonly beside: number;
+  readonly apart: number;
   /** How long a body in the fight stands waiting before it may be fixed, s: long enough to come to rest, where it may be seen. */
   readonly pause: number;
   /**
@@ -85,8 +91,9 @@ export function levelsOf(bodies: readonly LevelAsk[], rule: LevelRule): BodyLeve
     const fixed = body.level === "fixed";
     const idle = fighting ? body.waited !== null && (fixed || body.waited >= rule.pause)
       : body.out! >= (body.passable ? 2 : 1) * rule.settle;
+    const [nearer, farther] = fighting ? [rule.company, rule.clear] : [rule.beside, rule.apart];
     const nearby = !body.passable
-      && near(body.at, body.side, fighting, body, bodies, fixed ? rule.company : rule.clear, fixed ? rule.wake : rule.rest);
+      && near(body.at, body.side, fighting, body, bodies, fixed ? nearer : farther, fixed ? rule.wake : rule.rest);
     return idle && !nearby ? "fixed" : fighting ? "full" : "limp";
   });
 }

@@ -16,6 +16,7 @@ import { CAMERA_PITCH } from "../../../game/dungeon/bearing.ts";
 import type { PlayerLead } from "../../../game/player-input.ts";
 import { cellKey, distance, pastGate, type DungeonMap, type Point } from "../../../game/dungeon/map.ts";
 import { actorName, HERO_ID, type PreparedDungeonCharacters, type RunStatus } from "../../../game/dungeon/run.ts";
+import { FadedBodies } from "../render/faded.ts";
 import { idleOf, type Idle } from "./idle.ts";
 import type { DungeonSurfaces } from "./stone.ts";
 import { buildDungeonWorld, type DungeonWorld } from "./world.ts";
@@ -41,6 +42,8 @@ export interface ViewActor {
   drawn: DrawnFighter | null;
   /** Lays on it, once posed, the small movements of one who stands held (`idleOf`). */
   idle: Idle | null;
+  /** When it was first drawn as one that others go through (`FadedBodies`), s on the frames' clock; null before that. */
+  fadedAt: number | null;
   /** What is drawn of it, shown while it is in sight, and picked to select or lock it. */
   meshes: readonly AbstractMesh[];
   /** Whether it stands in the fight, as far as anybody knows: one taken for dead does not. */
@@ -108,6 +111,7 @@ export class RunView {
   private readonly shade: ContactShade;
   private readonly dresser: (card: CryptCard) => Dresser;
   private readonly flashes: DamageFlashes;
+  private readonly faded = new FadedBodies();
   private readonly bars: LifeBars;
 
   /**
@@ -145,6 +149,7 @@ export class RunView {
           fixed: false,
           lies: false,
           known: true,
+          passable: false,
           vitality: 1,
           feet: { x: 0, z: 0 },
           target: null,
@@ -152,7 +157,7 @@ export class RunView {
           forced: false,
           route: null,
         },
-        drawn: null, idle: null, meshes: [],
+        drawn: null, idle: null, fadedAt: null, meshes: [],
         get alive() { return this.news.alive && this.news.known; },
         get vitality() { return this.news.vitality; },
         feet() {
@@ -209,6 +214,7 @@ export class RunView {
       });
       actor.idle = idleOf(actor.drawn.puppet, k);
       actor.meshes = actor.drawn.meshes;
+      if (this.map.passable) this.faded.prepare(actor.meshes);
       this.built(actor);
     });
   }
@@ -223,7 +229,13 @@ export class RunView {
       const between = unbuilt(at.from, actor.offset) || unbuilt(at.to, actor.offset) ? { from: newest, to: newest, share: 1 } : at;
       actor.drawn.pose(between);
       actor.idle?.(actor.alive && actor.news.fixed && !actor.news.lies, time);
+      if (actor.news.passable) this.faded.show(actor.meshes, time - (actor.fadedAt ??= time));
     }
+  }
+
+  /** Draws every body as one that others go through, where they will, until the answer puts them back (`FadedBodies.rehearse`). */
+  rehearse(): () => void {
+    return this.faded.rehearse(this.map.passable ? this.actors.flatMap(({ meshes }) => meshes) : []);
   }
 
   /** Run the world in real time, the lead as it stands sent first, or hold it; told only where it changes. */
@@ -325,6 +337,7 @@ export class RunView {
     this.flashes.dispose();
     this.bars.dispose();
     for (const actor of this.actors) actor.drawn?.dispose();
+    this.faded.dispose();
     this.level.dispose();
   }
 }

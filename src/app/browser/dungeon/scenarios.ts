@@ -21,10 +21,14 @@ interface MadeLevel {
   readonly plan: CryptRoomPlan | null;
 }
 
-/** What a person chooses of a level that can be laid out in one style or another: which, and how many lie in it as dead and get up. */
+/**
+ * What a person chooses of a level that can be laid out in one style or another: which, how many lie in it as dead and get up, and
+ * whether one walks through those who fall (`DungeonMap.passable`).
+ */
 export interface LevelChoices {
   readonly layout: LayoutName;
   readonly dead: number;
+  readonly passable: boolean;
 }
 
 /** **A level the start panel offers** (`SCENARIOS`). */
@@ -36,7 +40,7 @@ interface Scenario {
   readonly layouts: boolean;
   /** Its opening vertical half-span, m, set by eye: one that is not fitted whole is followed at the scale of a room. */
   readonly zoom: number;
-  make(seed: number, { layout, dead }: LevelChoices): MadeLevel | Refused;
+  make(seed: number, choices: LevelChoices): MadeLevel | Refused;
 }
 
 const planned = (plan: CryptRoomPlan | Refused): MadeLevel | Refused => isRefused(plan) ? plan : { map: plan.map, plan };
@@ -57,7 +61,7 @@ export const SCENARIOS = Object.freeze({
   "random-crypt": { terms: EXPEDITION, crypt: true, layouts: false, zoom: 5.2, make: (seed) => planned(generateCryptDungeon(seed)) },
   "robbed-crypt": {
     terms: Object.freeze({ battle: ROBBED_BATTLE, waiting: ["bandit", modelCharacter("skeleton")] }), crypt: true, layouts: true,
-    zoom: 5.2, make: (seed, { layout, dead }) => planned(generateRobbedCrypt(seed, layout, dead)),
+    zoom: 5.2, make: (seed, { layout, dead, passable }) => planned(generateRobbedCrypt(seed, layout, dead, passable)),
   },
 } satisfies Record<string, Scenario>);
 export type DungeonScenario = keyof typeof SCENARIOS;

@@ -77,6 +77,11 @@ export interface DungeonMap {
   encounters?: readonly { readonly room: number; readonly model: BodyModel; readonly point: Point }[];
   /** Who waits at each spawn, in their order; absent where the encounters or the battle say it, and all of them face +z. */
   posts?: readonly Post[];
+  /**
+   * Whether others go through its dead once their fall has ended (`BodySense.passable`); absent, they lie in the way. A small level's
+   * fights are fought where the dead lie, and among solid ones he may not get to his feet.
+   */
+  passable?: boolean;
   /** What lies in it to be won; absent where nothing does. */
   yields?: readonly Yield[];
 }
