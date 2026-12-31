@@ -1,4 +1,6 @@
 import "@babylonjs/core/Meshes/thinInstanceMesh.js";
+import "@babylonjs/core/Shaders/ShadersInclude/instancesDeclaration.js";
+import "@babylonjs/core/Shaders/ShadersInclude/instancesVertex.js";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { CreatePlane } from "@babylonjs/core/Meshes/Builders/planeBuilder.js";
 import { Effect } from "@babylonjs/core/Materials/effect.js";
