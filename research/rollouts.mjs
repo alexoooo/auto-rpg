@@ -140,8 +140,8 @@ const termsOf = (terms) => terms && {
  * its Option's kind, its name and its target, as `option-fork-hook.mjs` gives its set; one begun
  * afresh where it ran before and was over counts). With `blows`, the row also holds each wound a
  * blow dealt from the fork on (`blows`: when, s from the fork; the side wounded; the place struck,
- * its region where the segment states one, else its segment; the place it was struck with, the
- * other side's; and the life it took, a share of the side's whole, as its bar counts it). With
+ * its region where the segment states one, else its segment; the other side's segment that struck it,
+ * the hand for what the hand holds; and the life it took, a share of the side's whole, as its bar counts it). With
  * both, the row also holds each begun choice's nearest pass to the foe's head (`passes`, one for
  * each of `begun`, in its order): a blow says where a limb struck, and a run that struck nothing
  * leaves none, so nothing says whether it fell short or went wide. The limb is the segment of the
@@ -307,10 +307,10 @@ export async function rollout({ recipe, tape = [], from, branch = [], steps, nud
       ...(option ? { chose } : {}), ...(measure ? { predicted, run } : {}), ...(tally ? { begun } : {}), ...(head ? { passes } : {}),
       ...(impacts ? { impacts: duel.blows.slice(landed).filter(blow => blow.kind === "impact").map(blow => ({
         time: blow.time, energy: blow.energy, closing: blow.closing, point: blow.point,
-        sides: blow.sides.map(s => ({ side: s.fighter, part: s.region ?? s.segment, life: lifeTaken(s) / duel.duelists[s.fighter].pool.total })),
+        sides: blow.sides.map(s => ({ side: s.fighter, segment: s.segment, part: s.region ?? s.segment, life: lifeTaken(s) / duel.duelists[s.fighter].pool.total })),
       })) } : {}),
       ...(blows ? { blows: duel.blows.slice(landed).flatMap((blow) => blow.sides.flatMap((struck, k) => struck.wound ? [[blow.time - forkedAt, struck.fighter,
-        struck.region ?? struck.segment, blow.sides[1 - k].region ?? blow.sides[1 - k].segment, lifeTaken(struck) / duel.duelists[struck.fighter].pool.total]] : [])) } : {}),
+        struck.region ?? struck.segment, blow.sides[1 - k].segment, lifeTaken(struck) / duel.duelists[struck.fighter].pool.total]] : [])) } : {}),
     };
   } finally {
     HOOKED.forEach((name, k) => { globalThis[name] = before[k]; });
