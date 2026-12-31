@@ -431,6 +431,18 @@ any page.
   other is `full` in the fight and `limp` out of it. In a level that posts its foes the living go through the dead once
   their fall has ended (`BodySense.passable`).
 
+### A lived-in level
+
+The Robbed Crypt (`src/game/dungeon/robbed/`) is one building of 250 to 400 m² cut into areas that open on each other, by one
+of three layouts (`cut`, `dug`, `blocks`). A level that breaks a rule of its own is refused and drawn again.
+
+- **Who waits where, and what he does there**, is the map's (`DungeonMap.posts`, `postsIn`): at the fire, on watch, talking, on his
+  rounds, asleep, or dead among the tombs. A foe is held at his post until something calls him.
+- **What he notices** is his Commander's (`WATCH`, `src/minds/command/watch.ts`): what is ahead of him or close by, along a clear
+  line. He tells his group, and shouts to others. At most `MOST_CALLED` are called at once, so few fight whatever the level holds.
+- **What there is to win** is `DungeonMap.yields`, each held by the groups about it. It is counted once, when he has left (`haulOf`).
+- **The gate opens** to all when every foe is dead, and before that to one a person sends or steers past it (`DungeonBattle.leave`).
+
 ## The screens
 
 `src/app/browser/` is Vite's browser root. Its `index.html` holds the app shell; `app.ts` mounts each
@@ -446,7 +458,7 @@ change to it is a change to every one of them; a screen fills it and adds only w
 |---|---|---|
 | Arena | `src/game/arena/` | two bodies under a `Duel`, to a verdict; a person may lead a side |
 | Crowd fight | `src/app/browser/arena/crowd.ts` | two teams (`crowdFight`, `TeamBout`) |
-| Crypt | `src/game/dungeon/` | an expedition or a single battle (`DungeonRun`), each side a team under a Commander |
+| Crypt | `src/game/dungeon/` | an expedition or a single battle (`DungeonRun`), each side a team under a Commander; a level that somebody lives in, as [below](#a-lived-in-level) |
 | Lab | `src/game/lab/` | one body in a scenario (`scenarios.ts`) |
 | Ratings | `src/app/browser/ratings/` | each evaluation's results; a drill's trials open in the Arena as a reel |
 

@@ -2,7 +2,7 @@
 
 Two models, each built by a script, dress the crypts (`?play=dungeon`, `src/game/dungeon/`): the Rootbound
 Crypt's chamber (`chamber.glb`) and the Random Crypt's kit (`kit.glb`), whose pieces `assembleCryptKit`
-(`src/app/browser/environment/crypt-kit.ts`) sets out as the plan says; the Arena's furniture is the kit's too. Both are
+(`src/app/browser/environment/crypt-kit.ts`) sets out as the plan says; the Robbed Crypt and the Arena's furniture are of the kit too. Both are
 built with the Arena's masonry tools ([the Forge](../../assets/forge/README.md)), and
 `dressReference` (`src/app/browser/dungeon/reference-look.ts`) draws both by one set of rules: the fires are the key
 light, and a faint neutral fill, the reflection and the hero's lantern keep the rest readable (`CRYPT_LIGHT`,
