@@ -149,12 +149,12 @@ export const inFights = (f) => !f ? "" : f.waits ? "; its fights wait on its mot
  * holds, a strike of a skill it does not hold is added. The strongest first; and each pair's
  * `opponents`, the panel's other fighters; a pair with none to fight is left out. The opponent of
  * the task's bar (`Bar`) is fought and never read on, whatever its body: the bar is read on bouts
- * against it.
+ * against it. Where the task says what its fighters hold (`SkillTask.loadout`), each pair holds that.
  */
 export function subjectsOf(facts, task) {
-  const { fighters } = pool(facts), { body, variation, panel, bar } = task;
+  const { fighters } = pool(facts), { body, variation, panel, bar, loadout } = task;
   return panel.filter((id) => id !== bar?.against && fighters.get(id)?.body === body).map((id) => {
-    const c = fighters.get(id), without = c.skills.filter((name) => name !== variation), holds = without.length < c.skills.length;
+    const c = { ...fighters.get(id), ...(loadout ? { loadout } : {}) }, without = c.skills.filter((name) => name !== variation), holds = without.length < c.skills.length;
     return { id, base: holds ? { ...c, skills: without } : c, holder: holds ? c : { ...c, skills: [...withVariations(c.skills, [variation])].sort() },
       keep: holds ? without.filter((name) => name.startsWith(`${variation.split("/")[0]}/`)) : [], opponents: panel.filter((o) => o !== id && fighters.has(o)) };
   }).filter((one) => one.opponents.length);

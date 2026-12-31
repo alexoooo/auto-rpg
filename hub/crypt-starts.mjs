@@ -50,9 +50,9 @@ export async function startsIn(file) {
 }
 
 /** A start's name by what it plays: the code, the fighter with the changes on in it (`mixes`), and the start itself. */
-function naming({ code, mind = null, skills = null, party = null, changes }) {
-  const played = new Map((changes ? mixes({ mind, skills, party }, changes) : []).map(({ on, ...made }) => [on.join("\n"), made]));
-  return ({ on = [], ...start }) => JSON.stringify([code, played.get(on.join("\n")) ?? { mind, skills, party }, start]);
+function naming({ code, mind = null, skills = null, party = null, loadout, changes }) {
+  const fighter = { mind, skills, party, ...loadout && { loadout } }, played = new Map((changes ? mixes(fighter, changes) : []).map(({ on, ...made }) => [on.join("\n"), made]));
+  return ({ on = [], ...start }) => JSON.stringify([code, played.get(on.join("\n")) ?? fighter, start]);
 }
 
 /**

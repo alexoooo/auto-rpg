@@ -595,6 +595,8 @@ export interface SkillTask {
   readonly body: string;
   readonly variation: string;
   readonly cell: string;
+  /** What its fighters hold, the left hand and the right, where it was opened with that; none, empty hands. */
+  readonly loadout?: readonly [string, string];
   /**
    * The fighters it is judged on and against, fixed as it opened (`strongest`), the strongest
    * first; drawn again since (`Drawn`), those. One opened before a task had them has none: it has

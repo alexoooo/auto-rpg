@@ -124,7 +124,7 @@ Skills are compared with this estimate and both seats' other settings held fixed
 ## The Crypt's fights
 
 `GET /tasks/rootbound` lists the sets. `POST /tasks/rootbound { by, set }` plays one, or the seeds of a few
-starts (`"1112,1147"`), with a Warrior `mind`, his `skills`, the `party`'s Commander and a `tree` where
+starts (`"1112,1147"`), with a Warrior `mind`, his `skills`, what he holds (`loadout`, `[left, right]`), the `party`'s Commander and a `tree` where
 wanted; `places: true` keeps each decision's places beside a body lying, the ways there and how each body
 lies. A run still fighting after 180 s is incomplete. `single`, `cover` and `arena` are controls and are
 never counted with the clears. Versions are compared on the same starts, start by start.

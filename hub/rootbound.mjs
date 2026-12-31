@@ -96,10 +96,11 @@ async function arena({ right, gap, command, mind }) {
 
 if (isMainThread) {
   const [, , set, tree, said, folder] = process.argv, asked = JSON.parse(said ?? "{}");
-  const { mind = null, skills = null, party = null, changes = null, places = false, swings = false, fallen: lies = false, moments: keeps = null, draws = 1 } = asked;
+  const { mind = null, skills = null, party = null, loadout, changes = null, places = false, swings = false, fallen: lies = false, moments: keeps = null, draws = 1 } = asked;
+  const fighter = { mind, skills, party, ...loadout && { loadout } };
   // What each place of the set plays, by the names of the changes on there (`mixes`).
   const kicks = keeps?.of && kindIn(folder, keeps.of) === "kicks";
-  const mixed = kicks ? sidesOf({ mind, skills, party }, changes ?? []) : changes && mixes({ mind, skills, party }, changes), played = new Map(mixed?.map(({ on, ...made }) => [on, made])), rows = [];
+  const mixed = kicks ? sidesOf(fighter, changes ?? []) : changes && mixes(fighter, changes), played = new Map(mixed?.map(({ on, ...made }) => [on, made])), rows = [];
   const jobs = set === "saves" ? [1201, 1202].map(seed => ({ seed, resumed: true })) : set === "arena" ? ["skeleton", "man"].flatMap(right => [3, 5].flatMap(gap =>
     [false, true].map(command => ({ right, gap, command }))))
     : set === "cover" ? [{ seed: STARTS.diagnosis[0], cover: true }]
@@ -119,7 +120,7 @@ if (isMainThread) {
   for (const [job, answer] of kept) tell(answer, job);
   await workerJobs(jobs.filter(job => !kept.has(job)), {
     lanes: defaultLanes(), create: signal => simulationWorker(new URL(import.meta.url), { signal, workerData: { tree } }),
-    message: (job, id) => ({ job: { ...job, mind, skills, party, ...played.get(job.on), places, swings, ...keeps && { folder: keeps.folder } }, id }),
+    message: (job, id) => ({ job: { ...job, ...fighter, ...played.get(job.on), places, swings, ...keeps && { folder: keeps.folder } }, id }),
     result: (answer, job) => {
       if (answer.error) throw new Error(answer.error);
       tell(answer, job);

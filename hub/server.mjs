@@ -784,17 +784,17 @@ const nodeIn = (args, cwd) => spawn(process.execPath, args, { cwd, stdio: ["igno
 const logged = new LoggedRuns({ root: ROOT, node: nodeIn, queue: (job, what, fix) => run(job, undefined, fix ? "fixes" : "jobs", fix ?? what), now });
 /** The networks trained for whoever asks (`hub/trainings.mjs`). */
 const trainings = new Trainings({ root: ROOT, runs: logged, now });
-/** The Warrior the Crypt's fights are played with, but for his Mind and his skills. */
+/** The Warrior the Crypt's fights are played with, but for his Mind, his skills and, where a set says so, what he holds. */
 const WARRIOR = { body: "man", physique: {}, attributes: {}, loadout: ["empty", "empty"] };
 /** Why the Crypt's fights do not take the Warrior's `skills` or his `party`'s Commander, or null. */
-const cryptRefusal = ({ skills, party }) => {
+const cryptRefusal = ({ skills, party, loadout = WARRIOR.loadout }) => {
   const faults = party ? commanderFaults(COMMANDERS, party) : [];
   if (faults.length) return `party: ${faults.join("; ")}`;
   // The game passes over a skill it does not have, so a misspelt one would play another fighter unsaid.
-  return skills && !variationsOf({ ...WARRIOR, skills }) ? "skills: one is not among those the Warrior is offered" : null;
+  return skills && !variationsOf({ ...WARRIOR, loadout, skills }) ? "skills: one is not among those the Warrior is offered" : null;
 };
 /** Why the game does not take the Warrior `made`, whole or in part (`{ mind, skills, party }`), or null. */
-const warriorRefusal = (made) => cryptRefusal(made) ?? (made.mind ? boutRefusal({ ...WARRIOR, mind: made.mind, skills: made.skills ?? characterNamed(modelCharacter(WARRIOR.body)).skills }) : null);
+const warriorRefusal = (made) => cryptRefusal(made) ?? (made.mind ? boutRefusal({ ...WARRIOR, loadout: made.loadout ?? WARRIOR.loadout, mind: made.mind, skills: made.skills ?? characterNamed(modelCharacter(WARRIOR.body)).skills }) : null);
 /** The rows the main checkout keeps of `evaluation`, by key. */
 const keptRows = (evaluation) => rowStore(evaluation).rows;
 /** The measuring command's arguments for the measure `asked`. */
@@ -813,9 +813,10 @@ const SETS = ["diagnosis", "development", "wide", "reserved", "additional", "fre
 
 /** A set of the Crypt as `POST /tasks/rootbound` asks it, not yet played: the route's refusal, or `start`, which has it played in its turn and answers; as a check of the fix `fix`, before all that waits.
  * `ended` is called once the set is over: its log's name, its commit, its hours and its `plays`, null where it did not end. */
-function askCrypt({ by, set, mind, skills, party, changes, places, swings, fallen, moments, draws, tree = "." }, fix, ended = () => {}) {
+function askCrypt({ by, set, mind, skills, party, loadout, changes, places, swings, fallen, moments, draws, tree = "." }, fix, ended = () => {}) {
   const answered = (status, body) => ({ status, body });
   if (!SETS.includes(set) && !/^\d+(,\d+)*$/.test(set)) return answered(400, { error: "Neither a Rootbound set nor seeds, 1112,1147", sets: SETS });
+  if (loadout !== undefined && !(Array.isArray(loadout) && mind && set !== "arena" && !fallen && !moments && inFocus({ body: WARRIOR.body, loadout }))) return answered(400, { error: "loadout: what he holds, [left, right], of a fighter of hub/focus.json, with a whole mind, and only in the Crypt's own runs" });
   if (skills && set === "arena") return answered(400, { error: "The Arena pairs are played with the Warrior's own skills" });
   if (party && set === "arena") return answered(400, { error: "The Arena pairs have no Commander" });
   const kind = moments === true ? "steps" : KEPT.find((one) => one === moments), of = typeof moments === "string" && !kind ? moments : null;
@@ -828,17 +829,17 @@ function askCrypt({ by, set, mind, skills, party, changes, places, swings, falle
   const beside = of !== null && kindIn(join(ROOT, ".tmp/rootbound"), of) === "kicks";
   if (moments && (SETS.includes(set) || places || swings || (beside ? !Array.isArray(changes) : changes)))
     return answered(400, { error: "moments: of listed seeds and no other recording; kicks kept are played with each change alone beside none, any other with no change" });
-  const refused = cryptRefusal({ skills, party });
+  const refused = cryptRefusal({ skills, party, loadout });
   if (refused) return answered(400, { error: refused });
   if (fix && (moments || !changes)) return answered(400, { error: "changes: a fix is checked with it on and off, in a set and of no moments" });
   if (changes) {
-    const fault = SETS.includes(set) ? "a set of listed seeds" : mixFault({ mind, skills, party }, changes, set.split(",").length,
+    const fault = SETS.includes(set) ? "a set of listed seeds" : mixFault({ mind, skills, party, ...loadout && { loadout } }, changes, set.split(",").length,
       warriorRefusal);
     if (fault) return answered(400, { error: `changes: ${fault}` });
   }
   // A fix is held to its own check alone, and so to none of a skill's readings before.
   const early = !fix && orderRefusal(facts(), [skills, ...Array.isArray(changes) ? changes.map((change) => change?.skills) : []]
-    .filter(Array.isArray).map((held) => ({ ...WARRIOR, skills: held })), of || fallen ? "kept" : "crypt");
+    .filter(Array.isArray).map((held) => ({ ...WARRIOR, ...loadout && { loadout }, skills: held })), of || fallen ? "kept" : "crypt");
   if (early) return answered(409, { error: early });
   const checkout = logged.checkout(tree);
   const refusal = checkout ? checkout.refusal() : `no checkout ${tree}`;
@@ -849,7 +850,7 @@ function askCrypt({ by, set, mind, skills, party, changes, places, swings, falle
     if (gameCode() !== awaited || checkout.refusal()) return log.say("Stopped: the game's code changed while waiting.");
     // The game the checkout plays, this hub's own driver, which says what a start keeps, and the Node that runs both.
     const code = [awaited, ...played.git(["hash-object", ...DRIVER, ...moments ? ["hub/crypt-moments.mjs"] : []]).split(/\s+/), process.version].join(" ");
-    const asked = { code, mind, skills, party, changes, places, swings, fallen, moments: moments && { of, kind, folder: join(ROOT, CRYPT_MOMENTS, of ? "" : basename(log.file, ".log")) }, draws };
+    const asked = { code, mind, skills, party, loadout, changes, places, swings, fallen, moments: moments && { of, kind, folder: join(ROOT, CRYPT_MOMENTS, of ? "" : basename(log.file, ".log")) }, draws };
     log.say(JSON.stringify({ commit, set, fix, ...asked }));
     await log.play(["hub/rootbound.mjs", set, pathToFileURL(join(checkout.path, "/")).href, JSON.stringify(asked), join(ROOT, ".tmp/rootbound")], ROOT);
     await log.written();
@@ -906,7 +907,7 @@ const started = (asked) => asked.start?.() ?? asked;
 
 /** What a fix may be checked by, by its route (`fixWorkflow`'s `plays`): each a play that reads a fighter with a change beside one without, and the `type` of the fact that says what it read. */
 const CHECKS = {
-  "/tasks/rootbound": { type: "crypt", ask: askCrypt, tried: ({ mind, skills, party, changes }) => mixes({ mind, skills, party }, changes).filter(({ on }) => on.length).map(warriorRefusal) },
+  "/tasks/rootbound": { type: "crypt", ask: askCrypt, tried: ({ mind, skills, party, loadout, changes }) => mixes({ mind, skills, party, ...loadout && { loadout } }, changes).filter(({ on }) => on.length).map(warriorRefusal) },
   "/lapses": { type: "lapses", ask: askLapses, tried: ({ fighter }) => [ratings.panelRefusal(configurationIn(pool(facts()).fighters, fighter))] },
 };
 
@@ -972,8 +973,8 @@ createServer(async (request, response) => {
     if (path === "/tasks/rootbound") {
       if (request.method === "GET") return send(response, 200, {
         id: "rootbound", sets: SETS, running: logged.running("rootbound"),
-        steps: ["POST /tasks/rootbound { by, set, tree?, mind?, skills?, party?, changes?, places?, swings?, fallen?, moments?, draws? }",
-          "Optionally choose a worktree on a commit of main, a Warrior Mind config and, in the Crypt, all the skills he has and his party's Commander config.",
+        steps: ["POST /tasks/rootbound { by, set, tree?, mind?, skills?, loadout?, party?, changes?, places?, swings?, fallen?, moments?, draws? }",
+          "Optionally choose a worktree on a commit of main, a Warrior Mind config and, in the Crypt, all the skills he has, what he holds ([left, right]) and his party's Commander config.",
           "changes: [{ name, mind?, skills?, party? }] reads many changes from one set of listed seeds: each is what it sets of the mind, skills or party the request gives whole,",
           "is on in half the starts, and is read at the log's end as wins, time to clear (180 s where not won), falls and wins with no gap over 10 s, with it and without. Play those that win together once after.",
           "In the Crypt, places: true keeps, by decision, his places beside a body lying, the ways there and how each body lies: more log.",
