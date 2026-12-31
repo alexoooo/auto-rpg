@@ -16,6 +16,7 @@ import { BODY_HEAD } from "../../worker/frame.ts";
 import { CAMERA_PITCH } from "../../../game/dungeon/bearing.ts";
 import type { PlayerLead } from "../../../game/player-input.ts";
 import { cryptModel } from "../../../game/dungeon/actors.ts";
+import { seenThrough, type SeenThrough } from "../../../game/dungeon/fog.ts";
 import { cellKey, distance, pastGate, type DungeonMap, type Point } from "../../../game/dungeon/map.ts";
 import { actorName, HERO_ID, type PreparedDungeonCharacters, type RunStatus } from "../../../game/dungeon/run.ts";
 import { FadedBodies } from "../render/faded.ts";
@@ -342,6 +343,12 @@ export class RunView {
    */
   reveal(): void {
     for (const { meshes } of this.actors) for (const mesh of meshes) mesh.isVisible = true;
+  }
+
+  /** Who is seen through what stands before them: the leader, and the others nearest who stand in sight. */
+  get seenThrough(): SeenThrough[] {
+    const others = this.actors.filter((actor) => actor !== this.leader && actor.drawn && actor.alive && this.shown(actor));
+    return seenThrough(this.leader.feet(), others.map((actor) => actor.feet()));
   }
 
   /** Whether the party sees an enemy that stands. */

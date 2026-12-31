@@ -10,7 +10,7 @@ import { ShaderLanguage } from "@babylonjs/core/Materials/shaderLanguage.js";
 import type { UniformBuffer } from "@babylonjs/core/Materials/uniformBuffer.js";
 import type { SubMesh } from "@babylonjs/core/Meshes/subMesh.js";
 import type { Scene } from "@babylonjs/core/scene.js";
-import { CUT_AWAY, FOG_SAMPLE, WALL_HEIGHT, fogMask } from "../../../game/dungeon/fog.ts";
+import { CUT_AWAY, FOG_SAMPLE, WALL_HEIGHT, fogMask, type SeenThrough } from "../../../game/dungeon/fog.ts";
 import { revealScenery } from "./scenery-visibility.ts";
 import { valueNoise } from "../render/glsl-noise.ts";
 import { MASONRY } from "./masonry.ts";
@@ -66,7 +66,9 @@ interface FogView {
   pitch: number;
   toward: Point;
   texture: RawTexture;
-  seeThrough: boolean
+  /** Who is seen through what stands before them, four numbers each (`SeenThrough`), and how many they are. */
+  readonly fighters: Float32Array;
+  count: number;
 }
 
 const f = (v: number) => v.toFixed(4);
@@ -77,8 +79,8 @@ const f = (v: number) => v.toFixed(4);
 // declared. The discards come first in `main`, before any lighting is paid for, and before the prepass writes, so
 // an unexplored or cut-away pixel leaves no trace in the ambient occlusion either.
 // The mask is read as `FOG_SAMPLE` in `fog.ts` says.
-// The cut-away is `cutAway` in `fog.ts`. `fogBand.xy` holds the camera pitch's cosine and sine, `fogBand.z` is 1 where
-// there is a cut-away and 0 where there is none, and `fogToward` is the unit step on the ground toward the camera.
+// The cut-away is `cutAway` in `fog.ts`. `fogBand.xy` holds the camera pitch's cosine and sine, `fogBand.z` how many
+// of `fogFighters` there are, and `fogToward` is the unit step on the ground toward the camera.
 // `texelFetch` and a one-channel texture need WebGL2, as SSAO2 does.
 // What the template works out for itself (the 5 mm under the coping's bevel, the digits a value is printed to) is a
 // numeric setting. The look's numbers are `STONE_LOOK`'s, `FOG_LOOK`'s and `CUT_AWAY`'s; the few the shader's text
@@ -146,13 +148,19 @@ float dungeonCoverage = dot(dungeonNear, step(vec4(${f((BEHIND + SOLID) / 2 / 25
 // Its brightness is that of the seen cells it lies among: solid rock and the unseen have none of their own to blend in.
 vec4 dungeonSeen = dungeonNear * step(vec4(${f(FOG_SAMPLE.drawnFrom)}), dungeonBeside);
 float dungeonFog = dot(dungeonSeen, dungeonBeside) / max(dot(dungeonSeen, vec4(1.0)), 0.0001);
-vec2 dungeonAhead = vPositionW.xz - fogHero;
-float dungeonAlong = dot(dungeonAhead, fogToward), dungeonAcross = dungeonAhead.x * fogToward.y - dungeonAhead.y * fogToward.x;
-float dungeonUp = (vPositionW.y - ${f(CUT_AWAY.centre)}) * fogBand.x - dungeonAlong * fogBand.y;
-float dungeonOut = length(vec2(dungeonAcross / ${f(CUT_AWAY.across)}, dungeonUp / ${f(CUT_AWAY.up)}));
-float dungeonCut = fogBand.z * ${f(CUT_AWAY.most)} * (1.0 - smoothstep(${f(CUT_AWAY.soft)}, 1.0, dungeonOut))
-  * smoothstep(0.0, ${f(CUT_AWAY.ahead)}, dungeonAlong) * smoothstep(${f(CUT_AWAY.foot[0])}, ${f(CUT_AWAY.foot[1])}, vPositionW.y);
-if (dungeonBayer4(gl_FragCoord.xy) < dungeonCut) discard;
+if (vPositionW.y > ${f(CUT_AWAY.foot[0])}) {
+  float dungeonOpen = 0.0;
+  for (int i = 0; i < int(fogBand.z); i++) {
+    vec4 fighter = fogFighters[i];
+    vec2 ahead = vPositionW.xz - fighter.xy;
+    float along = dot(ahead, fogToward), across = ahead.x * fogToward.y - ahead.y * fogToward.x;
+    float up = (vPositionW.y - ${f(CUT_AWAY.centre)}) * fogBand.x - along * fogBand.y;
+    float off = length(vec2(across / ${f(CUT_AWAY.across)}, up / ${f(CUT_AWAY.up)})) / fighter.z;
+    dungeonOpen = max(dungeonOpen, (1.0 - smoothstep(fighter.w, 1.0, off)) * smoothstep(0.0, ${f(CUT_AWAY.ahead)}, along));
+  }
+  dungeonOpen *= ${f(CUT_AWAY.most)} * smoothstep(${f(CUT_AWAY.foot[0])}, ${f(CUT_AWAY.foot[1])}, vPositionW.y);
+  if (dungeonBayer4(gl_FragCoord.xy) < dungeonOpen) discard;
+}
 #endif
 `,
   // After the material's own image processing: in linear light while `postPipeline` does that processing, as it does
@@ -168,7 +176,7 @@ finalColor.rgb = mix(vec3(${FOG_LOOK.unseen.join(", ")}), finalColor.rgb, smooth
 
 /**
  * Fog-of-war on a dungeon surface, read from a mask texture of one byte per cell (`fogMask`), and the cut-away
- * of walls in front of the hero. Attached to each dungeon material by `dungeonFog`, never registered globally,
+ * of what stands in front of the fighters. Attached to each dungeon material by `dungeonFog`, never registered globally,
  * so no body's material ever carries it. Node loads this file with `world.ts`: no parameter properties, nothing page-only.
  */
 class DungeonFogPlugin extends MaterialPluginBase {
@@ -196,19 +204,20 @@ class DungeonFogPlugin extends MaterialPluginBase {
   override getSamplers(samplers: string[]): void { samplers.push("fogMaskSampler"); }
   override getActiveTextures(activeTextures: BaseTexture[]): void { activeTextures.push(this.view.texture); }
   override hasTexture(texture: BaseTexture): boolean { return texture === this.view.texture; }
-  override getUniforms(): { ubo: { name: string; size: number; type: string }[]; fragment: string } {
-    return { ubo: [{ name: "fogHero", size: 2, type: "vec2" }, { name: "fogBand", size: 4, type: "vec4" },
+  override getUniforms(): { ubo: { name: string; size: number; type: string; arraySize?: number }[]; fragment: string } {
+    return { ubo: [{ name: "fogFighters", size: 4, type: "vec4", arraySize: CUT_AWAY.fighters }, { name: "fogBand", size: 4, type: "vec4" },
       { name: "fogToward", size: 2, type: "vec2" }],
       // Read only where there are no uniform buffers.
-      fragment: "#ifdef DUNGEON_FOG\nuniform vec2 fogHero;\nuniform vec4 fogBand;\nuniform vec2 fogToward;\n#endif\n" };
+      fragment: "#ifdef DUNGEON_FOG\nuniform vec4 fogBand;\nuniform vec2 fogToward;\n"
+        + `uniform vec4 fogFighters[${CUT_AWAY.fighters}];\n#endif\n` };
   }
   override getCustomCode(shaderType: string, shaderLanguage = ShaderLanguage.GLSL): null | Record<string, string> {
     return shaderType === "fragment" && shaderLanguage === ShaderLanguage.GLSL ? FRAGMENT : null;
   }
   override bindForSubMesh(uniformBuffer: UniformBuffer, _scene: Scene, _engine: AbstractEngine, _subMesh: SubMesh): void {
-    const { hero, pitch, size, texture, toward, seeThrough } = this.view;
-    uniformBuffer.updateFloat2("fogHero", hero.x, hero.z);
-    uniformBuffer.updateFloat4("fogBand", Math.cos(pitch), Math.sin(pitch), Number(seeThrough), size);
+    const { fighters, count, pitch, size, texture, toward } = this.view;
+    uniformBuffer.updateFloatArray("fogFighters", fighters);
+    uniformBuffer.updateFloat4("fogBand", Math.cos(pitch), Math.sin(pitch), count, size);
     uniformBuffer.updateFloat2("fogToward", toward.x, toward.z);
     uniformBuffer.setTexture("fogMaskSampler", texture);
   }
@@ -223,10 +232,10 @@ export interface DungeonFog {
   attach(material: PBRMaterial, stone?: StoneRole): DungeonFogPlugin;
   /** Writes the mask from the cells `visible` and `explored`, and takes the camera's `pitch` and bearing, `toward`. */
   update(visible: ReadonlySet<number>, explored: ReadonlySet<number>, pitch: number, toward: Point): void;
-  /** Where the hero stands, which the cut-away is about. */
+  /** Where the hero stands, whose sight the scenery's memory follows. */
   setHero(hero: Point): void;
-  /** Whether what stands between the camera and the hero is seen through. A look that cuts its own walls has no need of it. */
-  setSeeThrough(on: boolean): void;
+  /** Who is seen through what stands before them. */
+  seeThrough(fighters: readonly SeenThrough[]): void;
   dispose(): void;
 }
 
@@ -258,7 +267,7 @@ export function dungeonFog(scene: Scene, map: DungeonMap): DungeonFog {
   texture.name = "dungeon fog mask";
   texture.wrapU = texture.wrapV = Constants.TEXTURE_CLAMP_ADDRESSMODE;
   const view: FogView = { size: map.size, hero: { x: map.start.x, z: map.start.z }, pitch: Math.PI / 6,
-    toward: cameraToward(CAMERA_AZIMUTH), texture, seeThrough: true };
+    toward: cameraToward(CAMERA_AZIMUTH), texture, fighters: new Float32Array(4 * CUT_AWAY.fighters), count: 0 };
   const plugins: DungeonFogPlugin[] = [];
   const solid = solidCells(map);
   const sceneryMemory = new Set<number>();
@@ -290,7 +299,10 @@ export function dungeonFog(scene: Scene, map: DungeonMap): DungeonFog {
       view.hero.x = hero.x;
       view.hero.z = hero.z;
     },
-    setSeeThrough(on: boolean): void { view.seeThrough = on; },
+    seeThrough(fighters: readonly SeenThrough[]): void {
+      view.count = fighters.length;
+      fighters.forEach(({ x, z, scale, soft }, i) => view.fighters.set([x, z, scale, soft], 4 * i));
+    },
     dispose(): void { texture.dispose(); },
   };
 }

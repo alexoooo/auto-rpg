@@ -330,8 +330,9 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       run.present();
     }
     page.referenceLook?.setAzimuth(azimuth);
-    lighting.update(hero, rig.extent, pitch, toward);
-    run.level.setHero(hero);
+    const fighters = run.seenThrough;
+    lighting.update(fighters, rig.extent, pitch, toward);
+    run.level.seeThrough(fighters);
   }
 
   function toggleHelp(page: DungeonPage): void {
@@ -517,18 +518,22 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     engine.resize();
     framing(page);
     const physical: SolidSense[] = [];
+    // What hides a fighter stands in two pieces, so that the cut can take the upper and leave its footprint.
+    const standing = (x: number, z: number, [width, height, depth]: readonly [number, number, number]) => {
+      const foot = CUT_AWAY.foot[0];
+      physical.push({ name: "standing.base", kind: "box", centre: [x, foot / 2, z], size: [width, foot, depth] },
+        { name: "standing", kind: "box", centre: [x, (height + foot) / 2, z], size: [width, height - foot, depth] });
+    };
     for (let z = 0; z < run.map.size; z++) for (let x = 0; x < run.map.size; x++) {
       if (isFloor(run.map, x, z)) physical.push({ name: "floor", kind: "box", centre: [x, -.5, z], size: [1, 1, 1] });
-      if (boundary(run.map, x, z)) {
-        const foot = CUT_AWAY.foot[0];
-        physical.push({ name: "wall.base", kind: "box", centre: [x, foot / 2, z], size: [1, foot, 1] },
-          { name: "wall", kind: "box", centre: [x, (WALL_HEIGHT + foot) / 2, z], size: [1, WALL_HEIGHT - foot, 1] });
-      }
+      if (boundary(run.map, x, z)) standing(x, z, [1, WALL_HEIGHT, 1]);
     }
     // The floor and walls are drawn a cell at a time above, each shown as its cell is revealed and cut away: the level's
     // own are one slab and walls in runs of up to four cells (`dungeonSolids`), which can be neither revealed a cell at a
-    // time nor cut above a foot. The obstacles and doors are the level's own.
-    physical.push(...run.level.solids.filter(s => s.part === "obstacle" || s.part === "door"));
+    // time nor cut above a foot. The doors are the level's own, and the obstacles, of which the ones that block sight are cut too.
+    const tall = new Map((run.map.obstacles ?? []).filter(o => o.blocksSight).map(o => [o.id, o]));
+    for (const { x, z, width, height, depth } of tall.values()) standing(x, z, [width, height, depth]);
+    physical.push(...run.level.solids.filter(s => (s.part === "obstacle" && !tall.has(s.name)) || s.part === "door"));
     geometryVersion = "";
     geometryMaskVersion = "";
     geometryMask = new Uint8Array(run.map.size * run.map.size);
@@ -977,22 +982,22 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       }
       hoverEnemy(page, scene, run);
       page.rings?.show(run.fought, page.hovered);
-      const hero = run.leader.feet();
       const known = `${run.explored.size}:${run.map.doors.map(door => door.open).join(",")}`;
       if (view.view === "tactical" && known !== geometryMaskVersion) {
         geometryMaskVersion = known;
         // Reuse the level's reveal rule for walls, closed doors and opaque furnishings, without a texture upload.
         fogMask(run.map, run.explored, run.explored, geometryMask);
       }
-      const visibleGeometry = `${hero.x},${hero.z},${pitch},${azimuth}:${known}`;
+      const fighters = run.seenThrough;
+      const visibleGeometry = `${fighters.map(({ x, z }) => `${x},${z}`).join(";")},${pitch},${azimuth}:${known}`;
       if (view.view === "tactical" && visibleGeometry !== geometryVersion) {
         geometryVersion = visibleGeometry;
         geometry?.show(solid => {
           if (solid.name.startsWith("door.") && run.map.doors.some(d => solid.name === `door.${d.id}` && d.open)) return false;
-          // Replace the shader's dithered wall opening with a geometric cut, keeping its footprint.
-          if (solid.name === "wall") {
+          // Replace the shader's dithered opening with a geometric cut, keeping the footprint.
+          if (solid.name === "standing") {
             const centre = { x: solid.centre[0], y: solid.centre[1], z: solid.centre[2] };
-            if (cutAway(hero, centre, pitch, toward) > 0) return false;
+            if (cutAway(fighters, centre, pitch, toward) > 0) return false;
           }
           const p = { x: Math.round(solid.centre[0]), z: Math.round(solid.centre[2]) };
           return geometryMask[cellKey(run.map, p)]! > 0;

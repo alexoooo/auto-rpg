@@ -333,7 +333,6 @@ export async function dressReference(scene: Scene, setting: ReferenceSetting): P
     root.rotationQuaternion=Quaternion.Identity();
     root.scaling.setAll(1);
   }
-  level.fog.setSeeThrough(false);
   const maps: Texture[] = [];
   const loaded = (asset: string, colour: boolean) => new Promise<Texture>((resolve, reject) => {
     const texture = new Texture(art.texture(asset), scene, false, false,
