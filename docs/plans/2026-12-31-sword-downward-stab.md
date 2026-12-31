@@ -1,11 +1,18 @@
 # A stab down at what lies there
 
 **Planned 2026-12-31.** The owner: "i want a new sword attack that will target downed opponents". The Warrior with a sword and an empty off hand, and nobody else. Not begun:
-it comes after [the slash and the stab](2026-12-31-sword-motions.md), whose way of keeping the point on its line it uses.
+it comes after the slash and before the stab of [the new motions](2026-12-31-sword-motions.md), for the chance the Crypt gives it.
 
 ## The chance there is
 
-Counted in 288 kept bouts of the Warrior against himself (`0beba2e88`, one with the slash and one without):
+**In the Crypt it is most of the fight.** Counted a second at a time in 144 kept runs of the Warrior with the slash (`0beba2e88`, starts 41001 to 41144):
+
+- **His target is lying for 59 s of a run**, 71% of the time he is on his feet with one, and in every run.
+- **He spends 59% of that walking to where the low kick is thrown from**, and 24% kicking. So a strike that reaches from more places gains even where it hits no harder.
+- He stabs in 3% of it: his stab and slash are nearly always refused there, as too high for what lies.
+- About half of all the life the skeletons lose, they lose while his target lies.
+
+**Against himself it is rare.** Counted in 288 kept bouts of the Warrior against himself (`0beba2e88`, one with the slash and one without):
 
 - **A foe is down .24 times a bout for each of them, a middle 5.9 s.** 56 of the 138 times he took no wound while he lay there.
 - **What is thrown at him then** was made for other things:
@@ -18,8 +25,7 @@ Counted in 288 kept bouts of the Warrior against himself (`0beba2e88`, one with 
 | head punch | 17 | 24% | .007 |
 | slash | 14 | 50% | .028 |
 
-- **So the low kick is what it has to beat**, and a point that goes in takes up to .25.
-- In the Crypt, not counted yet: step 1 does.
+**So the low kick is what it has to beat**, and a point that goes in takes up to .25. The rules take a point in a skeleton as in a man.
 
 ## Why a stab down, and not a cut
 
@@ -40,12 +46,16 @@ here, and what may fell him.
 
 ## The steps
 
-1. **Can he reach?** The chance in the Crypt counted from kept runs. Then the bend alone, no foe: how low his hand goes and comes back from, standing and off a walk, and whether he falls.
+**No result counts until he is seen to use it.** Each set says in how many runs he threw it, how often, and at whom. Where he threw it in fewer than half the runs, the set says nothing of
+whether it is good: what kept him from it is found first (its price, its reach, or where he stands), and mended.
+
+1. **Can he reach?** The bend alone, no foe: how low his hand goes and comes back from, standing and off a walk, and whether he falls.
    *Stops if* the point cannot come within a lying trunk without his falling more than with the low kick.
 2. **The motion by hand, and its look**, judged by [the recipe](../recipes/skill.md): each fault mended or shown to cost nothing.
 3. **Against the low kick**: 100 throws of each at a lying Warrior and at a lying skeleton, the same starts. *Goes on if* it takes surely more life a throw and he falls surely no more.
    *Stops* after two mends.
-4. **He may pick it**: his Mind prices it by what it would meet. 16 bouts say whether he throws it at a foe who is down, and not at one standing.
-5. **Whole games by the hub**, with it beside without it, the same starts: 144 of the Crypt first, where more lie down, then 144 against himself. Surely better in one and not surely worse in
-   the other, he has it. Surely in neither, the owner decides. Surely worse in either, it stays to be picked.
+4. **Does he pick it?** His Mind prices it by what it would meet. Read on the hub's start with one skeleton lying on open ground (`fallen`, `hub/fallen-play.mjs`), where there is nothing else to
+   do: how often he throws it, how soon the skeleton is dead, and his falls. Two things that start lacks are a change to the hub first: he is always empty-handed there, and it counts his low kicks alone.
+5. **The Crypt decides**: 144 starts by the hub, with it beside without it: runs won, then the time to clear. Surely better, he has it. Surely neither, the owner decides. Surely worse, it stays to
+   be picked. His bouts against himself are read only to see that it costs nothing there: too few lie down for more.
 6. **The documents**, and this plan is deleted.

@@ -2,7 +2,7 @@
 
 **Planned 2026-12-31.** The owner: "i do want new motion for the slash and the stab". The Warrior with a sword and an empty off hand, and nobody else. The slash
 goes first: it is the one that looks wrong in the game now, and he throws it more. Not begun. The attack at a foe who is down is
-[a plan of its own](2026-12-31-sword-downward-stab.md).
+[a plan of its own](2026-12-31-sword-downward-stab.md), and goes between the two.
 
 ## The slash today
 
