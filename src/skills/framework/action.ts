@@ -228,6 +228,11 @@ export interface ActionClaim {
    * navigation resume once no claim holds them so.
    */
   readonly legs?: LegsGoal | null;
+  /**
+   * With the trunk held, how far the feet turn the hips from the way the legs head, rad, to the body's right, while no action
+   * writes a legs goal: whatever walks the legs walks them on. Absent, the hips face as the legs head.
+   */
+  readonly hips?: number;
 }
 
 /** Continuous context at the start of a control step. */

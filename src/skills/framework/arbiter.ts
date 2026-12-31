@@ -177,6 +177,14 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
     for (let i = 0; i < claims.length; i++) if (claims[i]!.balance) return claims[i];
     return undefined;
   };
+  /** The legs' goal where no action writes one: empty, but for how far an action has the feet turn the hips (`ActionClaim.hips`). */
+  const hipsTurned = (): LegsGoal => {
+    for (let i = 0; i < claims.length; i++) {
+      const { hips } = claims[i]!.claim;
+      if (hips !== undefined) return { heading: legs.heading + hips };
+    }
+    return {};
+  };
   const stopObserving = body.afterPhysics((step, time) => {
     contacts.length = 0;
     for (const [effector, observation] of Object.entries(body.view.effectors)) for (const pair of observation.feedback?.pairs ?? []) {
@@ -387,15 +395,15 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
     }
   };
   /**
-   * The legs' layer. The legs are asked the goal of the action that holds the balance; an empty
-   * goal where no action writes the balance; and nothing where an action holds the legs with no
+   * The legs' layer. The legs are asked the goal of the action that holds the balance; where no action writes the balance, a
+   * goal that is empty but for the turn an action asks of the hips (`ActionClaim.hips`); and nothing where an action holds the legs with no
    * balance. The intent completes the goal (`legsGoal`), and the legs answer with balance, a support or a drive of their
    * own (`layOwnDrive`). On the step an action lets go of legs it held with no balance, the
    * services begin again first.
    */
   const layLegs = (view: BodyView, intent: Intent, dt: number, draft: CommandDraft): void => {
     const legOwner = balanceClaim();
-    const asked = legOwner?.claim.legs !== undefined ? legOwner.claim.legs : available(resources.balance) ? {} : null;
+    const asked = legOwner?.claim.legs !== undefined ? legOwner.claim.legs : available(resources.balance) ? hipsTurned() : null;
     const pushedLegs = legOwner?.claim.legs === null;
     if (state.pushedLegs && !pushedLegs) resumeServices(view);
     state.pushedLegs = pushedLegs;

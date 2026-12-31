@@ -13,10 +13,11 @@ import { cutExecutor } from "./cut.ts";
 const TIMES = ["windSeconds", "cutSeconds", "recover", "pathSeconds", "pace"] as const;
 const POSES = ["wind", "end"] as const;
 
-/** Whether `settings`, some of a cut's, are each valid: every time over nothing, every pose's angles finite. */
+/** Whether `settings`, some of a cut's, are each valid: every time over nothing, every pose's angles and the hips' turns finite. */
 const validCutPart = (settings: Partial<Cut>): boolean => !!settings && typeof settings === "object" && !Array.isArray(settings)
   && TIMES.every((key) => settings[key] === undefined || Number.isFinite(settings[key]) && settings[key] > 0)
-  && POSES.every((key) => settings[key] === undefined || Object.values(settings[key]).every(Number.isFinite));
+  && POSES.every((key) => settings[key] === undefined || Object.values(settings[key]).every(Number.isFinite))
+  && (settings.hips === undefined || Array.isArray(settings.hips) && settings.hips.length === 2 && settings.hips.every(Number.isFinite));
 
 /** Whether `settings` are a cut's, whole, its two poses of the same freedoms. */
 const validCut = (settings: Partial<Cut>): settings is Cut =>
@@ -32,11 +33,12 @@ function cutChannelFault(spec: BodySpec, settings: Partial<Cut>): string | null 
 
 /** **A cut's settings** (`StrikeSettings`). */
 const CUT_SETTINGS: StrikeSettings<Cut> = deepFreeze({
-  keys: [...POSES, ...TIMES],
+  keys: [...POSES, ...TIMES, "hips"],
   validPart: validCutPart,
   valid: validCut,
   channelFault: cutChannelFault,
-  mirrored: (settings: Cut): Cut => ({ ...settings, wind: mirrorPosture(settings.wind), end: mirrorPosture(settings.end) }),
+  mirrored: (settings: Cut): Cut => ({ ...settings, wind: mirrorPosture(settings.wind), end: mirrorPosture(settings.end),
+    ...(settings.hips ? { hips: [-settings.hips[0], -settings.hips[1]] as const } : {}) }),
 });
 
 declare module "../../../core/data/store.ts" {

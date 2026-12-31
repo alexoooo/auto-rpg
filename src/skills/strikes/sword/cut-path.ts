@@ -20,7 +20,9 @@ import { recoiled, strokePath } from "../shared/stroke-path.ts";
 /**
  * **A cut's settings**: the poses it goes through, of the arm's and the trunk's freedoms by channel, rad, the right hand's: wound
  * up (`wind`) and at the end of its swing (`end`); how long each way takes, s; how long the hand is left to come back, s; the
- * response each freedom follows its path with, s; and the fastest its body may go over the ground as it begins, m/s.
+ * response each freedom follows its path with, s; and the fastest its body may go over the ground as it begins, m/s. With `hips`, the
+ * feet turn the hips with it (`ActionClaim.hips`): how far from the way the legs head, rad, to the body's right, as it is wound up and
+ * through its swing; absent, they are left where the swing pushes them.
  */
 export interface Cut {
   readonly wind: Pose;
@@ -30,6 +32,7 @@ export interface Cut {
   readonly recover: number;
   readonly pathSeconds: number;
   readonly pace: number;
+  readonly hips?: readonly [wound: number, swung: number];
 }
 
 /** How near each freedom is to where the wind asked it as it is wound up, rad. */

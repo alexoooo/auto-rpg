@@ -209,6 +209,7 @@ export function actionResources(
       const readingMark = marked(resources);
       writes(readingMark, claim);
       if (claim.legs !== undefined && marks[balance] !== readingMark) throw new Error("action has no legs");
+      if (claim.hips !== undefined && !hasResource(resources, TRUNK_RESOURCE)) throw new Error("action has no trunk");
       for (const one of effectors) {
         if (support.includes(one.segment) && claim.effectors?.[one.segment] && !hasResource(resources, LEG_RESOURCE)) {
           throw new Error("a support effector needs legs");
