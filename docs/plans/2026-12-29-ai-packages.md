@@ -85,7 +85,8 @@ More keys in a body's description do not change the format; a key gone or a numb
 - **A yes stands for the entry rules** (`attacks`, `uses-held`): the game cannot see what a black box strikes with, so the controller names every limb and every held item.
 - **The file is data**, under the key `package@<file>`: the store learns one loader for that family of keys, given by the application, and does not freeze what it yields; `Part.reads` may name such a key. A file whose bytes are not what its name says is refused.
 - **It is one script, read as text and run by `new Function`**, the same in a page, a worker and Node. Not by `import()`: `scripts/closure.mjs` refuses any module that imports what it names by no literal, and with it the fingerprint and the hub would not start.
-- **Loaded before it is judged**: one function finds every package a link, a recipe or a job names and loads it. It is called before a page reads its address (`readFighter`), before a worker builds, and in Node as each lane takes a job (`hub/play.mjs`, `scripts/evaluate-worker.mjs`, the fingerprint).
+- **Loaded before it is judged**: one function finds every package a link, a recipe or a job names and loads it. It is called before a page reads its address (`readFighter`), before a worker builds, and in Node as each lane takes a job (`hub/play.mjs`, the fingerprint).
+  An evaluation takes none yet: its case's key digests the data its Minds load (`loadsOf`), which for a package is its file's name.
 - **Its fight is neither saved nor forked** part-way, as with any Mind apart (`MIND_APART`, which the controller gives as its state). Replays play from the start and work.
 
 *Done when* a hand-written package that does nothing stands where the No-op Mind stands, and falls as it falls.

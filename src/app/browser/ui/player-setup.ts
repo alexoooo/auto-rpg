@@ -9,7 +9,7 @@ import { isRefused } from "../../../core/refusal.ts";
 import { appearanceFor, appearancesFor, type Appearance } from "../../../game/appearance/appearance.ts";
 import { isSide, SIDES, type Side } from "../../../core/bodies/bilateral.ts";
 import { characterLoadout } from "../../../game/model-loadouts.ts";
-import type { Fighter, FighterBody } from "../../../game/fighter.ts";
+import { fighterBody, type Fighter, type FighterBody } from "../../../game/fighter.ts";
 import type { LinkedFighter } from "../../../game/fighter-link.ts";
 import type { EntryRule } from "../../../minds/catalog/catalog.ts";
 import type { MindConfig } from "../../../minds/catalog/config.ts";
@@ -20,7 +20,7 @@ import { MINDS, partOf, skillsFor, treeData, treeObeys } from "../../catalog.ts"
 import { DUMMY, frontierFor, styleOf, type FrontierFighter } from "../../frontier.ts";
 import { mindKey, mindOf } from "../../hub/facts.ts";
 import type { PlayerPanel } from "./player-panel.ts";
-import { CONTROLS, controlCharacter, controlsFor, defaultControl, writeFighter } from "../setup.ts";
+import { CONTROLS, controlCharacter, controlsFor, defaultControl, mindFaults, writeFighter } from "../setup.ts";
 import { addAI, aiFiles, aiName, aisFor } from "./ai-files.ts";
 import { attributeEditor } from "./attribute-editor.ts";
 import { mindEditor } from "./mind-editor.ts";
@@ -79,6 +79,10 @@ export class PlayerSetup {
   /** The controller's field and its picker. */
   private readonly controller = field("Controller");
   private readonly controlPicker = document.createElement("select");
+  /** The controller the side plays (`Control`): what its picker shows, except while a file is chosen or an AI loads. */
+  control: string;
+  /** The AI from a file that is picked and still loading, by its file; the side plays what it did until then. */
+  private loading: string | null = null;
   /** Opens a file of an AI, for the last choice of the controller's picker. */
   private readonly opener = document.createElement("input");
   /** What each hand holds, and the row the two pickers stand in. */
@@ -133,7 +137,7 @@ export class PlayerSetup {
     });
 
     this.controlPicker.setAttribute("aria-label", `${label.toLowerCase()} controller`);
-    this.controlPicker.append(option(chosen.control, ""));
+    this.control = chosen.control;
     this.opener.type = "file";
     this.opener.accept = ".txt";
     this.opener.hidden = true;
@@ -169,7 +173,7 @@ export class PlayerSetup {
 
     this.controlPicker.addEventListener("change", () => this.controlPicked());
     this.opener.addEventListener("change", () => void this.filePicked());
-    aiFiles.addEventListener("change", () => this.offer(), { signal: host.signal });
+    aiFiles.addEventListener("change", () => this.showSettings(this.editor.config), { signal: host.signal });
     for (const hand of SIDES) {
       this.hands[hand].addEventListener("change", () => {
         this.hands[hand].blur();
@@ -189,11 +193,6 @@ export class PlayerSetup {
   /** The character picked. */
   get character(): string {
     return this.panel.select.value;
-  }
-
-  /** The controller picked (`Control`). */
-  get control(): string {
-    return this.controlPicker.value;
   }
 
   /** The mind as its panel shows it. */
@@ -256,6 +255,12 @@ export class PlayerSetup {
     if (isRefused(resolved)) return [resolved.refused];
     if (this.editor.faults.length) this.settings.open = true;
     return this.editor.faults;
+  }
+
+  /** Whether `character` can play the side's choices as they stand, its Mind among them. */
+  canPlay(character: string): boolean {
+    const made = fighterBody(this.body(character));
+    return !isRefused(made) && mindFaults(this.mind, made.spec, { entry: this.host.entry }).length === 0;
   }
 
   /** Shows `character` with the side's choices as they stand: the setup after a bout. */
@@ -322,11 +327,12 @@ export class PlayerSetup {
     const packaged = previous === PACKAGE;
     const linked = this.listedFor === null && (packaged || Object.hasOwn(MINDS, previous));
     const kept = linked || (packaged || choices.includes(previous)) && (this.listedFor === body || previous === DUMMY);
+    if (this.listedFor !== body) this.loading = null;
     this.listedFor = body;
     this.dummy = choices.includes(DUMMY);
     const control = kept ? previous : defaultControl(model, loadout, this.character);
-    this.controlPicker.replaceChildren(option(control, ""));
-    this.showSettings(this.control !== previous ? MINDS[this.control]!.config : this.editor.config);
+    this.control = control;
+    this.showSettings(control !== previous ? MINDS[control]!.config : this.editor.config);
   }
 
   /** Shows the front foot for a body that walks with one ahead (`walksStaggered`), and chooses none for another. */
@@ -436,7 +442,9 @@ export class PlayerSetup {
       if (file) element.dataset.file = file;
       return element;
     }), option(ADD, "Add AI..."));
-    this.controlPicker.selectedIndex = list.findIndex((one) => one.plays);
+    const shown = list.findIndex((one) => one.plays);
+    this.controlPicker.selectedIndex = shown;
+    this.control = list[shown]!.control;
   }
 
   /**
@@ -445,7 +453,8 @@ export class PlayerSetup {
    */
   private controlPicked(): void {
     this.controlPicker.blur();
-    if (this.control === ADD) {
+    this.loading = null;
+    if (this.controlPicker.value === ADD) {
       this.offer();
       this.opener.click();
       return;
@@ -455,6 +464,7 @@ export class PlayerSetup {
       void this.playFile(file);
       return;
     }
+    this.control = this.controlPicker.value;
     const fighter = this.rated().find((one) => one.fighter === picked);
     if (fighter) {
       this.frontPicker.value = fighter.configuration.front ?? "";
@@ -472,13 +482,17 @@ export class PlayerSetup {
   /** The AI from `file` is picked: its file is loaded, and it is the side's Mind. */
   private async playFile(file: string): Promise<void> {
     const config: PackageConfig = { kind: PACKAGE, file, settings: {} };
+    this.loading = file;
+    this.offer();
     try { await loadPackages(config); } catch (error) {
-      this.offer();
       this.warn(error instanceof Error ? error.message : String(error));
       return;
     }
-    // The picker may have moved on while it loaded.
-    if (this.controlPicker.selectedOptions[0]?.dataset.file === file) this.showSettings(config);
+    // Another may have been picked while it loaded.
+    if (this.loading !== file) return;
+    this.loading = null;
+    this.control = PACKAGE;
+    this.showSettings(config);
   }
 
   /** A file is chosen: the AI in it is added, and picked. */
@@ -489,14 +503,8 @@ export class PlayerSetup {
     try {
       const added = await addAI(chosen, this.panel.choices);
       if (added === null) return;
-      if (isRefused(added)) {
-        this.warn(added.refused);
-        return;
-      }
-      const config: PackageConfig = { kind: PACKAGE, file: added, settings: {} };
-      await loadPackages(config);
-      this.controlPicker.replaceChildren(option(PACKAGE, ""));
-      this.showSettings(config);
+      if (isRefused(added)) this.warn(added.refused);
+      else await this.playFile(added);
     } catch (error) { this.warn(error instanceof Error ? error.message : String(error)); }
   }
 

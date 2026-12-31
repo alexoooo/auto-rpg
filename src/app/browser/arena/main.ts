@@ -405,9 +405,10 @@ class ArenaPage {
     return { left: this.sides.left.character, right: this.sides.right.character };
   }
 
-  /** The matchup with the right side drawn again by chance. */
+  /** The matchup with the right side drawn again by chance, of the characters that can play its choices. */
   private redrawn(): Matchup {
-    return { ...this.matchup, right: CHARACTERS[Math.floor(Math.random() * CHARACTERS.length)]! };
+    const able = CHARACTERS.filter((character) => this.sides.right.canPlay(character));
+    return { ...this.matchup, right: able[Math.floor(Math.random() * able.length)] ?? this.matchup.right };
   }
 
   /** The address of the setup as its pickers stand: what a visit to the page later opens with. */
@@ -567,7 +568,7 @@ class ArenaPage {
    */
   private playable(next: Matchup): boolean {
     const faults = SIDES.flatMap((side) => this.sides[side].problems(next[side]).map((fault) => `${ARENA_SIDES[side].label}: ${fault}`));
-    if (faults.length > 0) this.bootNote.textContent = faults.join("; ");
+    this.bootNote.textContent = faults.join("; ");
     return faults.length === 0;
   }
 

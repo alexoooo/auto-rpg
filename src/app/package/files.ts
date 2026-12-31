@@ -25,12 +25,21 @@ const FIRST = "// ";
 /** An AI's file: `about` in its first line, then `script`, which returns its answers (`PackageProgram`) or a promise of them. */
 export const packageFile = (about: PackageAbout, script: string): string => `${FIRST}${JSON.stringify(about)}\n${script}`;
 
+/** Whether `value` says all that an AI's file has to say of itself. */
+function isAbout(value: unknown): value is PackageAbout {
+  const about = value as Partial<PackageAbout> | null;
+  const isText = (one: unknown): boolean => typeof one === "string";
+  return typeof about?.format === "number" && isText(about.name) && /^\d{4}-\d\d-\d\d$/.test(String(about.made))
+    && Array.isArray(about.bodies) && about.bodies.every((body: Partial<PackageAbout["bodies"][number]> | null) =>
+      isText(body?.model) && isText(body?.loadout?.left) && isText(body?.loadout?.right));
+}
+
 /** What the AI's file `text` says it is, of which nothing is run; null where it is no AI's file. */
 export function aboutOf(text: string): PackageAbout | null {
   if (!text.startsWith(FIRST)) return null;
   try {
-    const about = JSON.parse(text.slice(FIRST.length, text.indexOf("\n"))) as PackageAbout | null;
-    return typeof about?.format === "number" && typeof about.name === "string" && Array.isArray(about.bodies) ? about : null;
+    const about: unknown = JSON.parse(text.slice(FIRST.length, text.indexOf("\n")));
+    return isAbout(about) ? about : null;
   } catch { return null; }
 }
 
@@ -41,11 +50,12 @@ export const otherFormat = (format: number): string => `it was made for ${format
 const unrun = (refused: string): PackageProgram => ({ check: () => ({ refused }), start() { throw new Error(refused); } });
 
 /** The text of the AI's file called `file`; null where it is not here. */
-export async function packageText(file: string): Promise<string | null> {
+async function packageText(file: string): Promise<string | null> {
   const kept = KEPT.find((one) => one.file === file);
   if (kept) return new TextDecoder().decode(await bytesAt(kept.url));
   const files = node?.getBuiltinModule?.("node:fs/promises") as { readFile(path: URL, encoding: "utf8"): Promise<string> } | undefined;
-  if (!files) return storedText(file);
+  // A browser that keeps nothing has not got it.
+  if (!files) return storedText(file).catch(() => null);
   const folder = new URL(/* @vite-ignore */ "../../../.cache/packages/", import.meta.url);
   try { return await files.readFile(new URL(`${file}${PACKAGE_ENDING}`, folder), "utf8"); } catch { return null; }
 }
@@ -59,12 +69,19 @@ export async function runPackage(file: string, text: string): Promise<Package> {
   const about = aboutOf(text);
   if (!about) throw new Error(`the file ${file} is no AI of this game`);
   if (about.format !== FORMAT) return { about, program: unrun(otherFormat(about.format)) };
-  return { about, program: await (new Function(text) as () => PackageProgram | Promise<PackageProgram>)() };
+  const program = await (new Function(text) as () => PackageProgram | Promise<PackageProgram>)();
+  if (typeof program?.check !== "function" || typeof program.start !== "function") {
+    throw new Error(`the file ${file} answers no call of an AI`);
+  }
+  return { about, program };
 }
+
+/** An AI's file is not here: neither kept with the game nor added. */
+export class NotHere extends Error {}
 
 /** The AI called `file`, read and run (`Catalog.loadData`). */
 export async function loadPackage(file: string): Promise<Package> {
   const text = await packageText(file);
-  if (text === null) throw new Error(`the AI ${file} is not here: add its file`);
+  if (text === null) throw new NotHere(`the AI ${file} is not here: add its file`);
   return runPackage(file, text);
 }

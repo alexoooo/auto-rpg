@@ -1,6 +1,6 @@
 import { PACKAGE, packageKey, packageOf } from "../../minds/package/controller.ts";
 import { GAME } from "../catalog.ts";
-import { packageText } from "./files.ts";
+import { NotHere } from "./files.ts";
 
 /** The files of every AI `value` names, however deep: plain data, and text that is JSON, as an address keeps a Mind. */
 function filesNamed(value: unknown, found: Set<string> = new Set()): Set<string> {
@@ -23,6 +23,9 @@ function filesNamed(value: unknown, found: Set<string> = new Set()): Set<string>
  */
 export async function loadPackages(named: unknown): Promise<void> {
   await Promise.all([...filesNamed(named)].map(async (file) => {
-    if (!packageOf(file) && await packageText(file) !== null) await GAME.loadData([packageKey(file)]);
+    if (packageOf(file)) return;
+    try { await GAME.loadData([packageKey(file)]); } catch (error) {
+      if (!(error instanceof NotHere)) throw error;
+    }
   }));
 }

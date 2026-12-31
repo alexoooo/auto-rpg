@@ -1,8 +1,10 @@
 import { loadoutKey, type Loadout } from "../../../core/bodies/items/carried.ts";
 import type { BodyModel } from "../../../core/bodies/models.ts";
 import type { Refused } from "../../../core/refusal.ts";
+import { PACKAGE } from "../../../minds/package/controller.ts";
 import { FORMAT } from "../../../minds/package/format.ts";
 import { aboutOf, otherFormat, packageName, runPackage } from "../../package/files.ts";
+import { loadPackages } from "../../package/named.ts";
 import { KEPT, type ListedAI } from "../../package/kept.ts";
 import { storeAI, storedAIs } from "../../package/stored.ts";
 import { buttonInput } from "./inputs.ts";
@@ -10,7 +12,7 @@ import { buttonInput } from "./inputs.ts";
 /** The AIs from files a player may pick: the game's own (`KEPT`), then those the player has added. */
 let listed: readonly ListedAI[] = KEPT;
 
-/** Hears `change` as an AI is added, so that every setup shown lists it. */
+/** Hears `change` once an AI is added and loaded, so that every setup shown lists it, and plays it where a link named it. */
 export const aiFiles = new EventTarget();
 
 /** Lists the AIs the player has added, before a setup is shown; none where the browser keeps nothing. */
@@ -75,6 +77,7 @@ export async function addAI(chosen: File, holder: HTMLElement): Promise<string |
     return { refused: `${about.name} does not run: ${error instanceof Error ? error.message : String(error)}` };
   }
   await storeAI(file, about, text);
+  await loadPackages({ kind: PACKAGE, file });
   listed = [...listed, { ...about, file }];
   aiFiles.dispatchEvent(new Event("change"));
   return file;
