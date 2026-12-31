@@ -34,7 +34,6 @@ interface Thread {
   readonly queue: Carried[];
   readonly asking: HostedSeat[];
   posted: number;
-  occupants: number;
   steps: number;
   stepping: boolean;
 }
@@ -43,10 +42,13 @@ interface Thread {
  * One seat as the world holds it: its thread, its channel, what of the channel its thread has, the
  * batch its last ask went in or that it waits to be sent, its last step ask's count on its thread,
  * what its mind last said, each field as it last said it, and the engagement, menu and owners last
- * fetched for it.
+ * fetched for it. `at` is the world's step it was last asked to step at, and `fresh` how to make its mind
+ * again, until that first happens (`place`).
  */
 interface HostedSeat {
-  readonly thread: Thread;
+  thread: Thread;
+  at: number;
+  fresh: { readonly make: Queued; readonly since: ThreadAsk[] } | null;
   readonly channel: MirrorChannel;
   told: number;
   sent: number;
@@ -70,8 +72,9 @@ interface Queued {
 
 /**
  * **Minds apart on `links`** (`MindPlace`, `src/minds/seat/apart.ts`): each link a host of seats
- * (`mindThread`, `src/app/apart/thread.ts`), the seats dealt to them in turn as they are made; which
- * bodies share a thread changes nothing of a bout. The channels' numbers are memory the threads
+ * (`mindThread`, `src/app/apart/thread.ts`), the seats dealt to them in turn as they are made, and dealt again as
+ * each first steps, by how many step on each thread (`place`): most of a level's foes are made long before they fight, and
+ * some never do. Which bodies share a thread changes nothing of a bout. The channels' numbers are memory the threads
  * share. Every ask goes at once, so a thread moves each body as the world writes it; as the world
  * dispatches, a thread with several seats is told their asks are in (`Batch.decide`). A thread
  * with one seat starts its decision as soon as its motor reply is available. A body's command
@@ -84,7 +87,7 @@ interface Queued {
  */
 export function mindThreads(links: readonly ThreadLink[]): MindPlace {
   if (links.length === 0) throw new Error("minds run apart on one thread or more");
-  const pool: Thread[] = links.map((link) => ({ link, queue: [], asking: [], posted: 0, occupants: 0, steps: 0, stepping: false }));
+  const pool: Thread[] = links.map((link) => ({ link, queue: [], asking: [], posted: 0, steps: 0, stepping: false }));
   const seats = new Map<number, HostedSeat>();
   const specs = new Map<BodySpec, SpecNumber>();
   let next = 0;
@@ -155,14 +158,41 @@ export function mindThreads(links: readonly ThreadLink[]): MindPlace {
         ...(inbound ? { inbound } : {}), ...(outbound ? { outbound } : {}) });
     }
   };
+  // How many of `thread`'s seats step now: at the world's step `at` or the one before it.
+  const busy = (thread: Thread, at: number): number => {
+    let count = 0;
+    for (const seated of seats.values()) if (seated.thread === thread && seated.at >= at - 1) count++;
+    return count;
+  };
+  // Sends what makes a seat's mind to its thread, at once: the thread makes it while the world goes on.
+  const make = (seated: HostedSeat, made: Queued) => {
+    queue(seated.thread, [made]);
+    seated.queued = true;
+    seated.thread.asking.push(seated);
+    flush(seated.thread);
+  };
+  // As `seated` first steps, at the world's step `at`: where others step on its thread its mind is made again on the one with the
+  // fewest, the last of them, as the first is the party's. The numbers it was made on stand until its second step, so it is the same mind.
+  const place = (seat: number, seated: HostedSeat, at: number) => {
+    const { make: made, since } = seated.fresh!;
+    seated.fresh = null;
+    if (busy(seated.thread, at) === 0) return;
+    const to = pool.reduce((best, thread) => busy(thread, at) <= busy(best, at) ? thread : best);
+    if (to === seated.thread) return;
+    queue(seated.thread, [{ seat, ask: { kind: "dispose" } }]);
+    flush(seated.thread);
+    seated.thread = to;
+    make(seated, { ...made, told: seated.channel.told.slice(0, seated.told) });
+    for (const ask of since) carry(seat, seated, ask);
+  };
   const carry = (seat: number, seated: HostedSeat, ask: ThreadAsk) => {
     const { channel } = seated;
     const told = channel.told.length > seated.told ? channel.told.slice(seated.told) : undefined;
     seated.told = channel.told.length;
     const inbound = channel.inbound !== seated.inbound ? (seated.inbound = channel.inbound) : undefined;
     queue(seated.thread, [{ seat, ask, ...(told ? { told } : {}), ...(inbound ? { inbound } : {}) }]);
-    // A sole occupant has no other motor to answer before it can start thinking.
-    const alone = ask.kind === "step" && seated.thread.occupants === 1 && !seated.thread.stepping;
+    // One that steps alone on its thread has no other motor to answer before it can start thinking.
+    const alone = ask.kind === "step" && !seated.thread.stepping && busy(seated.thread, ask.at.steps) === 1;
     if (ask.kind === "step") {
       seated.stepped = seated.thread.steps;
       seated.thread.stepping = !alone;
@@ -178,9 +208,17 @@ export function mindThreads(links: readonly ThreadLink[]): MindPlace {
     seat(catalog, recipe, channel, at) {
       if (disposed) throw new Error("the minds' threads were stopped");
       const seat = next++;
-      const thread = pool[seat % pool.length]!;
+      const made: Queued = {
+        seat,
+        ask: { kind: "make", recipe: { ...recipe, catalog: catalogName(MIND_CATALOGS, catalog) }, at },
+        told: channel.told.slice(),
+        inbound: channel.inbound,
+        outbound: channel.outbound,
+      };
       const seated: HostedSeat = {
-        thread,
+        thread: pool[seat % pool.length]!,
+        at: -Infinity,
+        fresh: { make: made, since: [] },
         channel,
         told: channel.told.length,
         sent: 0,
@@ -192,18 +230,7 @@ export function mindThreads(links: readonly ThreadLink[]): MindPlace {
         menu: null,
       };
       seats.set(seat, seated);
-      thread.occupants++;
-      const made = { ...recipe, catalog: catalogName(MIND_CATALOGS, catalog) };
-      queue(thread, [{
-        seat,
-        ask: { kind: "make", recipe: made, at },
-        told: channel.told.slice(),
-        inbound: channel.inbound,
-        outbound: channel.outbound,
-      }]);
-      thread.asking.push(seated);
-      // Sent at once: its thread makes it while the world goes on, and the world waits for it only where it needs it.
-      flush(thread);
+      make(seated, made);
       // Applying a command only waits for the motor. Its report is consumed on first read,
       // or before the next step replaces it. Each ordinary step has its own batch.
       let pendingReport = seated.sent;
@@ -211,20 +238,25 @@ export function mindThreads(links: readonly ThreadLink[]): MindPlace {
       let applied = 0;
       const readReport = () => {
         if (!pendingReport) return;
-        thread.link.wait(pendingReport);
-        hear(thread);
+        seated.thread.link.wait(pendingReport);
+        hear(seated.thread);
         pendingReport = 0;
       };
       const handle: Seat = {
         ask(ask) {
-          if (ask.kind === "step") readReport();
+          if (ask.kind === "step") {
+            readReport();
+            if (seated.fresh) place(seat, seated, ask.at.steps);
+            seated.at = ask.at.steps;
+          }
+          else if (ask.kind === "idle") seated.fresh?.since.push(ask);
           carry(seat, seated, ask);
           if (ask.kind === "step") stepBatch = seated.sent;
-          if (ask.kind === "dispose" && seats.delete(seat)) thread.occupants--;
+          if (ask.kind === "dispose") seats.delete(seat);
         },
         answer() {
           if (applied === stepBatch) return;
-          if (!thread.link.answered(seated.stepped)) hear(thread);
+          if (!seated.thread.link.answered(seated.stepped)) hear(seated.thread);
           pendingReport = applied = stepBatch;
         },
         said() {
