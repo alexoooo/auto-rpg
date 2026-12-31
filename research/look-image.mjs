@@ -26,19 +26,38 @@ const FEET = { left: [40, 150, 70], right: [235, 140, 20] };
 const TICK = 0.1, GRID = 0.5, TOE = 0.04;
 /** The trunk's segments have no capsule of their own (a hull); drawn as one from end to end at this radius, m. */
 const TRUNK_RADIUS = 0.12;
+/** What a hand holds is drawn in its own colour, a flat side of it, a blade's, as a line at this radius, m. */
+const HELD = [225, 185, 0], BLADE_RADIUS = 0.014;
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+
+/** The two of `points` farthest apart: a flat shape's length. */
+const farthest = (points) => points.flatMap((a, k) => points.slice(k + 1).map((b) => ({ a, b }))).reduce((far, one) => {
+  const long = ({ a, b }) => dot(sub(a, b), sub(a, b));
+  return long(one) > long(far) ? one : far;
+});
+
+/** What a body holds (`CarriedSpec`), as capsules of the segment that holds it, at rest in the body frame: a hull along its length. */
+function heldShape({ segment, item, origin, along, across }) {
+  const o = origin.value, x = across.value, y = along.value, z = cross(x, y), at = (p) => o.map((c, k) => c + p[0] * x[k] + p[1] * y[k] + p[2] * z[k]);
+  return { name: segment, capsules: [...item.shapes, ...(item.contacts ?? []).map((contact) => contact.shape)].map((shape) => {
+    const { a, b, r } = shape.kind === "capsule" ? { a: shape.from.value, b: shape.to.value, r: shape.radius.value }
+      : { ...farthest(shape.points.map((p) => p.value)), r: BLADE_RADIUS };
+    return { a: at(a), b: at(b), r, colour: HELD };
+  }) };
+}
 
 /**
  * **A body's drawing**: each segment's capsules, as rest points in the body frame and a radius: a
  * capsule's own, a hull's (the trunk) from its proximal to its distal end, a box's (a foot) along
  * its longest side; each foot it stands on in its own colour (`FEET`, by its side), a mark
- * standing up from its toe end, so which way it points shows.
+ * standing up from its toe end, so which way it points shows; and what its hands hold.
  */
 export function bodyShape(spec) {
   const feet = new Map((spec.ends ?? []).filter((end) => end.kind === "foot").map((end) => [end.segment, end.name.endsWith("left") ? FEET.left : FEET.right]));
-  return spec.segments.map((segment) => {
+  return [...spec.segments.map((segment) => {
     const shape = segment.shape, value = (q) => q.value;
     if (shape.kind === "capsule") return { name: segment.name, capsules: [{ a: value(shape.from), b: value(shape.to), r: value(shape.radius) }] };
     if (shape.kind === "box") {
@@ -48,7 +67,7 @@ export function bodyShape(spec) {
       return { name: segment.name, capsules: colour ? [{ a: heel, b: toe, r, colour }, { a: toe, b: [toe[0], y + TOE, toe[2]], r: r / 2, colour }] : [{ a: heel, b: toe, r }] };
     }
     return { name: segment.name, capsules: [{ a: value(segment.proximal), b: value(segment.distal), r: TRUNK_RADIUS }] };
-  });
+  }), ...(spec.held ?? []).map(heldShape)];
 }
 
 /** A rest point `p` of `segment` (body frame) where the segment now stands, in the world. */
