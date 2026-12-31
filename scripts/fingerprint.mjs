@@ -111,6 +111,8 @@ import { traceOf } from "../src/evaluation/trace.ts";
 import { loadData as loadStore } from "../src/core/data/store.ts";
 import { applicationContext } from "../src/app/context.ts";
 import { runPackage } from "../src/app/package/files.ts";
+import { KEPT as KEPT_AIS } from "../src/app/package/kept.ts";
+import { loadPackages } from "../src/app/package/named.ts";
 import { plainFighter } from "../src/game/fighter.ts";
 import { PACKAGE, packageKey } from "../src/minds/package/controller.ts";
 import { packAI } from "./pack-ai.mjs";
@@ -508,11 +510,9 @@ async function unsaved(make) {
   } finally { dispose(); }
 }
 
-/** A bout of two Warriors, empty-handed, both under `mind`, to its verdict (`unsaved`). */
-const mirrorUnder = (mind) => unsaved(async () => {
-  const { world, duel, dispose } = await buildBout({
-    left: "man", right: "man", loadouts: both("empty"), minds: { left: mind, right: mind }, capSeconds: FIGHT_SECONDS,
-  }, { engine: BOUT_ENGINE });
+/** A bout of two Warriors under `minds`, holding `loadouts`, to its verdict (`unsaved`). */
+const warriorsUnder = (minds, loadouts) => unsaved(async () => {
+  const { world, duel, dispose } = await buildBout({ left: "man", right: "man", loadouts, minds, capSeconds: FIGHT_SECONDS }, { engine: BOUT_ENGINE });
   const duelists = SIDES.map((side) => duel.duelists[side]);
   return { builts: duelists.map(({ built }) => built), over: () => duel.verdict !== null, step: () => world.step(), dispose,
     variations: () => variationsOf(duelists),
@@ -545,6 +545,18 @@ async function packaged(fighter, play) {
       : twin.told !== own.told ? `${own.told}, and ${twin.told} under the Mind` : null;
   const pose = own.poses.at(-1);
   return { line: `${own.told}, pose ${pose}, ${apart ?? "as under the Mind it is made of"}`, record: { pose, told: own.told, variations: twin.variations, ...apart ? { apart } : {} } };
+}
+
+/**
+ * **The AIs kept with the game** (`KEPT_AIS`), the first two against each other, each with what it was made for: no change to today's
+ * Mind moves it, so a change that moves it alone has broken what a file is given or gives.
+ */
+async function keptAIs() {
+  const pair = Object.fromEntries(SIDES.map((side, i) => [side, KEPT_AIS[i]])), of = (read) => Object.fromEntries(SIDES.map((side) => [side, read(pair[side])]));
+  const minds = of(({ file }) => ({ kind: PACKAGE, file, settings: {} }));
+  await loadPackages(minds);
+  const { poses, told } = await warriorsUnder(minds, of(({ bodies: [{ loadout }] }) => loadout));
+  return { line: `${told}, pose ${poses.at(-1)}`, record: { pose: poses.at(-1), told, variations: [] } };
 }
 
 /** `model` round the lab's circle for 10 s. */
@@ -879,7 +891,9 @@ const CASES = [
   { name: "crypt, the Level-clearer outnumbered", run: () => cryptFight(() => ({ seed: 2, layout: faceToFace(2, 4), party: { kind: "clearer" } }), { seconds: 24 }) },
   { name: "crypt, two led by a person", run: () => cryptFight(() => ledTwo(faceToFace(1, 6)), { seconds: 20, told: TOLD }) },
   { name: "crypt, two led by a person, packaged", run: () => packaged(ledTwo(faceToFace(1, 6)).fighters.party[0], ledUnder) },
-  { name: "mirror man, packaged", run: () => packaged(plainFighter(applicationContext("fingerprint"), "warrior", both("empty").left), mirrorUnder) },
+  { name: "mirror man, packaged", run: () => packaged(plainFighter(applicationContext("fingerprint"), "warrior", both("empty").left),
+    (mind) => warriorsUnder({ left: mind, right: mind }, both("empty"))) },
+  { name: "mirror man, kept packages", run: keptAIs },
   { name: "crypt, two led by a person and the Level-clearer", run: () => cryptFight(() => ({ ...ledTwo(faceToFace(1, 6)), party: { kind: "clearer" } }), { seconds: 20, told: TOLD }) },
   ...[["man", "woman"], ["skeleton", "man"], ["woman", "skeleton"]]
     .map(([left, right]) => ({ name: `arena ${left} v ${right}`, run: () => arena({ left, right }) })),

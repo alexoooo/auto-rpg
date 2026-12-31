@@ -1,6 +1,6 @@
 # Fighter AIs as files of their own
 
-**Planned 2026-12-29, read again against the code on 2026-12-31: steps 1 to 4 are ready to build.** The owner: "what if i wanted to save the current AI into some kind of WASM or other file, and then be able to fight it vs something from
+**Planned 2026-12-29. Steps 1 to 4 are built, 2026-12-31; steps 5 to 8 are not.** The owner: "what if i wanted to save the current AI into some kind of WASM or other file, and then be able to fight it vs something from
 a different version of the game, or to compare 2 AIs developed by different people." Of what the game knows of it: "wouldn't the plug-in AI be a black box?"
 Of its settings: "if it has a bunch of skills that it knows about and the player might select between them, or if there are some parameters like aggression."
 
@@ -39,8 +39,8 @@ New, `src/minds/package/format.ts`: types and one number, `FORMAT`. Everything i
 
 | Call | Given | Answers |
 | --- | --- | --- |
-| `about` | | the format it was made for, its name, when it was made and from which commit, the bodies and items it was made for |
-| `check` | a body, settings | it can, with the posture it starts in, whether it takes orders, and a note if it likes ("I'll ignore the shield"); or it cannot, and why |
+| `about`, the file's first line | | the format it was made for, its name, when it was made and from which commit, the bodies and items it was made for, whether it takes orders |
+| `check` | a body, settings | it can, with the posture it starts in, and a note if it likes ("I'll ignore the shield"); or it cannot, and why |
 | `settings` | a body | what a player may set (step 5) |
 | `start` | a body, settings, and all else a Mind is made from today | one fighter's AI |
 | `act` | the clock, the new numbers, what is newly met | writes the muscles' command it chose last |
@@ -49,7 +49,7 @@ New, `src/minds/package/format.ts`: types and one number, `FORMAT`. Everything i
 | `says` | | what it wants known of itself (below) |
 
 - **A body** is its `BodySpec` without `provenance` and **without `skills`**: those are the AI's own affair. It holds the parts, joints, muscles, attributes, items and the foot he keeps ahead, where one is chosen. An opponent's is the same, as its senses have it today.
-- **What a Mind is made from today** is its recipe without the config (`MindRecipe`: name, seed, phase, rules, the world's step), what its mirror is told once (`MirrorStatics`: gravity, the names of parts and joints in order, the delay), the arrays of
+- **What a Mind is made from today** is its recipe without the config (`MindRecipe`: seed, phase, rules, the world's step), what its mirror is told once (`MirrorStatics`: gravity, the names of parts and joints in order, the delay), the arrays of
   numbers, and everything its mirror has been told so far. `phase` is easily missed: it is 0 for the left side and for the hero, so only a fighter on the right shows it gone.
 - **The numbers are the mirror's own**, in its order. No second layout is written.
 - **No answer names a skill to the game.** A note is text the game shows and never reads.
@@ -97,7 +97,7 @@ More keys in a body's description do not change the format; a key gone or a numb
   the data of **every skill the body can use**, not only those ticked, since a player may tick another. Loaded values are written as `encodeExact` writes them, so no digit is lost.
   They are read from their files with `readData` (`scripts/data-file.mjs`), some JSON and some packed `.bin` files, and written in place of each `dataAsset(new URL(...))`: a script has no address of its own to find a file from.
   What a module needs as it loads is written in by the build's own plugin (`dataInCode`, `scripts/data-assets.mjs`).
-- **It says where it came from**: the commit, and whether anything was not committed. The first line of the file is a comment holding `about`, so it can be read without running the file.
+- **It says where it came from**: the commit, and whether anything was not committed. The first line of the file is a comment holding `about`, so it can be read without running the file. It is said there and nowhere else.
 - **It remembers the body it was made for**, by its description. Given another, `check` still says yes where the skills fit, with a note from the first difference that counts: "Made for a lighter Warrior", "Made for empty hands".
   A body's name is not enough: an old AI would call a heavier Warrior its own.
 - **Its entry is named with `new URL("...", import.meta.url)`**, which the closure follows. A bare path would let the fingerprint read an old answer back after the package's code had changed.
@@ -110,6 +110,7 @@ More keys in a body's description do not change the format; a key gone or a numb
 The fingerprint's first two cases, above. Where a line differs, the first step that differs names what was left out. The likely ones: something of the recipe, a setting taken from the character's file, orders read a step sooner or later.
 
 Its cost: the body's mirror is read twice, by the seat and by the package. The case and its twin are timed in turn on one lane (`POST /compute` reads only fighters the hub has rated, which is step 6); where the package costs over a tenth more, the seat leaves its own reading out for a Mind that reads the numbers itself.
+**Read 2026-12-31**, two Warriors, seven pairs of turns: 4% more a step empty-handed and 2% with the sword. The seat stays as it is.
 
 *Done when* both cases match.
 
@@ -121,7 +122,7 @@ Its cost: the body's mirror is read twice, by the seat and by the package. The c
 - **Kept in the browser's own storage** (IndexedDB) by `file`; the page, the world's worker and the Minds' workers each read it there. A link naming one the browser has not got says which it needs, and never fetches it.
 - **Before a JavaScript file is run for the first time**, the game says so and asks: "This AI can run code in your browser. Only add it if you trust where it came from." It has read `about` from the first line, and run nothing.
 - **Today's Warrior is packed twice and kept in the repository**, `assets/ai/`: empty-handed and with his sword, the two `hub/focus.json` names. A package holds one Mind, and he plays another with each (`option-tuned`, `option-walking`). Everyone is offered them, each by its hands and
-  the month it was packed, as "Warrior with a sword, December 2026". Loaded only where picked, as a data asset is. They are the fingerprint's third case, and the first old versions to beat. The sooner the better: he has had the sword slash since 2026-12-31, and more strikes are on their way.
+  the month it was packed, as "Warrior with a sword, December 2026". Two of one name and month are told apart by their files' first digits. Loaded only where picked, as a data asset is. They are the fingerprint's third case, and the first old versions to beat. The sooner the better: he has had the sword slash since 2026-12-31, and more strikes are on their way.
 
 A look in a browser: the Arena with the package against today's Warrior, the list, a file added, a link to a missing one, and the Crypt with it as the hero.
 

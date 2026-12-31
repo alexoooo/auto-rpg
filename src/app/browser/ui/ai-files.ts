@@ -21,12 +21,16 @@ export async function listAIs(): Promise<void> {
   } catch (error) { console.warn("the AIs a player added are not read:", error); }
 }
 
-/** What a list calls the AI `file`: its name and the month it was made. */
+/** An AI's name and the month it was made. */
+const monthly = ({ name, made }: ListedAI): string =>
+  `${name}, ${new Date(`${made}T00:00`).toLocaleDateString(undefined, { year: "numeric", month: "long" })}`;
+
+/** What a list calls the AI `file`: its name and month, with its file's first digits where another has the same. */
 export function aiName(file: string): string {
   const one = listed.find((ai) => ai.file === file);
   if (!one) return `AI ${file}`;
-  const made = new Date(`${one.made}T00:00`).toLocaleDateString(undefined, { year: "numeric", month: "long" });
-  return `${one.name}, ${made}`;
+  const name = monthly(one);
+  return listed.some((ai) => ai !== one && monthly(ai) === name) ? `${name} (${file.slice(0, 4)})` : name;
 }
 
 /** The AIs made for a body of `model` holding `loadout`, each by its file. */
