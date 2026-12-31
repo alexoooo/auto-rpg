@@ -54,45 +54,54 @@ The strike plan's step 2 (`stroke-path.ts`) is that same place: whichever is bui
 
 ## The steps
 
-Each is committed on main by itself. **No fight without the slash may move, in any step** (the fingerprint).
+Each is committed on main by itself. **No fight without the slash may move** (the fingerprint), but where step 3 makes the new price every Mind's own: that commit names each case it moves.
+
+**"Surely"** is past the 95 in 100 error of the same starts paired, as the hub says it. Falls are told beside every reading and decide nothing: wins do.
+
+**The plan ends in one of three ways**, each with what was read written down: he has the slash; it stays to be picked; or it stopped at step 1 or 2.
 
 ### 1. Can the body do it?
 
-About 30 slashes in the air, from standing and walking, no foe. Read from the physics: how fast the middle and the far end of the edge go, how far the edge is from the way it goes, how far
+About 30 slashes in the air, from standing and walking, no foe, and his straight punch thrown the same way beside them. Read from the physics: how fast the middle and the far end of the edge go, how far the edge is from the way it goes, how far
 the blade strays from the path worked out, and whether he falls. For scale, men swing a .65 m rod at 23.9 m/s at the tip ([strikes](../reference/human-strike-reference.md)).
 
 **It goes on if**, over the middle half of the cut:
 
 - the edge is within its 37 degrees in at least 9 throws of 10;
-- by the game's own rules (the mass, the speed read, the price of an edge), it would take more life from a bare chest than his straight punch does;
-- he falls in none.
+- by the game's own rules (the mass, the speed read, the price of an edge), the middle throw would take more life from a bare chest than the punch's middle throw;
+- he falls no more often than with the punch.
 
-**It stops if** no honest change to the motion gets there. Then the approaches say what was read, and the plan ends.
+**It stops if** the first motion and three reworkings of it, each for a cause seen in a trace, do not get there. Then the approaches say what was read, and the plan ends.
 
 ### 2. It foretells what it meets
 
-Thrown at the Warrior and at a skeleton, standing and walking: is the part it meets the one it foretold, edge first? *Done when* it is right more often than "the nearest part", by more than twice the error.
+Thrown 100 times at the Warrior and 100 at the Crypt's skeleton, half of each standing and half walking: is the part it meets the one it foretold, edge first?
+
+- **It goes on if** over the 200 it is right more often than "the nearest part to the blade", by more than twice the error.
+- **It stops if** it is not after two mends, as the strike plan stops there: an Option that chose by it would be guessing.
 
 ### 3. It can be picked
 
-- In the Skills panel, the Mind editor and the orders: "Sword: Slash". Its data, its Option (`strike-slash`) and its drill come from its line in `STRIKES`.
+- In the Skills panel, the Mind editor and the orders: "Sword: Slash", the first line of the strike plan's list of names (`src/game/skill-names.ts`). Its data, its Option (`strike-slash`) and its drill come from its line in `STRIKES`.
 - A look at it by the hub, and by eye in the Arena.
-- **No character has it yet.** *Done when* a Warrior given it throws it in a fight, and it is seen to cut.
+- **No character has it yet.** *Done when* over 16 bouts a Warrior given it throws it of his own choice, and at least one throw wounds with the edge.
 - **The guess prices a blow by what it would meet the foe with**: the edge as an edge, the point as a point, by the game's own rules. The forecast says which.
-  This is for every blade and names none, so it changes how often he thrusts too, and it is a commit of its own, played by the hub before the slash is.
+  This is for every blade and names none, so it changes how often he thrusts too. It is a commit of its own and a setting of the Mind, off, and the hub plays it before the slash:
+  the Warrior with a sword, with it beside without it, 144 starts against himself. Not surely worse, it becomes every Mind's own price. Surely worse, it stays off, and step 4 plays the slash both with it and without.
 
 ### 4. Is it any good?
 
 By the hub, the Warrior with a sword and an empty off hand, with the slash beside the same without it, on the same starts:
 
-1. in bouts against himself, 144 starts;
-2. in the Crypt, 144 starts.
+1. in bouts against himself, 144 starts, by score;
+2. in the Crypt, 144 starts, by wins, then by the time to clear. **The hub cannot arm him there yet**: a set plays the map's own hero, whose hands are empty (`fielding`, `hub/crypt-play.mjs`).
+   So `POST /tasks/rootbound` first takes what he holds, a fighter of `hub/focus.json` as everywhere else.
 
 | Read | Then |
 | --- | --- |
-| surely better in one, no worse in the other | he has it whenever he holds a sword, with what it was measured to bring, in one commit |
-| level | it stays to be picked, and its falls and misses are read for what to mend |
-| surely worse | it stays to be picked, and the approaches say why |
+| surely better in one, not surely worse in the other | he has it whenever he holds a sword, with what it was measured to bring, in one commit |
+| surely in neither | 144 new starts of each, once, and both sets read together. Still neither: it stays to be picked, and the approaches say what its misses were |
+| surely worse in either | it stays to be picked, and the approaches say why |
 
 ### 5. The documents, and the plan goes
 
