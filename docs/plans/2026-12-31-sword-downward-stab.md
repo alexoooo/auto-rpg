@@ -9,7 +9,7 @@ it comes after the slash and before the stab of [the new motions](2026-12-31-swo
 
 - **His target is lying for 59 s of a run**, 71% of the time he is on his feet with one, and in every run.
 - **He spends 59% of that walking to where the low kick is thrown from**, and 24% kicking. So a strike that reaches from more places gains even where it hits no harder.
-- He stabs in 3% of it: his stab and slash are nearly always refused there, as too high for what lies.
+- He stabs in 3% of it: his stab and slash are nearly always refused there (`blocked`, `beyond`).
 - About half of all the life the skeletons lose, they lose while his target lies.
 
 **Against himself it is rare.** Counted in 288 kept bouts of the Warrior against himself (`0beba2e88`, one with the slash and one without):
