@@ -2,19 +2,19 @@
   "man": {
     "sword": {
       "back": {
-        "made": "By hand: from over the sword's shoulder to the other hip, the edge leading, its poses found from the arm's own geometry. The chest is asked for only the turn the swing's own push lets it make: asked for more, it fell .5 rad behind and the blade left its path.",
+        "made": "By hand: from over the sword's shoulder across him to the other hip, more across than down while it is fast, the edge leading, its poses found from the arm's own geometry. Coming down steeply it met upright arms and thighs on the flat. The chest and the shoulder are asked for only what they can follow in the time: asked for more, they fell .2 to .5 rad behind and the blade left its path.",
         "settings": {
           "wind": {
-            "thoracic flexion": -0.11, "thoracic lateral flexion right": -0.24, "thoracic rotation right": 0.38, "lumbar rotation right": 0.05,
-            "shoulder.right flexion": 0.22, "shoulder.right abduction": -0.42, "shoulder.right internal rotation": -0.56,
-            "elbow.right flexion": 1.5,
-            "wrist.right flexion": -0.49, "wrist.right radial deviation": -0.84, "wrist.right pronation": -0.86
+            "thoracic flexion": 0.01, "thoracic lateral flexion right": 0.01, "thoracic rotation right": 0.38, "lumbar rotation right": 0.05,
+            "shoulder.right flexion": -0.11, "shoulder.right abduction": -0.2, "shoulder.right internal rotation": -0.63,
+            "elbow.right flexion": 0.84,
+            "wrist.right flexion": 1.2, "wrist.right radial deviation": -0.84, "wrist.right pronation": -1.37
           },
           "end": {
-            "thoracic flexion": 0, "thoracic lateral flexion right": -0.24, "thoracic rotation right": 0.2, "lumbar rotation right": 0,
-            "shoulder.right flexion": 1.34, "shoulder.right abduction": -0.04, "shoulder.right internal rotation": 0.95,
-            "elbow.right flexion": -0.71,
-            "wrist.right flexion": 1.29, "wrist.right radial deviation": -0.84, "wrist.right pronation": -1.34
+            "thoracic flexion": 0.15, "thoracic lateral flexion right": -0.24, "thoracic rotation right": 0.28, "lumbar rotation right": 0,
+            "shoulder.right flexion": 1.02, "shoulder.right abduction": -0.3, "shoulder.right internal rotation": 0.7,
+            "elbow.right flexion": 0,
+            "wrist.right flexion": 1.39, "wrist.right radial deviation": -0.84, "wrist.right pronation": -0.71
           },
           "windSeconds": 0.3,
           "cutSeconds": 0.3,
