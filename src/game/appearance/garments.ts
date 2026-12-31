@@ -28,15 +28,26 @@ interface Garment {
   /** The regions hidden under it. */
   readonly covers: readonly Region[];
   readonly sounds: GarmentSound | null;
+  /** The garment whose meshes it is drawn with: its own, or another's that it is a dyed copy of. */
+  readonly cut: string;
+  /** What its colours are multiplied by, as a page writes a colour; null for its own. */
+  readonly tint: string | null;
 }
 
 /** A garment as its entry gives it. */
-interface GarmentEntry {
+interface CutEntry {
   readonly label: string;
   readonly fits: readonly string[];
   readonly slot: string;
   readonly covers?: readonly string[];
   readonly sounds?: string;
+  readonly tint?: string;
+}
+/** A garment that is another, `cut`, in another colour. */
+interface DyedEntry {
+  readonly label: string;
+  readonly cut: string;
+  readonly tint: string;
 }
 
 /** The one of `known` that `name` is; `what` says where it was read. */
@@ -46,22 +57,43 @@ function oneOf<T extends string>(known: readonly T[], name: string, what: string
   return found;
 }
 
-const FILE: Readonly<Record<string, GarmentEntry>> = characters.garments;
+const FILE: Readonly<Record<string, CutEntry | DyedEntry>> = characters.garments;
+
+/** The garment `name`, whose entry is `entry`. */
+function garmentOf(name: string, entry: CutEntry | DyedEntry): Garment {
+  const cut = "cut" in entry ? entry.cut : name;
+  const made = FILE[cut];
+  if (!made || "cut" in made) throw new Error(`assets/characters/characters.json: garment ${name}: ${cut} has no meshes of its own`);
+  return {
+    label: entry.label,
+    fits: made.fits,
+    slot: oneOf(Object.keys(SLOTS) as Slot[], made.slot, `garment ${cut}'s slot`),
+    covers: (made.covers ?? []).map((region) => oneOf(REGIONS, region, `garment ${cut}'s cover`)),
+    sounds: made.sounds === undefined ? null : oneOf(SOUNDS, made.sounds, `garment ${cut}'s sound`),
+    cut,
+    tint: entry.tint ?? null,
+  };
+}
 
 /** **Every garment**, by its name in `assets/characters/characters.json` (`garments`). To add one: its entry there, and its meshes. */
-const GARMENTS: Readonly<Record<string, Garment>> = deepFreeze(Object.fromEntries(Object.entries(FILE).map(([name, entry]) => [name, {
-  label: entry.label,
-  fits: entry.fits,
-  slot: oneOf(Object.keys(SLOTS) as Slot[], entry.slot, `garment ${name}'s slot`),
-  covers: (entry.covers ?? []).map((region) => oneOf(REGIONS, region, `garment ${name}'s cover`)),
-  sounds: entry.sounds === undefined ? null : oneOf(SOUNDS, entry.sounds, `garment ${name}'s sound`),
-}])));
+const GARMENTS: Readonly<Record<string, Garment>> = deepFreeze(Object.fromEntries(
+  Object.entries(FILE).map(([name, entry]) => [name, garmentOf(name, entry)])));
 
 /** What a body has on: its garments' names. */
 export type Clothing = readonly string[];
 
 /** What a body that wears no clothes has on. */
 export const BARE: Clothing = Object.freeze([]);
+
+/** What a kind of character wears: a garment every one of them has on, or a list that each takes one of, null for none of them. */
+export type Wardrobe = readonly (string | readonly (string | null)[])[];
+
+/** Every outfit of `wardrobe`: a body's number, counted round them, is its place in each of the lists. */
+export function outfits(wardrobe: Wardrobe): readonly Clothing[] {
+  const count = wardrobe.reduce((product, entry) => typeof entry === "string" ? product : product * entry.length, 1);
+  return Array.from({ length: count }, (_, number) =>
+    wardrobe.flatMap((entry) => typeof entry === "string" ? entry : entry[number % entry.length] ?? []));
+}
 
 /** Why a body drawn in `art` cannot wear `names`, or null if it can. */
 export function clothingFault(art: string, names: Clothing): string | null {
@@ -96,7 +128,11 @@ export const heardAs = (wears: Clothing, sound: GarmentSound): boolean => wears.
  * shown, a region while nothing covers it, or a garment it has on. A group that is none of these is not a body's.
  */
 export function showsGroup(wears: Clothing, group: string): boolean {
-  if (group === "base" || wears.includes(group)) return true;
+  if (group === "base" || wears.some((name) => GARMENTS[name]!.cut === group)) return true;
   const region = REGIONS.find((one) => one === group);
   return region !== undefined && !wears.some((name) => GARMENTS[name]!.covers.includes(region));
 }
+
+/** What the colours of the meshes of `group` are multiplied by on a body in `wears`; null for as they are. */
+export const tintOf = (wears: Clothing, group: string): string | null =>
+  wears.map((name) => GARMENTS[name]!).find(({ cut }) => cut === group)?.tint ?? null;

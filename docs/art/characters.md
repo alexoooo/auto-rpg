@@ -25,8 +25,14 @@ of every body it fits, and its entry (`garments` in `assets/characters/character
 | `slot` | where it is worn (`SLOTS`); a body has at most one garment in each |
 | `covers` | the parts of the body's own art hidden under it: `hair`, `forearm`, `feet` |
 | `sounds` | `boot` or `armour`, or absent for one that makes no sound of its own |
+| `tint` | what its colours are multiplied by, or absent for as they are |
 
-What a body or a character has on is its `wears`, a list of garments. A dressed body always has a shirt and trousers, since the art holds no skin
+**A garment in another colour is an entry with three fields**: its `label`, `cut`, the garment whose meshes it is, and its own `tint`. It fits, covers and sounds as that
+one does, and adds nothing to the download. Bodies in one tint share a material (`src/app/browser/render/dyed.ts`).
+
+What a body or a character has on is its `wears`, a list of garments. In a character's, an entry can be a list to choose from, `null` for nothing: each of
+its kind takes one by its number among those it is shown with (`wornBy`), so two bandits side by side differ and a level looks the same each time it is played.
+Lists of different lengths give the most outfits. A dressed body always has a shirt and trousers, since the art holds no skin
 under them; `base`, the head, the hands and the eyes, is always drawn. A hard piece, a buckle or a shoulder plate, is a mesh that follows one bone.
 
 The Warrior's clothes are cut by `scripts/character-lab/realistic/warrior.py` and the Bandit's by `bandit.py` beside it; each run in Blender by itself
@@ -36,6 +42,8 @@ skin weights. His cloth is all one material and his hide another: what tells two
 The hide's creases and the cloth's weave are photographs', Poly Haven's `fabric_leather_02` (<https://polyhaven.com/a/fabric_leather_02>) and
 `hessian_230` (<https://polyhaven.com/a/hessian_230>), both CC0 1.0 and kept in `assets/character-lab/fabrics/`. Of both he has the light and dark,
 without the colour, and of the leather the normals too, at 512 pixels.
+
+The Bandit's beard is strips of the hair's own picture, which thins out at its lower edge.
 
 A body makes only the meshes it wears. The delivered model joins the meshes of one garment and one material, so each is one draw; the lossless
 export keeps them apart for the scripts that measure them.

@@ -534,12 +534,15 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     applyView();
     await paint();
     stillShown();
-    await warmScene(scene, page.signal);
-    stillShown();
     const putBack = run.rehearse();
     await warmScene(scene, page.signal);
     stillShown();
     putBack();
+    // Last, as a mesh loses its shaders when it is given another material.
+    run.reveal();
+    await warmScene(scene, page.signal);
+    stillShown();
+    run.present();
     page.freshFrame = true;
     setPaused(page, false);
     /** From a console: `step(n)` takes `n` steps in the worker, then draws the newest, as a hidden tab needs. */

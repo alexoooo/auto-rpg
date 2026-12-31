@@ -209,7 +209,7 @@ export class RunView {
       const { segments, card } = this.link.roster[k]!;
       actor.drawn = new DrawnFighter({ scene: this.scene, shade: this.shade, bars: this.bars }, {
         spec: actor.spec, segments, offset: actor.offset, newest: this.link.newest,
-        dress: this.dresser(card), wears: wornBy(card.character), colour: TEAM_COLOURS[actor.side], tint: LOOKS[actor.model].tint,
+        dress: this.dresser(card), wears: wornBy(card.character, k), colour: TEAM_COLOURS[actor.side], tint: LOOKS[actor.model].tint,
         life: () => actor.alive && this.shown(actor) ? actor.vitality : 0,
       });
       actor.idle = idleOf(actor.drawn.puppet, k);
@@ -304,6 +304,14 @@ export class RunView {
       const shown = this.shown(actor);
       for (const mesh of actor.meshes) mesh.isVisible = shown;
     }
+  }
+
+  /**
+   * Shows every body, seen by the party or not, until `present`: for a loading screen, as a body whose shaders are not made yet
+   * comes into sight without its clothes.
+   */
+  reveal(): void {
+    for (const { meshes } of this.actors) for (const mesh of meshes) mesh.isVisible = true;
   }
 
   /** Whether the party sees an enemy that stands. */

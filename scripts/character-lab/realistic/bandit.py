@@ -658,7 +658,8 @@ def scarf(body, cape, cloth):
             way = Vector((sin(a) * cos(e), -cos(a) * cos(e), sin(e)))
             line.append((crown + way * (r + band + fold), {'head': 1}))
         rows.append(line)
-    cloth.tone = RUST
+    # Undyed: the scarf's entry gives its colour.
+    cloth.tone = LINEN
     cloth.surface(rows + [[(crown + Vector((0, 0, reach[-1][0] + 9)), {'head': 1})] * count], closed=True)
     knot = rows[3][count // 2][0] + Vector((0, 10, -6))
     for at, size in [(Vector((0, 6, 0)), (17, 15, 19)), (Vector((17, 2, -4)), (17, 11, 13)), (Vector((-17, 2, -2)), (18, 11, 12))]:
@@ -679,7 +680,121 @@ def scarf(body, cape, cloth):
         cloth.surface(rows)
 
 
-SET = ('headscarf', 'rolled-shirt', 'leather-vest', 'wrist-wraps', 'pouch-belt', 'patched-trousers', 'wrapped-boots')
+def hood(body, under, cloth):
+    """A deep hood, open at the face, whose skirt lies on the shoulders over what is `under` it."""
+    count = 41
+    middle = Vector((0, -60, 0))
+    levels = [(1782, e) for e in (1.45, 1.2, .95, .75, .6, .45, .3, .15, 0)] + [(z, 0) for z in (1762, 1742, 1722, 1702, 1684, 1668)]
+
+    def ways(gap):
+        return [gap + (tau - 2 * gap) * i / (count - 1) for i in range(count)]
+    rows = []
+    for z, e in levels:
+        height = z + 100 * sin(e)
+        gap = ramp(height, (1668, .62), (1690, .85), (1722, .98), (1775, .95), (1800, .72), (1818, .4), (1830, .15), (1838, .02))
+        centre = middle + Vector((0, 0, z))
+        row = []
+        for a in ways(gap):
+            way = Vector((sin(a) * cos(e), -cos(a) * cos(e), sin(e)))
+            r = (body.out(centre, way, 0)[0] - centre).length
+            back = max(0, -cos(a))
+            row.append([centre, way, max(r + 15 + 12 * back * cos(e), 84 if z < 1720 else 0)])
+        rows.append(row)
+    for _ in range(3):
+        rows = [[[c, w, (2 * r + rows[max(0, j - 1)][i][2] + rows[min(len(rows) - 1, j + 1)][i][2]
+                         + row[max(0, i - 1)][2] + row[min(count - 1, i + 1)][2]) / 6] for i, (c, w, r) in enumerate(row)]
+                for j, row in enumerate(rows)]
+    laid = []
+    for j, row in enumerate(rows):
+        line = []
+        for i, (c, w, r) in enumerate(row):
+            fold = 2.2 * sin(i * .9 + j * .35) * cos(levels[j][1]) + 3 * rough(c + w * r, 60, 45)
+            line.append(body.clear(c + w * (r + fold), 8))
+        laid.append(line)
+    for reach, gap in [(92, .42), (108, .3), (126, .22), (142, .2)]:
+        line = []
+        for i, a in enumerate(ways(gap)):
+            wide = reach * (1 + .12 * abs(sin(a))) + 5 * noise.noise(Vector((i * .7, reach, 3)))
+            above = middle + Vector((sin(a) * wide, -cos(a) * wide, 1900))
+            spots = [spot for spot, _, _, _ in (over.tree.ray_cast(above + Vector((0, 0, -225)), Vector((0, 0, -1))) for over in (body, under)) if spot]
+            line.append(max(spots, key=lambda p: p.z) + Vector((0, 0, 13 + 3 * sin(i * 1.1))))
+        laid.append(line)
+    for _ in range(3):
+        for j in range(len(levels) - 1, len(laid) - 1):
+            laid[j] = [(p * 2 + laid[j - 1][i] + laid[j + 1][i]) / 4 for i, p in enumerate(laid[j])]
+    laid = [[under.clear(body.clear(p, 8), 9, 25) for p in line] for line in laid]
+
+    def held(p):
+        return blend('neck_01', 'head', (p.z - 1650) / 45) if p.z > 1650 else blend('spine_03', 'neck_01', (p.z - 1600) / 50)
+    rows = []
+    for line in laid:
+        # Its edge is turned in.
+        ends = []
+        for p, q in [(line[0], line[1]), (line[-1], line[-2])]:
+            inward = Vector((middle.x - p.x, middle.y - p.y, 0)).normalized()
+            along = (q - p).normalized()
+            ends.append([p + inward * 5 - along * 2, p + inward * 8 + along * 14])
+        rows.append([(p, held(p)) for p in [ends[0][1], ends[0][0], *line, ends[1][0], ends[1][1]]])
+    top = Vector((0, -58, max(p.z for p in laid[0]) + 2))
+    cloth.tone = SOOT
+    cloth.surface([[(top, {'head': 1})] * len(rows[0])] + rows)
+
+
+def beard(body, rig):
+    """A short beard and moustache of the hair's own picture, whose strands end where the picture thins out."""
+    locks = Pattern()
+    centre = Vector((0, -70, 0))
+    # Where in the picture the strands hang straight down, the way across it and the way down, of its width.
+    left, right, root, tip = 1530 / 2048, 1780 / 2048, 640 / 2048, 1010 / 2048
+    across = []
+
+    def skin(a, z):
+        # The farthest of three, as one alone can go in between the lips.
+        spots = [body.tree.ray_cast(centre + Vector((sin(a) * 400, -cos(a) * 400, z + dz)), Vector((-sin(a), cos(a), 0)), 400)[0]
+                 for dz in (-6, 0, 6)]
+        return max((Vector((spot.x, spot.y, 0)) - centre).length for spot in spots if spot)
+
+    def lay(arc, top, bottom, lift, count, steps, start=0):
+        rows = []
+        for j in range(steps + 1):
+            t = start + (1 - start) * j / steps
+            row = []
+            for i in range(count):
+                a = arc * (2 * i / (count - 1) - 1)
+                z = top(abs(a)) + (bottom(abs(a)) - top(abs(a))) * t
+                # Under the jaw it hangs from the jaw's edge.
+                edge = ramp(abs(a), (0, 1652), (.5, 1660), (1, 1676), (1.5, 1700))
+                r = skin(a, max(z, edge)) + lift(t) - max(0, edge - z) * .35 + 1.2 * noise.noise(Vector((i * .8, j * .3, start)))
+                row.append((centre + Vector((sin(a) * r, -cos(a) * r, z)), {'head': 1}))
+            rows.append(row)
+        locks.surface(rows)
+        folds = arc * 2 * 95 / 45
+        for j in range(steps):
+            for i in range(count - 1):
+                def u(k):
+                    x = k / (count - 1) * folds % 2
+                    return left + (right - left) * (x if x < 1 else 2 - x)
+                a, b = u(i), u(i + 1)
+                v, w = (root + (tip - root) * (start + (1 - start) * k / steps) for k in (j, j + 1))
+                across.extend([(a, 1 - v), (b, 1 - v), (b, 1 - w), (a, 1 - w)])
+
+    def cheek(a):
+        return ramp(a, (0, 1674), (.22, 1674), (.38, 1694), (.8, 1694), (1.2, 1712), (1.55, 1752))
+
+    def end(a):
+        return ramp(a, (0, 1618), (.4, 1624), (.9, 1650), (1.2, 1674), (1.55, 1700))
+    lay(1.55, cheek, end, lambda t: ramp(t, (0, -1), (.12, 3), (.5, 6), (1, 5)), 49, 8)
+    lay(1.5, lambda a: cheek(a) - 6, lambda a: end(a) - 6, lambda t: ramp(t, (0, -1), (.2, 6), (.6, 10), (1, 9)), 43, 6)
+    lay(1.2, lambda a: cheek(a) - 16, lambda a: end(a) + 9, lambda t: ramp(t, (0, 1), (.3, 9), (1, 13)), 37, 5)
+    lay(.44, lambda a: ramp(a, (0, 1708), (.2, 1706), (.44, 1694)), lambda a: ramp(a, (0, 1692), (.2, 1688), (.44, 1662)),
+        lambda t: ramp(t, (0, -1), (.3, 4), (1, 6)), 17, 4)
+    obj = locks.sew('short-beard__hair', rig, bpy.data.materials['Human.short02'])
+    for corner, uv in zip(obj.data.uv_layers.active.data, across):
+        corner.uv = uv
+    return obj
+
+
+SET = ('headscarf', 'hood', 'short-beard', 'rolled-shirt', 'leather-vest', 'wrist-wraps', 'pouch-belt', 'patched-trousers', 'wrapped-boots')
 
 
 def dress(rig):
@@ -717,6 +832,8 @@ def dress(rig):
     cut('pouch-belt', lambda cloth, hide, metal: girdle(legs, hem, hide, cloth, metal))
     cut('wrapped-boots', lambda cloth, hide, metal: boots(rig, body, hide, cloth, metal))
     cut('headscarf', lambda cloth, hide, metal: scarf(body, cape, cloth))
+    cut('hood', lambda cloth, hide, metal: hood(body, cape, cloth))
+    beard(body, rig)
 
 
 if __name__ == '__main__':

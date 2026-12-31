@@ -39,12 +39,17 @@
     "belt": { "label": "Leather belt", "fits": ["man", "woman"], "slot": "belt" },
     "trousers": { "label": "Wool trousers", "fits": ["man", "woman"], "slot": "legs" },
     "boots": { "label": "Leather boots", "fits": ["man", "woman"], "slot": "feet", "covers": ["feet"], "sounds": "boot" },
-    "headscarf": { "label": "Headscarf", "fits": ["man"], "slot": "head", "covers": ["hair"] },
+    "headscarf": { "label": "Red headscarf", "fits": ["man"], "slot": "head", "covers": ["hair"], "tint": "#cd6d73" },
+    "black-scarf": { "label": "Black headscarf", "cut": "headscarf", "tint": "#6f6a68" },
+    "hood": { "label": "Hood", "fits": ["man"], "slot": "head", "covers": ["hair"] },
+    "short-beard": { "label": "Short beard", "fits": ["man"], "slot": "face" },
     "rolled-shirt": { "label": "Rolled shirt", "fits": ["man"], "slot": "shirt" },
+    "dark-shirt": { "label": "Dark rolled shirt", "cut": "rolled-shirt", "tint": "#a08f86" },
     "leather-vest": { "label": "Ragged vest", "fits": ["man"], "slot": "chest" },
     "wrist-wraps": { "label": "Wrist wraps", "fits": ["man"], "slot": "wrists" },
     "pouch-belt": { "label": "Belt with pouches", "fits": ["man"], "slot": "belt" },
     "patched-trousers": { "label": "Patched trousers", "fits": ["man"], "slot": "legs" },
+    "brown-trousers": { "label": "Brown patched trousers", "cut": "patched-trousers", "tint": "#e6c3b4" },
     "wrapped-boots": { "label": "Wrapped shoes", "fits": ["man"], "slot": "feet", "covers": ["feet"], "sounds": "boot" }
   },
   "characters": {
@@ -72,7 +77,10 @@
     },
     "bandit": {
       "model": "man", "label": "Bandit", "foe": true,
-      "wears": ["headscarf", "rolled-shirt", "leather-vest", "wrist-wraps", "pouch-belt", "patched-trousers", "wrapped-boots"],
+      "wears": [
+        ["headscarf", "hood", "black-scarf"], ["short-beard", null], ["rolled-shirt", "dark-shirt"], "leather-vest", "wrist-wraps",
+        "pouch-belt", ["patched-trousers", "patched-trousers", "brown-trousers"], "wrapped-boots"
+      ],
       "items": "empty,empty", "attributes": { "hp": 2 },
       "skills": [
         "straight-punch/moving",

@@ -88,7 +88,7 @@ export async function bootCrowd(context: ScreenContext): Promise<void> {
   });
   const bodies = link.roster.map(({ segments, card: { side, index } }, k) => {
     const drawn = new DrawnFighter({ scene, shade, bars: unitBars }, { spec: specs[side][index]!, segments, offset: link.offsets[k]!,
-      newest: link.newest, dress: dressers.get(fighterModel(recipe[side][index]!))!, wears: wornBy(recipe[side][index]!.character),
+      newest: link.newest, dress: dressers.get(fighterModel(recipe[side][index]!))!, wears: wornBy(recipe[side][index]!.character, k),
       colour: ARENA_SIDES[side].colour });
     for (const mesh of drawn.meshes) shadows.addShadowCaster(mesh);
     context.own(() => drawn.dispose());

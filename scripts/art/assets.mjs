@@ -86,7 +86,9 @@ function joinMeshes(document) {
       into.primitive.setAttribute(semantic, to.clone().setArray(joined));
     }
     const [to, from] = [into.primitive, primitive].map(one => one.getIndices());
-    into.primitive.setIndices(to.clone().setArray(new Uint32Array([...to.getArray(), ...Array.from(from.getArray(), corner => corner + corners)])));
+    // Two bytes to a corner wherever they can count that far: the renderer makes a shader of its own for a mesh with four.
+    const Corners = into.primitive.getAttribute("POSITION").getCount() < 65535 ? Uint16Array : Uint32Array;
+    into.primitive.setIndices(to.clone().setArray(new Corners([...to.getArray(), ...Array.from(from.getArray(), corner => corner + corners)])));
     primitive.dispose(); mesh.dispose(); node.dispose();
   }
   for (const accessor of root.listAccessors()) if (accessor.listParents().every(parent => parent === root)) accessor.dispose();
@@ -418,7 +420,8 @@ export async function checkAssets(folder = OUTPUT) {
     assert.deepEqual(structure(animated), asset.structure, `${id}: animated rig changed`);
     const groups = new Set(model.nodes.filter(node => node.mesh !== undefined).map(node => node.name.split("__")[0]));
     const { garments } = json(join(ROOT, "assets/characters/characters.json"));
-    for (const [garment, { fits }] of Object.entries(garments)) {
+    for (const [garment, { fits, cut }] of Object.entries(garments)) {
+      if (cut) continue;
       assert.equal(groups.has(garment), fits.includes(id), `${id}: garment ${garment} has meshes where it fits, and only there`);
     }
     for (const uri of asset.model.resources) base.add(uri);

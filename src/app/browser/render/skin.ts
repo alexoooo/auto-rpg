@@ -1,9 +1,10 @@
 import { carriedAt } from "../../../core/bodies/spec/body.ts";
 import { HAND_CONFIGURATION } from "../../../core/bodies/human/hand-configurations.ts";
-import { showsGroup, type Clothing } from "../../../game/appearance/garments.ts";
+import { showsGroup, tintOf, type Clothing } from "../../../game/appearance/garments.ts";
 import type { SkinOptions, SkinView } from "./skin-view.ts";
 import type { AssetContainer } from "@babylonjs/core/assetContainer.js";
 import { sceneModel } from "./asset-cache.ts";
+import { dye } from "./dyed.ts";
 // The glTF loader registers itself on import; without it the load finds no plugin for `.glb`.
 import "@babylonjs/loaders/glTF/index.js";
 import { Matrix, Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
@@ -207,6 +208,7 @@ export function dressBody(built: DrawnBody, { skin, container, scene, clothing, 
       return by;
     }, [])) }));
   for (const mesh of meshes) {
+    dye(mesh, tintOf(clothing, nameOf(mesh).split("__")[0]!));
     mesh.isPickable = false;
     // The mesh's bounds are its bind pose's where it was authored; the body walks away from them.
     mesh.alwaysSelectAsActiveMesh = true;

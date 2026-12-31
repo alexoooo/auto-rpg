@@ -46,9 +46,9 @@ export function hearRun(run: DungeonRun, heard: (cue: SoundCue) => void): RunHea
     for (const actor of run.actors) if (actor.fighter) built++;
     if (built === bodies.length) return;
     touches?.dispose();
-    bodies = run.actors.flatMap((actor): HeardActor[] => {
+    bodies = run.actors.flatMap((actor, k): HeardActor[] => {
       if (!actor.fighter) return [];
-      const heard = { id: actor.id, built: actor.fighter.built, wears: wornBy(actor.character.config.character) };
+      const heard = { id: actor.id, built: actor.fighter.built, wears: wornBy(actor.character.config.character, k) };
       return [{ ...heard, actor, air: airOf(heard) }];
     });
     touches = hearTouches(run.world, bodies, (cue, touch) => { if (seen(touch.of.body.actor.feet())) heard(cue); });

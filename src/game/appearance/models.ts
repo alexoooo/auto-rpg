@@ -1,7 +1,7 @@
 import characters from "../../../assets/characters/characters.json" with { type: "json" };
 import { characterNamed, type BodyModel } from "../../core/bodies/models.ts";
 import { deepFreeze } from "../../core/state.ts";
-import { BARE, clothingFault, type Clothing } from "./garments.ts";
+import { BARE, clothingFault, outfits, type Clothing } from "./garments.ts";
 
 /** The art a body can be drawn in, by the name its entry gives: each has its dresser (`src/app/browser/render/dress.ts`). */
 const ART_NAMES = ["man", "woman", "skeleton", "reptile", "rat"] as const;
@@ -37,9 +37,16 @@ function admitted(model: string, look: (typeof FILE)[string]): BodyLook {
 export const LOOKS = deepFreeze(Object.fromEntries(Object.entries(FILE).map(([model, look]) =>
   [model, admitted(model, look)]))) as Readonly<Record<BodyModel, BodyLook>>;
 
-/** What a character wears where that is not what its body does. */
-const WORN: ReadonlyMap<string, Clothing> = new Map(Object.entries(characters.characters).flatMap(([name, character]) =>
-  "wears" in character ? [[name, fitted(`character ${name}`, LOOKS[characterNamed(name).model].art, character.wears)]] : []));
+/** The outfits of a character that does not wear what its body does. */
+const WORN: ReadonlyMap<string, readonly Clothing[]> = new Map(Object.entries(characters.characters).flatMap(([name, character]) =>
+  "wears" in character ? [[name, outfits(character.wears)
+    .map((outfit) => fitted(`character ${name}`, LOOKS[characterNamed(name).model].art, outfit))]] : []));
 
-/** **What the character `name` wears**, seen and heard: its own clothing, else its body's. */
-export const wornBy = (name: string): Clothing => WORN.get(name) ?? LOOKS[characterNamed(name).model].wears ?? BARE;
+/**
+ * **What a character `name` wears**, seen and heard: its own clothing, else its body's. `number` is the body's among those it is
+ * shown with, so that two of a kind can differ, and each looks the same every time.
+ */
+export function wornBy(name: string, number = 0): Clothing {
+  const own = WORN.get(name);
+  return own ? own[number % own.length]! : LOOKS[characterNamed(name).model].wears ?? BARE;
+}

@@ -21,8 +21,9 @@ import {
   CHARACTERS, clipFor, gripHand, visiblePart, WEAPONS, type CharacterId, type Loadout, type PoseId, type WeaponId,
 } from "../../../game/appearance/characters.ts";
 import { modelCharacter } from "../../../core/bodies/models.ts";
-import { garmentsFor, SLOTS, wearing, wornIn, type Slot } from "../../../game/appearance/garments.ts";
+import { garmentsFor, SLOTS, tintOf, wearing, wornIn, type Slot } from "../../../game/appearance/garments.ts";
 import { LOOKS, wornBy } from "../../../game/appearance/models.ts";
+import { dye } from "../render/dyed.ts";
 import { need } from "../dom.ts";
 
 type Triple = readonly [number, number, number];
@@ -197,7 +198,9 @@ function showCharacter(kit: Loadout): void {
   clips = [];
   for (const [id, asset] of assets) {
     for (const mesh of asset.meshes) {
-      if (mesh.name !== "__root__") mesh.setEnabled(id === current && visiblePart(mesh.name, kit));
+      if (mesh.name === "__root__") continue;
+      mesh.setEnabled(id === current && visiblePart(mesh.name, kit));
+      dye(mesh, tintOf(kit.wears, mesh.name.split("__")[0]!));
     }
     for (const animation of asset.animationGroups) animation.stop();
     if (id !== current) continue;
