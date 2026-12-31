@@ -13,21 +13,24 @@ import type { SweepSample } from "../../perception/sweep.ts";
 
 /**
  * **A stroke of a chain of joints**: each of its freedoms from its angle in `from` to that in `to` over `seconds`, one that
- * neither names held at zero.
+ * neither names held at zero. With `spans`, when each freedom sets off and how long it takes, s; absent, all of them the whole stroke.
  */
 export interface JointStroke {
   readonly chain: readonly JointKinematics[];
   readonly from: Pose;
   readonly to: Pose;
   readonly seconds: number;
+  readonly spans?: (channel: string) => readonly [begins: number, takes: number];
 }
 
 /** The angles of `chain`'s freedoms `time` into `stroke`: each along the path its motor follows (`scalarPathToRef`), from rest to rest. */
-function anglesAt({ from, to, seconds }: Omit<JointStroke, "chain">, chain: readonly JointKinematics[], time: number): readonly number[][] {
+function anglesAt(stroke: Omit<JointStroke, "chain">, chain: readonly JointKinematics[], time: number): readonly number[][] {
+  const { from, to, seconds, spans } = stroke;
   const sampled: [number, number, number] = [0, 0, 0];
   return chain.map((joint) => joint.dofs.map((_, k) => {
     const channel = channelName(joint, k);
-    scalarPathToRef(from[channel] ?? 0, 0, to[channel] ?? 0, time, seconds, sampled);
+    const [begins, takes] = spans?.(channel) ?? [0, seconds];
+    scalarPathToRef(from[channel] ?? 0, 0, to[channel] ?? 0, Math.max(0, time - begins), takes, sampled);
     return sampled[0];
   }));
 }

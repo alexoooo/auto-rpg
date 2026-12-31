@@ -4,6 +4,7 @@ import { specChainTo } from "../../../control/kinematics.ts";
 import { scalarPathToRef } from "../../../control/point-path.ts";
 import { pairedSegment, type Side } from "../../../core/bodies/bilateral.ts";
 import { carriedFrame, rigidPoints } from "../../../core/bodies/build/rigid.ts";
+import { opposite } from "../../../core/bodies/mirror.ts";
 import { bodyPoint, carriedAt, segmentOf, type BodySpec, type ItemShape } from "../../../core/bodies/spec/body.ts";
 import type { Pose } from "../../../core/bodies/spec/pose.ts";
 import { add, dot, scale, sub } from "../../../core/bodies/spec/vec.ts";
@@ -22,7 +23,8 @@ import { recoiled, strokePath } from "../shared/stroke-path.ts";
  * up (`wind`) and at the end of its swing (`end`); how long each way takes, s; how long the hand is left to come back, s; the
  * response each freedom follows its path with, s; and the fastest its body may go over the ground as it begins, m/s. With `hips`, the
  * feet turn the hips with it (`ActionClaim.hips`): how far from the way the legs head, rad, to the body's right, as it is wound up and
- * through its swing; absent, they are left where the swing pushes them.
+ * through its swing; absent, they are left where the swing pushes them. With `lead`, the trunk swings that much before the arm, s:
+ * it is through that much before the cut ends, and the arm sets off that much after it begins (`spanOf`).
  */
 export interface Cut {
   readonly wind: Pose;
@@ -33,7 +35,12 @@ export interface Cut {
   readonly pathSeconds: number;
   readonly pace: number;
   readonly hips?: readonly [wound: number, swung: number];
+  readonly lead?: number;
 }
+
+/** When a freedom sets off in `cut`'s swing and how long it takes, s: the trunk's, which are neither side's, `lead` before the arm's. */
+export const spanOf = ({ cutSeconds, lead = 0 }: Cut, channel: string): readonly [begins: number, takes: number] =>
+  [opposite(channel) === channel ? 0 : lead, cutSeconds - lead];
 
 /** How near each freedom is to where the wind asked it as it is wound up, rad. */
 export const POSED = .15;
@@ -117,7 +124,7 @@ export interface CutPath {
  */
 export function cutPath(spec: BodySpec, hand: Side, cut: Cut): CutPath {
   const chain = specChainTo(spec, pairedSegment("hand", hand));
-  const stroke = { chain, from: cut.wind, to: cut.end, seconds: cut.cutSeconds };
+  const stroke = { chain, from: cut.wind, to: cut.end, seconds: cut.cutSeconds, spans: (channel: string) => spanOf(cut, channel) };
   const goes = (points: readonly Vec3[]): readonly SweepSample[] => recoiled(spec, stroke, strokePath(stroke, points, INTERVALS, 0));
   const half = INTERVALS / 2;
   // Which of the blade's edges leads: the one that faces the way it goes, halfway.

@@ -17,12 +17,14 @@ const POSES = ["wind", "end"] as const;
 const validCutPart = (settings: Partial<Cut>): boolean => !!settings && typeof settings === "object" && !Array.isArray(settings)
   && TIMES.every((key) => settings[key] === undefined || Number.isFinite(settings[key]) && settings[key] > 0)
   && POSES.every((key) => settings[key] === undefined || Object.values(settings[key]).every(Number.isFinite))
-  && (settings.hips === undefined || Array.isArray(settings.hips) && settings.hips.length === 2 && settings.hips.every(Number.isFinite));
+  && (settings.hips === undefined || Array.isArray(settings.hips) && settings.hips.length === 2 && settings.hips.every(Number.isFinite))
+  && (settings.lead === undefined || Number.isFinite(settings.lead) && settings.lead >= 0);
 
-/** Whether `settings` are a cut's, whole, its two poses of the same freedoms. */
+/** Whether `settings` are a cut's, whole, its two poses of the same freedoms, its trunk's lead shorter than it. */
 const validCut = (settings: Partial<Cut>): settings is Cut =>
   validCutPart(settings) && [...TIMES, ...POSES].every((key) => settings[key] !== undefined)
-  && Object.keys(settings.wind!).sort().join() === Object.keys(settings.end!).sort().join();
+  && Object.keys(settings.wind!).sort().join() === Object.keys(settings.end!).sort().join()
+  && (settings.lead ?? 0) < settings.cutSeconds!;
 
 /** Why a body of `spec` cannot go through a cut's poses, or null: a freedom it lacks. */
 function cutChannelFault(spec: BodySpec, settings: Partial<Cut>): string | null {
@@ -33,7 +35,7 @@ function cutChannelFault(spec: BodySpec, settings: Partial<Cut>): string | null 
 
 /** **A cut's settings** (`StrikeSettings`). */
 const CUT_SETTINGS: StrikeSettings<Cut> = deepFreeze({
-  keys: [...POSES, ...TIMES, "hips"],
+  keys: [...POSES, ...TIMES, "hips", "lead"],
   validPart: validCutPart,
   valid: validCut,
   channelFault: cutChannelFault,
