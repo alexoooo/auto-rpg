@@ -85,8 +85,9 @@ export function cutExecutor<S>(
     touches: (met) => met?.kind === "body",
     over({ time, motion }, touched) {
       const { times: { cutSeconds, follow = cutSeconds }, drawn } = cuts[motion.hand]!;
-      const ends = motion.stopped ? motion.stopped.at + drawn!.seconds : cutSeconds;
-      return touched !== null && touched >= follow || time >= ends ? { kind: "completed" } : null;
+      const done = motion.stopped ? time >= motion.stopped.at + drawn!.seconds
+        : touched !== null && touched >= follow || time >= cutSeconds;
+      return done ? { kind: "completed" } : null;
     },
     command(view, live) {
       const { motion, phase, time } = live;
