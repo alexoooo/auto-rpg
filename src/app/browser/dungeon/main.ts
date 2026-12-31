@@ -475,7 +475,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     page.soundTorches = torches;
     const lighting = page.lighting = lightDungeon(scene, camera,
       { map: run.map, torches, azimuth, profile: crypt ? CRYPT_LIGHT : GENERATED_LIGHT });
-    run.level.sconces(torches);
+    lighting.holdBy(run.level.sconces(torches));
     run.level.yields();
     if (!crypt && stone.dressing) run.level.dress(dressingPlacements(run.map, seed, DRESSING, toward));
     if (crypt) {
@@ -488,6 +488,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
         bodies: () => run.actors,
       });
       stillShown();
+      lighting.holdBy(page.referenceLook.holders);
       // The lantern shows who fights; the fires alone light the stone.
       lighting.lantern.excludedMeshes = run.level.surfaces;
     }

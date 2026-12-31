@@ -129,6 +129,8 @@ export function flames(scene: Scene) {
   const depth = scene.enableDepthRenderer(undefined, false, true, Texture.NEAREST_SAMPLINGMODE);
   // The depth renderer creates a fixed-size texture. Match it to the canvas as the arena resizes.
   const depthMap = depth.getDepthMap();
+  // Only what a flame burns in is drawn to it (`holdBy`): it is the scene drawn once more.
+  depthMap.renderList = [];
   const engine = scene.getEngine();
   const resize = engine.onResizeObservable.add(() => {
     const width = engine.getRenderWidth(true);
@@ -186,6 +188,7 @@ export function flames(scene: Scene) {
       flame.isPickable = false;
       return flame;
     },
+    holdBy(meshes: readonly AbstractMesh[]): void { depthMap.renderList = [...meshes]; },
     burn(seconds: number): number {
       state.time += Math.min(seconds, .05);
       material.setFloat("time", state.time);

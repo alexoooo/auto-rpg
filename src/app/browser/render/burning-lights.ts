@@ -4,6 +4,7 @@ import type { Material } from "@babylonjs/core/Materials/material.js";
 import { PBRMaterial } from "@babylonjs/core/Materials/PBR/pbrMaterial.js";
 import type { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import type { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import "@babylonjs/core/Lights/Clustered/clusteredLightingSceneComponent.js";
@@ -127,6 +128,9 @@ export class BurningLights {
     const at = this.time * rate + i * FLICKER_STAGGER;
     return 1 + flicker * (.65 * Math.sin(at) + .35 * Math.sin(at * 2.7 + 1));
   }
+
+  /** What stands in the fires' flames, which end where it does: what each burns in. A wall before a flame hides it without being named. */
+  holdBy(meshes: readonly AbstractMesh[]): void { this.look.holdBy(meshes); }
 
   /** Lights the scene by the fires, or not. Plain lights wait for the next `keepNearest`. */
   setLit(lit: boolean): void {

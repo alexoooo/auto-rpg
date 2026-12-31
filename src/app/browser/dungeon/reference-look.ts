@@ -10,7 +10,6 @@ import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import { PointLight } from "@babylonjs/core/Lights/pointLight.js";
 import { SpotLight } from "@babylonjs/core/Lights/spotLight.js";
-import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator.js";
 import { MaterialPluginBase } from "@babylonjs/core/Materials/materialPluginBase.js";
 import type { Material } from "@babylonjs/core/Materials/material.js";
 import type { Scene } from "@babylonjs/core/scene.js";
@@ -33,6 +32,7 @@ import { cameraToward } from "../../../game/dungeon/bearing.ts";
 import { nearestTo } from "../render/burning-lights.ts";
 import { valueNoise } from "../render/glsl-noise.ts";
 import { graphics } from "../render/graphics.ts";
+import { StillShadows } from "../render/still-shadows.ts";
 
 /** Where the reference chamber's floor is wet: the middle of each patch, m. */
 const REFERENCE_DAMP: readonly Point[] = [{x:6.1,z:7},{x:11.6,z:11.3},{x:13.5,z:8.2}];
@@ -54,6 +54,8 @@ const TORCH_SHADOW = Object.freeze({
   cone: Math.PI * .68,
   exponent: 1.5,
   range: 12,
+  bias: .001,
+  normalBias: .018,
   near: .1,
   far: 18,
 });
@@ -299,6 +301,8 @@ interface ReferenceSetting {
 export interface ReferenceDressing {
   /** Turns the cut-away and the torch fittings shown to a camera at `next`. */
   setAzimuth(next: number): void;
+  /** What the fires burn in. */
+  readonly holders: readonly AbstractMesh[];
   /** Shows or hides the torch fittings. */
   setEnabled(enabled: boolean): void;
   /** Has each shadowing light burn as its torch does: `strength` says how strongly, as a share, by the torch's place in the list. */
@@ -460,7 +464,6 @@ export async function dressReference(scene: Scene, setting: ReferenceSetting): P
     mesh.isPickable=false;
     level.surfaces.push(mesh);
   }
-  const shadows:ShadowGenerator[]=[];
   // A cut-away wall takes with it the fires that hang on it, and leaves the ones on its ledge. The light of both stays.
   const view = { bearing: azimuth, enabled: true };
   const showFittings = () => {
@@ -480,11 +483,11 @@ export async function dressReference(scene: Scene, setting: ReferenceSetting): P
     && !moving.has(mesh) && !/^reference\.(floor|earth|moss)$|flame|-shade/.test(mesh.name));
   const burning={begun:false};
   /**
-   * What `light` draws on side `face` of its map: whatever it reaches that this side can see, each thing taken as a ball about it.
-   * Until the fires burn it is everything, to have the shaders made.
+   * The bodies `light` draws on side `face` of its map: the ones it reaches that this side can see, each taken as a ball about it.
+   * Until the fires burn it is every one, to have the shaders made.
    */
   const casting=(light: PointLight | SpotLight, face: number): AbstractMesh[]=>{
-    if (!burning.begun) return [...still,...bodies().flatMap(({meshes})=>meshes)];
+    if (!burning.begun) return bodies().flatMap(({meshes})=>meshes);
     const forward=light.getShadowDirection(face);
     const seen=(middle: Vector3, reach: number)=>{
       const away=middle.subtract(light.position);
@@ -495,29 +498,19 @@ export async function dressReference(scene: Scene, setting: ReferenceSetting): P
       const aside=away.subtractInPlace(forward.scale(ahead));
       return Math.max(Math.abs(aside.x),Math.abs(aside.y),Math.abs(aside.z))-ahead < reach*Math.SQRT2;
     };
-    return [
-      ...still.filter(mesh=>{
-        const {centerWorld,radiusWorld}=mesh.getBoundingInfo().boundingSphere;
-        return seen(centerWorld,radiusWorld);
-      }),
-      ...bodies().flatMap(body=>{
-        const {x,z}=body.feet();
-        return seen(new Vector3(x,BODY_BALL.height,z),BODY_BALL.reach) ? body.meshes : [];
-      }),
-    ];
+    return bodies().flatMap(body=>{
+      const {x,z}=body.feet();
+      return seen(new Vector3(x,BODY_BALL.height,z),BODY_BALL.reach) ? body.meshes : [];
+    });
   };
   /** A light that casts shadows, and the torch it is at. */
   interface Lamp {
     readonly light: PointLight | SpotLight;
+    readonly shadows: StillShadows;
     at: TorchPlacement | null;
   }
-  const resized: (()=>void)[]=[];
-  let share=1;
-  const unwatch=graphics.watch(terms=>{
-    if (terms.shadows === share) return;
-    share=terms.shadows;
-    for (const resize of resized) resize();
-  });
+  // A point's map has six sides, each half a spot's.
+  const shadowSize=(light: PointLight | SpotLight, share: number)=>TORCH_SHADOW.size*share/(light instanceof PointLight ? 2 : 1);
   const lampOf=(round: boolean, i: number): Lamp=>{
     const name=`reference.shadow.${round ? "floor" : "wall"}.${i}`;
     const light=round ? new PointLight(name,Vector3.Zero(),scene)
@@ -526,26 +519,11 @@ export async function dressReference(scene: Scene, setting: ReferenceSetting): P
     light.range=TORCH_SHADOW.range;
     light.shadowMinZ=TORCH_SHADOW.near;
     light.shadowMaxZ=TORCH_SHADOW.far;
-    const shadowSize=()=>TORCH_SHADOW.size*share/(light instanceof PointLight ? 2 : 1);
-    const shadow=new ShadowGenerator(shadowSize(),light);
-    shadow.usePercentageCloserFiltering=true;
-    shadow.bias=.001;
-    shadow.normalBias=.018;
-    const cast=()=>{
-      const map=shadow.getShadowMap()!;
-      map.renderList=still;
-      map.getCustomRenderList=(face)=>casting(light,face);
-    };
-    cast();
-    // A map of another size is another map, which is told again what to draw.
-    resized.push(()=>{
-      shadow.mapSize=shadowSize();
-      cast();
-    });
+    const shadows=new StillShadows(light,{still,moving:(face)=>casting(light,face)},
+      {size:shadowSize(light,1),bias:TORCH_SHADOW.bias,normalBias:TORCH_SHADOW.normalBias});
     // The stone is dark and takes a light this strong. A body is several times as bright and takes only the fire's own.
     light.includedOnlyMeshes=level.surfaces;
-    shadows.push(shadow);
-    return {light,at:null};
+    return {light,shadows,at:null};
   };
   const moveTo=(lamp: Lamp, torch: TorchPlacement)=>{
     const {light}=lamp;
@@ -569,29 +547,35 @@ export async function dressReference(scene: Scene, setting: ReferenceSetting): P
       for (const lamp of lamps) if (!lamp.at || !nearest.includes(lamp.at)) moveTo(lamp,due.shift()!);
     }
   };
+  const lamps=groups.flatMap(group=>group.lamps);
+  const unwatch=graphics.watch(terms=>{ for (const lamp of lamps) lamp.shadows.resize(shadowSize(lamp.light,terms.shadows)); });
   if (torches[0]) light(torches[0].light.x,torches[0].light.z);
   const observer=scene.onBeforeRenderObservable.add(()=>{
     for (const shade of shades) shade.isVisible = !isTactical(scene);
     if (isTactical(scene)) return;
     const target=(scene.activeCamera as import("@babylonjs/core/Cameras/targetCamera.js").TargetCamera | null)?.getTarget();
     if(target)light(target.x,target.z);
+    for (const lamp of lamps) lamp.shadows.refresh();
   });
   showFittings();
   return {
     setAzimuth,
+    holders: fittings.flatMap(({meshes})=>meshes.filter(mesh=>mesh.name.includes("__"))),
     setEnabled(enabled: boolean) {
       view.enabled = enabled;
       showFittings();
     },
     burn(strength) {
       burning.begun=true;
-      for (const {lamps} of groups) for (const {light: lamp,at} of lamps) if (at) lamp.intensity=look.fire*strength(torches.indexOf(at));
+      for (const {light: lamp,at} of lamps) if (at) lamp.intensity=look.fire*strength(torches.indexOf(at));
     },
     dispose() {
       unwatch();
       scene.onBeforeRenderObservable.remove(observer);
-      shadows.forEach(shadow=>shadow.dispose());
-      groups.forEach(({lamps})=>lamps.forEach(lamp=>lamp.light.dispose()));
+      for (const lamp of lamps) {
+        lamp.shadows.dispose();
+        lamp.light.dispose();
+      }
       shades.forEach(shade=>shade.dispose(false,true));
       container.dispose();
       [...Object.values(materials), doorWood].forEach(material=>material.dispose(false,false));
