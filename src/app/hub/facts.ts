@@ -340,9 +340,11 @@ export interface LapsesRead extends Checked {
   readonly dither?: number;
   /** The fighter it is read beside and the main tree's code of those plays (`POST /lapses`'s `beside`): a set read against three. */
   readonly beside?: { readonly fighter: string; readonly code: string };
+  /** The commit whose play these bouts are, where `checked` of them played on this code came out the same (`hub/play.mjs`). */
+  readonly same?: { readonly commit: string; readonly checked: number };
   /** How long they took to play, s. */
   readonly seconds?: number;
-  /** How many bouts were played. */
+  /** How many bouts it holds. */
   readonly count: number;
   /** What the bouts against each opponent read together (`lapsesRead`, `hub/lapses.mjs`), by opponent. */
   readonly read: Readonly<Record<string, unknown>>;
