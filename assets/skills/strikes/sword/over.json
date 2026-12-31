@@ -2,7 +2,7 @@
  "man": {
   "sword": {
    "back": {
-    "made": "By hand, from how a person cuts: the hand over its shoulder and the blade back behind it, the chest turned with it; the trunk swings first and the arm .2 s after it, across him and on past the other hip, its poses found from the arm's own geometry with the edge leading all the way. In the air his chest came back 1.30 rad through the cut, where trunk and arm swung together brought it .17, and his hips came with it .36, where they had gone .73 the other way.",
+    "made": "By hand, from how a person cuts: the hand over its shoulder and the blade back behind it, the chest turned with it; the trunk swings first and the arm .2 s after it, across him and on past the other hip, its poses found from the arm's own geometry with the edge leading all the way. In the air his chest came back 1.30 rad through the cut, where trunk and arm swung together brought it .17, and his hips came with it .36, where they had gone .73 the other way. Its swing is over .03 s after it first touches a body: going on for its whole time he folded over the blade that had stopped, 20.3 degrees at the most for 9.6, for .04 hp more of .82.",
     "settings": {
      "wind": {
       "thoracic flexion": -0.08,
@@ -36,7 +36,8 @@
      "recover": 0.3,
      "pathSeconds": 0.02,
      "pace": 1.5,
-     "holds": 0.3
+     "holds": 0.3,
+     "follow": 0.03
     }
    }
   }
