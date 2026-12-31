@@ -66,6 +66,7 @@ export const SWORD = strike({
   throws: {
     slash: {
       label: "Sword slash", limbs: "holding-hand", regions: [{ kind: "mark", mark: "any" }], aim: { kind: "nearest" },
+      drill: { cell: "slash", rungs: ["still", "walk"], hit: "energy" },
     },
   },
 });
