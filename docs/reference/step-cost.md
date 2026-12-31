@@ -27,9 +27,11 @@ a change affects them; nothing holds them to a ceiling.
   equal or better and its allocation is not worse; a slower rewrite is dropped whatever it saves
   in allocation. A change too small for the band is read by its profile's own time and allocation
   sites, and the time once over a group of them.
-- **The page's own costs.** The Arena draws at its full canvas size with no frame cap;
-  `drawing=adaptive` in its address lowers the drawing when the simulation falls behind, and
-  `measure=1` shows completed steps/s. The meter's time a step is the simulation's: packing the pose
+- **The page's own costs.** Every screen draws by one setting, Quality (`render/graphics.ts`), which the browser keeps:
+  High, the default, draws at most 1920 × 1080, and less while frames take over 1/30 s; Reduced starts at 1280 × 720, with coarser
+  shadows; Full draws all the screen's pixels. No screen has its own. On the laptop's Intel graphics at 3456 × 1890, a fight in
+  the Robbed Crypt drew 10 frames a second in Full and 30 in High, and its steps/s were the same.
+  The Arena's `measure=1` shows completed steps/s. The meter's time a step is the simulation's: packing the pose
   and posting the frame come after it.
 - **A cache or a faster kernel is judged by the whole step**: one can halve its own function's time and
   move the step by less than its noise.

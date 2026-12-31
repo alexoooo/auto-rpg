@@ -1,5 +1,5 @@
 import { PlaybackSpeed } from "../ui/playback-speed.ts";
-import { Engine } from "@babylonjs/core/Engines/engine.js";
+import type { Engine } from "@babylonjs/core/Engines/engine.js";
 // `scene.createPickingRay` is this module's patch: without it the build compiles and the ray is missing.
 import "@babylonjs/core/Culling/ray.js";
 import { HUMAN_HASTE, hasteText } from "../../../core/bodies/human/attributes.ts";
@@ -31,6 +31,7 @@ import { unhookConsole } from "../console-hook.ts";
 import { need as find } from "../dom.ts";
 import { damageFlashes } from "../render/damage-flashes.ts";
 import { dresserFor, type Dresser } from "../render/dress.ts";
+import { gameEngine, graphics } from "../render/graphics.ts";
 import { movementRoutes } from "../render/movement-routes.ts";
 import { pickingCoordinates } from "../render/picking.ts";
 import { drawnReady, warmScene } from "../render/ready.ts";
@@ -232,14 +233,14 @@ class ArenaPage {
     // The trial shown puts its choices in the address, so the pickers show them when the reel is left.
     if (reel) context.replace(caseSearch(reel.trials[reel.at]!.world.recipe) + this.reelAt());
     this.canvas = this.need<HTMLCanvasElement>("stage");
-    this.engine = new Engine(this.canvas, true, { stencil: true, antialias: true });
+    this.engine = gameEngine(this.canvas);
     context.own(() => {
       this.engine.stopRenderLoop();
       this.engine.dispose();
     });
     this.level = readLevel(address.search);
     this.openingGap = readGap(address.search, this.level) ?? LEVELS[this.level].gap.default;
-    this.arena = buildArena(this.engine, context.signal, address.searchParams.get("drawing") === "adaptive" ? "adaptive" : "full");
+    this.arena = buildArena(this.engine, context.signal);
     const { scene, camera, shadows } = this.arena;
     context.own(() => scene.dispose());
     this.routes = movementRoutes(scene);
@@ -312,7 +313,7 @@ class ArenaPage {
     this.measurement = new URLSearchParams(address.search).get("measure") === "1" ? arenaMeasurement(document.body) : null;
     this.engine.onResizeObservable.add(this.requestFrame);
     this.engine.onContextRestoredObservable.add(this.requestFrame);
-    this.requestFrame();
+    context.own(graphics.watch(this.requestFrame));
     context.own(() => this.measurement?.dispose());
     this.hookConsole();
   }
@@ -501,13 +502,11 @@ class ArenaPage {
     const run = this.bout !== null && this.warm && !this.paused && !this.context.busy && document.visibilityState === "visible";
     if (run === this.running) return;
     this.running = run;
-    this.arena.drawing?.reset();
     this.bout?.link.run(run);
   }
 
   /** Ends the bout under way, if any, and frees what was drawn of it. */
   private end(): void {
-    this.arena.drawing?.reset();
     this.routes.update([]);
     this.flashes.clear();
     this.context.root.classList.remove("is-draining");
@@ -981,7 +980,6 @@ class ArenaPage {
     const { verdict } = news;
     const last = reel.at + 1 >= reel.trials.length;
     this.trialShown = true;
-    this.arena.drawing?.reset();
     this.need("bout-end").style.setProperty("--side-colour", verdict?.winner ? ARENA_SIDES[verdict.winner].colour : "var(--hot)");
     const outcome = trial.outcome === null ? "" : `: ${trial.outcome}`;
     this.need("bout-verdict").textContent = `Trial ${reel.at + 1} of ${reel.trials.length}${outcome}`;
@@ -996,7 +994,6 @@ class ArenaPage {
   private showVerdict({ winner, ending, time }: Verdict): void {
     this.hud.frame.pauseButton.hidden = true;
     this.verdictShown = true;
-    this.arena.drawing?.reset();
     this.need("bout-end").style.setProperty("--side-colour", winner ? ARENA_SIDES[winner].colour : "var(--hot)");
     this.need("bout-verdict").textContent = winner ? `${ARENA_SIDES[winner].label} wins${winner === this.you ? " (you)" : ""}` : "Draw";
     this.need("bout-ending").textContent = `${winner ? `${this.matchupLabel(winner)} ` : ""}${endingText(ending)} · ${time.toFixed(1)} s`;
@@ -1048,13 +1045,12 @@ class ArenaPage {
 
   /** Poses `bout`'s bodies at the moment drawn, which is its newest frame where the world is `still`. */
   private drawBout(bout: Bout, still: boolean): void {
-    const { link, news } = bout;
+    const { link } = bout;
     const received = link.received();
     const now = performance.now();
     this.meter.world(received, this.running ? link.newest[2]! : 0);
     const newest = link.newest;
     this.pose(still ? { from: newest, to: newest, share: 1 } : link.between(now));
-    if (this.running && !news?.verdict && !news?.done) this.arena.drawing?.sample(this.shownTime, this.speed.scale, received.ms, now);
   }
 
   /** Takes `steps` steps in the worker, then draws the newest, as a hidden tab needs. */

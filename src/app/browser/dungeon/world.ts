@@ -12,7 +12,7 @@ import type { Scene } from "@babylonjs/core/scene.js";
 import { cellKey, isFloor, knownExit, type DungeonMap, type Point, type Yield } from "../../../game/dungeon/map.ts";
 import { carriedItem } from "../../../core/bodies/items/carried.ts";
 import { drawItem } from "../render/body-shapes.ts";
-import { WALL_HEIGHT, wallSurface, type WallFace } from "../../../game/dungeon/fog.ts";
+import { WALL_HEIGHT, wallSurface, type SeenThrough, type WallFace } from "../../../game/dungeon/fog.ts";
 import { dungeonFog, type DungeonFog } from "./fog-plugin.ts";
 import { flatStone, type DungeonSurfaces } from "./stone.ts";
 import { masonryQuads, type Quad } from "./masonry.ts";
@@ -206,8 +206,8 @@ export interface DungeonWorld {
   dress(dressing: readonly Dressing[]): Mesh[];
   /** Writes the fog mask from what the hero sees and has seen. A closed door is drawn wherever the mask shows it. */
   present(visible: ReadonlySet<number>, explored: ReadonlySet<number>, hero: Point, pitch: number, toward: Point): void;
-  /** Where the walls in front of the hero open. The page calls it every frame; `present` runs every 100 ms. */
-  setHero(hero: Point): void;
+  /** Who is seen through what stands before them. The page calls it every frame; `present` runs every 100 ms. */
+  seeThrough(fighters: readonly SeenThrough[]): void;
   dispose(): void;
 }
 
@@ -477,7 +477,7 @@ export function buildDungeonWorld(scene: Scene, map: DungeonMap, look: DungeonSu
       exit.isVisible = knownExit(map, explored) !== null;
       for (const { mesh, floor } of fittings) mesh.isVisible = explored.has(floor);
     },
-    setHero(hero: Point) { fog.setHero(hero); },
+    seeThrough(fighters: readonly SeenThrough[]) { fog.seeThrough(fighters); },
     dispose() {
       level.dispose();
       fog.dispose();

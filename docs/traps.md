@@ -24,6 +24,8 @@ and in the tools on the development machine. Read the section before work of its
 
 - **Side-effect imports are load-bearing** (shadows, depth renderer, post-process, HDR, shaders,
   `Culling/ray.js` for `scene.pick`, the glTF loader).
+- **A shader of our own imports each part it `#include`s** (`Shaders/ShadersInclude/`): one not yet imported is asked of the
+  server, whose page of HTML is then kept in its place, and every material after it fails.
 - **Read a mesh's transform from `position` and `rotationQuaternion`**: `getWorldMatrix()` caches
   per render id. Turn a vector with `applyRotationQuaternionToRef`, never `rotateByQuaternionToRef`.
 - **Materials belong to the scene**: a body part disposes with `dispose(false, false)`.

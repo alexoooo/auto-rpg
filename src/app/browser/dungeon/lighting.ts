@@ -6,16 +6,18 @@ import { HDRCubeTexture } from "@babylonjs/core/Materials/Textures/hdrCubeTextur
 import { SSAO2RenderingPipeline } from "@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/ssao2RenderingPipeline.js";
 import type { DefaultRenderingPipeline } from "@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline.js";
 import type { FreeCamera } from "@babylonjs/core/Cameras/freeCamera.js";
+import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import "@babylonjs/core/Materials/Textures/Loaders/hdrTextureLoader.js";
 import "@babylonjs/core/Rendering/geometryBufferRendererSceneComponent.js";
 import "@babylonjs/core/Rendering/prePassRendererSceneComponent.js";
+import { graphics } from "../render/graphics.ts";
 import { isTactical } from "../render/scene-profile.ts";
 import { FORGE_GRADE, GRADE, postPipeline, type Grade } from "../render/post.ts";
 import { publicAssetUrl } from "../asset-url.ts";
 import { BurningLights, lightRange } from "../render/burning-lights.ts";
 import { FOG_LOOK } from "./fog-plugin.ts";
-import { cutAway } from "../../../game/dungeon/fog.ts";
+import { cutAway, type SeenThrough } from "../../../game/dungeon/fog.ts";
 import { cellKey, type DungeonMap, type Point } from "../../../game/dungeon/map.ts";
 import type { TorchPlacement } from "../../../game/dungeon/dressing.ts";
 
@@ -30,8 +32,10 @@ const DUNGEON_LOOK = Object.freeze({
   flameLift: .20,
   /** Contact shadow at the foot of walls and bodies, sized for a camera that stands 30 m off. */
   ssao: Object.freeze({ ratio: 0.5, radius: 0.35, totalStrength: 1.1, samples: 8 }),
-  /** How a torch burns. The cutoff, the lantern's too, is a sixth of a generated level's ambient: 14.8 m for a torch. */
-  burning: Object.freeze({ flicker: 0.1, rate: 8, cutoff: 0.03 }),
+  /** How a torch burns. */
+  burning: Object.freeze({ flicker: 0.1, rate: 8 }),
+  /** A light reaches to where it is this share of its level's ambient: 14.8 m for a generated level's torch, 8.8 m for a crypt's. */
+  cutoff: 1 / 6,
 });
 
 export interface LookSwitches {
@@ -79,9 +83,12 @@ export interface DungeonLighting {
   readonly clustered: boolean;
   readonly torchCount: number;
   readonly look: Readonly<LookSwitches>;
-  update(hero: Point, zoom: number, pitch: number, toward: Point): void;
+  /** Follows the hero, the first of `fighters`, and thins each flame as what stands about it is seen through (`cutAway`). */
+  update(fighters: readonly SeenThrough[], zoom: number, pitch: number, toward: Point): void;
   /** A flame whose floor is unexplored would show where a room is before the fog does. */
   refreshFog(explored: ReadonlySet<number>): void;
+  /** What the torches burn in (`BurningLights.holdBy`). */
+  holdBy(meshes: readonly AbstractMesh[]): void;
   setLook(change: Partial<LookSwitches>): void;
   setPresentationEnabled(enabled: boolean): void;
   /**
@@ -119,7 +126,8 @@ export function lightDungeon(scene: Scene, camera: FreeCamera, { map, torches, a
   const lantern = new PointLight("wanderer lantern", Vector3.Zero(), scene);
   lantern.diffuse = Color3.FromHexString(profile.lanternColor);
   lantern.intensity = profile.lanternIntensity;
-  lantern.range = lightRange(lantern.intensity, DUNGEON_LOOK.burning.cutoff);
+  const cutoff = DUNGEON_LOOK.cutoff * profile.ambientIntensity;
+  lantern.range = lightRange(lantern.intensity, cutoff);
 
   const fires = new BurningLights(scene, "torch", torches.map((torch) => {
     const tint = torch.color ? fireColour(torch, profile) : undefined;
@@ -128,10 +136,12 @@ export function lightDungeon(scene: Scene, camera: FreeCamera, { map, torches, a
       light: new Vector3(torch.light.x, torch.light.y, torch.light.z),
       colour: fireColour(torch, profile), tint, intensity: profile.fireIntensity,
     };
-  }), DUNGEON_LOOK.burning);
+  }), { ...DUNGEON_LOOK.burning, cutoff });
   /** The floor each torch lights, by its cell. */
   const floors = torches.map(torch => cellKey(map, { x: torch.cell.x + torch.facing.x, z: torch.cell.z + torch.facing.z }));
 
+  /** Whether the game's quality has corners darkened. */
+  let corners = true;
   let ao: SSAO2RenderingPipeline | null = null;
   let post: DefaultRenderingPipeline | null = null;
   let zoom = 10;
@@ -150,8 +160,8 @@ export function lightDungeon(scene: Scene, camera: FreeCamera, { map, torches, a
     post?.dispose();
     ao = post = null;
     // Without SSAO there is no prepass consumer; its unrendered target cannot become ready.
-    if (!presentationEnabled || !look.ssao) scene.disablePrePassRenderer();
-    if (presentationEnabled && look.ssao) {
+    if (!presentationEnabled || !look.ssao || !corners) scene.disablePrePassRenderer();
+    if (presentationEnabled && look.ssao && corners) {
       ao = new SSAO2RenderingPipeline("dungeon.ao", scene, { ssaoRatio: DUNGEON_LOOK.ssao.ratio, blurRatio: 1 }, [camera]);
       ao.radius = DUNGEON_LOOK.ssao.radius;
       ao.totalStrength = DUNGEON_LOOK.ssao.totalStrength;
@@ -162,6 +172,11 @@ export function lightDungeon(scene: Scene, camera: FreeCamera, { map, torches, a
     if (presentationEnabled && look.post) post = postPipeline(scene, camera, profile.grade);
   };
   buildPost();
+  const unwatch = graphics.watch(terms => {
+    if (terms.corners === corners) return;
+    ({ corners } = terms);
+    buildPost();
+  });
 
   let explored: ReadonlySet<number> = new Set();
   const showFlames = () => fires.flames.forEach((flame, i) => { flame.isVisible = look.torches && explored.has(floors[i]!); });
@@ -171,14 +186,15 @@ export function lightDungeon(scene: Scene, camera: FreeCamera, { map, torches, a
   return {
     lantern, clustered: fires.clustered, torchCount: torches.length,
     get look() { return { ...look }; },
-    update(hero, nextZoom, nextPitch, toward) {
+    update(fighters, nextZoom, nextPitch, toward) {
       if (isTactical(scene)) return;
+      const hero = fighters[0]!;
       const behind = DUNGEON_LOOK.lantern.behind;
       lantern.position.set(hero.x + toward.x * behind, DUNGEON_LOOK.lantern.height, hero.z + toward.z * behind);
       zoom = nextZoom;
       pitch = nextPitch;
       setMaxZ();
-      fires.flames.forEach((flame, i) => fires.setFade(i, 1 - cutAway(hero, flame.position, pitch, toward)));
+      fires.flames.forEach((flame, i) => fires.setFade(i, 1 - cutAway(fighters, flame.position, pitch, toward)));
       if (Math.hypot(hero.x - lastHero.x, hero.z - lastHero.z) > 0.5) {
         lastHero = { x: hero.x, z: hero.z };
         fires.keepNearest(hero);
@@ -193,6 +209,7 @@ export function lightDungeon(scene: Scene, camera: FreeCamera, { map, torches, a
       presentationEnabled = enabled;
       buildPost();
     },
+    holdBy: (meshes) => fires.holdBy(meshes),
     setLook(change) {
       const rebuild = (change.ssao !== undefined && change.ssao !== look.ssao) || (change.post !== undefined && change.post !== look.post);
       Object.assign(look, change);
@@ -207,6 +224,7 @@ export function lightDungeon(scene: Scene, camera: FreeCamera, { map, torches, a
     },
     strength: (i) => fires.strength(i),
     dispose() {
+      unwatch();
       fires.dispose();
       ao?.dispose(true);
       post?.dispose();

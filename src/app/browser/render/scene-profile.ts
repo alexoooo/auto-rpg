@@ -4,12 +4,6 @@ import { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import type { ViewMode } from "../../../game/appearance/view.ts";
 
-/**
- * A canvas's hardware scaling: the device's pixels, at most two to a CSS pixel, past which a phone's
- * screen shows no more and costs more.
- */
-export const canvasScaling = (): number => 1 / Math.min(devicePixelRatio, 2);
-
 /** A part of a scene that one of its views shows and another hides. */
 export interface Presentation {
   setEnabled(enabled: boolean): void;

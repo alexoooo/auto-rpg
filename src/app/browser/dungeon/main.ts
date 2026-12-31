@@ -6,7 +6,8 @@ import { playerControls, type PlayerControls } from "../ui/player-controls.ts";
 import { isRefused, type Refused } from "../../../core/refusal.ts";
 import type { SkeletonArt } from "../../../core/bodies/human/skeleton-art.ts";
 import { ContactShade } from "../render/contact-shade.ts";
-import { canvasScaling, sceneProfile, visualGroup, type SceneProfile } from "../render/scene-profile.ts";
+import { gameEngine } from "../render/graphics.ts";
+import { sceneProfile, visualGroup, type SceneProfile } from "../render/scene-profile.ts";
 import { solidGeometry, type SolidGeometry } from "../render/solid-geometry.ts";
 import { viewControls } from "../ui/view-controls.ts";
 import { cameraControls } from "../ui/camera-controls.ts";
@@ -18,7 +19,7 @@ import type { SolidSense } from "../../../core/bodies/object-senses.ts";
 import { warmScene } from "../render/ready.ts";
 import { loadArtAssets } from "../render/art-assets.ts";
 import { browserTextures } from "../render/surface.ts";
-import { Engine } from "@babylonjs/core/Engines/engine.js";
+import type { Engine } from "@babylonjs/core/Engines/engine.js";
 import { Scene } from "@babylonjs/core/scene.js";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera.js";
 import { Vector3, Matrix } from "@babylonjs/core/Maths/math.vector.js";
@@ -36,6 +37,7 @@ import type { DrawnFighter } from "../render/drawn-fighter.ts";
 import { dresserFor, type Dresser } from "../render/dress.ts";
 import { GameAudio } from "../audio/game-audio.ts";
 import { EnemyHover } from "./hover.ts";
+import { FoeRings } from "./foe-rings.ts";
 import {
   prepareDungeonCharacters,
 } from "../../../game/dungeon/run.ts";
@@ -55,7 +57,7 @@ import { dungeonStone, stoneQuery } from "./stone.ts";
 
 import type { CryptRoomPlan } from "../../../game/dungeon/crypt-plan.ts";
 import { REFERENCE_TORCHES } from "../../../game/dungeon/reference.ts";
-import { cryptLook, dressReference, REFERENCE_LOOK, type ReferenceDressing, type ReferenceQuality } from "./reference-look.ts";
+import { cryptLook, dressReference, REFERENCE_LOOK, type ReferenceDressing } from "./reference-look.ts";
 import { need as find } from "../dom.ts";
 import { carriedName, type Item } from "../../../core/bodies/items/carried.ts";
 import { haulOf } from "../../../game/dungeon/haul.ts";
@@ -90,7 +92,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
   const start = need<HTMLButtonElement>("start");
   const speed = new PlaybackSpeed();
   const partyList = need<HTMLOListElement>("party-list");
-  const { seedInput, writeLevel, quality, partyCommander, enemyCommander, writeCommanders } = setup;
+  const { seedInput, writeLevel, partyCommander, enemyCommander, writeCommanders } = setup;
   // Every camera but Side: it stands level and close beside the hero, where a room's wall is in its way.
   const cameras = CAMERA_MODES.filter(mode => mode !== "side");
   let view = readViewSettings(location.search, { view: "world", camera: "isometric", projection: "orthographic" }, cameras);
@@ -147,7 +149,6 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     haul: readonly Item[] | null;
     /** The end panel's way on: null until `wireControls` has made it. */
     next: NextLevel | null;
-    selectedQuality: ReferenceQuality;
     /** Each side's Commander (`DungeonRunOptions.party`, `enemies`). */
     commanders: { party: CommanderConfig; enemies: CommanderConfig };
 
@@ -169,6 +170,8 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     soundTorches: TorchPlacement[];
     /** The party's current navigation paths. */
     routes: MovementRoutes | null;
+    /** The circles under the enemy fought and the one a click would attack. */
+    rings: FoeRings | null;
 
     paused: boolean;
     /** True while a run is being built: no frame is drawn, and no second build starts. */
@@ -178,10 +181,10 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     lastUi: number;
     /** When the party last saw a standing enemy, ms of the page's clock. */
     foeSeen: number;
-    controls: PlayerControls | null;
+    controls: PlayerControls<Command> | null;
     /** Where the pointer is over the canvas, for the hover's pick; null when it is not over it. */
     hoverPointer: { clientX: number; clientY: number } | null;
-    /** The enemy under the pointer, outlined; null when there is none. */
+    /** The enemy a click would attack, outlined; null when there is none. */
     hovered: ViewActor | null;
     /** The HUD, its two columns, a party member's and an enemy's, and the body each shows, if any. */
     readonly hud: GameHud;
@@ -193,8 +196,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
 
   /** The page before its first run: the engines, the sound, the look's probe and the frame meter. */
   function createPage(skeletonArt: Promise<SkeletonArt>): DungeonPage {
-    const engine = new Engine(canvas, true, { stencil: true, antialias: true });
-    engine.setHardwareScalingLevel(canvasScaling());
+    const engine = gameEngine(canvas);
     const hover = new EnemyHover();
     const sound = document.createElement("div");
     const audio = new GameAudio({ dungeon: true, mount: sound });
@@ -247,7 +249,6 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       stock: [],
       haul: null,
       next: null,
-      selectedQuality: "high",
       commanders: { party: { kind: "follow-leader" }, enemies: { kind: "mob" } },
       seed: 0,
       cryptPlan: null,
@@ -261,6 +262,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       drawn: [],
       soundTorches: [],
       routes: null,
+      rings: null,
       paused: false,
       launching: false,
       freshFrame: true,
@@ -326,8 +328,9 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       run.present();
     }
     page.referenceLook?.setAzimuth(azimuth);
-    lighting.update(hero, rig.extent, pitch, toward);
-    run.level.setHero(hero);
+    const fighters = run.seenThrough;
+    lighting.update(fighters, rig.extent, pitch, toward);
+    run.level.seeThrough(fighters);
   }
 
   function toggleHelp(page: DungeonPage): void {
@@ -361,6 +364,8 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     page.lighting = null;
     page.routes?.dispose();
     page.routes = null;
+    page.rings?.dispose();
+    page.rings = null;
     undraw(page);
     page.run?.dispose();
     page.run = null;
@@ -374,19 +379,10 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     page.subjects.clear();
   }
 
-  /** The scenario's opening frame and rendering scale. Camera modes belong to the shared View settings. */
-  function cameraFor(page: DungeonPage): { zoom: number; scaling: number } {
-    const { crypt, zoom } = SCENARIOS[page.selectedScenario];
-    return {
-      zoom,
-      scaling: crypt && page.selectedQuality === "reduced" ? 1.4 : canvasScaling(),
-    };
-  }
-
   /** Replaces the run on show with one of `nextSeed`, in the scenario and with the party the start panel chose. */
   async function buildRun(page: DungeonPage, nextSeed: number, paint: () => Promise<void>): Promise<void | Refused> {
     const { engine, audio } = page;
-    const { crypt, make } = SCENARIOS[page.selectedScenario];
+    const { crypt, zoom, make } = SCENARIOS[page.selectedScenario];
     const art = await loadArtAssets();
     page.signal.throwIfAborted();
     const seed = nextSeed >>> 0;
@@ -403,11 +399,10 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     page.seed = seed;
     page.cryptPlan = cryptPlan;
     page.haul = null;
-    const cameraSettings = cameraFor(page);
-    engine.setHardwareScalingLevel(cameraSettings.scaling);
 
     const scene = page.scene = new Scene(engine);
     page.routes = movementRoutes(scene);
+    page.rings = new FoeRings(scene);
     /** A page torn down while a part of the run loaded has no scene, or another: the build stops there. */
     const stillShown = () => {
       context.signal.throwIfAborted();
@@ -417,7 +412,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     const camera = page.camera = new FreeCamera("dungeon camera", new Vector3(0, 20, 0), scene);
     camera.minZ = 0.1;
     camera.maxZ = 160;
-    page.rig = orbitCamera(camera, view, { extent: cameraSettings.zoom });
+    page.rig = orbitCamera(camera, view, { extent: zoom });
     pitch = page.rig.pitch;
     azimuth = CAMERA_AZIMUTH;
     toward = cameraToward(azimuth);
@@ -480,7 +475,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     page.soundTorches = torches;
     const lighting = page.lighting = lightDungeon(scene, camera,
       { map: run.map, torches, azimuth, profile: crypt ? CRYPT_LIGHT : GENERATED_LIGHT });
-    run.level.sconces(torches);
+    lighting.holdBy(run.level.sconces(torches));
     run.level.yields();
     if (!crypt && stone.dressing) run.level.dress(dressingPlacements(run.map, seed, DRESSING, toward));
     if (crypt) {
@@ -488,15 +483,14 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       stillShown();
       page.referenceLook = await dressReference(scene, {
         level: run.level,
-        quality: page.selectedQuality,
         azimuth,
         look: cryptPlan ? cryptLook(cryptPlan) : REFERENCE_LOOK,
         bodies: () => run.actors,
       });
       stillShown();
+      lighting.holdBy(page.referenceLook.holders);
       // The lantern shows who fights; the fires alone light the stone.
       lighting.lantern.excludedMeshes = run.level.surfaces;
-      if (page.selectedQuality === "reduced") lighting.setLook({ ssao: false });
     }
     if (run.level.solids.length !== solids) {
       throw new Error(`The dungeon's look added ${run.level.solids.length - solids} colliders; cosmetics carry none.`);
@@ -510,18 +504,22 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     engine.resize();
     framing(page);
     const physical: SolidSense[] = [];
+    // What hides a fighter stands in two pieces, so that the cut can take the upper and leave its footprint.
+    const standing = (x: number, z: number, [width, height, depth]: readonly [number, number, number]) => {
+      const foot = CUT_AWAY.foot[0];
+      physical.push({ name: "standing.base", kind: "box", centre: [x, foot / 2, z], size: [width, foot, depth] },
+        { name: "standing", kind: "box", centre: [x, (height + foot) / 2, z], size: [width, height - foot, depth] });
+    };
     for (let z = 0; z < run.map.size; z++) for (let x = 0; x < run.map.size; x++) {
       if (isFloor(run.map, x, z)) physical.push({ name: "floor", kind: "box", centre: [x, -.5, z], size: [1, 1, 1] });
-      if (boundary(run.map, x, z)) {
-        const foot = CUT_AWAY.foot[0];
-        physical.push({ name: "wall.base", kind: "box", centre: [x, foot / 2, z], size: [1, foot, 1] },
-          { name: "wall", kind: "box", centre: [x, (WALL_HEIGHT + foot) / 2, z], size: [1, WALL_HEIGHT - foot, 1] });
-      }
+      if (boundary(run.map, x, z)) standing(x, z, [1, WALL_HEIGHT, 1]);
     }
     // The floor and walls are drawn a cell at a time above, each shown as its cell is revealed and cut away: the level's
     // own are one slab and walls in runs of up to four cells (`dungeonSolids`), which can be neither revealed a cell at a
-    // time nor cut above a foot. The obstacles and doors are the level's own.
-    physical.push(...run.level.solids.filter(s => s.part === "obstacle" || s.part === "door"));
+    // time nor cut above a foot. The doors are the level's own, and the obstacles, of which the ones that block sight are cut too.
+    const tall = new Map((run.map.obstacles ?? []).filter(o => o.blocksSight).map(o => [o.id, o]));
+    for (const { x, z, width, height, depth } of tall.values()) standing(x, z, [width, height, depth]);
+    physical.push(...run.level.solids.filter(s => (s.part === "obstacle" && !tall.has(s.name)) || s.part === "door"));
     geometryVersion = "";
     geometryMaskVersion = "";
     geometryMask = new Uint8Array(run.map.size * run.map.size);
@@ -634,7 +632,6 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       page.stock = [left, right].filter(carried => carried !== "empty");
       page.selectedScenario = setup.scenario;
       page.selectedChoices = setup.choices;
-      page.selectedQuality = quality.value === "reduced" ? "reduced" : "high";
       page.commanders = {
         party: kindOf(COMMANDERS, partyCommander.value)!.defaults,
         enemies: kindOf(COMMANDERS, enemyCommander.value)!.defaults,
@@ -779,9 +776,16 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     return { x, y, ground: p ? { x: p.x, z: p.z } : null };
   }
 
+  /** The enemy a click at `event` would attack, and where it is on the ground. */
+  function foeUnder(page: DungeonPage, run: RunView, scene: Scene, camera: FreeCamera, event: { clientX: number; clientY: number }) {
+    const { x, y, ground } = pointerOn(page, scene, camera, event);
+    const hit = scene.pick(x, y, mesh => mesh.isVisible && run.targetAt(mesh) !== null, false, camera);
+    return { x, y, ground, foe: run.foeAt(event, hit?.pickedMesh ?? null, ground) };
+  }
+
   /** Shared player and camera gestures, with the Dungeon's selection and world picking. */
   function wirePointer(page: DungeonPage, party: Party): void {
-    const { signal, hover, engine } = page;
+    const { signal, hover } = page;
     /** Whether the person's pointer gives the party an order now. */
     const orders = () => !!page.run && !page.paused && !page.launching && page.run.status === "playing";
     cameraControls(canvas, { signal, enabled: () => page.rig !== null && !page.launching, orders,
@@ -791,7 +795,8 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       enabled: orders,
       select: (point, extend) => {
         const { run, scene, camera } = page;
-        if (!run || !scene || !camera) return false;
+        // One alone is always selected: a click on his body is for the foe he hides.
+        if (!run || !scene || !camera || run.party.length === 1) return false;
         const p = pointerOn(page, scene, camera, point);
         const hit = scene.pick(p.x, p.y, mesh => run.memberAt(mesh) !== null, false, camera);
         const member = hit?.pickedMesh ? run.memberAt(hit.pickedMesh) : null;
@@ -799,13 +804,13 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
         party.selectMember(member.id, extend ? "added" : "alone");
         return true;
       },
-      pick: point => {
+      pick: (point, first) => {
         const { run, scene, camera } = page;
         if (!run || !scene || !camera) return null;
-        const p = pointerOn(page, scene, camera, point);
-        const hit = scene.pick(p.x, p.y, mesh => mesh.isVisible && run.targetAt(mesh) !== null, false, camera);
-        const target = hit?.pickedMesh ? run.targetAt(hit.pickedMesh) : null;
-        if (target) return { kind: "attack", foe: target.id };
+        // A press on a foe is that foe's until it lifts, wherever he moves; one on the floor walks, whoever it passes over.
+        if (first?.kind === "attack") return first;
+        const p = foeUnder(page, run, scene, camera, point);
+        if (p.foe && !first) return { kind: "attack", foe: p.foe.id };
         const leaf = scene.pick(p.x, p.y, mesh => mesh.isVisible && run.level.gate.some(part => part === mesh), false, camera);
         const out = run.wayOut(leaf?.pickedMesh ?? null, p.ground);
         if (out) return { kind: "go", destination: out };
@@ -826,7 +831,6 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     };
     canvas.addEventListener("pointerleave", unhover, { signal });
     window.addEventListener("blur", unhover, { signal });
-    window.addEventListener("resize", () => engine.resize(), { signal });
   }
 
   /** Draws each living party member's current navigation path. */
@@ -866,11 +870,10 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
    */
   function showBodies(page: DungeonPage, run: RunView): void {
     const { leader, selected } = run;
-    const target = run.targetOf(leader);
     const member = selected.has(leader.id) ? leader : run.party.find(({ id, alive }) => alive && selected.has(id)) ?? leader;
     showBody(page, run, "party", member);
     const last = page.shown.enemy;
-    showBody(page, run, "enemy", page.hovered ?? (target?.alive ? target : last?.alive && run.shown(last) ? last : null));
+    showBody(page, run, "enemy", page.hovered ?? run.fought ?? (last?.alive && run.shown(last) ? last : null));
     run.look((["party", "enemy"] as const).flatMap((side) => {
       const actor = page.shown[side];
       return actor ? [{ id: actor.id, ...page.columns[side].look() }] : [];
@@ -901,17 +904,20 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     column.refreshMind();
   }
 
-  /** Outlines the enemy under the pointer, when the pointer is over the canvas and nothing of the HUD covers it. */
+  /**
+   * Outlines the enemy a click would attack, when the pointer is over the canvas and nothing of the HUD covers it; one held down
+   * keeps the enemy it was pressed on, or none.
+   */
   function hoverEnemy(page: DungeonPage, scene: Scene, run: RunView): void {
-    const { hover, hoverPointer, camera, engine } = page;
+    const { hover, hoverPointer, camera } = page;
     if (!hoverPointer || !camera || document.elementFromPoint(hoverPointer.clientX, hoverPointer.clientY) !== canvas) {
       page.hovered = null;
       hover.clear();
       return;
     }
-    const p = pickingCoordinates(engine, hoverPointer, canvas.getBoundingClientRect());
-    const hit = scene.pick(p.x, p.y, (mesh) => mesh.isVisible && run.targetAt(mesh) !== null, false, camera);
-    page.hovered = hit?.pickedMesh ? run.targetAt(hit.pickedMesh) : null;
+    const held = page.controls?.first ?? null;
+    page.hovered = !held ? foeUnder(page, run, scene, camera, hoverPointer).foe
+      : held.kind === "attack" ? run.enemies.find(({ id, alive }) => alive && id === held.foe) ?? null : null;
     hover.show(page.hovered);
   }
 
@@ -959,22 +965,23 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
         context.music.play(page.lastUi - page.foeSeen < FIGHT_LINGERS_MS ? "fight" : "calm");
       }
       hoverEnemy(page, scene, run);
-      const hero = run.leader.feet();
+      page.rings?.show(run.fought, page.hovered);
       const known = `${run.explored.size}:${run.map.doors.map(door => door.open).join(",")}`;
       if (view.view === "tactical" && known !== geometryMaskVersion) {
         geometryMaskVersion = known;
         // Reuse the level's reveal rule for walls, closed doors and opaque furnishings, without a texture upload.
         fogMask(run.map, run.explored, run.explored, geometryMask);
       }
-      const visibleGeometry = `${hero.x},${hero.z},${pitch},${azimuth}:${known}`;
+      const fighters = run.seenThrough;
+      const visibleGeometry = `${fighters.map(({ x, z }) => `${x},${z}`).join(";")},${pitch},${azimuth}:${known}`;
       if (view.view === "tactical" && visibleGeometry !== geometryVersion) {
         geometryVersion = visibleGeometry;
         geometry?.show(solid => {
           if (solid.name.startsWith("door.") && run.map.doors.some(d => solid.name === `door.${d.id}` && d.open)) return false;
-          // Replace the shader's dithered wall opening with a geometric cut, keeping its footprint.
-          if (solid.name === "wall") {
+          // Replace the shader's dithered opening with a geometric cut, keeping the footprint.
+          if (solid.name === "standing") {
             const centre = { x: solid.centre[0], y: solid.centre[1], z: solid.centre[2] };
-            if (cutAway(hero, centre, pitch, toward) > 0) return false;
+            if (cutAway(fighters, centre, pitch, toward) > 0) return false;
           }
           const p = { x: Math.round(solid.centre[0]), z: Math.round(solid.centre[2]) };
           return geometryMask[cellKey(run.map, p)]! > 0;

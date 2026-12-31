@@ -166,9 +166,7 @@ export async function dressForgeRoom(
     return { flame: over(size.height / 2 - sunk), light: over(light), size, intensity, colour: new Color3(...colour) };
   }), burning);
   scene.onDisposeObservable.addOnce(() => fires.dispose());
-  // A flame ends where something solid stands in it. Here that is only the brazier it burns in and its coals, so the depth
-  // map it reads needs no more.
-  scene.enableDepthRenderer().getDepthMap().renderList = [...braziers, ...coals];
+  fires.holdBy([...braziers, ...coals]);
   const stands = braziers.map((mesh, i): RoomPiece =>
     ({ meshes: [mesh, coals[i]!, fires.flames[i]!], collider: posts[i]!.name, side: null }));
   await reflect(scene, [...walls, ...braziers.map((mesh): RoomPiece => ({ meshes: [mesh], collider: null, side: null }))]);

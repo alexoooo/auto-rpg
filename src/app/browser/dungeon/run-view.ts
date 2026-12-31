@@ -7,6 +7,7 @@ import type { BodyModel } from "../../../core/bodies/models.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import { DrawnFighter } from "../render/drawn-fighter.ts";
 import type { ContactShade } from "../render/contact-shade.ts";
+import { limbsOf, screenGap, type Limb } from "../render/picking.ts";
 import type { Dresser } from "../render/dress.ts";
 import { LIFE_BAR, LifeBars } from "../render/life-bars.ts";
 import type { Between, WorldLink } from "../worker/client.ts";
@@ -14,6 +15,8 @@ import type { ActorNews, BodyLook, CryptCard, CryptNews, LookedNews } from "../.
 import { BODY_HEAD } from "../../worker/frame.ts";
 import { CAMERA_PITCH } from "../../../game/dungeon/bearing.ts";
 import type { PlayerLead } from "../../../game/player-input.ts";
+import { cryptModel } from "../../../game/dungeon/actors.ts";
+import { seenThrough, type SeenThrough } from "../../../game/dungeon/fog.ts";
 import { cellKey, distance, pastGate, type DungeonMap, type Point } from "../../../game/dungeon/map.ts";
 import { actorName, HERO_ID, type PreparedDungeonCharacters, type RunStatus } from "../../../game/dungeon/run.ts";
 import { FadedBodies } from "../render/faded.ts";
@@ -46,6 +49,10 @@ export interface ViewActor {
   fadedAt: number | null;
   /** What is drawn of it, shown while it is in sight, and picked to select or lock it. */
   meshes: readonly AbstractMesh[];
+  /** Its segments as a pointer near it is measured to them; none before it is drawn. */
+  limbs: readonly Limb[];
+  /** The radius of the circle on the floor that is its own: drawn round it when picked, and picked as it is, m. */
+  readonly circle: number;
   /** Whether it stands in the fight, as far as anybody knows: one taken for dead does not. */
   readonly alive: boolean;
   readonly vitality: number;
@@ -55,6 +62,15 @@ export interface ViewActor {
 
 /** Each side's colour, on its life bars and in the HUD. */
 export const TEAM_COLOURS = Object.freeze({ party: "#74e1b5", enemy: "#ff7768" });
+
+/** How far past a body's footprint its circle on the floor goes, m. */
+const CIRCLE_MARGIN = .25;
+
+/** How far from a foe's body on the screen a pointer still picks it, px: about a fingertip. */
+const NEAR_PX = 26;
+
+/** How long a foe the person has just sent the party against is taken as the one it fights before the run has said so, s. */
+const ASKED_SECONDS = 1;
 
 /** Whether a frame holds a body at `offset` not yet built: its first segment at the origin, unturned (`cryptStage`). */
 const unbuilt = (frame: Float64Array, offset: number): boolean => {
@@ -99,6 +115,8 @@ export class RunView {
   /** Live movement sent to the worker in world coordinates. */
   lead: PlayerLead = { keys: null, walk: false };
   private leaderId = HERO_ID;
+  /** The foe the person last sent the leader against, by id, and until when, s of the run's clock; null once the run has it. */
+  private asked: { readonly foe: string; readonly until: number } | null = null;
   /** The look last sent. */
   private sentLook = "[]";
   private running = false;
@@ -138,9 +156,10 @@ export class RunView {
     this.sentLead = JSON.stringify(options.lead);
     const { bodies, participants } = options.prepared;
     this.actors = link.roster.map(({ card }, k): ViewActor => {
+      const spec = bodies.get(card.id)!.spec;
       const actor: ViewActor = {
         id: card.id, name: actorName(card.character), model: card.model, character: card.character, side: card.side,
-        spec: bodies.get(card.id)!.spec, mind: participants.find(({ id }) => id === card.id)!.fighter.mind, offset: link.offsets[k]!,
+        spec, mind: participants.find(({ id }) => id === card.id)!.fighter.mind, offset: link.offsets[k]!,
         news: {
           id: card.id,
           built: false,
@@ -157,7 +176,8 @@ export class RunView {
           forced: false,
           route: null,
         },
-        drawn: null, idle: null, fadedAt: null, meshes: [],
+        drawn: null, idle: null, fadedAt: null, meshes: [], limbs: [],
+        circle: cryptModel(card.model, spec).radius + CIRCLE_MARGIN,
         get alive() { return this.news.alive && this.news.known; },
         get vitality() { return this.news.vitality; },
         feet() {
@@ -190,6 +210,13 @@ export class RunView {
     return id === null ? null : this.actors.find((other) => other.id === id) ?? null;
   }
 
+  /** The foe the leader fights: the one the person has just sent it against, before the run says so; null when none in sight. */
+  get fought(): ViewActor | null {
+    const asked = this.asked && this.clock < this.asked.until ? this.actors.find(({ id }) => id === this.asked!.foe) : null;
+    const foe = asked ?? this.targetOf(this.leader);
+    return foe?.alive && this.shown(foe) ? foe : null;
+  }
+
   /** Take the run's news: the bodies built since are drawn, each as its puppet is made. */
   private hear(news: CryptNews): void {
     if (this.disposed) return;
@@ -202,6 +229,7 @@ export class RunView {
     if (news.visible) this.visible = new Set(news.visible);
     this.level.opened(news.doors);
     if (news.looked) this.looked = new Map(news.looked.map((said) => [said.id, said]));
+    if (news.actors.some(({ id, target }) => id === news.leader && target === this.asked?.foe)) this.asked = null;
     news.actors.forEach((said, k) => {
       const actor = this.actors[k]!;
       actor.news = said;
@@ -214,6 +242,7 @@ export class RunView {
       });
       actor.idle = idleOf(actor.drawn.puppet, k);
       actor.meshes = actor.drawn.meshes;
+      actor.limbs = limbsOf(actor.drawn.puppet);
       if (this.map.passable) this.faded.prepare(actor.meshes);
       this.built(actor);
     });
@@ -271,6 +300,8 @@ export class RunView {
   /** The person's command, sent to the run after the current lead. */
   command(command: Command): void {
     this.send();
+    this.asked = command.kind === "attack" && this.selected.has(this.leaderId)
+      ? { foe: command.foe, until: this.clock + ASKED_SECONDS } : null;
     this.link.input({ kind: "command", command });
   }
 
@@ -314,10 +345,35 @@ export class RunView {
     for (const { meshes } of this.actors) for (const mesh of meshes) mesh.isVisible = true;
   }
 
+  /** Who is seen through what stands before them: the leader, and the others nearest who stand in sight. */
+  get seenThrough(): SeenThrough[] {
+    const others = this.actors.filter((actor) => actor !== this.leader && actor.drawn && actor.alive && this.shown(actor));
+    return seenThrough(this.leader.feet(), others.map((actor) => actor.feet()));
+  }
+
   /** Whether the party sees an enemy that stands. */
   get foeInSight(): boolean { return this.enemies.some((actor) => actor.alive && this.shown(actor)); }
 
-  /** The enemy standing in sight whose body this mesh belongs to, or null: a click on one attacks it. */
+  /**
+   * The enemy a pointer picks: the one whose body is under it (`mesh`), else the one whose circle it is in (`ground`), or whose
+   * body is nearest it on the screen and near enough (`NEAR_PX`). Null for none.
+   */
+  foeAt(pointer: { readonly clientX: number; readonly clientY: number }, mesh: AbstractMesh | null,
+    ground: Point | null): ViewActor | null {
+    const under = mesh && this.targetAt(mesh);
+    if (under) return under;
+    let picked: { readonly actor: ViewActor; readonly gap: number } | null = null;
+    for (const actor of this.enemies) {
+      if (!actor.drawn || !actor.alive || !this.shown(actor)) continue;
+      const off = ground ? distance(ground, actor.feet()) / actor.circle : Infinity;
+      // In a circle it is nearer than any body the pointer only comes near, and the nearer its middle the more so.
+      const gap = off < 1 ? off - 1 : screenGap(this.scene, actor.limbs, pointer);
+      if (gap <= NEAR_PX && gap < (picked?.gap ?? Infinity)) picked = { actor, gap };
+    }
+    return picked?.actor ?? null;
+  }
+
+  /** The enemy standing in sight whose body this mesh belongs to, or null. */
   targetAt(mesh: AbstractMesh): ViewActor | null {
     return this.enemies.find((actor) => actor.drawn && actor.alive && actor.meshes.includes(mesh) && this.shown(actor)) ?? null;
   }

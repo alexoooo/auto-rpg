@@ -1,6 +1,5 @@
 import "@babylonjs/core/Culling/ray.js";
 import { unhookConsole } from "../console-hook.ts";
-import { Engine } from "@babylonjs/core/Engines/engine.js";
 import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import type { ScreenContext } from "../ui/screen.ts";
 import { need as find } from "../dom.ts";
@@ -8,6 +7,7 @@ import { MENU_HREF } from "../../../game/route.ts";
 import { wornBy } from "../../../game/appearance/models.ts";
 import { dresserFor } from "../render/dress.ts";
 import { DrawnFighter } from "../render/drawn-fighter.ts";
+import { gameEngine } from "../render/graphics.ts";
 import { ContactShade } from "../render/contact-shade.ts";
 import { LIFE_BAR, LifeBars } from "../render/life-bars.ts";
 import { warmScene } from "../render/ready.ts";
@@ -16,7 +16,7 @@ import type { Control } from "../ui/controls.ts";
 import { frameMeter } from "../ui/frame-meter.ts";
 import { GameHud, settingsRow } from "../ui/game-hud.ts";
 import { PlaybackSpeed } from "../ui/playback-speed.ts";
-import { cameraChoices } from "../ui/view-controls.ts";
+import { cameraChoices, qualityChoice } from "../ui/view-controls.ts";
 import { openWorld, readPlayback, type Between } from "../worker/client.ts";
 import type { TeamCard } from "../../worker/stage.ts";
 import { buildArena } from "./scene.ts";
@@ -53,7 +53,7 @@ export async function bootCrowd(context: ScreenContext): Promise<void> {
   const strip = need("crowd-strip");
   const resume = need<HTMLButtonElement>("crowd-resume");
   need<HTMLButtonElement>("crowd-menu").addEventListener("click", () => context.navigate(MENU_HREF));
-  const engine = new Engine(canvas, true, { stencil: true, antialias: true });
+  const engine = gameEngine(canvas);
   context.own(() => {
     engine.stopRenderLoop();
     engine.dispose();
@@ -63,7 +63,7 @@ export async function bootCrowd(context: ScreenContext): Promise<void> {
   const playback = readPlayback(location.search, speed);
   const opening = openWorld<TeamCard>({ kind: "team", start: { recipe, aftermath: AFTERMATH_SECONDS } }, context.signal, playback);
   context.own(() => void opening.then((link) => link.dispose(), () => { /* A world that failed to open has no worker left. */ }));
-  const arena = buildArena(engine, context.signal, "adaptive");
+  const arena = buildArena(engine, context.signal);
   const { scene, camera, shadows } = arena;
   context.own(() => scene.dispose());
   await arena.setLevel("open");
@@ -118,7 +118,7 @@ export async function bootCrowd(context: ScreenContext): Promise<void> {
     view = { ...view, ...patch };
     rig.choose(view);
     for (const control of viewFields) control.refresh();
-  }, ["free", "isometric"]));
+  }, ["free", "isometric"]), qualityChoice());
   cameraControls(canvas, { signal: context.signal, enabled: () => true, camera: rig });
 
   // A bar for each body, in its line's order, its side's colour, in its side's column.

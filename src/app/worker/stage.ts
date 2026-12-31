@@ -87,7 +87,7 @@ export async function teamStage(
     const built = scope.own(await buildTeamBout(recipe, { ...engine === undefined ? {} : { engine }, ...minds ? { minds } : {} }));
     const { world, bout } = built;
     const dispose = scope.dispose;
-    const hits = damageCues(() => bout.blows);
+    const hits = damageCues(() => bout.blows, (id) => bout.members.find((member) => member.id === id)!.built);
     const roster = bout.members.map((member) => ({
       id: member.id,
       segments: [...member.built.segments.keys()],
