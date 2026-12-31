@@ -23,11 +23,12 @@ import { fighterId } from "./fighter.mjs";
 import { errorLine } from "./runs.mjs";
 
 /**
- * The scripts a fight reading runs and the numbers it runs them at (`fight-gate.mjs`): they are
- * part of the code a measure reads (`repository`), so a reading at other numbers is another
+ * The scripts a fight reading runs, the numbers it runs them at (`fight-gate.mjs`) and what picks its fighters (this file):
+ * they are part of the code a measure reads (`repository`), so a reading at other numbers or of other fighters is another
  * measure and the code as it stands is read again.
  */
-export const FIGHTS = ["research/minds/bank.mjs", "research/minds/fork-bank.mjs", "research/skills/fight-reading.mjs", "research/skills/fight-runs.mjs", "research/skills/fight-gate.mjs"];
+export const FIGHTS = ["hub/fights.mjs", "research/minds/bank.mjs", "research/minds/fork-bank.mjs",
+  "research/skills/fight-reading.mjs", "research/skills/fight-runs.mjs", "research/skills/fight-gate.mjs"];
 
 export { FIGHT_BOUTS, FIGHT_GATE, FIGHT_NUDGES };
 
