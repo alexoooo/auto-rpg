@@ -45,7 +45,7 @@ costs, what the club swing at the head brings, and what the slash brings.
 - **A slash takes less than half of what a thrust does, and as much a second**: what the blade itself took of a standing foe, two sets of
   288 bouts against himself without it (`beb0f8f85`, `0beba2e88`), 95 in 100: .030 ± .003 and .031 ± .003 of a life for each of 1,589 and
   1,375 slashes, .067 ± .008 and .072 ± .008 for each of 857 and 912 thrusts. A slash lasts .6 s and a thrust 1.6, most of it
-  stepping in, so a second of the one takes .050 and .052 and of the other .040 and .046. *Counted.*
+  waiting to stand quiet, so a second of the one takes .050 and .052 and of the other .040 and .046. *Counted.*
 - **A slash meets arms or nothing, a thrust the trunk**: of the slashes that swung, 64 and 69% touched and two in three of those that wounded did
   most to an arm or a hand; of the thrusts that drove, 95% touched and two in three of those that wounded did most to the trunk. *Counted.* The hub's fight reading
   has 32% of slashes and 51% of thrusts on nothing (`01203df45`): it follows a strike for 1 s (`SPAN`,
@@ -53,6 +53,11 @@ costs, what the club swing at the head brings, and what the slash brings.
 - **The thrust is not trained on the game as it is**: its schedule was searched up to 3 November (`4671a0bef`, `aaf4d0137`), steering it with a
   network brought nothing (`7cd655043`), and on 29 December it landed none of 16 in its drill, most on the mark but too weak. The slash was
   written by hand and never searched. Neither says what a sword could do. *Shown.*
+- **The slash does not look like one**: both looks at it answered no (`82049e9add01`, drawn without the sword, and `8856f6ee6a9e`). The hand goes out to the side
+  at chest height and never up over the shoulder, the trunk turns back little, he stoops, and in one strip it is almost a poke with nothing past the hip.
+  It went on to its fights without the motion being mended. *Shown.*
+- **One thrust in five goes in, and those do 83% of its damage** (`952d128a1`, 101 thrusts in 24 bouts): its point meets the surface too far from square, or the
+  blade's side, a sword or nothing is met. About 5 J is nearly as deep as counts, so it is not short of power. *Counted.*
 - **Its measured price is not shown to be better than the guess** (`0beba2e88`, 3,250 forks): the Crypt 3.3 s sooner, ± 7.7, but the
   hub's reading of a fight's next 6 s .016 ± .009 behind (standard error). He has the measured one. *Shown.*
 
