@@ -13,10 +13,10 @@ import { MIDDLE, POINTS, swingOf, type CutPath, type Footing, type KnownSwing } 
 const STANDS = 14;
 
 /** The share of the most its edge could do from any of them that a place must give to be stood at, the furthest that does. */
-const STOOD = .9;
+const STOOD = .5;
 
 /** The share of it that where the body stands must give for the swing to be thrown from there. */
-const THROWN = .6;
+const THROWN = .4;
 
 /** How far off its place a body may stand, m, and off the way it faces there, rad. */
 const NEAR = .06;
@@ -31,9 +31,9 @@ interface Work {
 /**
  * **What a swing does to all it goes through**, by the energy its edge puts into it, whatever part that is: each part it crosses
  * takes its blow's (`impactEnergy`), and leaves the blade as much slower as the two masses say, whether the edge met it or
- * something blunt did. So a held-out hand is little and hardly stops it, and a trunk behind it is much and does. It stands where its
- * edge would do about the most it could, the furthest off there is, so that the end of the blade is what cuts; and is thrown from
- * where it would do near that and no nearer.
+ * something blunt did. So a held-out hand is little and hardly stops it, and a trunk behind it is much and does. It stands the
+ * furthest off that its edge would still do a good share of the most it could, so that the end of the blade is what cuts and the arm
+ * can draw it clear; and is thrown from about there and no nearer.
  */
 export function arcForecast(spec: BodySpec, hand: Side, swing: KnownSwing): CutPath {
   const { path, through, winds, cutSeconds, pace } = swing;

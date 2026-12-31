@@ -99,8 +99,8 @@ function turnTaking(from: Vec3, fromEdge: Vec3, to: Vec3, toEdge: Vec3, out: Qua
 /** How far behind its way round the blade must be, rad, for what it met to have stopped it: more than a free swing lags. */
 const BEHIND = .8;
 
-/** The share of a stopped blade's way on that it is pulled back in; from halfway through that it also goes round. */
-const PULLING = .5;
+/** The share of a stopped blade's way on that it is pulled back in; the rest it goes round in. */
+const PULLING = .4;
 
 /** How far inside its range each of the arm's freedoms is held, rad. */
 const INSIDE = .02;
@@ -217,7 +217,7 @@ export function arcCut(spec: BodySpec, hand: Side, arc: Arc): HandCut {
           // First straight back toward himself, the blade lying as it does, and only then round to the end of the swing. Pulled along
           // itself or turned while it is held, the blade is pressed on the side it met, and its grip there keeps it.
           const pulled = through(since + off, [0, arc.draw.seconds * PULLING]);
-          const gone = through(since + off, [arc.draw.seconds * PULLING / 2, arc.draw.seconds]);
+          const gone = through(since + off, [arc.draw.seconds * PULLING, arc.draw.seconds]);
           const place = add(add(held, scale(sub(back, held), pulled)), scale(sub(goal.grip, back), gone));
           const blade = normalize(add(scale(lay, 1 - gone), scale(goal.blade, gone)));
           const edge = add(scale(led, 1 - gone), scale(goal.edge, gone));
