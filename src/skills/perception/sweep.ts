@@ -10,8 +10,10 @@ export interface SweepSample {
   readonly points: readonly Vec3[];
 }
 
-/** `swing` made from the ground point (`x`, `z`) facing `face`. */
-export function swungFrom({ path, height, after }: Swing, x: number, z: number, face: number): readonly SweepSample[] {
+/** A stroke's path made from the ground point (`x`, `z`) facing `face`. */
+export function swungFrom(
+  { path, height, after }: Pick<Swing, "path" | "height" | "after">, x: number, z: number, face: number,
+): readonly SweepSample[] {
   const forward = sin(face);
   const right = cos(face);
   return path.map(({ time, points }) => ({
@@ -32,6 +34,8 @@ export function struckBy(foe: BodySense, swing: Swing, samples: readonly SweepSa
 /** The first surface crossed by the stroke, with the speed into it in metres per second. */
 export interface Crossing {
   readonly segment: string;
+  /** Which of the path's points met it first, by its place among them. */
+  readonly point: number;
   readonly at: Vec3;
   readonly normal: Vec3;
   readonly time: number;
@@ -63,7 +67,7 @@ export function firstCrossing(foe: BodySense, path: readonly SweepSample[], movi
         const time = start.time + dt * ((at[0] - from[0]) * dx + (at[1] - from[1]) * dy + (at[2] - from[2]) * dz) / span;
         if (first && time >= first.time) continue;
         const closing = -(dx * normal[0] + dy * normal[1] + dz * normal[2]) / dt;
-        first = { segment, at: shift(at, time), normal, time, closing };
+        first = { segment, point: k, at: shift(at, time), normal, time, closing };
       }
     }
     if (first) return first;

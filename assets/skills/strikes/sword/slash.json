@@ -19,7 +19,8 @@
           "windSeconds": 0.3,
           "cutSeconds": 0.3,
           "recover": 0.3,
-          "pathSeconds": 0.02
+          "pathSeconds": 0.02,
+          "pace": 1.5
         }
       }
     }

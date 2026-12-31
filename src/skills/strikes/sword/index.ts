@@ -7,9 +7,10 @@ import { bodyRecords } from "../../framework/records.ts";
 import { carriedStrikePart, type CarriedStrikeRecords } from "../shared/carried-strike.ts";
 import { strike } from "../shared/strike.ts";
 import type { StrikeConfig, StrikeSettings } from "../shared/strike-skill.ts";
-import { cutExecutor, type Cut } from "./cut.ts";
+import type { Cut } from "./cut-path.ts";
+import { cutExecutor } from "./cut.ts";
 
-const TIMES = ["windSeconds", "cutSeconds", "recover", "pathSeconds"] as const;
+const TIMES = ["windSeconds", "cutSeconds", "recover", "pathSeconds", "pace"] as const;
 const POSES = ["wind", "end"] as const;
 
 /** Whether `settings`, some of a cut's, are each valid: every time over nothing, every pose's angles finite. */

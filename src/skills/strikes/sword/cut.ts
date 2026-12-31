@@ -6,24 +6,11 @@ import type { Pose } from "../../../core/bodies/spec/pose.ts";
 import { segmentResource, TRUNK_RESOURCE, type Executor, type Resource } from "../../framework/action.ts";
 import type { CarriedStrikeMaking } from "../shared/carried-strike.ts";
 import { handMotion, handStroke, type HandMotion } from "../shared/hand-stroke.ts";
+import { eachHand } from "../shared/hands.ts";
 import { strikeExecutor, type Stroke } from "../shared/strike-executor.ts";
+import { cutPath, POSED, type Cut } from "./cut-path.ts";
 
-/**
- * **A cut's settings**: the poses it goes through, of the arm's and the trunk's freedoms by channel, rad, the right hand's: wound
- * up (`wind`) and at the end of its swing (`end`); how long each way takes, s; how long the hand is left to come back, s; and
- * the response each freedom follows its path with, s.
- */
-export interface Cut {
-  readonly wind: Pose;
-  readonly end: Pose;
-  readonly windSeconds: number;
-  readonly cutSeconds: number;
-  readonly recover: number;
-  readonly pathSeconds: number;
-}
-
-/** How near each freedom is to where a stage asked it as that stage is done, rad, and how many times its seconds a stage may take. */
-const POSED = .15;
+/** How many times its seconds a wind may take. */
 const LATE = 2;
 
 /** What a cut keeps through one stroke: where each freedom's path in its stage began, angle and rate, and its last step's paths. */
@@ -36,7 +23,8 @@ interface CutMotion extends HandMotion {
  * **A cut**: the arm and the trunk are wound up, then swung through to the end of the cut, each freedom along a path of its own
  * and the swing at its muscles' full strength (`FreedomPath.firm`). The legs are left to whatever walks them.
  */
-export function cutExecutor({ actions, resolve, hands }: CarriedStrikeMaking<Cut>, label: string): Executor {
+export function cutExecutor({ body, actions, resolve, hands }: CarriedStrikeMaking<Cut>, label: string): Executor {
+  const paths = eachHand(hands, ({ settings }, hand) => cutPath(body.built.spec, hand, settings));
   const settingsOf = (hand: Side): Cut => hands[hand]!.settings;
   const holding = (hand: Side): readonly Resource[] => Object.freeze([segmentResource(pairedSegment("hand", hand)), TRUNK_RESOURCE]);
   const sampled: [number, number, number] = [0, 0, 0];
@@ -63,7 +51,7 @@ export function cutExecutor({ actions, resolve, hands }: CarriedStrikeMaking<Cut
     recover: (hand) => settingsOf(hand).recover,
     holds: { left: holding("left"), right: holding("right") },
     strikesWith: (hand) => hands[hand] !== undefined,
-    readiness: () => ({ kind: "ready" }),
+    readiness: (view, hand, { target }) => paths[hand]!.readiness({ view, target }),
     begin(view, hand, request) {
       const at = resolve(view, request.target, request.action, request.effector)!;
       const motion: CutMotion = { ...handMotion(hand), from: {}, paths: {} };
