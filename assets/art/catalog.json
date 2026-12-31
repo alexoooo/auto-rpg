@@ -119,21 +119,6 @@
       "dimension": 512,
       "licence": "assets/forge/README.md"
     },
-    "textures/fine_grained_wood_arm_1k.jpg": {
-      "source": "assets/art/environment/textures/fine_grained_wood_arm_1k.jpg",
-      "kind": "data",
-      "licence": "src/app/browser/render/textures.json"
-    },
-    "textures/fine_grained_wood_col_1k.jpg": {
-      "source": "assets/art/environment/textures/fine_grained_wood_col_1k.jpg",
-      "kind": "colour",
-      "licence": "src/app/browser/render/textures.json"
-    },
-    "textures/fine_grained_wood_nor_gl_1k.jpg": {
-      "source": "assets/art/environment/textures/fine_grained_wood_nor_gl_1k.jpg",
-      "kind": "normal",
-      "licence": "src/app/browser/render/textures.json"
-    },
     "textures/large_floor_tiles_02_arm_1k.jpg": {
       "source": "assets/art/environment/textures/large_floor_tiles_02_arm_1k.jpg",
       "kind": "data",
@@ -233,11 +218,13 @@
     "rat/street_rat_nor_gl_1k.jpg": {
       "source": "assets/art/environment/rat/street_rat_nor_gl_1k.jpg",
       "kind": "normal",
+      "dimension": 512,
       "licence": "docs/art/rat.md"
     },
     "rat/street_rat_arm_1k.jpg": {
       "source": "assets/art/environment/rat/street_rat_arm_1k.jpg",
       "kind": "data",
+      "dimension": 512,
       "licence": "docs/art/rat.md"
     },
     "reptile/grass_lizard_diff_1k.jpg": {
@@ -248,6 +235,7 @@
     "reptile/grass_lizard_nor_gl_1k.jpg": {
       "source": "assets/art/environment/reptile/grass_lizard_nor_gl_1k.jpg",
       "kind": "normal",
+      "dimension": 512,
       "licence": "docs/art/reptile.md"
     },
     "skeleton/bone-color.png": {

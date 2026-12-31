@@ -1,30 +1,10 @@
 {
   "schema": 1,
   "sources": [
-    { "sourceUrl": "https://polyhaven.com/a/fine_grained_wood", "license": "CC0-1.0", "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/" },
     { "sourceUrl": "https://polyhaven.com/a/large_floor_tiles_02", "license": "CC0-1.0", "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/" },
     { "sourceUrl": "https://polyhaven.com/a/old_stone_wall", "license": "CC0-1.0", "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/" }
   ],
   "textures": [
-    {
-      "name": "fine-wood-albedo", "file": "fine_grained_wood_col_1k.jpg", "asset": "textures/fine_grained_wood_col_1k.jpg",
-      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/fine_grained_wood/fine_grained_wood_col_1k.jpg", "sourceUrl": "https://polyhaven.com/a/fine_grained_wood",
-      "sha256": "d171f45ef01bc6e239b00dfaa4961bcd27f7d8e93e3962da3bd3d0ce703d802c", "channel": "albedo", "colourSpace": "srgb",
-      "family": "fine-grained-wood", "consumers": ["wood"], "scale": 3, "invertY": false
-    },
-    {
-      "name": "fine-wood-normal", "file": "fine_grained_wood_nor_gl_1k.jpg", "asset": "textures/fine_grained_wood_nor_gl_1k.jpg",
-      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/fine_grained_wood/fine_grained_wood_nor_gl_1k.jpg", "sourceUrl": "https://polyhaven.com/a/fine_grained_wood",
-      "sha256": "ba95eadc009818e161d0f753191f1bacc3fc861e593be0bc6d82b437f9ec8044", "channel": "normal", "colourSpace": "linear",
-      "family": "fine-grained-wood", "consumers": ["wood"], "scale": 3, "invertY": false,
-      "normalConvention": "opengl", "tangentBasis": "babylon-lh"
-    },
-    {
-      "name": "fine-wood-orm", "file": "fine_grained_wood_arm_1k.jpg", "asset": "textures/fine_grained_wood_arm_1k.jpg",
-      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/fine_grained_wood/fine_grained_wood_arm_1k.jpg", "sourceUrl": "https://polyhaven.com/a/fine_grained_wood",
-      "sha256": "3928796cc98b380cd254dc67e9246e60027ef349edb5f75033cc6f3b34572450", "channel": "orm", "colourSpace": "linear",
-      "family": "fine-grained-wood", "consumers": ["wood"], "scale": 3, "invertY": false
-    },
     {
       "name": "large-floor-tiles-02-albedo", "file": "large_floor_tiles_02_diff_1k.jpg", "asset": "textures/large_floor_tiles_02_diff_1k.jpg",
       "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/large_floor_tiles_02/large_floor_tiles_02_diff_1k.jpg", "sourceUrl": "https://polyhaven.com/a/large_floor_tiles_02",

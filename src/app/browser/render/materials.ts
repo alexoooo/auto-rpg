@@ -43,7 +43,6 @@ interface RuntimeRegistry { textures: RegistryRow[] }
  * Each plain surface's colour in linear light, its metalness and its roughness, set by eye.
  */
 const BASE = {
-  wood: { name: "wood", albedo: [0.34, 0.20, 0.09], metallic: 0, roughness: 0.72 },
   // The dungeon's surfaces: the colour is a flat stone in linear light, shown until the maps decode;
   // the roughness is 1 because the packed map's green channel is multiplied by it.
   "dungeon.floor": { name: "dungeonFloor", albedo: [0.184, 0.177, 0.194], metallic: 0, roughness: 1 },
