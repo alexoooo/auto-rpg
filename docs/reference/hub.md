@@ -119,7 +119,7 @@ There is no such environment now: [the last](../approaches/minds.md#choosing-wit
 ## A strike's throws, one by one
 
 `POST /throws { by, body, loadout, skill, foe, throws, seed, settings }` throws a carried strike (`skill`, its name in the table) as
-each of `settings` (`{ name, variation?, tuning? }`) from the same starts of `seed`, half standing and half walking in, and sets each against
+each of `settings` (`{ name, variation?, tuning? }`, the variation as `skill/variation`) from the same starts of `seed`, half standing and half walking in, and sets each against
 the first, start by start. He throws only where the strike says it is ready, so starts are drawn until each has `throws` that the first threw from too. `foe` is `struck`, a Warrior standing, or `none`: he is seen and nothing meets him, so
 only the motion is read. The log, under `.tmp/throws/`, says how far the hips and the chest turn, how high the hand winds, how fast
 and how square the edge goes, who fell, and what the blade met and took. Beside it are each throw's figures (`.json`) and strips of

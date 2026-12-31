@@ -7,7 +7,7 @@
  *
  *   node research/skills/strikes/throws.mjs '<JSON: { body, loadout, skill, foe, throws, seed, settings, out }>'
  *
- * `settings`: `{ name, variation?, tuning? }`, the strike's own variation unless one is named, `tuning` set over its record. `out` is what
+ * `settings`: `{ name, variation?, tuning? }`, his own variation unless another is named (`sword/over`), `tuning` set over its record. `out` is what
  * the files it writes are called: `<out>.json`, every throw with what it read, and for each setting's first standing and first
  * walking throw a trace of it and two strips, `<out>-<setting>-<standing|walking>-<side|front>.png`, seen from the side of the hand
  * that strikes and from ahead.
@@ -53,7 +53,8 @@ function trialOf({ body, loadout, skill }, { variation = null, tuning }, start) 
   if (!like) throw new Error(`${skill}'s drill has no trial from a stand`);
   const approach = start.speed === undefined ? {} : { approach: { way: 0, speed: start.speed, seconds: round(start.gap / start.speed, 2) } };
   const trial = { ...like, condition: { ...like.condition, gap: start.gap, across: start.across, ...approach } };
-  const { value } = subjectOf(trial);
+  const own = subjectOf(trial).value, others = (own.variations ?? []).filter((one) => one.split("/")[0] !== variation?.split("/")[0]);
+  const value = variation === null ? own : { ...own, variations: [...others, variation] };
   return { trial, value: tuning ? withTuning(value, tuning) : value };
 }
 
@@ -115,7 +116,7 @@ function bladeOf(duel, hand, { began, ended }) {
   let life = 0, other = 0;
   for (const blow of duel.blows) {
     if (began === null || blow.time < began || (ended !== null && blow.time > ended)) continue;
-    const mine = blow.sides.find((side) => side.fighter === duel.duelists.left.body.id), his = blow.sides.find((side) => side.fighter === duel.duelists.right.body.id);
+    const mine = blow.sides.find((side) => side.fighter === duel.duelists.left.id), his = blow.sides.find((side) => side.fighter === duel.duelists.right.id);
     if (!mine || !his) continue;
     const took = lifeTaken(his);
     if (mine.segment !== `hand.${hand}` || mine.item === null) { other += took; continue; }
