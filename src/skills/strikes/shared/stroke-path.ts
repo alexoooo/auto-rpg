@@ -58,9 +58,11 @@ const turned = ([x, y, z]: Vec3, angle: number): Vec3 => [x * cos(angle) + z * s
  * **`path`, a stroke's (`strokePath`), as the rest of the body gives way to it.** Feet bear a body's weight but hardly keep it from
  * turning or sliding, so through a quick stroke its centre of mass goes on as it was, and what the limb and what it holds gain in
  * turning about the vertical the whole body loses. So a longer or heavier blade turns its body further. All of it is from the
- * body's own masses (`rigidOf`).
+ * body's own masses (`rigidOf`). With `holds`, s, the feet turn the body back as they give way, critically damped over that long.
  */
-export function recoiled(spec: BodySpec, stroke: Omit<JointStroke, "chain">, path: readonly SweepSample[]): readonly SweepSample[] {
+export function recoiled(
+  spec: BodySpec, stroke: Omit<JointStroke, "chain">, path: readonly SweepSample[], holds?: number,
+): readonly SweepSample[] {
   const parts = spec.segments.map((segment) => {
     const { mass, centre, tensor: [xx, yy, zz, xy, xz, yz] } = rigidOf(spec, segment);
     const [x, y, z] = localDirection(frameOf(segment), [0, 1, 0]);
@@ -76,6 +78,9 @@ export function recoiled(spec: BodySpec, stroke: Omit<JointStroke, "chain">, pat
     ? pointAtToRef(chain, anglesAt(stroke, chain, stroke.seconds * i / steps), centre, at).asArray() : centre);
   let centres = centresAt(0);
   let turn = 0;
+  // How fast the feet have the body turning, rad/s.
+  let fed = 0;
+  const step = stroke.seconds / steps;
   const start = middle(centres);
   return path.map((sample, i) => {
     for (let k = 1; i > 0 && k <= FINER; k++) {
@@ -91,7 +96,9 @@ export function recoiled(spec: BodySpec, stroke: Omit<JointStroke, "chain">, pat
         gained += mass * (a[2] * b[0] - a[0] * b[2]);
         inertia += mass * dot([(a[0] + b[0]) / 2, 0, (a[2] + b[2]) / 2], [(a[0] + b[0]) / 2, 0, (a[2] + b[2]) / 2]);
       });
-      turn -= gained / inertia;
+      const went = fed * step - gained / inertia;
+      if (holds !== undefined) fed -= (turn / holds * step + 2 * went) / holds;
+      turn += went;
       centres = next;
     }
     const now = middle(centres);

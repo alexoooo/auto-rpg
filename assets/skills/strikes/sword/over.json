@@ -1,0 +1,44 @@
+{
+ "man": {
+  "sword": {
+   "back": {
+    "made": "By hand, from how a person cuts: the hand over its shoulder and the blade back behind it, the chest turned with it; the trunk swings first and the arm .2 s after it, across him and on past the other hip, its poses found from the arm's own geometry with the edge leading all the way. In the air his chest came back 1.30 rad through the cut, where trunk and arm swung together brought it .17, and his hips came with it .36, where they had gone .73 the other way.",
+    "settings": {
+     "wind": {
+      "thoracic flexion": -0.08,
+      "thoracic lateral flexion right": 0.1,
+      "thoracic rotation right": 0.42,
+      "lumbar rotation right": 0.065,
+      "shoulder.right flexion": 0.14,
+      "shoulder.right abduction": -0.08,
+      "shoulder.right internal rotation": -1.05,
+      "elbow.right flexion": 1.61,
+      "wrist.right flexion": -0.78,
+      "wrist.right radial deviation": -0.88,
+      "wrist.right pronation": -1.23
+     },
+     "end": {
+      "thoracic flexion": 0.05,
+      "thoracic lateral flexion right": -0.05,
+      "thoracic rotation right": -0.42,
+      "lumbar rotation right": -0.08,
+      "shoulder.right flexion": 1.08,
+      "shoulder.right abduction": -0.66,
+      "shoulder.right internal rotation": 0.35,
+      "elbow.right flexion": -0.6,
+      "wrist.right flexion": 1.09,
+      "wrist.right radial deviation": -0.87,
+      "wrist.right pronation": -0.75
+     },
+     "windSeconds": 0.35,
+     "cutSeconds": 0.55,
+     "lead": 0.2,
+     "recover": 0.3,
+     "pathSeconds": 0.02,
+     "pace": 1.5,
+     "holds": 0.3
+    }
+   }
+  }
+ }
+}

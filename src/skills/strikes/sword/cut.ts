@@ -21,8 +21,7 @@ interface CutMotion extends HandMotion {
 
 /**
  * **A cut**: the arm and the trunk are wound up, then swung through to the end of the cut, each freedom along a path of its own
- * (`spanOf`) and the swing at its muscles' full strength (`FreedomPath.firm`). The legs are left to whatever walks them, but
- * for the hips, which the feet turn with the cut where its settings say (`Cut.hips`).
+ * (`spanOf`) and the swing at its muscles' full strength (`FreedomPath.firm`). The legs are left to whatever walks them.
  */
 export function cutExecutor({ body, actions, resolve, hands }: CarriedStrikeMaking<Cut>, label: string): Executor {
   const paths = eachHand(hands, ({ settings }, hand) => cutPath(body.built.spec, hand, settings));
@@ -81,11 +80,9 @@ export function cutExecutor({ body, actions, resolve, hands }: CarriedStrikeMaki
     command(_view, live) {
       const { motion, phase } = live;
       const cut = settingsOf(motion.hand);
-      const { hips } = cut;
-      const turned = (turn: number | undefined) => turn === undefined ? {} : { hips: turn };
       switch (phase) {
-        case "prepare": return { paths: motion.paths = winding(live, cut), ...turned(hips?.[0]) };
-        case "commit": return { paths: motion.paths = swinging(live, cut), ...turned(hips?.[1]) };
+        case "prepare": return { paths: motion.paths = winding(live, cut) };
+        case "commit": return { paths: motion.paths = swinging(live, cut) };
         case "release": return {};
         default: {
           const never: never = phase;

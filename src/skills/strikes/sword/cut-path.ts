@@ -21,10 +21,11 @@ import { recoiled, strokePath } from "../shared/stroke-path.ts";
 /**
  * **A cut's settings**: the poses it goes through, of the arm's and the trunk's freedoms by channel, rad, the right hand's: wound
  * up (`wind`) and at the end of its swing (`end`); how long each way takes, s; how long the hand is left to come back, s; the
- * response each freedom follows its path with, s; and the fastest its body may go over the ground as it begins, m/s. With `hips`, the
- * feet turn the hips with it (`ActionClaim.hips`): how far from the way the legs head, rad, to the body's right, as it is wound up and
- * through its swing; absent, they are left where the swing pushes them. With `lead`, the trunk swings that much before the arm, s:
- * it is through that much before the cut ends, and the arm sets off that much after it begins (`spanOf`).
+ * response each freedom follows its path with, s; and the fastest its body may go over the ground as it begins, m/s. With `lead`, the
+ * trunk swings that much before the arm, s: it is through that much before the cut ends, and the arm sets off that much after it
+ * begins (`spanOf`). Swung together, the arm speeding up holds the chest back, and the push of both turns the hips away from the cut.
+ * With `holds`, the cut foretells its path with the feet turning the body back over that long, s, as the swing turns it (`recoiled`);
+ * absent, with feet that give way.
  */
 export interface Cut {
   readonly wind: Pose;
@@ -34,8 +35,8 @@ export interface Cut {
   readonly recover: number;
   readonly pathSeconds: number;
   readonly pace: number;
-  readonly hips?: readonly [wound: number, swung: number];
   readonly lead?: number;
+  readonly holds?: number;
 }
 
 /** When a freedom sets off in `cut`'s swing and how long it takes, s: the trunk's, which are neither side's, `lead` before the arm's. */
@@ -125,7 +126,8 @@ export interface CutPath {
 export function cutPath(spec: BodySpec, hand: Side, cut: Cut): CutPath {
   const chain = specChainTo(spec, pairedSegment("hand", hand));
   const stroke = { chain, from: cut.wind, to: cut.end, seconds: cut.cutSeconds, spans: (channel: string) => spanOf(cut, channel) };
-  const goes = (points: readonly Vec3[]): readonly SweepSample[] => recoiled(spec, stroke, strokePath(stroke, points, INTERVALS, 0));
+  const goes = (points: readonly Vec3[]): readonly SweepSample[] =>
+    recoiled(spec, stroke, strokePath(stroke, points, INTERVALS, 0), cut.holds);
   const half = INTERVALS / 2;
   // Which of the blade's edges leads: the one that faces the way it goes, halfway.
   const blade = bladeOf(spec, hand, (at, faces) => {
