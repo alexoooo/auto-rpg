@@ -1,18 +1,18 @@
-import type { Mirror, MirrorSeen, MirrorCommand } from "../mirror.ts";
+import type { Mirror, MirrorChannel, MirrorCommand, MirrorSeen, MirrorStatics } from "../mirror.ts";
 import { Quaternion, Vector3 } from "../../core/math/vector.ts";
 import { clipToRef, type Assist, type AssistReading } from "../../core/bodies/assist.ts";
 import type { BodyControl } from "../../core/bodies/body-control.ts";
 import type { ContactIdentity, ContactTarget } from "../../core/bodies/contact-identity.ts";
 import type { ContactPair, ContactSink, MassProperties } from "../../core/physics/engine.ts";
 import {
-  NOTHING_SENSED, OFF_BODY, shownSegments, type BodySense, type SensedSpec, type Senses, type ShownSegments,
+  NOTHING_SENSED, OFF_BODY, shownSegments, type BodySense, type Senses, type ShownSegments,
 } from "../../core/bodies/senses.ts";
 import type { ObjectSense, SolidSense } from "../../core/bodies/object-senses.ts";
 import { muscleChannels, strengthAt, type BodyLevel, type MuscleDriver, type MuscleReading } from "../../core/bodies/muscle/driver.ts";
 import type {
   BodyRef, ReadBody, ReadContact, ReadJoint, ReadManifold, ReadPhysics, ReadSegment, ReadSegmentBody,
 } from "../../core/bodies/read-body.ts";
-import type { BodySpec, ConfigurationName } from "../../core/bodies/spec/body.ts";
+import type { ConfigurationName } from "../../core/bodies/spec/body.ts";
 import type { Vec3 } from "../../core/quantity.ts";
 import { deepFreeze } from "../../core/state.ts";
 import type { BuiltBody } from "../../core/bodies/build/build-body.ts";
@@ -41,53 +41,6 @@ import { segmentShapes } from "../../core/bodies/build/segment-shapes.ts";
  * fight labels what it touches (`OwnBody.contactIdentity`), the label of each body its contacts
  * name and of the world's.
  */
-
-/** What a body's mirror is told once, plain data the world sends with its first numbers. */
-export interface MirrorStatics {
-  readonly spec: BodySpec;
-  readonly gravity: Vec3;
-  /** Each segment by name, its engine body's identity and its pose's name, in the order built. */
-  readonly segments: readonly { readonly name: string; readonly id: number; readonly poseName: string }[];
-  /** Each joint's name, in the order built: the muscles' channels' order. */
-  readonly joints: readonly string[];
-  /** Whether its fight labels what it touches (`OwnBody.contactIdentity`): the numbers then carry each label its contacts need. */
-  readonly labelled: boolean;
-  /** The world's command delay, steps (`World.delay`): at one or more, its mind decides once its motor part has answered (`embody`). */
-  readonly delay: number;
-}
-
-/** What the mirror learns as the world meets it: another body's name in a contact, a body or an object its senses show. */
-type Told =
-  | {
-    readonly kind: "senses";
-    readonly side: string;
-    readonly begins: number | undefined;
-    readonly ends: number | undefined;
-    readonly reaction: number | undefined;
-    readonly solids: readonly SolidSense[] | undefined;
-  }
-  | { readonly kind: "body"; readonly id: number; readonly name: string }
-  | { readonly kind: "other"; readonly key: number; readonly id: string; readonly side: string; readonly spec: SensedSpec }
-  | {
-    readonly kind: "object";
-    readonly key: number;
-    readonly id: string;
-    readonly owner: string | null;
-    readonly points: Readonly<Record<string, Vec3>>;
-  }
-  | { readonly kind: "label"; readonly code: number; readonly target: ContactTarget };
-
-/**
- * **What carries one body's numbers between the world and its mirror**: what the world writes
- * (`inbound`) and the fixed space for the mind's command (`outbound`), and what the world has told
- * the mirror once, in order (`told`), of which the mirror has heard the first `heard`.
- */
-export interface MirrorChannel {
-  inbound: Float64Array;
-  readonly outbound: Float64Array;
-  readonly told: Told[];
-  heard: number;
-}
 
 /** Numbers of this thread's own. */
 const OWN_NUMBERS = (length: number): Float64Array => new Float64Array(length);
@@ -185,6 +138,31 @@ export function mirrorStatics(built: BuiltBody, labelled: boolean, delay: number
   };
 }
 
+/** Reads a command from the outbound numbers it was written in into what its body is driven by. */
+export type CommandReader = (out: Float64Array, control: BodyControl) => void;
+
+/**
+ * **Reads a command as a mirror of `statics` writes it** (`Mirror.answer`): the muscles',
+ * the assist's ask and each segment configuration asked for, in order.
+ */
+export function commandReader(statics: MirrorStatics): CommandReader {
+  const layout = layoutOf(statics);
+  const model = configurationModel(statics.spec.segments);
+  const n = layout.channels;
+  return (out, { muscles, assist, configurations }) => {
+    muscles.activation.set(out.subarray(0, n));
+    muscles.velocity.set(out.subarray(n, 2 * n));
+    assist.force.set(out[2 * n]!, out[2 * n + 1]!, out[2 * n + 2]!);
+    assist.moment.set(out[2 * n + 3]!, out[2 * n + 4]!, out[2 * n + 5]!);
+    let at = layout.command;
+    const count = out[at++]!;
+    for (let r = 0; r < count; r++, at += 2) {
+      const entry = model[out[at]!]!;
+      configurations.request(entry.segment, entry.configurations[out[at + 1]!]!);
+    }
+  };
+}
+
 /** The world's side of a body's mirror: what it reads of the body and what carries out its mind's command. */
 export interface MirrorWriter {
   readonly channel: MirrorChannel;
@@ -219,6 +197,7 @@ export function mirrorWriter(
 ): MirrorWriter {
   if (statics.labelled !== (labels !== undefined)) throw new Error("a mirror is labelled where its fight labels what its body touches");
   const layout = layoutOf(statics);
+  const read = commandReader(statics);
   const segments = [...built.segments.values()];
   const joints = [...built.joints.values()];
   // Each configurable segment can request one change per command: a segment code and a configuration code.
@@ -484,20 +463,7 @@ export function mirrorWriter(
       writeSenses(senses);
       if (labels) writeLabels(labels);
     },
-    carry(asked) {
-      const out = channel.outbound;
-      const n = layout.channels;
-      driver.activation.set(out.subarray(0, n));
-      driver.velocity.set(out.subarray(n, 2 * n));
-      assist.asked.force.set(out[2 * n]!, out[2 * n + 1]!, out[2 * n + 2]!);
-      assist.asked.moment.set(out[2 * n + 3]!, out[2 * n + 4]!, out[2 * n + 5]!);
-      let at = layout.command;
-      const count = out[at++]!;
-      for (let r = 0; r < count; r++, at += 2) {
-        const entry = built.configurations.model[out[at]!]!;
-        asked(entry.segment, entry.configurations[out[at + 1]!]!);
-      }
-    },
+    carry: (asked) => read(channel.outbound, { muscles: driver, assist: assist.asked, configurations: { request: asked } }),
   };
 }
 

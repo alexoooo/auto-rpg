@@ -6,6 +6,7 @@ import type { BodySpec } from "../core/bodies/spec/body.ts";
 import type { Clock } from "../core/world/clock.ts";
 import type { PartLookup } from "../parts/lookup.ts";
 import type { OwnBody } from "../core/bodies/own-body.ts";
+import type { BodyNumbers } from "./mirror.ts";
 import type { Orders } from "./orders.ts";
 
 /** Plain saved memory: all values a mind carries from one step to the next. */
@@ -112,9 +113,10 @@ export interface BodyHost {
 
   /**
    * Takes the body. `make` is given the body as the fight grants it (`OwnBody`: its readings,
-   * senses, assist and contact labels) and returns the mind it makes on it, which `take` hands
-   * back. A maker calls this exactly once; a second call throws. Whatever the mind builds on its
-   * body (command layers, sub-minds, a policy) belongs to the mind.
+   * senses, assist and contact labels), with the numbers it is read from (`BodyNumbers`), and
+   * returns the mind it makes on it, which `take` hands back. A maker calls this exactly once; a
+   * second call throws. Whatever the mind builds on its body (command layers, sub-minds, a policy)
+   * belongs to the mind.
    */
-  take<M extends MindHandle>(make: (own: OwnBody) => M): M;
+  take<M extends MindHandle>(make: (own: OwnBody, numbers: BodyNumbers) => M): M;
 }

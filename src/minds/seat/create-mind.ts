@@ -9,7 +9,7 @@ import type { MindReport } from "../report.ts";
 import type { Catalog } from "../catalog/catalog.ts";
 import { bodyHost } from "./host.ts";
 import { mirrorDriven, type Embodying } from "./embodiment.ts";
-import { isMindPlace, saidNow, type At, type MindPlace, type MindRecipe, type SaidReport, type Seat } from "./apart.ts";
+import { isMindPlace, MIND_APART, saidNow, type At, type MindPlace, type MindRecipe, type SaidReport, type Seat } from "./apart.ts";
 import { SeatedBody, type BodyMemory, type TrustedReading, type PhysicalBody } from "./physical-body.ts";
 import type { Orders } from "../orders.ts";
 import type { Senses } from "../../core/bodies/senses.ts";
@@ -152,10 +152,6 @@ function saidReport(said: () => SaidReport, live: MindReport): MindReport {
     get menu() { return live.menu; },
   };
 }
-
-/** What a mind apart keeps in place of its memory: a mind's memory is where it runs, so a body under one is neither saved nor forked. */
-class MemoryApart {}
-const MIND_APART: object = Object.freeze(new MemoryApart());
 
 /** **A body under a mind apart** (`embodyApart`): the body as its fight holds it, and what its mind last said of itself. */
 interface EmbodiedApart {

@@ -26,7 +26,7 @@ const RANKS = Object.freeze([
   ["src/parts/"], ["src/combat/"], ["src/control/"],
   ["src/skills/", "src/skills/framework/"], ["src/skills/reach/"], ["src/skills/perception/"], ["src/skills/locomotion/"], ["src/skills/intent/"],
   ["src/skills/guard/"], ["src/skills/strikes/"], ["src/skills/recovery/"], ["src/skills/assembly/"],
-  ["src/minds/"], ["src/minds/catalog/"], ["src/minds/seat/"], ["src/minds/option/", "src/minds/command/"], ["src/minds/index.ts"],
+  ["src/minds/"], ["src/minds/catalog/"], ["src/minds/seat/"], ["src/minds/option/", "src/minds/command/", "src/minds/package/"], ["src/minds/index.ts"],
   ["src/game/"], ["src/evaluation/"], ["src/entrants/"], ["src/app/"],
 ]);
 

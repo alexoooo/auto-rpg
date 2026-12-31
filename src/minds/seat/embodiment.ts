@@ -12,13 +12,13 @@ import { clockSenses } from "../../core/world/senses.ts";
 import { CommandRing, keptSteps } from "../../core/bodies/command-delay.ts";
 import type { Senses } from "../../core/bodies/senses.ts";
 import type { MindHandle } from "../mind.ts";
-import type { Mirror } from "../mirror.ts";
+import type { BodyNumbers, Mirror, MirrorStatics } from "../mirror.ts";
 import { answer, think } from "../execution.ts";
-import { mirrorBody, mirrorStatics, mirrorWriter, type MirrorStatics, type MirrorWriter } from "./mirror-channel.ts";
+import { mirrorBody, mirrorStatics, mirrorWriter, type MirrorWriter } from "./mirror-channel.ts";
 import type { BodyMemory, TrustedReading } from "./physical-body.ts";
 import type { SheetLog } from "./sheets.ts";
 
-type MindMaker<M extends MindHandle = MindHandle> = (own: OwnBody) => M;
+type MindMaker<M extends MindHandle = MindHandle> = (own: OwnBody, numbers: BodyNumbers) => M;
 
 interface Embodied<M extends MindHandle = MindHandle> {
   /** The mirror its mind reads. */
@@ -77,7 +77,7 @@ export function embody<M extends MindHandle>(built: BuiltBody, world: World, mak
       first: mirror.senses,
       ...(mirror.contactIdentity ? { contactIdentity: mirror.contactIdentity } : {}),
     };
-    made = scope.own(make(own));
+    made = scope.own(make(own, { statics, channel: writer.channel }));
     const thinking = world.prepare(() => {
       if (muscles.level !== "full") return;
       writer.write();

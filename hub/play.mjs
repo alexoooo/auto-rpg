@@ -41,6 +41,7 @@ if (tracing) await import("../research/minds/trace-hooks.mjs");
 (await import("./versions.mjs")).listLocal();
 await import("../tests/harness/preload-data.mjs");
 const { boutRefusal, warmTurns } = await import("../src/app/hub/facts.ts");
+const { loadPackages } = await import("../src/app/package/named.ts");
 const { builtBout, gapsOf } = await import("./bout.mjs");
 const { watchLapses } = await import("./lapses.mjs");
 const { workerJobs } = await import("../research/worker-jobs.mjs");
@@ -112,13 +113,17 @@ async function tracedRecord(explore = 0) {
 
 if (!isMainThread) {
   parentPort.on("message", async (job) => {
-    try { parentPort.postMessage({ id: job.id, result: await bout(job) }); }
+    try {
+      await loadPackages(job);
+      parentPort.postMessage({ id: job.id, result: await bout(job) });
+    }
     catch (error) { parentPort.postMessage({ id: job.id, error: String(error?.stack ?? error) }); }
   });
 } else {
   const chunks = [];
   for await (const chunk of process.stdin) chunks.push(chunk);
   const { fighter, opponents, starts = null, dither = 0, trace = null, kept = null } = JSON.parse(Buffer.concat(chunks).toString("utf8")), gaps = gapsOf(starts).map((gap) => gap + dither);
+  await loadPackages([fighter, opponents]);
   const refused = boutRefusal(fighter);
   if (refused) {
     console.log(JSON.stringify({ refused }));

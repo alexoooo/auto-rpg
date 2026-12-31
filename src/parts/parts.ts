@@ -2,7 +2,7 @@
 export interface Requirements {}
 export type Requirement = keyof Requirements;
 
-import type { DataKey } from "../core/data/store.ts";
+import type { DataKey, StoredKey } from "../core/data/store.ts";
 import type { BodySpec } from "../core/bodies/spec/body.ts";
 import type { Edited } from "./fields.ts";
 import type { PartLookup, RoleParts } from "./lookup.ts";
@@ -133,9 +133,10 @@ export interface Part<C extends PartConfig = PartConfig> extends Edited<C> {
 
   // The data it reads.
   /**
-   * The mind data a part of `config` reads when built (`dataOf`); none where absent. Its slots' parts answer for their own (`treeData`).
+   * The mind data a part of `config` reads when built (`dataOf`), a member of a family of keys among it; none where absent.
+   * Its slots' parts answer for their own (`treeData`).
    */
-  reads?(config: C): readonly DataKey[];
+  reads?(config: C): readonly StoredKey[];
   /** Data compatibility checks read before construction: loaded before a screen offers this part. */
   readonly fitReads?: readonly DataKey[];
   /**

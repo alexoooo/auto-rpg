@@ -1,6 +1,6 @@
 import { engagementSnapshot } from "../../minds/engagement.ts";
 import { SAID_FIELDS, saidNow, seatHost, type ReportNow, type SaidReport, type SeatAsk } from "../../minds/seat/apart.ts";
-import type { MirrorChannel } from "../../minds/seat/mirror-channel.ts";
+import type { MirrorChannel } from "../../minds/mirror.ts";
 import type { BodySpec } from "../../core/bodies/spec/body.ts";
 import { MIND_CATALOGS } from "./catalogs.ts";
 import { loadBatchData } from "./load-data.ts";

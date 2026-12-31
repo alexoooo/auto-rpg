@@ -10,8 +10,8 @@ export const DATA_VERSIONS: Readonly<Record<string, readonly DataKey[]>> = Objec
   }, {}));
 
 /** **`key` as the data version `version` holds it**: its refit where the version refits it, else the asset in place (none: the asset). */
-export const versioned = <K extends DataKey>(key: K, version: string | null): StoredKey<K> =>
-  version !== null && DATA_VERSIONS[version]?.includes(key) ? `${key}@${version}` : key;
+export const versioned = <K extends DataKey>(key: StoredKey<K>, version: string | null): StoredKey<K> =>
+  version !== null && DATA_VERSIONS[version]?.includes(key as K) ? `${key}@${version}` : key;
 
 /** **`key`'s data at the data version `version`** (`versioned`, `dataOf`). */
 export const dataAt = <K extends DataKey & keyof DataOf>(key: K, version: string | null): DataOf[K] => dataOf<K>(versioned(key, version));

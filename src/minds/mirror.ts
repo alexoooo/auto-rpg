@@ -1,11 +1,13 @@
 import type { ReadBody } from "../core/bodies/read-body.ts";
-import type { ContactIdentity } from "../core/bodies/contact-identity.ts";
+import type { ContactIdentity, ContactTarget } from "../core/bodies/contact-identity.ts";
 import type { MuscleReading } from "../core/bodies/muscle/driver.ts";
 import type { AssistReading } from "../core/bodies/assist.ts";
 import type { BodyControl } from "../core/bodies/body-control.ts";
-import type { Senses } from "../core/bodies/senses.ts";
+import type { SensedSpec, Senses } from "../core/bodies/senses.ts";
+import type { BodySpec } from "../core/bodies/spec/body.ts";
 import type { Vector3 } from "../core/math/vector.ts";
-import type { ObjectSense } from "../core/bodies/object-senses.ts";
+import type { ObjectSense, SolidSense } from "../core/bodies/object-senses.ts";
+import type { Vec3 } from "../core/quantity.ts";
 
 /** **The mind's side of a body's mirror**: the body it reads, and what refreshes it and sends its command back. */
 export interface Mirror {
@@ -65,4 +67,60 @@ export interface MirrorSeen {
   life: number;
   readonly others: { readonly id: string; readonly numbers: Float64Array }[];
   objects: readonly ObjectSense[] | undefined;
+}
+
+/** What a body's mirror is told once, plain data the world sends with its first numbers. */
+export interface MirrorStatics {
+  readonly spec: BodySpec;
+  readonly gravity: Vec3;
+  /** Each segment by name, its engine body's identity and its pose's name, in the order built. */
+  readonly segments: readonly { readonly name: string; readonly id: number; readonly poseName: string }[];
+  /** Each joint's name, in the order built: the muscles' channels' order. */
+  readonly joints: readonly string[];
+  /** Whether its fight labels what it touches (`OwnBody.contactIdentity`): the numbers then carry each label its contacts need. */
+  readonly labelled: boolean;
+  /** The world's command delay, steps (`World.delay`): at one or more, its mind decides once its motor part has answered (`embody`). */
+  readonly delay: number;
+}
+
+/** What the mirror learns as the world meets it: another body's name in a contact, a body or an object its senses show. */
+export type Told =
+  | {
+    readonly kind: "senses";
+    readonly side: string;
+    readonly begins: number | undefined;
+    readonly ends: number | undefined;
+    readonly reaction: number | undefined;
+    readonly solids: readonly SolidSense[] | undefined;
+  }
+  | { readonly kind: "body"; readonly id: number; readonly name: string }
+  | { readonly kind: "other"; readonly key: number; readonly id: string; readonly side: string; readonly spec: SensedSpec }
+  | {
+    readonly kind: "object";
+    readonly key: number;
+    readonly id: string;
+    readonly owner: string | null;
+    readonly points: Readonly<Record<string, Vec3>>;
+  }
+  | { readonly kind: "label"; readonly code: number; readonly target: ContactTarget };
+
+/**
+ * **What carries one body's numbers between the world and its mirror**: what the world writes
+ * (`inbound`) and the fixed space for the mind's command (`outbound`), and what the world has told
+ * the mirror once, in order (`told`), of which the mirror has heard the first `heard`.
+ */
+export interface MirrorChannel {
+  inbound: Float64Array;
+  readonly outbound: Float64Array;
+  readonly told: Told[];
+  heard: number;
+}
+
+/**
+ * **A body's numbers, for a mind that reads them itself** (`BodyHost.take`): what its mirror is told once, and the channel the world
+ * writes. The seat reads the channel too, and its mirror moves `heard`: such a mind counts what it has heard of `told` for itself.
+ */
+export interface BodyNumbers {
+  readonly statics: MirrorStatics;
+  readonly channel: Readonly<Omit<MirrorChannel, "heard">>;
 }

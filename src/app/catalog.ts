@@ -9,11 +9,16 @@ import type { BodyAsked } from "../game/context.ts";
 import { catalogOf, type Catalog, type EntryRule } from "../minds/catalog/catalog.ts";
 import { toolkitLists } from "./toolkit.ts";
 import { ENTRANTS } from "./entrants.ts";
+import { PACKAGE_MIND } from "../minds/package/controller.ts";
+import { loadPackage } from "./package/files.ts";
 
-/** **The game's catalog**: the toolkit's kinds of mind and parts, then each entrant's minds, parts and presets (`ENTRANTS`). */
+/**
+ * **The game's catalog**: the toolkit's kinds of mind and parts and an AI from a file, then each entrant's minds, parts and presets
+ * (`ENTRANTS`).
+ */
 export const GAME: Catalog = catalogOf(() => {
   const toolkit = toolkitLists();
-  return { ...toolkit, entrants: ENTRANTS };
+  return { ...toolkit, minds: [...toolkit.minds, PACKAGE_MIND], entrants: ENTRANTS, families: { package: loadPackage } };
 });
 
 export const {

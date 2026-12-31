@@ -1,4 +1,4 @@
-import type { Mirror } from "../mirror.ts";
+import type { BodyNumbers, Mirror, MirrorChannel, MirrorStatics } from "../mirror.ts";
 import type { MindSurface } from "../catalog/controller.ts";
 import type { BodyHost } from "../mind.ts";
 import type { Orders } from "../orders.ts";
@@ -10,7 +10,7 @@ import { skillOwners, type SkillOwners } from "../../skills/framework/skills.ts"
 import type { Mind, MindHandle } from "../mind.ts";
 import type { Experiment } from "../../control/body.ts";
 import type { OwnBody } from "../../core/bodies/own-body.ts";
-import { mirrorBody, type MirrorChannel, type MirrorStatics } from "./mirror-channel.ts";
+import { mirrorBody } from "./mirror-channel.ts";
 import { answer, think } from "../execution.ts";
 import type { MindReport } from "../report.ts";
 import { deepFreeze } from "../../core/state.ts";
@@ -63,6 +63,12 @@ export type SeatAsk =
   | { readonly kind: "menu"; readonly at: At }
   | { readonly kind: "owners" }
   | { readonly kind: "dispose" };
+
+/**
+ * What a mind apart keeps in place of its memory: a mind's memory is where it runs, so a body under one is neither saved nor forked.
+ */
+class MemoryApart {}
+export const MIND_APART: object = Object.freeze(new MemoryApart());
 
 /** What a mind publishes of itself but its menu, which is asked for (`MindReport`). */
 export type ReportNow = Omit<MindReport, "menu">;
@@ -188,9 +194,9 @@ export function seatHost(catalogs: Readonly<Record<string, Catalog>>): SeatHost 
       spec, parts: catalog.treeLookup(config), seed: recipe.seed, phase: recipe.phase, rules: recipe.rules,
       orders: () => orders.now, ...(recipe.experiment ? { experiment: recipe.experiment } : {}),
       clock: Object.freeze({ dt: clock.dt, get steps() { return clock.steps; }, get time() { return clock.time; } }),
-      take<M extends MindHandle>(maker: (body: OwnBody) => M): M {
+      take<M extends MindHandle>(maker: (body: OwnBody, numbers: BodyNumbers) => M): M {
         if (taking.made) throw new Error("a mind takes its body once");
-        const taken = maker(own);
+        const taken = maker(own, { statics, channel });
         taking.made = taken;
         return taken;
       },

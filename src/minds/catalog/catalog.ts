@@ -1,4 +1,4 @@
-import { loadData, type DataLoaders, type StoredKey } from "../../core/data/store.ts";
+import { loadData, type DataFamilies, type DataLoaders, type StoredKey } from "../../core/data/store.ts";
 import { versioned } from "./versioned.ts";
 import type { MindConfig } from "./config.ts";
 import type { Controller, MindPreset } from "./controller.ts";
@@ -16,6 +16,8 @@ import type { MindDescription } from "./description.ts";
  */
 export interface CatalogLists {
   readonly data?: readonly DataLoaders[];
+  /** The families of keys an application loads by member (`DataFamilies`); none unless given. */
+  readonly families?: DataFamilies;
   readonly minds: readonly Controller[];
   readonly parts: readonly Readonly<Record<string, Part>>[];
   readonly entrants: readonly Entrant[];
@@ -145,6 +147,7 @@ export interface Catalog {
 /** Every part, by its kind; every controller by its kind; every preset by id, with its entrant's name; what is wrong with the lists. */
 interface Registry {
   readonly data: DataLoaders;
+  readonly families: DataFamilies;
   readonly parts: Readonly<Record<string, Part>>;
   readonly controllers: Readonly<Record<string, Controller>>;
   readonly presets: Readonly<Record<string, MindPreset>>;
@@ -156,7 +159,7 @@ interface Registry {
  * **What `lists` register** (`Registry`): the toolkit's parts and minds, then each entrant's, an
  * entry at fault left out and named in `faults`.
  */
-function registryOf({ minds, parts: roles, entrants, data: dataLists = [] }: CatalogLists): Registry {
+function registryOf({ minds, parts: roles, entrants, data: dataLists = [], families = {} }: CatalogLists): Registry {
   const parts: Record<string, Part> = {};
   const controllers: Record<string, Controller> = {};
   const presets: Record<string, MindPreset> = {};
@@ -210,6 +213,7 @@ function registryOf({ minds, parts: roles, entrants, data: dataLists = [] }: Cat
   }
   return {
     data: Object.freeze(data),
+    families,
     parts: Object.freeze(parts),
     controllers: Object.freeze(controllers),
     presets: Object.freeze(presets),
@@ -411,7 +415,7 @@ export function catalogOf(lists: () => CatalogLists): Catalog {
 
   return Object.freeze({
     get dataKeys() { return Object.freeze(Object.keys(registered().data) as StoredKey[]); },
-    loadData: (keys: Iterable<StoredKey>) => loadData(keys, registered().data),
+    loadData: (keys: Iterable<StoredKey>) => loadData(keys, registered().data, registered().families),
     loadFitData: () => loadData(Object.values(registered().parts).flatMap(part => part.fitReads ?? []), registered().data),
     get controllers() { return registered().controllers; },
     get minds() { return registered().presets; },

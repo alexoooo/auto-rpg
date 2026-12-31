@@ -7,6 +7,7 @@ import type { World } from "../../core/world/world.ts";
 import type { PartLookup } from "../../parts/lookup.ts";
 import { embody, type Embodying } from "./embodiment.ts";
 import type { BodyHost, MindHandle } from "../mind.ts";
+import type { BodyNumbers } from "../mirror.ts";
 import type { MindWiring } from "../catalog/controller.ts";
 import { type OwnBody } from "../../core/bodies/own-body.ts";
 import type { Senses } from "../../core/bodies/senses.ts";
@@ -39,7 +40,9 @@ interface Seating<M extends MindHandle> {
  * the same way for every mind. Who has the body is the mind's to say (`MindHandle.holder`), and
  * the body is a commanded one where the mind commands it through the command layers.
  */
-function seatMind<M extends MindHandle>(built: BuiltBody, world: World, given: Embodying, make: (own: OwnBody) => M): Seating<M> {
+function seatMind<M extends MindHandle>(
+  built: BuiltBody, world: World, given: Embodying, make: (own: OwnBody, numbers: BodyNumbers) => M,
+): Seating<M> {
   const { trusted, made, state, dispose } = embody(built, world, make, given);
   const commanded = isCommanding(made) ? made.mind.body : null;
   return { handle: made, parts: { built, trusted, world, holder: () => made.holder(), commanded, memory: state, dispose } };
@@ -92,7 +95,7 @@ export function bodyHost(
   const host: BodyHost = Object.freeze({
     spec: built.spec, clock: clockOf(world), parts, seed: wiring.seed ?? 0, phase: wiring.phase ?? 0, rules: wiring.rules,
     orders: (senses: Senses) => wiring.orders(senses), ...(wiring.experiment ? { experiment: wiring.experiment } : {}),
-    take<M extends MindHandle>(make: (own: OwnBody) => M): M {
+    take<M extends MindHandle>(make: (own: OwnBody, numbers: BodyNumbers) => M): M {
       if (physical) throw new Error("a mind takes its body once");
       const { handle, parts } = seatMind(built, world, given, make);
       physical = new SeatedBody(parts);
