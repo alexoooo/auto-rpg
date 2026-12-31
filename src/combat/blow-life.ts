@@ -19,7 +19,7 @@ const limbs = new WeakMap<BodySpec, Map<string, number>>();
  * The mass `limb` of `spec` (an effector's segment, `hand.left`, `foot.right`) strikes with, kg:
  * its chain's segments, from its effector's base out, and what they hold; 0 for no effector.
  */
-function strikingMass(spec: BodySpec, limb: string): number {
+export function strikingMass(spec: BodySpec, limb: string): number {
   let masses = limbs.get(spec);
   if (!masses) limbs.set(spec, masses = new Map());
   const known = masses.get(limb);
@@ -37,7 +37,7 @@ function strikingMass(spec: BodySpec, limb: string): number {
 }
 
 /** The mass of `spec`'s segment `at`, kg; the body's with no such segment. */
-const segmentMass = (spec: BodySpec, at: string): number => segmentOf(spec, at)?.mass.value ?? spec.mass.value;
+export const segmentMass = (spec: BodySpec, at: string): number => segmentOf(spec, at)?.mass.value ?? spec.mass.value;
 
 /**
  * The energy of a blow of `limb` of `striker` on `struck`'s segment `at`, J: as the rules price an

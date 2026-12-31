@@ -7,7 +7,7 @@ import { carriedFrame, rigidPoints } from "../../../core/bodies/build/rigid.ts";
 import { opposite } from "../../../core/bodies/mirror.ts";
 import { bodyPoint, carriedAt, segmentOf, type BodySpec, type ItemShape } from "../../../core/bodies/spec/body.ts";
 import type { Pose } from "../../../core/bodies/spec/pose.ts";
-import { add, dot, scale, sub } from "../../../core/bodies/spec/vec.ts";
+import { add, dot, normalize, scale, sub } from "../../../core/bodies/spec/vec.ts";
 import type { BodySense } from "../../../core/bodies/senses.ts";
 import { atan2, cos, hypot, sin } from "../../../core/math/real.ts";
 import type { Vec3 } from "../../../core/quantity.ts";
@@ -16,6 +16,7 @@ import { regionSegments, sensedActionTarget } from "../../framework/action-aim.t
 import { straightSpot } from "../../intent/action-window.ts";
 import { firstCrossing, swungFrom, type Crossing, type SweepSample } from "../../perception/sweep.ts";
 import { nearestSurface } from "../../perception/targets.ts";
+import type { HandCut } from "./cut.ts";
 import { clearAhead, trunksClear } from "../shared/strike-window.ts";
 import { recoiled, strokePath } from "../shared/stroke-path.ts";
 
@@ -52,22 +53,34 @@ export const spanOf = ({ cutSeconds, lead = 0 }: Cut, channel: string): readonly
 export const POSED = .15;
 
 /** How many parts a cut's path is read in. */
-const INTERVALS = 12;
+export const INTERVALS = 12;
 
 /** How many points of an edge are read, from the hilt out: near enough that no limb slips between two. */
-const POINTS = 9;
+export const POINTS = 9;
 
 /** The one of them in the middle. */
-const MIDDLE = (POINTS - 1) / 2;
+export const MIDDLE = (POINTS - 1) / 2;
+
+/** How long a wind of `seconds` to `wind` takes from `angles`, s: until its furthest freedom is near enough to swing (`POSED`). */
+export function windTime(wind: Pose, seconds: number, angles: Readonly<Record<string, number>>): number {
+  const furthest = Math.max(...Object.entries(wind).map(([channel, goal]) => Math.abs((angles[channel] ?? 0) - goal)));
+  const sampled: [number, number, number] = [0, 0, 0];
+  for (let i = 0; i < INTERVALS; i++) {
+    const time = seconds * i / INTERVALS;
+    scalarPathToRef(furthest, 0, 0, time, seconds, sampled);
+    if (sampled[0] <= POSED) return time;
+  }
+  return seconds;
+}
 
 /** What a cut is asked of: whom it is thrown at, by a body as it stands. */
-interface CutAsk {
+export interface CutAsk {
   readonly view: BodyView;
   readonly target: TargetRef;
 }
 
 /** Where the frame of a body stands that a cut's path goes with, the way it faces, and how it goes over the ground (x, z), m/s. */
-interface Footing {
+export interface Footing {
   readonly x: number;
   readonly y: number;
   readonly z: number;
@@ -88,9 +101,10 @@ const middleOf = (points: readonly Vec3[]): Vec3 => scale(points.reduce(add), 1 
 /**
  * **What the hand and what it holds would meet a body with**, each a point in the body frame at the reference pose: points of
  * its edge from the hilt out, then what meets a body blunt before it: the hand, and any region of the item that
- * stands out past the edge. And the way the edge faces.
+ * stands out past the edge. And the way the edge faces. The edge is read to `short` m
+ * from its end.
  */
-function bladeOf(spec: BodySpec, hand: Side, way: (at: Vec3, facing: Vec3) => number) {
+export function bladeOf(spec: BodySpec, hand: Side, way: (at: Vec3, facing: Vec3) => number, short: number) {
   const carried = carriedAt(spec, pairedSegment("hand", hand))!;
   const frame = carriedFrame(carried);
   const place = (point: Vec3): Vec3 => bodyPoint(frame, point);
@@ -99,7 +113,8 @@ function bladeOf(spec: BodySpec, hand: Side, way: (at: Vec3, facing: Vec3) => nu
     if (directed?.mechanism !== "edge") return [];
     const facing = directed.direction.value;
     const line = [...leading(shape, facing)].sort((a, b) => a[1] - b[1]);
-    const ends = [line[0]!, line.at(-1)!];
+    const [hilt, end] = [line[0]!, line.at(-1)!];
+    const ends = [hilt, add(end, scale(normalize(sub(hilt, end)), short))];
     const faces = sub(place(facing), place([0, 0, 0]));
     return [{ facing, faces, ends, alignment: directed.alignment.value, leads: way(place(middleOf(ends)), faces) }];
   });
@@ -116,19 +131,107 @@ function bladeOf(spec: BodySpec, hand: Side, way: (at: Vec3, facing: Vec3) => nu
   };
 }
 
-/** **What a cut would do from where its body stands** (`cutPath`). */
+/** **What a cut would do from where its body stands** (`cutForecast`). */
 export interface CutPath {
   readiness(ask: CutAsk): Readiness;
 }
 
 /**
- * **A cut's path, and what it meets.** It is worked out once from the body's own joints and masses and the item's own faces
- * (`strokePath`, `recoiled`), and carried with the body as it goes. Asked of a foe it answers with the first part the edge meets
- * edge first. What the hand, the hilt or the flat meets first it does not claim. Where it cuts nothing from here it says where to
- * stand: with the foe's nearest surface where the middle of the path goes; and where nothing is met from there either, it has
+ * **A swing whose path is known**: where its points go, body frame, in `INTERVALS` equal parts of it (`path`), the first `POINTS` of
+ * them its edge's; the way the edge faces at each (`faces`), and how near to that a cut must be, the cosine (`alignment`); which
+ * sample is at a part of the way through the arm's own swing (`through`); how long its wind takes from a body's angles as they are,
+ * s (`winds`); and the times, pace and room of its settings (`Cut`).
+ */
+export interface KnownSwing extends Pick<Cut, "windSeconds" | "cutSeconds" | "recover" | "pace" | "room"> {
+  readonly path: readonly SweepSample[];
+  readonly faces: readonly Vec3[];
+  readonly alignment: number;
+  through(part: number): number;
+  winds(angles: Readonly<Record<string, number>>): number;
+}
+
+/** **A known swing about a body where it stands**: where it goes, and whether what it meets there is cut. */
+export function swingOf({ path, faces, alignment, cutSeconds }: KnownSwing) {
+  return {
+    /** Where its points go, thrown by a body that stands `from` there now, `since` s after its foe was seen, wound up at `after`. */
+    goes(from: Footing, since: number, after: number): readonly SweepSample[] {
+      return swungFrom({ path, height: from.y, after }, from.x, from.z, from.face).map(({ time, points: at }) => {
+        const gone = time - since;
+        return { time, points: at.map(([x, y, z]): Vec3 => [x + from.going[0] * gone, y, z + from.going[1] * gone]) };
+      });
+    },
+    /** Whether `met` is cut, its body facing `face`: met by the edge, the edge facing it as the rules ask. */
+    cuts(met: Crossing, after: number, face: number): boolean {
+      if (met.point >= POINTS || met.closing <= 0) return false;
+      const [x, y, z] = faces[Math.round((met.time - after) / cutSeconds * INTERVALS)]!;
+      const turned: Vec3 = [x * cos(face) + z * sin(face), y, z * cos(face) - x * sin(face)];
+      return pointsInto(turned, scale(met.normal, -1), alignment);
+    },
+  };
+}
+
+/**
+ * **What a swing of a known path meets**, carried with the body as it goes. Asked of a foe it answers with the first part the edge
+ * meets edge first. What the hand, the hilt or the flat meets first it does not claim. Where it cuts nothing from here it says where
+ * to stand: with the foe's nearest surface where the middle of the path goes; and where nothing is met from there either, it has
  * nothing to offer.
  */
-export function cutPath(spec: BodySpec, hand: Side, cut: Cut): CutPath {
+export function cutForecast(spec: BodySpec, swing: KnownSwing): CutPath {
+  const { path, through, winds, cutSeconds, pace, room } = swing;
+  const halfway = path[through(1 / 2)]!.points;
+  const crossed = path.slice(through(1 / 4), through(3 / 4) + 1).map((sample) => sample.points[MIDDLE]![0]);
+  const along = [halfway[0]![2], halfway[POINTS - 1]![2]].sort((a, b) => a - b) as [number, number];
+  const across: [number, number] = [Math.min(...crossed), Math.max(...crossed)];
+  const facing = atan2(across[1] - across[0], along[0] + along[1]);
+  const seconds = swing.windSeconds + cutSeconds + swing.recover;
+  const clear = trunksClear(spec);
+
+  const { goes, cuts } = swingOf(swing);
+  /** What the cut first meets of `foe`, its body standing `from` there now, `since` s after the foe was seen, and wound up at `after`. */
+  const meets = (foe: BodySense, from: Footing, since: number, after: number): Crossing | null =>
+    firstCrossing(foe, goes(from, since, after));
+  return {
+    readiness({ view, target }) {
+      const foe = sensedActionTarget(view, target);
+      if (!foe || target.kind !== "body") return { kind: "blocked", reason: "no sensed opponent" };
+      const { centre, facing: face, velocity } = view.legs;
+      const { position } = view.root;
+      const region = regionSegments(foe.spec, target.region);
+      const height = position.y + halfway[MIDDLE]![1];
+      const nearest = nearestSurface(view.senses, [centre.x, height, centre.z], () => true, foe.id, target.region);
+      if (!nearest) return { kind: "blocked", reason: "no sensed surface" };
+      const since = Math.max(0, view.time - (foe.time ?? view.time));
+      const after = since + winds(view.angles);
+      const window: Window = { at: nearest.at, on: foe.id, along, across, facing, speed: pace };
+      const struck = (met: Crossing | null, at: number): Crossing | null =>
+        met && region.includes(met.segment) && cuts(met, after, at) ? met : null;
+      const from: Footing = { x: position.x, y: position.y, z: position.z, face, going: [velocity.x, velocity.z] };
+      const here = struck(meets(foe, from, since, after), face);
+      const forecast = (hit: Crossing | null): Window => hit
+        ? { ...window, at: hit.at, strike: { segment: hit.segment, seconds, closing: hit.closing } } : window;
+      const ahead = (nearest.at[0] - centre.x) * sin(face) + (nearest.at[2] - centre.z) * cos(face);
+      if (here && room !== undefined && ahead < clearAhead(view, nearest.at, face, foe, clear) + room) {
+        return { kind: "position", window: forecast(here), reason: "near" };
+      }
+      if (here) {
+        return hypot(velocity.x, velocity.z) <= pace ? { kind: "ready", window: forecast(here) }
+          : { kind: "position", window: forecast(here), reason: "fast" };
+      }
+      const spot = straightSpot(window, centre);
+      const there = meets(foe, { x: spot.x, y: position.y, z: spot.z, face: spot.face, going: [0, 0] }, since, after);
+      if (!there) return { kind: "beyond", reason: "its path meets nothing there" };
+      const hit = struck(there, spot.face);
+      return { kind: "position", window: hit ? { ...window, strike: { segment: hit.segment, seconds, closing: hit.closing } } : window,
+        reason: "no cutting crossing" };
+    },
+  };
+}
+
+/**
+ * **A cut through two poses**, each freedom along a path of its own (`spanOf`). Where its blade goes is worked out once from the body's
+ * own joints and masses and the item's own faces (`strokePath`, `recoiled`), and what it meets from that (`cutForecast`).
+ */
+export function poseCut(spec: BodySpec, hand: Side, cut: Cut): HandCut {
   const chain = specChainTo(spec, pairedSegment("hand", hand));
   const stroke = { chain, from: cut.wind, to: cut.end, seconds: cut.cutSeconds, spans: (channel: string) => spanOf(cut, channel) };
   const goes = (points: readonly Vec3[]): readonly SweepSample[] =>
@@ -142,78 +245,25 @@ export function cutPath(spec: BodySpec, hand: Side, cut: Cut): CutPath {
     const around = goes([at, add(at, faces)]);
     const went = sub(around[half + 1]!.points[0]!, around[half - 1]!.points[0]!);
     return dot(sub(around[half]!.points[1]!, around[half]!.points[0]!), went) / hypot(...went);
-  });
+  }, 0);
   const points = [...blade.edge, ...blade.blunt];
   const path = goes(points);
   const faces = goes([blade.edge[MIDDLE]!, add(blade.edge[MIDDLE]!, blade.faces)]).map(({ points: [at, out] }) => sub(out!, at!));
-  const halfway = path[half]!.points;
-  const crossed = path.slice(through(1 / 4), through(3 / 4) + 1).map((sample) => sample.points[MIDDLE]![0]);
-  const along = [halfway[0]![2], halfway[POINTS - 1]![2]].sort((a, b) => a - b) as [number, number];
-  const across: [number, number] = [Math.min(...crossed), Math.max(...crossed)];
-  const facing = atan2(across[1] - across[0], along[0] + along[1]);
-  const seconds = cut.windSeconds + cut.cutSeconds + cut.recover;
-  const clear = trunksClear(spec);
-
-  /** How long the wind takes from `angles`, s: until its furthest freedom is as near as its cut waits for (`POSED`). */
-  const winds = (angles: Readonly<Record<string, number>>): number => {
-    const furthest = Math.max(...Object.entries(cut.wind).map(([channel, goal]) => Math.abs((angles[channel] ?? 0) - goal)));
-    const sampled: [number, number, number] = [0, 0, 0];
-    for (let i = 0; i < INTERVALS; i++) {
-      const time = cut.windSeconds * i / INTERVALS;
-      scalarPathToRef(furthest, 0, 0, time, cut.windSeconds, sampled);
-      if (sampled[0] <= POSED) return time;
-    }
-    return cut.windSeconds;
-  };
-  /** What the cut first meets of `foe`, its body standing `from` there now, `since` s after the foe was seen, and wound up at `after`. */
-  const meets = (foe: BodySense, from: Footing, since: number, after: number): Crossing | null => {
-    const samples = swungFrom({ path, height: from.y, after }, from.x, from.z, from.face);
-    return firstCrossing(foe, samples.map(({ time, points: at }): SweepSample => {
-      const gone = time - since;
-      return { time, points: at.map(([x, y, z]): Vec3 => [x + from.going[0] * gone, y, z + from.going[1] * gone]) };
-    }));
-  };
-  /** Whether `met` is cut: met by the edge, the edge facing it as the rules ask. */
-  const cuts = (met: Crossing, after: number, face: number): boolean => {
-    if (met.point >= blade.edge.length || met.closing <= 0) return false;
-    const [x, y, z] = faces[Math.round((met.time - after) / cut.cutSeconds * INTERVALS)]!;
-    const turned: Vec3 = [x * cos(face) + z * sin(face), y, z * cos(face) - x * sin(face)];
-    return pointsInto(turned, scale(met.normal, -1), blade.alignment);
-  };
   return {
-    readiness({ view, target }) {
-      const foe = sensedActionTarget(view, target);
-      if (!foe || target.kind !== "body") return { kind: "blocked", reason: "no sensed opponent" };
-      const { centre, facing: face, velocity } = view.legs;
-      const { position } = view.root;
-      const region = regionSegments(foe.spec, target.region);
-      const height = position.y + halfway[MIDDLE]![1];
-      const nearest = nearestSurface(view.senses, [centre.x, height, centre.z], () => true, foe.id, target.region);
-      if (!nearest) return { kind: "blocked", reason: "no sensed surface" };
-      const since = Math.max(0, view.time - (foe.time ?? view.time));
-      const after = since + winds(view.angles);
-      const window: Window = { at: nearest.at, on: foe.id, along, across, facing, speed: cut.pace };
-      const struck = (met: Crossing | null, at: number): Crossing | null =>
-        met && region.includes(met.segment) && cuts(met, after, at) ? met : null;
-      const from: Footing = { x: position.x, y: position.y, z: position.z, face, going: [velocity.x, velocity.z] };
-      const here = struck(meets(foe, from, since, after), face);
-      const forecast = (hit: Crossing | null): Window => hit
-        ? { ...window, at: hit.at, strike: { segment: hit.segment, seconds, closing: hit.closing } } : window;
-      const { room } = cut;
-      const ahead = (nearest.at[0] - centre.x) * sin(face) + (nearest.at[2] - centre.z) * cos(face);
-      if (here && room !== undefined && ahead < clearAhead(view, nearest.at, face, foe, clear) + room) {
-        return { kind: "position", window: forecast(here), reason: "near" };
-      }
-      if (here) {
-        return hypot(velocity.x, velocity.z) <= cut.pace ? { kind: "ready", window: forecast(here) }
-          : { kind: "position", window: forecast(here), reason: "fast" };
-      }
-      const spot = straightSpot(window, centre);
-      const there = meets(foe, { x: spot.x, y: position.y, z: spot.z, face: spot.face, going: [0, 0] }, since, after);
-      if (!there) return { kind: "beyond", reason: "its path meets nothing there" };
-      const hit = struck(there, spot.face);
-      return { kind: "position", window: hit ? { ...window, strike: { segment: hit.segment, seconds, closing: hit.closing } } : window,
-        reason: "no cutting crossing" };
-    },
+    ...cutForecast(spec, { ...cut, path, faces, alignment: blade.alignment, through,
+      winds: (angles) => windTime(cut.wind, cut.windSeconds, angles) }),
+    times: cut,
+    wound: cut.wind,
+    // A freedom that sets off later goes on to where the wind asks it until it does, and from there.
+    swung: (began, time) => Object.fromEntries(Object.entries(cut.end).map(([channel, goal]) => {
+      const [begins, takes] = spanOf(cut, channel);
+      const wound = cut.wind[channel]!;
+      const sampled: [number, number, number] = [0, 0, 0];
+      if (begins === 0) scalarPathToRef(...began[channel]!, goal, time, takes, sampled);
+      else if (time < begins) scalarPathToRef(...began[channel]!, wound, time, begins, sampled);
+      else scalarPathToRef(wound, 0, goal, time - begins, takes, sampled);
+      const [angle, rate, acceleration] = sampled;
+      return [channel, { angle, rate, acceleration, seconds: cut.pathSeconds, firm: true }];
+    })),
   };
 }

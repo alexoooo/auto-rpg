@@ -16,11 +16,11 @@ import { executorOf, makersOf, varied, variationReads, variationRecordFault, typ
   type Varied, type Variations } from "../../framework/variations.ts";
 
 /**
- * **A family's settings**: every key a tuning may name, whether some are valid and whether they
+ * **A family's settings**: every key a tuning may name (of any of its kinds, where `S` is several), whether some are valid and whether they
  * are whole, and what of them a body has no joint to push.
  */
 export interface StrikeSettings<S> {
-  readonly keys: readonly (keyof S & string)[];
+  readonly keys: readonly (S extends unknown ? keyof S & string : never)[];
   validPart(settings: Partial<S>): boolean;
   valid(settings: Partial<S>): settings is S;
   channelFault(spec: BodySpec, settings: Partial<S>): string | null;

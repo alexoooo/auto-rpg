@@ -42,35 +42,69 @@ export interface Crossing {
   readonly closing: number;
 }
 
+/**
+ * Where the stroke from `start` to `end` first enters `segment` of `foe`, in the frame that goes on with that part, carried back to
+ * world space; null where it does not.
+ */
+function crossedBetween(foe: BodySense, segment: string, start: SweepSample, end: SweepSample, moving: boolean): Crossing | null {
+  const { velocity } = foe.segments.get(segment)!;
+  const shift = (p: Vec3, t: number): Vec3 =>
+    moving ? [p[0] + t * velocity.x, p[1] + t * velocity.y, p[2] + t * velocity.z] : p;
+  const dt = end.time - start.time;
+  let first: Crossing | null = null;
+  for (let k = 0; k < start.points.length; k++) {
+    const from = shift(start.points[k]!, -start.time);
+    const to = shift(end.points[k]!, -end.time);
+    const hit = surfaceEntry(foe, segment, from, to);
+    if (!hit) continue;
+    const dx = to[0] - from[0];
+    const dy = to[1] - from[1];
+    const dz = to[2] - from[2];
+    const span = dx * dx + dy * dy + dz * dz;
+    if (!span) continue;
+    const { at, normal } = hit;
+    const time = start.time + dt * ((at[0] - from[0]) * dx + (at[1] - from[1]) * dy + (at[2] - from[2]) * dz) / span;
+    if (first && time >= first.time) continue;
+    const closing = -(dx * normal[0] + dy * normal[1] + dz * normal[2]) / dt;
+    first = { segment, point: k, at: shift(at, time), normal, time, closing };
+  }
+  return first;
+}
+
+/** Whether any point of `start` is on or inside a part of `foe` already. */
+function beginsInside(foe: BodySense, start: SweepSample, moving: boolean): boolean {
+  for (const [segment, { velocity: v }] of foe.segments) {
+    const t = moving ? start.time : 0;
+    if (start.points.some((p) => surfaceContains(foe, segment, [p[0] - t * v.x, p[1] - t * v.y, p[2] - t * v.z]))) return true;
+  }
+  return false;
+}
+
 /** Intersect in the translating frame of each sensed part (at rest, not `moving`), carrying the earliest crossing back to world space. */
 export function firstCrossing(foe: BodySense, path: readonly SweepSample[], moving = true): Crossing | null {
+  if (path.length < 2 || beginsInside(foe, path[0]!, moving)) return null;
   for (let i = 1; i < path.length; i++) {
-    const start = path[i - 1]!;
-    const end = path[i]!;
-    const dt = end.time - start.time;
     let first: Crossing | null = null;
-    for (const [segment, { velocity }] of foe.segments) {
-      const shift = (p: Vec3, t: number): Vec3 =>
-        moving ? [p[0] + t * velocity.x, p[1] + t * velocity.y, p[2] + t * velocity.z] : p;
-      for (let k = 0; k < start.points.length; k++) {
-        const from = shift(start.points[k]!, -start.time);
-        const to = shift(end.points[k]!, -end.time);
-        if (i === 1 && surfaceContains(foe, segment, from)) return null;
-        const hit = surfaceEntry(foe, segment, from, to);
-        if (!hit) continue;
-        const dx = to[0] - from[0];
-        const dy = to[1] - from[1];
-        const dz = to[2] - from[2];
-        const span = dx * dx + dy * dy + dz * dz;
-        if (!span) continue;
-        const { at, normal } = hit;
-        const time = start.time + dt * ((at[0] - from[0]) * dx + (at[1] - from[1]) * dy + (at[2] - from[2]) * dz) / span;
-        if (first && time >= first.time) continue;
-        const closing = -(dx * normal[0] + dy * normal[1] + dz * normal[2]) / dt;
-        first = { segment, point: k, at: shift(at, time), normal, time, closing };
-      }
+    for (const segment of foe.segments.keys()) {
+      const met = crossedBetween(foe, segment, path[i - 1]!, path[i]!, moving);
+      if (met && !(first && met.time >= first.time)) first = met;
     }
     if (first) return first;
   }
   return null;
+}
+
+/** **Every part of `foe`, as it lies, that a stroke goes through**, each where first met, in the order met; none begun inside one. */
+export function crossings(foe: BodySense, path: readonly SweepSample[]): readonly Crossing[] {
+  if (path.length < 2 || beginsInside(foe, path[0]!, false)) return [];
+  const met: Crossing[] = [];
+  for (const segment of foe.segments.keys()) {
+    for (let i = 1; i < path.length; i++) {
+      const crossed = crossedBetween(foe, segment, path[i - 1]!, path[i]!, false);
+      if (!crossed) continue;
+      met.push(crossed);
+      break;
+    }
+  }
+  return met.sort((a, b) => a.time - b.time);
 }

@@ -1,3 +1,4 @@
+import arc from "../../../../assets/skills/strikes/sword/arc.meta.json" with { type: "json" };
 import over from "../../../../assets/skills/strikes/sword/over.meta.json" with { type: "json" };
 import slash from "../../../../assets/skills/strikes/sword/slash.meta.json" with { type: "json" };
 import { mirrorPosture } from "../../../core/bodies/mirror.ts";
@@ -8,11 +9,18 @@ import { bodyRecords } from "../../framework/records.ts";
 import { carriedStrikePart, type CarriedStrikeRecords } from "../shared/carried-strike.ts";
 import { strike } from "../shared/strike.ts";
 import type { StrikeConfig, StrikeSettings } from "../shared/strike-skill.ts";
-import type { Cut } from "./cut-path.ts";
+import { arcCut, type Arc } from "./arc-path.ts";
+import { poseCut, type Cut } from "./cut-path.ts";
 import { cutExecutor } from "./cut.ts";
 
 const TIMES = ["windSeconds", "cutSeconds", "recover", "pathSeconds", "pace"] as const;
 const POSES = ["wind", "end"] as const;
+
+/** **A sword's cut of either kind**: through two poses, or as an arc in space. */
+type SwordCut = Cut | Arc;
+
+/** Whether `settings` are some of an arc's. */
+const ofArc = (settings: Partial<SwordCut>): settings is Partial<Arc> => "swing" in settings;
 
 /** Whether `settings`, some of a cut's, are each valid: every time over nothing, every pose's angles finite. */
 const validCutPart = (settings: Partial<Cut>): boolean => !!settings && typeof settings === "object" && !Array.isArray(settings)
@@ -29,20 +37,50 @@ const validCut = (settings: Partial<Cut>): settings is Cut =>
   && Object.keys(settings.wind!).sort().join() === Object.keys(settings.end!).sort().join()
   && (settings.lead ?? 0) < settings.cutSeconds!;
 
+/** How many numbers each part of an arc's swing has: one of its own (0), or a list. */
+const SWING = { slant: 0, pitch: 0, lift: 0, centre: 3, hand: 2, reach: 3, blade: 2 } as const;
+
+/** Whether `settings` are an arc's, whole: its times over nothing, and every number of its swing, its spans and its poses finite. */
+function validArc(settings: Partial<Arc>): settings is Arc {
+  const { swing, spans, wind, end, arm, draw, follow = 0 } = settings;
+  if (!swing || !spans || !wind || !end || !arm || draw === undefined) return false;
+  const listed = (list: unknown, count: number): boolean =>
+    Array.isArray(list) && list.length === count && list.every(Number.isFinite);
+  return TIMES.every((key) => Number.isFinite(settings[key]) && settings[key]! > 0) && Number.isFinite(follow) && follow >= 0
+    && draw.seconds > 0 && draw.back >= 0
+    && [wind, end, arm].every((pose) => Object.values(pose).every(Number.isFinite))
+    && Object.keys(wind).sort().join() === Object.keys(end).sort().join()
+    && Object.entries(SWING).every(([key, count]) => count === 0 ? Number.isFinite(swing[key as keyof typeof SWING])
+      : listed(swing[key as keyof typeof SWING], count))
+    && [spans.trunk, spans.hand, spans.blade].every((span) => listed(span, 2) && span[0] < span[1]);
+}
+
 /** Why a body of `spec` cannot go through a cut's poses, or null: a freedom it lacks. */
-function cutChannelFault(spec: BodySpec, settings: Partial<Cut>): string | null {
+function cutChannelFault(spec: BodySpec, settings: Partial<SwordCut>): string | null {
   const channels = new Set(spec.joints.flatMap((joint) => joint.dofs.map((dof) => `${joint.name} ${dof.positive}`)));
   const missing = POSES.flatMap((key) => Object.keys(settings[key] ?? {})).filter((channel) => !channels.has(channel));
   return missing.length ? `has no ${missing.join(", ")} to swing` : null;
 }
 
-/** **A cut's settings** (`StrikeSettings`). */
-const CUT_SETTINGS: StrikeSettings<Cut> = deepFreeze({
-  keys: [...POSES, ...TIMES, "lead", "holds", "follow", "room"],
-  validPart: validCutPart,
-  valid: validCut,
+/** `arc`, the right hand's, as the left hand throws it: the other way across. */
+const mirroredArc = (arc: Arc): Arc => {
+  const { swing } = arc;
+  const [x, y, z] = swing.centre;
+  return { ...arc, swing: { ...swing, slant: Math.PI - swing.slant, centre: [-x, y, z] },
+    wind: mirrorPosture(arc.wind), end: mirrorPosture(arc.end), arm: mirrorPosture(arc.arm) };
+};
+
+/** Whether `settings` are a cut's of either kind, whole. */
+const validSwordCut = (settings: Partial<SwordCut>): settings is SwordCut => ofArc(settings) ? validArc(settings) : validCut(settings);
+
+/** **A cut's settings** (`StrikeSettings`), of either kind. */
+const CUT_SETTINGS: StrikeSettings<SwordCut> = deepFreeze({
+  keys: [...POSES, ...TIMES, "lead", "holds", "follow", "room", "swing", "spans", "arm", "draw"],
+  validPart: (settings: Partial<SwordCut>) => ofArc(settings) ? validArc(settings) : validCutPart(settings),
+  valid: validSwordCut,
   channelFault: cutChannelFault,
-  mirrored: (settings: Cut): Cut => ({ ...settings, wind: mirrorPosture(settings.wind), end: mirrorPosture(settings.end) }),
+  mirrored: (settings: SwordCut): SwordCut => ofArc(settings) ? mirroredArc(settings)
+    : { ...settings, wind: mirrorPosture(settings.wind), end: mirrorPosture(settings.end) },
 });
 
 declare module "../../../core/data/store.ts" {
@@ -51,6 +89,8 @@ declare module "../../../core/data/store.ts" {
     "sword/slash": CarriedStrikeRecords<Cut>;
     /** Every body's record of the cut from over the shoulder, the trunk swinging first (`assets/skills/strikes/sword/over.json`). */
     "sword/over": CarriedStrikeRecords<Cut>;
+    /** Every body's record of the cut along an arc in space (`assets/skills/strikes/sword/arc.json`). */
+    "sword/arc": CarriedStrikeRecords<Arc>;
   }
 }
 
@@ -63,10 +103,15 @@ const SWORD_PART = carriedStrikePart({
   variations: {
     slash: { data: "sword/slash", tuned: slash.bodies, layout: null },
     over: { data: "sword/over", tuned: over.bodies, layout: null },
+    arc: { data: "sword/arc", tuned: arc.bodies, layout: null },
   },
   settings: CUT_SETTINGS,
   fits: [],
-  executor: (making) => cutExecutor(making, "sword slash"),
+  executor(making) {
+    const { spec } = making.body.built;
+    return cutExecutor(making, "sword slash", (hand, settings) =>
+      ofArc(settings) ? arcCut(spec, hand, settings as Arc) : poseCut(spec, hand, settings));
+  },
 });
 
 /** **The sword slash**, with the hand that holds the sword, from over its shoulder to the other hip, through whatever it meets. */
@@ -75,8 +120,9 @@ export const SWORD = strike({
   data: {
     "sword/slash": bodyRecords(() => dataAsset(new URL("../../../../assets/skills/strikes/sword/slash.json", import.meta.url))),
     "sword/over": bodyRecords(() => dataAsset(new URL("../../../../assets/skills/strikes/sword/over.json", import.meta.url))),
+    "sword/arc": bodyRecords(() => dataAsset(new URL("../../../../assets/skills/strikes/sword/arc.json", import.meta.url))),
   },
-  whole: validCut,
+  whole: validSwordCut,
   throws: {
     slash: {
       label: "Sword slash", limbs: "holding-hand", regions: [{ kind: "mark", mark: "any" }], aim: { kind: "nearest" },
@@ -87,6 +133,6 @@ export const SWORD = strike({
 
 declare module "../../config.ts" {
   interface ExecutorConfigs {
-    readonly "sword": StrikeConfig<"sword", Cut>;
+    readonly "sword": StrikeConfig<"sword", SwordCut>;
   }
 }
