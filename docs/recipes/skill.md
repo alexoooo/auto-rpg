@@ -37,8 +37,10 @@ decides what to keep.
 - `npm run look -- <body> <skill/variation>`, run by the hub, plays it on its drill and draws strips
   at each change of stage, each moment from the side and under it from above. Someone who did not make the change reads them against how a person does
   the motion.
-- **A look is for finding what to mend**, and for keeping hours of search and training from a motion that does not work at all. What
-  measures better is kept whatever its look says, and a look's no keeps no skill from its fights, its bouts or the Crypt.
+- **A look names what departs from how a person does it.** Each fault is mended, or shown by a measurement to cost nothing and written
+  down, so that no later look raises it again. It comes first because it is cheap: a plain fault is mended before fights are paid for.
+- **A look holds back no fight and nothing that helps, but a skill is not finished while a fault is open**, or while it does far less in
+  fights than its motion could and nobody knows why. Better than not having it is a low bar: a weak skill passes it.
 - **A change is looked at beside what it changed**, neither named as the newer. A fault mended in a motion that is still bad leaves it bad,
   and still better: whether the motion is good is another question.
 - **A search, a training run or a record needs a look at its code as it is now** (`requireLook`,
