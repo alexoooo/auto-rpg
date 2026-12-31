@@ -1,6 +1,6 @@
 # A sword slash
 
-**For the owner to read before anything is built. Not begun.** The Warrior with a sword and an empty off hand. One attack, one plan: it leans on no other.
+**Read by the owner on 2026-12-31. Not begun.** The Warrior with a sword and an empty off hand. One attack, one plan: it leans on no other.
 
 ## What was asked for
 
@@ -12,12 +12,14 @@ These are the owner's words, and the whole of what "done" means. They open the h
 4. "i don't want strike targetting to be body part specific." "a middle strike can hit the torso, or if the enemy is getting up then it can hit their head." "without any hard-coded assumptions like this"
 5. "the sword slash must actually be able to generate cutting damage". "it would be good to separate stab vs slash"
 6. "i do want new motion for the slash and the stab"
+7. "when it's completed, it will look like a real slash and work like a real slash."
+8. "it should be trivially able to defeat an empty handed warrior opponent because using a sword should give a huge fighting advantage (as in real life)."
 
 And the strike does not control locomotion: the walk puts him in place, the slash only says from where it could begin.
 
 ## What a good slash looks like
 
-*For the owner to correct. This is what I and the reviewer hold the frames against.*
+*This is what I and the reviewer hold the frames against.*
 
 - **Wind-up**: the sword goes up and back over the shoulder, and the chest turns with it. No pause at the top.
 - **Swing**: the chest starts to turn back, then the arm follows, then the blade, in one fast sweep.
@@ -57,15 +59,24 @@ Measured by throws at those same foes, beside the same slash with its choice and
 
 *Goes on* once it visibly follows a foe who moves, cuts more often than with both off, and its damage comes mainly from the edge.
 
-### 3. Fights
+### 3. It beats an empty-handed Warrior, easily
 
-Only now. By the hub, the same starts with it and with today's slash: bouts against himself, and the Crypt.
+Only now. By the hub, the Warrior with the sword and **this slash as his only attack**, so that no stab, punch or kick wins it for him, against the empty-handed Warrior with all his punches and his kick.
 
-- **Better, or no worse**: he gets it.
-- **Worse, or he falls more**: the owner is told so, the cause is found and mended, and it is looked at again. `sword/over` fell more after swings that met nothing, so that is watched for.
+*Met* when he wins at least 95 bouts in 100, over at least 100 bouts from both sides. The number is my reading of "trivially". I watch some of the bouts in the game, those he lost first.
+
+**Until then this step is not over.** The bouts he lost and the slashes that did nothing are gone through for the cause, the largest is mended, and it is played again on new starts. A change to the motion goes back to step 1's look.
+`sword/over` took nothing with a third of its swings, and made him fall more after swings that met nothing, so those two are looked at first.
+
+**The damage rules, the body and the opponent are not changed to get there** without asking the owner: if the slash looks right, cuts, and still cannot win because of one of them, that is shown to the owner with its figures.
+
+### 4. He has it
+
+In place of today's slash, which stays to be picked. Then by the hub, with his other attacks back: the Crypt, and bouts against himself with today's slash, the same starts. Where he does worse or falls more than with today's, the cause is mended before it is done.
 
 ## When it is done
 
-When every requirement above is shown by frames from the game, and he has it. Otherwise it is **not done**, and the report's first line says what is missing. If I get stuck I say so and stop; the plan does not end by itself.
+When every requirement above is shown, the first seven by frames from the game and the last by the bouts, and he has it. Otherwise it is **not done**, and the report's first line says what is missing. Being better than today's slash is not enough, and
+writing up what was found does not end the plan. If I am stuck I say on what and ask; the plan stays open.
 
 Anything found on the way that conflicts with the words at the top stops the work until the owner has answered.
