@@ -36,7 +36,7 @@ export interface Swing {
 /**
  * **An arc's settings**: its `swing`; the trunk's angles wound up and at its end (`wind`, `end`) by channel, rad; when the trunk, the
  * hand and the blade each go (`spans`); the arm's angles its solve is begun from (`arm`), rad; how it is drawn on from where a body
- * stopped it (`draw`): `back` m along the blade, then round to its end, in `seconds`; and the times and pace of a cut (`Cut`).
+ * stopped it (`draw`): `back` m toward himself, then round to its end, in `seconds`; and the times and pace of a cut (`Cut`).
  */
 export interface Arc {
   readonly swing: Swing;
@@ -212,10 +212,10 @@ export function arcCut(spec: BodySpec, hand: Side, arc: Arc): HandCut {
         const lay = sub(at(add(grip, points)), held);
         const led = sub(at(add(grip, faces)), held);
         const goal = heldAt(arc, arc.cutSeconds);
-        const back = add(held, scale(lay, -arc.draw.back));
+        const back = add(held, [0, 0, -arc.draw.back]);
         const [before, now, after] = [-NEARBY, 0, NEARBY].map((off) => {
-          // First back along the blade as it lies, which slides it off what holds it, and only then round to the end of the swing:
-          // turned while it is held, it is pressed on the body and its grip there keeps it.
+          // First straight back toward himself, the blade lying as it does, and only then round to the end of the swing. Pulled along
+          // itself or turned while it is held, the blade is pressed on the side it met, and its grip there keeps it.
           const pulled = through(since + off, [0, arc.draw.seconds * PULLING]);
           const gone = through(since + off, [arc.draw.seconds * PULLING / 2, arc.draw.seconds]);
           const place = add(add(held, scale(sub(back, held), pulled)), scale(sub(goal.grip, back), gone));
