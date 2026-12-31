@@ -672,6 +672,8 @@ export interface CryptRead extends Checked {
   readonly set: string;
   readonly asked: Readonly<Record<string, unknown>>;
   readonly read: Readonly<Record<string, unknown>>;
+  /** How long it took to play, s, where every start of it was played. */
+  readonly seconds?: number;
 }
 
 /**

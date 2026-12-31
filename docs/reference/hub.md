@@ -10,6 +10,16 @@
 names another, by configuration, by entrant or by the record's id, and draws no other as an opponent; `scripts/fingerprint.mjs` plays
 that file's `cases` where `--only` names none. A walk is measured with what those fighters hold and nothing else. It is the owner's to change, and is read afresh each time. The Crypt keeps its own foes.
 
+## A skill in whole games
+
+A skill is judged on the next seconds of kept fights, minutes of work, and nothing longer is played by itself. Where those cannot tell, or
+the skill should pay over longer, whoever holds its task asks for its mirror, `POST /tasks/<id>/run { by, run: "mirror" }` (220 whole bouts,
+about ten minutes), and then for a set of the Crypt with it as the one change (its answer's `minutes`). Either, on the code measured, counts
+in the verdict (`whole` in the task) before the seconds do. A set of bouts asked again (`POST /lapses`) plays one bout in nine first, and
+keeps the last play where they come out the same.
+
+In what the hub says, "±" is one standard error; a range, "a to b", is 95 in 100.
+
 ## A way up on the whole rise
 
 Open the skill task with `rising: { control, isolated: true }`, or fix the comparison on an open one
@@ -142,3 +152,5 @@ and without, and the 95 in 100 interval of the difference. Two that set the
 same thing are refused. Where the mind given lists its Options, a change sets one's settings by its kind:
 `mind: { options: { "strike-low-swing": { skill: { follows: 1 } } } }`. **What it does not tell**: a change is read averaged over the others being on or off, so one that helps
 only beside another shows weakly. Those that win are played together once, against today's.
+
+`GET /tasks/rootbound?set=<log>&beside=<log>` reads two sets already played, on any code, start by start where both played one.

@@ -46,10 +46,9 @@ costs, what the club swing at the head brings, and what the slash brings.
   in 84% and 31% of the thrusts. *Counted.* In three bouts watched blow by blow the slash's worst wounds were of its tip and its
   edge's were next to nothing; in three before them its edge took .40 to .66 hp from forearms and hands. That it is
   mostly met by a guarding arm, and seldom edge first, is *Suspected*.
-- **What the hub says a strike with a weapon touched is wrong** ("a run with 1 s of the fork left": the slash 73% on nothing, the
-  thrust 94%): a held item's blow is kept by its region, "edge" or "tip" (`research/rollouts.mjs`), and looked for by the limb's
-  name (`research/skills/fight-runs.mjs`), so only the hand's own touches count. Its gap and the prices fitted read all the life dealt,
-  and are not touched by it. *Shown.*
+- **A slash touches something two times in three, a thrust one in two** (`01203df45`): 32% of 1,473 slashes and 51% of 517 thrusts
+  end on nothing, at .032 and .019 of a life a throw. The hub said 73% and 94%: it kept a blade's blow by its region, "edge" or "tip",
+  and looked for it by the limb's name. The gaps and the prices fitted read all the life dealt, and were not touched by it. *Shown.*
 - **Its measured price is not shown to be better than the guess** (`0beba2e88`, 3,250 forks): the Crypt 3.3 s sooner, ± 7.7, but the
   hub's reading of a fight's next 6 s .016 ± .009 behind (standard error). He has the measured one. *Shown.*
 

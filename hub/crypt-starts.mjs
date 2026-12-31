@@ -19,14 +19,15 @@ async function saidBy(file) {
   return null;
 }
 
-/** What the log `file` of a set was asked, and what the set came to (`readMixed`), null for one not played to its end. */
+/** What the log `file` of a set was asked, how many of its starts were `kept` ones, and what the set came to (`readMixed`), null for one not played to its end. */
 export async function cryptRead(file) {
-  let asked = null, read = null;
+  let asked = null, kept = 0, read = null;
   if (existsSync(file)) for await (const line of linesOf(file)) {
     if (!asked) asked = JSON.parse(line);
+    else if (line.startsWith("{\"kept\":")) kept = JSON.parse(line).kept.length;
     else if (line.startsWith("{\"read\":")) ({ read } = JSON.parse(line));
   }
-  return { asked, read };
+  return { asked, kept, read };
 }
 
 /** What a start's `result` comes to, each a number: what a set is read by (`readMixed`) and a study judges and predicts (`cryptContest`). */

@@ -218,7 +218,7 @@ import { loneTrial } from "./lone.mjs";
 import { rowNames, sized, sizeFaults } from "./sizes.mjs";
 import { COPY_EVERY, openRecord, RECORD } from "./record.mjs";
 import { LoggedRuns } from "./logged-runs.mjs";
-import { mixFault, worseMixed } from "./mixed.mjs";
+import { mixFault, readBeside, worseMixed } from "./mixed.mjs";
 import { KEPT, kindIn } from "./crypt-moments.mjs";
 import { LOADS, mixes } from "./crypt-play.mjs";
 import { cryptRead, DRIVER, startsIn } from "./crypt-starts.mjs";
@@ -592,13 +592,13 @@ async function keepMoments(asked, configurations) {
   } finally { drilling.splice(drilling.indexOf(asked), 1); }
 }
 
-/** Record what the crypt set in log `set` came to (`CryptRead`), as `by` asked it, for the fix its log names if one: its log's reading, once. False where the log holds none. */
-async function recordCrypt(set, by) {
+/** Record what the crypt set in log `set` came to (`CryptRead`), as `by` asked it, for the fix its log names if one: its log's reading, once, and the `seconds` it took where known. False where the log holds none. */
+async function recordCrypt(set, by, seconds = null) {
   if (facts().some((e) => e.type === "crypt" && e.set === set)) return true;
-  const { asked, read } = await cryptRead(join(ROOT, ".tmp/rootbound", `${set}.log`));
+  const { asked, kept, read } = await cryptRead(join(ROOT, ".tmp/rootbound", `${set}.log`));
   if (!read) return false;
   const { commit, code: _, fix, ...played } = asked;
-  record({ type: "crypt", at: now(), by, commit, set, ...(fix ? { fix, worse: worseMixed(read) } : {}), asked: played, read });
+  record({ type: "crypt", at: now(), by, commit, set, ...(fix ? { fix, worse: worseMixed(read) } : {}), asked: played, read, ...(seconds && !kept ? { seconds } : {}) });
   return true;
 }
 
@@ -853,6 +853,7 @@ function askCrypt({ by, set, mind, skills, party, loadout, changes, places, swin
   // What it plays is the game's code, so a commit of anything else while it waits does not stop it.
   const commit = checkout.commit(), gameCode = () => repository(checkout.path, LOADS).codeKey(), awaited = gameCode();
   const play = async log => {
+    const began = Date.now();
     if (gameCode() !== awaited || checkout.refusal()) return log.say("Stopped: the game's code changed while waiting.");
     // The game the checkout plays, this hub's own driver, which says what a start keeps, and the Node that runs both.
     const code = [awaited, ...played.git(["hash-object", ...DRIVER, ...moments ? ["hub/crypt-moments.mjs"] : []]).split(/\s+/), process.version].join(" ");
@@ -861,10 +862,11 @@ function askCrypt({ by, set, mind, skills, party, loadout, changes, places, swin
     await log.play(["hub/rootbound.mjs", set, pathToFileURL(join(checkout.path, "/")).href, JSON.stringify(asked), join(ROOT, ".tmp/rootbound")], ROOT);
     await log.written();
     // The record keeps the Crypt's sets; one at a fallen skeleton is a study's, which records what it read of it.
-    const read = fallen ? (await cryptRead(log.file)).read !== null : await recordCrypt(basename(log.file, ".log"), by);
+    const read = fallen ? (await cryptRead(log.file)).read !== null : await recordCrypt(basename(log.file, ".log"), by, Math.round((Date.now() - began) / 1000));
     return read ? startsIn(log.file) : null;
   };
-  return { start: () => answered(202, logged.start("rootbound", { by, set, tree, commit }, BUDGET_HOURS, async log => {
+  const timed = facts().findLast((e) => e.type === "crypt" && e.seconds), minutes = timed && !SETS.includes(set) ? Math.round(timed.seconds / timed.read.starts * set.split(",").length / 60) : null;
+  return { start: () => answered(202, logged.start("rootbound", { by, set, tree, commit, minutes }, BUDGET_HOURS, async log => {
     const began = Date.now();
     let plays = null;
     try { plays = await play(log) ?? null; } finally { ended({ log: basename(log.file, ".log"), commit, hours: (Date.now() - began) / 3600e3, plays }); }
@@ -977,6 +979,11 @@ createServer(async (request, response) => {
     const of = request.method === "POST" && first === "tasks" && !QUIET.includes(action) ? skills.list().find((one) => one.id === id)?.input : null;
     if (of && !inFocus({ body: of.body })) throw new Unfocused(of.body);
     if (path === "/tasks/rootbound") {
+      const sets = ["set", "beside"].map((name) => new URL(request.url, `http://localhost:${PORT}`).searchParams.get(name));
+      if (request.method === "GET" && sets.some(Boolean)) {
+        const logs = sets.map((set) => /^[0-9a-f]{12}$/.test(set ?? "") ? join(ROOT, ".tmp/rootbound", `${set}.log`) : null), [set, beside] = await Promise.all(logs.map((log) => log && existsSync(log) ? startsIn(log) : null));
+        return set && beside ? send(response, 200, readBeside(set, beside)) : send(response, 400, { error: "set and beside: each the log of a set kept" });
+      }
       if (request.method === "GET") return send(response, 200, {
         id: "rootbound", sets: SETS, running: logged.running("rootbound"),
         steps: ["POST /tasks/rootbound { by, set, tree?, mind?, skills?, loadout?, party?, changes?, places?, swings?, fallen?, moments?, draws? }",
@@ -992,6 +999,7 @@ createServer(async (request, response) => {
           "The set saves plays two starts beside runs loaded from saves of them, and says whether and where the two part.",
           "A start a kept log holds, the same fighter on the same code, is read from it; one asked to keep more than it did is played.",
           "Read the returned log for each case's observations and result. What a set came to is in the record as it ends, named by its log.",
+          "GET /tasks/rootbound?set=<a log's name>&beside=<another's> reads two sets played, whatever their code, start by start, and plays nothing.",
           "POST /tasks/rootbound { by, record: <a log's name> } records what a set played before came to."],
       });
       if (request.method === "POST") {
