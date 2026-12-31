@@ -4,7 +4,8 @@
  * - Disposable work (probes, logs, before-readings, screenshots) goes in `.tmp/<task>/`, a worktree
  *   in `.tmp/worktrees/<name>/`. `npm run clean` (`scripts/clean.mjs`) deletes what is a day old.
  * - What is kept outside Git (dependencies, builds, toolchains, research runs, editor state) is
- *   named in the repository's `.gitignore`, one entry each. Claude Code keeps its own state under
+ *   named in the repository's `.gitignore`, a folder that holds nothing else (`.cache/`, `.tools/`)
+ *   by one entry for all of it. Claude Code keeps its own state under
  *   `.claude/`, ignored through `.git/info/exclude`.
  * - An untracked file inside a folder Git tracks (`src/`, `tests/`, ...) is work in progress; one
  *   anywhere else is a stray.

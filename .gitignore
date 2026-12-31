@@ -1,82 +1,28 @@
-# What the working copy keeps outside Git, one entry each; anything else untracked outside the
-# tracked folders is a stray, which `npm run clean` lists (scripts/workspace.mjs).
+# What the working copy keeps outside Git; anything else untracked outside the tracked folders is a
+# stray, which `npm run clean` lists (scripts/workspace.mjs).
 
-# Build output and installed dependencies.
+# Dependencies and build output.
 node_modules/
 dist/
-
-# The art pipeline's pinned encoders, downloads and builds, and the assets it generates
-# (docs/art/assets.md).
-.cache/art/
 public/assets/generated/
 
-# The evaluations' played rows, found again by key whatever commit they were played on
-# (scripts/evaluation-rows.mjs). `npm run clean` leaves them.
-.cache/evaluations/
+# What the scripts keep between runs, and the toolchains. `npm run clean` leaves both, except bank
+# saves past their budget.
+.cache/
+.tools/
 
-# Starts kept from fights, each a bout saved where its drill takes over, found again by its
-# condition (research/starts.mjs). `npm run clean` leaves them.
-.cache/starts/
-
-# The fight record: a bout a row, by matchup (research/minds/record.mjs). `npm run clean` leaves it.
-.cache/record/
-
-# AIs as files of their own, by the digits of their bytes (scripts/pack-ai.mjs), until they are deleted by hand.
-# `npm run clean` leaves them.
-.cache/packages/
-
-# The hub's record, its facts and their bouts (hub/record.mjs): one hub's own. `npm run clean` leaves it.
-.cache/hub/
-
-# The fingerprint's records, a file by what its run read of the repository, the newest few
-# (scripts/fingerprint.mjs). `npm run clean` leaves them.
-.cache/fingerprint/
-
-# Predictor data versions too large to ship, read by the hub's bouts alone, never by the game (hub/versions.mjs).
-.cache/versions/
-
-# The rows each fit reads, a JSON object a line, for another booster to fit the same (hub/predictors.mjs --curves).
-.cache/rows/
-
-# The trainings the hub runs, each its checkout, its models, its log and its readings (hub/trainings.mjs). `npm run clean` leaves them.
-.cache/trainings/
-
-# The forked record's bank of saved states and its forks, by matchup and commit (research/minds/bank.mjs, fork-bank.mjs).
-.cache/bank/
-
-# Disposable work: probes, logs, before-readings, screenshots in .tmp/<task>/, worktrees in
-# .tmp/worktrees/<name>/. `npm run clean` deletes what is a day old.
+# Disposable work, in .tmp/<task>/. `npm run clean` deletes what is a day old.
 .tmp/
 
-# Toolchains, each by name and made as its user says; anything else in .tools/ is a stray.
-# Blender, for the art pipeline (scripts/art/tools.mjs).
-.tools/blender-*/
-# MakeHuman's Blender plugin, for the realistic characters (docs/art/characters.md).
-.tools/mpfb/
-# Blender Studio's Human Base Meshes, the skeleton's source (docs/art/skeleton.md).
-.tools/human-base-meshes/
-# Python for training, on the CPU and with CUDA's torch (research/run-train.py).
-.tools/ai-lab-venv/
-.tools/ai-lab-cuda-venv/
-# The Rapier build's checkout (vendor/rapier/build.sh), and a hand-patched checkout of it.
-.tools/rapier-build/
-.tools/rapier-source/
+# Research runs and looks.
+/research/runs/
+/research/looks/
 
 # Editor and agent state that belongs to one machine.
 .idea/
 .claude/settings.local.json
 .claude/local/
 
-# Python bytecode from the asset extractors and research scripts. `npm run clean` deletes it.
+# Garbage, which `npm run clean` deletes.
 __pycache__/
-
-# MSYS crash artifacts. They appear at whatever directory a shell died in; ignored so that none is
-# committed, and garbage wherever they lie: `npm run clean` deletes them.
 *.stackdump
-
-# Research runs: what a later run reads, each folder's README.md naming it (docs/recipes/skill.md, What to keep).
-/research/runs/
-
-# Looks: a skill's strips, what it counted and its verdict, by code (research/look.mjs, hub/skill.mjs); redrawn by
-# `npm run look`, the verdict a fact of the hub's record. Git holds code. `npm run clean` leaves them.
-/research/looks/
