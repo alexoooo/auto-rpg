@@ -26,8 +26,7 @@ import { recoiled, strokePath } from "../shared/stroke-path.ts";
  * begins (`spanOf`). Swung together, the arm speeding up holds the chest back, and the push of both turns the hips away from the cut.
  * With `holds`, the cut foretells its path with the feet turning the body back over that long, s, as the swing turns it (`recoiled`);
  * absent, with feet that give way. With `follow`, its swing is over that long after it first touches a body, s; absent, it goes on for
- * its time, pushing on what has stopped it. With `arm`, what the arm behind the blade would meet first is no cut either: chest to
- * chest there is no room to swing. Absent, only the hand and what it holds are read.
+ * its time, pushing on what has stopped it.
  */
 export interface Cut {
   readonly wind: Pose;
@@ -40,7 +39,6 @@ export interface Cut {
   readonly lead?: number;
   readonly holds?: number;
   readonly follow?: number;
-  readonly arm?: boolean;
 }
 
 /** When a freedom sets off in `cut`'s swing and how long it takes, s: the trunk's, which are neither side's, `lead` before the arm's. */
@@ -130,8 +128,8 @@ export interface CutPath {
 export function cutPath(spec: BodySpec, hand: Side, cut: Cut): CutPath {
   const chain = specChainTo(spec, pairedSegment("hand", hand));
   const stroke = { chain, from: cut.wind, to: cut.end, seconds: cut.cutSeconds, spans: (channel: string) => spanOf(cut, channel) };
-  const goes = (points: readonly Vec3[], along = chain): readonly SweepSample[] =>
-    recoiled(spec, stroke, strokePath({ ...stroke, chain: along }, points, INTERVALS, 0), cut.holds);
+  const goes = (points: readonly Vec3[]): readonly SweepSample[] =>
+    recoiled(spec, stroke, strokePath(stroke, points, INTERVALS, 0), cut.holds);
   const [setsOff, takes] = [cut.lead ?? 0, cut.cutSeconds - (cut.lead ?? 0)];
   /** The sample of the path nearest `part` of the way through the arm's own swing. */
   const through = (part: number): number => Math.round((setsOff + takes * part) / cut.cutSeconds * INTERVALS);
@@ -143,11 +141,7 @@ export function cutPath(spec: BodySpec, hand: Side, cut: Cut): CutPath {
     return dot(sub(around[half]!.points[1]!, around[half]!.points[0]!), went) / hypot(...went);
   });
   const points = [...blade.edge, ...blade.blunt];
-  // The part the hand hangs from, by the end it hangs from in turn and its middle.
-  const { parent } = spec.joints.find(({ child }) => child === pairedSegment("hand", hand))!;
-  const { proximal, distal } = segmentOf(spec, parent)!;
-  const arm = cut.arm ? goes([proximal.value, middleOf([proximal.value, distal.value])], specChainTo(spec, parent)) : null;
-  const path = goes(points).map((sample, i): SweepSample => arm ? { ...sample, points: [...sample.points, ...arm[i]!.points] } : sample);
+  const path = goes(points);
   const faces = goes([blade.edge[MIDDLE]!, add(blade.edge[MIDDLE]!, blade.faces)]).map(({ points: [at, out] }) => sub(out!, at!));
   const halfway = path[half]!.points;
   const crossed = path.slice(through(1 / 4), through(3 / 4) + 1).map((sample) => sample.points[MIDDLE]![0]);
