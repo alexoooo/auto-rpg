@@ -36,6 +36,7 @@ import type { DrawnFighter } from "../render/drawn-fighter.ts";
 import { dresserFor, type Dresser } from "../render/dress.ts";
 import { GameAudio } from "../audio/game-audio.ts";
 import { EnemyHover } from "./hover.ts";
+import { FoeRings } from "./foe-rings.ts";
 import {
   prepareDungeonCharacters,
 } from "../../../game/dungeon/run.ts";
@@ -169,6 +170,8 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     soundTorches: TorchPlacement[];
     /** The party's current navigation paths. */
     routes: MovementRoutes | null;
+    /** The circles under the enemy fought and the one a click would attack. */
+    rings: FoeRings | null;
 
     paused: boolean;
     /** True while a run is being built: no frame is drawn, and no second build starts. */
@@ -178,10 +181,10 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     lastUi: number;
     /** When the party last saw a standing enemy, ms of the page's clock. */
     foeSeen: number;
-    controls: PlayerControls | null;
+    controls: PlayerControls<Command> | null;
     /** Where the pointer is over the canvas, for the hover's pick; null when it is not over it. */
     hoverPointer: { clientX: number; clientY: number } | null;
-    /** The enemy under the pointer, outlined; null when there is none. */
+    /** The enemy a click would attack, outlined; null when there is none. */
     hovered: ViewActor | null;
     /** The HUD, its two columns, a party member's and an enemy's, and the body each shows, if any. */
     readonly hud: GameHud;
@@ -261,6 +264,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       drawn: [],
       soundTorches: [],
       routes: null,
+      rings: null,
       paused: false,
       launching: false,
       freshFrame: true,
@@ -361,6 +365,8 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     page.lighting = null;
     page.routes?.dispose();
     page.routes = null;
+    page.rings?.dispose();
+    page.rings = null;
     undraw(page);
     page.run?.dispose();
     page.run = null;
@@ -408,6 +414,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
 
     const scene = page.scene = new Scene(engine);
     page.routes = movementRoutes(scene);
+    page.rings = new FoeRings(scene);
     /** A page torn down while a part of the run loaded has no scene, or another: the build stops there. */
     const stillShown = () => {
       context.signal.throwIfAborted();
@@ -779,6 +786,13 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     return { x, y, ground: p ? { x: p.x, z: p.z } : null };
   }
 
+  /** The enemy a click at `event` would attack, and where it is on the ground. */
+  function foeUnder(page: DungeonPage, run: RunView, scene: Scene, camera: FreeCamera, event: { clientX: number; clientY: number }) {
+    const { x, y, ground } = pointerOn(page, scene, camera, event);
+    const hit = scene.pick(x, y, mesh => mesh.isVisible && run.targetAt(mesh) !== null, false, camera);
+    return { x, y, ground, foe: run.foeAt(event, hit?.pickedMesh ?? null, ground) };
+  }
+
   /** Shared player and camera gestures, with the Dungeon's selection and world picking. */
   function wirePointer(page: DungeonPage, party: Party): void {
     const { signal, hover, engine } = page;
@@ -791,7 +805,8 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       enabled: orders,
       select: (point, extend) => {
         const { run, scene, camera } = page;
-        if (!run || !scene || !camera) return false;
+        // One alone is always selected: a click on his body is for the foe he hides.
+        if (!run || !scene || !camera || run.party.length === 1) return false;
         const p = pointerOn(page, scene, camera, point);
         const hit = scene.pick(p.x, p.y, mesh => run.memberAt(mesh) !== null, false, camera);
         const member = hit?.pickedMesh ? run.memberAt(hit.pickedMesh) : null;
@@ -799,13 +814,13 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
         party.selectMember(member.id, extend ? "added" : "alone");
         return true;
       },
-      pick: point => {
+      pick: (point, first) => {
         const { run, scene, camera } = page;
         if (!run || !scene || !camera) return null;
-        const p = pointerOn(page, scene, camera, point);
-        const hit = scene.pick(p.x, p.y, mesh => mesh.isVisible && run.targetAt(mesh) !== null, false, camera);
-        const target = hit?.pickedMesh ? run.targetAt(hit.pickedMesh) : null;
-        if (target) return { kind: "attack", foe: target.id };
+        // A press on a foe is that foe's until it lifts, wherever he moves; one on the floor walks, whoever it passes over.
+        if (first?.kind === "attack") return first;
+        const p = foeUnder(page, run, scene, camera, point);
+        if (p.foe && !first) return { kind: "attack", foe: p.foe.id };
         const leaf = scene.pick(p.x, p.y, mesh => mesh.isVisible && run.level.gate.some(part => part === mesh), false, camera);
         const out = run.wayOut(leaf?.pickedMesh ?? null, p.ground);
         if (out) return { kind: "go", destination: out };
@@ -866,11 +881,10 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
    */
   function showBodies(page: DungeonPage, run: RunView): void {
     const { leader, selected } = run;
-    const target = run.targetOf(leader);
     const member = selected.has(leader.id) ? leader : run.party.find(({ id, alive }) => alive && selected.has(id)) ?? leader;
     showBody(page, run, "party", member);
     const last = page.shown.enemy;
-    showBody(page, run, "enemy", page.hovered ?? (target?.alive ? target : last?.alive && run.shown(last) ? last : null));
+    showBody(page, run, "enemy", page.hovered ?? run.fought ?? (last?.alive && run.shown(last) ? last : null));
     run.look((["party", "enemy"] as const).flatMap((side) => {
       const actor = page.shown[side];
       return actor ? [{ id: actor.id, ...page.columns[side].look() }] : [];
@@ -901,17 +915,20 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     column.refreshMind();
   }
 
-  /** Outlines the enemy under the pointer, when the pointer is over the canvas and nothing of the HUD covers it. */
+  /**
+   * Outlines the enemy a click would attack, when the pointer is over the canvas and nothing of the HUD covers it; one held down
+   * keeps the enemy it was pressed on, or none.
+   */
   function hoverEnemy(page: DungeonPage, scene: Scene, run: RunView): void {
-    const { hover, hoverPointer, camera, engine } = page;
+    const { hover, hoverPointer, camera } = page;
     if (!hoverPointer || !camera || document.elementFromPoint(hoverPointer.clientX, hoverPointer.clientY) !== canvas) {
       page.hovered = null;
       hover.clear();
       return;
     }
-    const p = pickingCoordinates(engine, hoverPointer, canvas.getBoundingClientRect());
-    const hit = scene.pick(p.x, p.y, (mesh) => mesh.isVisible && run.targetAt(mesh) !== null, false, camera);
-    page.hovered = hit?.pickedMesh ? run.targetAt(hit.pickedMesh) : null;
+    const held = page.controls?.first ?? null;
+    page.hovered = !held ? foeUnder(page, run, scene, camera, hoverPointer).foe
+      : held.kind === "attack" ? run.enemies.find(({ id, alive }) => alive && id === held.foe) ?? null : null;
     hover.show(page.hovered);
   }
 
@@ -959,6 +976,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
         context.music.play(page.lastUi - page.foeSeen < FIGHT_LINGERS_MS ? "fight" : "calm");
       }
       hoverEnemy(page, scene, run);
+      page.rings?.show(run.fought, page.hovered);
       const hero = run.leader.feet();
       const known = `${run.explored.size}:${run.map.doors.map(door => door.open).join(",")}`;
       if (view.view === "tactical" && known !== geometryMaskVersion) {

@@ -8,7 +8,9 @@ import type { PlayerLead } from "../../../game/player-input.ts";
 const TOUCH_BEAT_MS = 120;
 
 /** A person's pointer and keys over a canvas (`playerControls`). */
-export interface PlayerControls {
+export interface PlayerControls<T> {
+  /** What the pointer held down now first gave an order of; null while none is held or it has given none. */
+  readonly first: T | null;
   /** Lets go of every key and pointer held. */
   reset(): void;
   /** Sample after positioning the camera so a held pointer keeps pointing at the floor under it. */
@@ -24,17 +26,19 @@ export function playerControls<T>(canvas: HTMLCanvasElement, options: {
   readonly signal: AbortSignal;
   readonly enabled: () => boolean;
   readonly select?: (point: { clientX: number; clientY: number }, extend: boolean) => boolean;
-  readonly pick: (point: { clientX: number; clientY: number }) => T | null;
+  /** The order a pointer at `point` gives; `first` is the one it gave first since it was pressed, null at the press. */
+  readonly pick: (point: { clientX: number; clientY: number }, first: T | null) => T | null;
   readonly order: (point: T) => void;
-}): PlayerControls {
+}): PlayerControls<T> {
   const { signal } = options;
   const state = { keys: new Set<string>(), pointer: null as { clientX: number; clientY: number } | null,
-    pressed: null as number | null, sent: "", from: 0 };
+    pressed: null as number | null, first: null as T | null, sent: "", from: 0 };
   /** Each finger down on the canvas. */
   const fingers = new Set<number>();
   const release = () => {
     const id = state.pressed;
     state.pressed = null;
+    state.first = null;
     state.sent = "";
     if (id !== null && canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
   };
@@ -46,8 +50,9 @@ export function playerControls<T>(canvas: HTMLCanvasElement, options: {
   };
   const point = () => {
     if (state.pressed === null || !state.pointer || !options.enabled() || performance.now() < state.from) return;
-    const picked = options.pick(state.pointer);
+    const picked = options.pick(state.pointer, state.first);
     if (picked === null) return;
+    state.first ??= picked;
     const sent = JSON.stringify(picked);
     if (sent === state.sent) return;
     state.sent = sent;
@@ -59,6 +64,7 @@ export function playerControls<T>(canvas: HTMLCanvasElement, options: {
       // The first finger stays captured while it is down: only its order is dropped.
       if (fingers.size > 1) {
         state.pressed = null;
+        state.first = null;
         state.sent = "";
         return;
       }
@@ -68,6 +74,7 @@ export function playerControls<T>(canvas: HTMLCanvasElement, options: {
     if (options.select?.(event, event.shiftKey)) return;
     state.pointer = { clientX: event.clientX, clientY: event.clientY };
     state.pressed = event.pointerId;
+    state.first = null;
     state.sent = "";
     state.from = event.pointerType === "mouse" ? 0 : performance.now() + TOUCH_BEAT_MS;
     canvas.setPointerCapture(event.pointerId);
@@ -102,6 +109,7 @@ export function playerControls<T>(canvas: HTMLCanvasElement, options: {
   window.addEventListener("blur", reset, { signal });
   signal.addEventListener("abort", reset, { once: true });
   return {
+    get first() { return state.first; },
     reset,
     sample(toward: GroundPoint): PlayerLead {
       if (!options.enabled()) {
