@@ -38,7 +38,14 @@
     "leather-armour": { "label": "Leather armour", "fits": ["woman"], "slot": "chest", "sounds": "armour" },
     "belt": { "label": "Leather belt", "fits": ["man", "woman"], "slot": "belt" },
     "trousers": { "label": "Wool trousers", "fits": ["man", "woman"], "slot": "legs" },
-    "boots": { "label": "Leather boots", "fits": ["man", "woman"], "slot": "feet", "covers": ["feet"], "sounds": "boot" }
+    "boots": { "label": "Leather boots", "fits": ["man", "woman"], "slot": "feet", "covers": ["feet"], "sounds": "boot" },
+    "headscarf": { "label": "Headscarf", "fits": ["man"], "slot": "head", "covers": ["hair"] },
+    "rolled-shirt": { "label": "Rolled shirt", "fits": ["man"], "slot": "shirt" },
+    "leather-vest": { "label": "Ragged vest", "fits": ["man"], "slot": "chest" },
+    "wrist-wraps": { "label": "Wrist wraps", "fits": ["man"], "slot": "wrists" },
+    "pouch-belt": { "label": "Belt with pouches", "fits": ["man"], "slot": "belt" },
+    "patched-trousers": { "label": "Patched trousers", "fits": ["man"], "slot": "legs" },
+    "wrapped-boots": { "label": "Wrapped shoes", "fits": ["man"], "slot": "feet", "covers": ["feet"], "sounds": "boot" }
   },
   "characters": {
     "warrior": {
@@ -64,7 +71,8 @@
       ]
     },
     "bandit": {
-      "model": "man", "label": "Bandit", "foe": true, "wears": ["jacket", "coat", "belt", "trousers", "boots"],
+      "model": "man", "label": "Bandit", "foe": true,
+      "wears": ["headscarf", "rolled-shirt", "leather-vest", "wrist-wraps", "pouch-belt", "patched-trousers", "wrapped-boots"],
       "items": "empty,empty", "attributes": { "hp": 2 },
       "skills": [
         "straight-punch/moving",

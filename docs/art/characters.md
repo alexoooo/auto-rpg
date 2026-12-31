@@ -29,6 +29,10 @@ of every body it fits, and its entry (`garments` in `assets/characters/character
 What a body or a character has on is its `wears`, a list of garments. A dressed body always has a shirt and trousers, since the art holds no skin
 under them; `base`, the head, the hands and the eyes, is always drawn. A hard piece, a buckle or a shoulder plate, is a mesh that follows one bone.
 
+The Warrior's clothes are cut by `scripts/character-lab/realistic/warrior.py` and the Bandit's by `bandit.py` beside it; each run in Blender by itself
+cuts its own again in the saved master and leaves the rest. The Bandit's are laid on the body by casting onto it (`Over`), which gives them their fit and their
+skin weights. His cloth is all one material and his hide another: what tells two pieces apart, and the dirt and wear on them, are colours on their corners.
+
 A body makes only the meshes it wears. The delivered model joins the meshes of one garment and one material, so each is one draw; the lossless
 export keeps them apart for the scripts that measure them.
 

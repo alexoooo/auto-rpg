@@ -149,8 +149,8 @@ def build(kind):
  from motion import author_motion
  author_motion(rig,kind,(leather,steel,trim,blade,wood,string),mesh,tube)
  if not female:
-  from warrior import dress
-  dress(rig)
+  import warrior,bandit
+  warrior.dress(rig);bandit.dress(rig)
  # Curves and modifiers are authored in Blender; glTF is the portable runtime format.
  for im in bpy.data.images:
   if im.source=='FILE' and im.size[0]>0:im.pack()

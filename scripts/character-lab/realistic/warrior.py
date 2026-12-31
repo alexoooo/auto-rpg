@@ -1,10 +1,15 @@
 """The Warrior's harness. Patterns in millimetres in the man's rest frame, +x left, -y front.
 Run on the saved master to refit the clothes without replacing its anatomy or actions.
 """
+import sys
+from pathlib import Path
+sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[2] / 'art')]
 from functools import partial
 from math import cos, sin, pi, tau
 import bpy
 from mathutils import Vector
+from boots import fit_toes
+from cloth import refit
 
 
 def blend(a, b, f):
@@ -487,7 +492,6 @@ def boots(sign, side, leather, sole, brass, shaft):
 
 
 def dress(rig):
-    from boots import fit_toes
     fit_toes(rig)
     for obj in list(bpy.data.objects):
         if obj.name.startswith(('plate__', 'boots__welt_', 'coat__', 'belt__welt_')):
@@ -532,14 +536,4 @@ def dress(rig):
 
 
 if __name__ == '__main__':
-    import sys
-    from pathlib import Path
-    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'art'))
-    from source_images import unpack_images
-    master = Path(__file__).resolve().parents[3] / 'assets/character-lab/man.blend'
-    bpy.ops.wm.open_mainfile(filepath=str(master))
-    rig, = [o for o in bpy.data.objects if o.type == 'ARMATURE']
-    dress(rig)
-    unpack_images(master, master.parents[1] / 'art/textures')
-    bpy.context.preferences.filepaths.save_version = 0
-    bpy.ops.wm.save_as_mainfile(filepath=str(master), compress=True)
+    refit(dress)
