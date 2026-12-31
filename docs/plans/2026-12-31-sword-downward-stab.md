@@ -33,6 +33,16 @@ One of three plans for his sword, each run and ended by itself: this one, [the s
 - **A point needs little force**: about 5 J is nearly as deep as counts. A cut needs a long swing, and near the floor there is no room to go on past.
 - **A cut meets the floor**: the slash's way ends at his hip, over a lying foe.
 
+## A range, and it tracks
+
+As [the strikes' plan](2026-12-29-strike-aiming.md) has it, with the code the slash gets there, so that comes first:
+
+- **Its range** is where the point comes down: a patch of the floor ahead of him, by how far and how far to a side, and how steeply. It takes the place where the point would do most to whatever is there.
+- **It tracks**: through the step and the raising of the hand the place moves with what lies there, one who rolls or gets up. As the arm drives, only small corrections are left. Where nothing is worth it any more, he lets it go before the arm drives.
+- **It wounds with its point.** What the blade's side takes is counted apart.
+
+It is a strike of its own and not the low end of the stab: bending down over a point held under the hand is another motion.
+
 ## What it never names
 
 It does not ask whether a foe is down. It is a stab whose way goes downward; it says what that way would meet, and where nothing is under it, it is not on offer. So it is as good
@@ -58,21 +68,21 @@ here, and what may fell him.
 
 ### 1. Can he reach?
 
-The bend alone, no foe: 60 of them, half standing and half off a walk, beside the low kick thrown the same way.
+The bend alone, no foe: 90 of them at places drawn over a patch .4 m deep and .4 m wide, half standing and half off a walk, beside the low kick thrown the same way.
 
-*Goes on if* the point comes to within .1 m of the floor, which is inside a lying trunk, and he is upright again after, in at least 9 of 10, and he falls surely no more than with the kick. *Stops*
+*Goes on if* the point comes to within .1 m of the floor, which is inside a lying trunk, and of the place asked, and he is upright again after, in at least 9 of 10, and he falls surely no more than with the kick. *Stops*
 after three reworkings, each for a cause seen in a trace.
 
 ### 2. The motion, by hand, and its look
 
-At a lying Warrior. *Goes on* once the look names no plain fault, or after three reworkings: what is open then is measured in step 3.
+At a lying Warrior, and at one getting up. *Goes on* once the look names no plain fault, or after three reworkings: what is open then is measured in step 3.
 
 ### 3. Against the low kick
 
-200 starts of each, half at a lying Warrior and half at a lying skeleton, from 1 to 2 m off and any side, 10 s each, the same starts: the life taken, the walk there counted in, since most of
+200 starts of each, half at a Warrior and half at a skeleton, each lying in half of them and getting up in the rest, from 1 to 2 m off and any side, 10 s each, the same starts: the life taken, the walk there counted in, since most of
 the kick's time is that walk.
 
-*Goes on if* it takes surely more life and he falls surely no more. Else it is mended, twice at most, each time for the cause that costs most, and read on new starts. *Stops* after that.
+*Goes on if* its point takes surely more life than the kick does and he falls surely no more. Else it is mended, twice at most, each time for the cause that costs most, and read on new starts. *Stops* after that.
 
 ### 4. Does he pick it?
 

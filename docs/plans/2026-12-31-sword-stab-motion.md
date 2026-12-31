@@ -47,17 +47,19 @@ the hand comes straight back.
 
 - **Thrown on the walk, with no standing quiet first**, as his moving punch is. Its throw (`MOVING_THROW`) is tried first, with the sword's point for the fist, before any new code.
 - **The aim asks for a surface that faces the point**, by the item's own angle. No part of the foe is named.
-- It says what it would meet, as [the strike plan](2026-12-29-strike-aiming.md) means strikes to.
+- **It has a range, and it tracks**, as [the strikes' plan](2026-12-29-strike-aiming.md) has it, with the code the slash gets there, so that comes first. Its range is how high the point goes and from which side its line comes. It takes the line on
+  which the point would do most to whatever is there, and keeps the point on it as the foe moves, until it lands.
+- **It wounds with its point.** What the blade's side takes is counted apart, and never as a gain: a cut is the slash's.
 
 *Goes on* once the look names no plain fault, or after three reworkings: what is open then is measured in step 3.
 
 ### 3. Does it do more?
 
-200 throws of each at a Warrior, half standing and half walking, the same starts, old beside new: the life the blade takes, and how often its point goes in.
+200 throws of each, half standing and half walking, the same starts, old beside new, at a Warrior who stands, goes past and gets up, a third each: the life its point takes, and how often it goes in.
 
-*Goes on if* it takes surely more life a throw and he falls surely no more. Else it is mended, twice at most, each time for the cause that costs most, and read on new starts. *Stops* after that.
+*Goes on if* its point takes surely more life a throw and he falls surely no more. Else it is mended, twice at most, each time for the cause that costs most, and read on new starts. *Stops* after that.
 
-### 4. Its timings
+### 4. Its timings, once it tracks
 
 Timings and gains only, never the shape, read in fights and not on the drill: the hub's `design`, many settings from one playing of the fight moments, once. One such reading of the slash took
 11 to 34 minutes. What it moves is looked at again, for any fault it brought. Where no setting is surely better, they stay.

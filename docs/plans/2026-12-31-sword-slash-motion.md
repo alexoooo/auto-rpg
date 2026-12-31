@@ -18,6 +18,8 @@ One of three plans for his sword, each run and ended by itself: this one, [the d
 
 - **No step waits for the owner.** The strips of each look, with the looker's own words, are sent as they come, and the work goes on.
 - **"Surely"** is past the 95 in 100 error of the same starts, paired. Falls stop a step only where they are surely more.
+- **A slash cuts.** The owner: "the sword slash must actually be able to generate cutting damage -- otherwise it's blunt damage which is not really the point of having a sword." So the life its edge
+  cuts is what counts. What its flat, its hilt or its point takes is counted apart, and never as a gain.
 - **A look names faults**, by [the recipe](../recipes/skill.md). Each is mended, or shown by a measurement to cost nothing and written down.
 - The slash he has stays his until step 5. The new one is a variation beside it, which no character has.
 - Each change is committed on local main with the checks of `AGENTS.md`. No push.
@@ -43,12 +45,11 @@ walk. Where step 1 shows the turn needs the hips brought round by the feet, that
 
 200 throws of each at a Warrior, half standing and half walking, the same starts, old beside new: the life the blade takes, and what the blade met.
 
-*Goes on if* it takes surely more life a throw and he falls surely no more. Else it is mended, twice at most, each time for the cause that costs most, and read on new starts. *Stops* after that.
+*Goes on if* its edge cuts surely more life a throw and he falls surely no more. Else it is mended, twice at most, each time for the cause that costs most, and read on new starts. *Stops* after that.
 
-### 4. Its timings
+### 4. Its timings: left for later
 
-Timings and gains only, never the shape, read in fights and not on the drill: the hub's `design`, many settings from one playing of the fight moments, once. One such reading of the slash took
-11 to 34 minutes. What it moves is looked at again, for any fault it brought. Where no setting is surely better, they stay.
+Not done here, by the owner's word of 31 December: tracking will change what its best timings are ([the strikes' plan](2026-12-29-strike-aiming.md)), and they are read once it tracks.
 
 ### 5. Is it better than the one he has?
 
@@ -59,6 +60,8 @@ By the hub, the new in place of the old, on the same starts: 144 of the Crypt, b
 | surely better in one, not surely worse in the other | he has the new one, at its measured price; the old stays to be picked |
 | surely in neither | he has whichever has fewer faults open; the other stays to be picked |
 | surely worse in either | he keeps the old one; the new stays to be picked, and the approaches say why |
+
+**What is judged here is a swing that does not track.** Lost, it says nothing against one that does.
 
 ## How it ends
 

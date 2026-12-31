@@ -145,6 +145,10 @@ a swing chosen by it would be chosen by nothing.
 
 Each is a setting the slash leaves unset until it is read, and each stops there where it does surely no more. The kick and the punches come after, the punch's trained steer kept: what it gains is the choice and not the tracking.
 
+**A slash wounds with its edge and a stab with its point.** Each picks its swing by what that alone would take, so a slash is never thrown for what its flat or its hilt would do.
+
+**Its timings** are read once it tracks, in fights, by the hub's `design`. The two stabs ([the stab](2026-12-31-sword-stab-motion.md), [the downward stab](2026-12-31-sword-downward-stab.md)) come after the slash and share its code.
+
 ### 4. They can be picked
 
 The new skills, their names and the "Old strikes" heading, as above. Then a look in a browser:
