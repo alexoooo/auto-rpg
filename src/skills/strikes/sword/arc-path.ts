@@ -36,7 +36,7 @@ export interface Swing {
 /**
  * **An arc's settings**: its `swing`; the trunk's angles wound up and at its end (`wind`, `end`) by channel, rad; when the trunk, the
  * hand and the blade each go (`spans`); the arm's angles its solve is begun from (`arm`), rad; how it is drawn on from where a body
- * stopped it (`draw`): `back` m along the blade and round to its end, in `seconds`; and the times and pace of a cut (`Cut`).
+ * stopped it (`draw`): `back` m along the blade, then round to its end, in `seconds`; and the times and pace of a cut (`Cut`).
  */
 export interface Arc {
   readonly swing: Swing;
@@ -98,6 +98,9 @@ function turnTaking(from: Vec3, fromEdge: Vec3, to: Vec3, toEdge: Vec3, out: Qua
 
 /** The share of the turning asked of the blade under which what it met has stopped it. */
 const STOPPED = .4;
+
+/** The share of a stopped blade's way on that it is pulled back in; from halfway through that it also goes round. */
+const PULLING = .5;
 
 /** How far inside its range each of the arm's freedoms is held, rad. */
 const INSIDE = .02;
@@ -211,11 +214,13 @@ export function arcCut(spec: BodySpec, hand: Side, arc: Arc): HandCut {
         const goal = heldAt(arc, arc.cutSeconds);
         const back = add(held, scale(lay, -arc.draw.back));
         const [before, now, after] = [-NEARBY, 0, NEARBY].map((off) => {
-          const gone = through(since + off, [0, arc.draw.seconds]);
-          // First back along the blade, which slides it off what holds it, and from there round to the end of the swing.
-          const place = add(add(scale(held, (1 - gone) * (1 - gone)), scale(back, 2 * gone * (1 - gone))), scale(goal.grip, gone * gone));
-          const blade = normalize(add(scale(lay, 1 - gone * gone), scale(goal.blade, gone * gone)));
-          const edge = add(scale(led, 1 - gone * gone), scale(goal.edge, gone * gone));
+          // First back along the blade as it lies, which slides it off what holds it, and only then round to the end of the swing:
+          // turned while it is held, it is pressed on the body and its grip there keeps it.
+          const pulled = through(since + off, [0, arc.draw.seconds * PULLING]);
+          const gone = through(since + off, [arc.draw.seconds * PULLING / 2, arc.draw.seconds]);
+          const place = add(add(held, scale(sub(back, held), pulled)), scale(sub(goal.grip, back), gone));
+          const blade = normalize(add(scale(lay, 1 - gone), scale(goal.blade, gone)));
+          const edge = add(scale(led, 1 - gone), scale(goal.edge, gone));
           const near = bit.map((joint, j) => joint.map((angle, k) => between(angle, last[j]![k]!, gone)));
           const angles = near.map((joint) => [...joint]);
           solve(angles, near, { grip: place, blade, edge: normalize(sub(edge, scale(blade, dot(edge, blade)))) }, faces);
