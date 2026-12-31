@@ -9,9 +9,11 @@
  */
 import { readFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import { entrantOf, FIGHT_HORIZON } from "../src/app/hub/facts.ts";
+import { partLookup } from "../src/app/catalog.ts";
+import { entrantOf, FIGHT_HORIZON, mindOf } from "../src/app/hub/facts.ts";
 import { pool } from "../src/app/hub/ratings.ts";
 import { withVariations } from "../src/core/bodies/spec/body.ts";
+import { isOptionMind, optionsOf } from "../src/minds/option/assembly/config.ts";
 import { argumentOf } from "../research/minds/entrants.mjs";
 import { bankFor, gameChanged } from "../research/minds/record.mjs";
 import { FIGHT_BOUTS, FIGHT_GATE, FIGHT_NUDGES } from "../research/skills/fight-gate.mjs";
@@ -140,6 +142,17 @@ export const inFights = (f) => !f ? "" : f.waits ? "; its fights wait on its mot
     + (whyText(f.why) ? `; ${whyText(f.why)}` : "") + ")";
 
 /**
+ * Configuration `c` with the registered Options of `variation`'s skill, where its Mind lists its Options and none is of that skill:
+ * a list written before the skill was registered leaves its fighter holding a skill it cannot choose.
+ */
+function choosing(c, variation) {
+  const mind = mindOf(c), ofSkill = (option) => option.skill?.kind === variation.split("/")[0];
+  if (!mind || !isOptionMind(mind) || !mind.options || mind.options.some(ofSkill)) return c;
+  const registered = optionsOf({}, partLookup).filter(ofSkill);
+  return registered.length ? { ...c, mind: { ...mind, options: [...mind.options, ...registered] } } : c;
+}
+
+/**
  * **The fighters skill task `task` is read on** (its `skill-task` fact): each fighter of its panel
  * on its body (`id`) as a pair, without the variation (`base`) and with it (`holder`). One that
  * holds it, as the body's own character may, is the holder as it is, and the base is it without the
@@ -149,12 +162,13 @@ export const inFights = (f) => !f ? "" : f.waits ? "; its fights wait on its mot
  * holds, a strike of a skill it does not hold is added. The strongest first; and each pair's
  * `opponents`, the panel's other fighters; a pair with none to fight is left out. The opponent of
  * the task's bar (`Bar`) is fought and never read on, whatever its body: the bar is read on bouts
- * against it. Where the task says what its fighters hold (`SkillTask.loadout`), each pair holds that.
+ * against it. Where the task says what its fighters hold (`SkillTask.loadout`), each pair holds that; and each pair's Mind can
+ * choose the skill (`choosing`).
  */
 export function subjectsOf(facts, task) {
   const { fighters } = pool(facts), { body, variation, panel, bar, loadout } = task;
   return panel.filter((id) => id !== bar?.against && fighters.get(id)?.body === body).map((id) => {
-    const c = { ...fighters.get(id), ...(loadout ? { loadout } : {}) }, without = c.skills.filter((name) => name !== variation), holds = without.length < c.skills.length;
+    const c = choosing({ ...fighters.get(id), ...(loadout ? { loadout } : {}) }, variation), without = c.skills.filter((name) => name !== variation), holds = without.length < c.skills.length;
     return { id, base: holds ? { ...c, skills: without } : c, holder: holds ? c : { ...c, skills: [...withVariations(c.skills, [variation])].sort() },
       keep: holds ? without.filter((name) => name.startsWith(`${variation.split("/")[0]}/`)) : [], opponents: panel.filter((o) => o !== id && fighters.has(o)) };
   }).filter((one) => one.opponents.length);
