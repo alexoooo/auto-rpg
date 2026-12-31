@@ -6,7 +6,7 @@ import { channelName } from "../../../core/bodies/muscle/driver.ts";
 import { bodyPoint, carriedAt, segmentOf, type BodySpec } from "../../../core/bodies/spec/body.ts";
 import type { Pose } from "../../../core/bodies/spec/pose.ts";
 import { add, cross, dot, normalize, scale, sub } from "../../../core/bodies/spec/vec.ts";
-import { cos, hypot, sin } from "../../../core/math/real.ts";
+import { cos, sin } from "../../../core/math/real.ts";
 import { Quaternion, Vector3 } from "../../../core/math/vector.ts";
 import type { Vec3 } from "../../../core/quantity.ts";
 import { arcForecast } from "./arc-forecast.ts";
@@ -96,8 +96,8 @@ function turnTaking(from: Vec3, fromEdge: Vec3, to: Vec3, toEdge: Vec3, out: Qua
   return out.copyFrom(Quaternion.RotationQuaternionFromAxis(column(0), column(1), column(2)));
 }
 
-/** The share of the turning asked of the blade under which what it met has stopped it. */
-const STOPPED = .4;
+/** How far behind its way round the blade must be, rad, for what it met to have stopped it: more than a free swing lags. */
+const BEHIND = .8;
 
 /** The share of a stopped blade's way on that it is pulled back in; from halfway through that it also goes round. */
 const PULLING = .5;
@@ -200,9 +200,9 @@ export function arcCut(spec: BodySpec, hand: Side, arc: Arc): HandCut {
     drawn: {
       seconds: arc.draw.seconds,
       stopped(view, time) {
-        const { spin } = view.segments[segment]!;
-        const asked = hypot(...sub(heldAt(arc, time + NEARBY).blade, heldAt(arc, time).blade)) / NEARBY;
-        return hypot(spin.x, spin.y, spin.z) < STOPPED * asked;
+        const now = channels.map((names) => names.map((name) => view.angles[name]!));
+        const at = (point: Vec3): Vec3 => pointAtToRef(chain, now, point, new Vector3()).asArray();
+        return dot(sub(at(add(grip, points)), at(grip)), heldAt(arc, time).blade) < cos(BEHIND);
       },
       goes(from, since) {
         const bit = channels.map((names) => names.map((name) => from[name]!));
