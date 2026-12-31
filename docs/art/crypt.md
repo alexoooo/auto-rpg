@@ -6,7 +6,8 @@ Crypt's chamber (`chamber.glb`) and the Random Crypt's kit (`kit.glb`), whose pi
 built with the Arena's masonry tools ([the Forge](../../assets/forge/README.md)), and
 `dressReference` (`src/app/browser/dungeon/reference-look.ts`) draws both by one set of rules: the fires are the key
 light, and a faint neutral fill, the reflection and the hero's lantern keep the rest readable (`CRYPT_LIGHT`,
-`src/app/browser/dungeon/lighting.ts`). The art carries no collision; the map's solids do.
+`src/app/browser/dungeon/lighting.ts`). The two fires nearest the camera throw shadows, by a stronger light that falls on the
+stone alone: the stone is dark, and a body in that light would be white. The art carries no collision; the map's solids do.
 
 ## Rebuilding the chamber
 

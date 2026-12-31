@@ -47,7 +47,7 @@ const FORGE_FIRE = Object.freeze({
   size: { width: 1.28, height: 1.75, depth: 1.28 },
   sunk: .25, light: .2,
   colour: [1, .34, .07], intensity: 39,
-  burning: { flicker: 1.5, rate: 8, cutoff: .55 },
+  burning: { flicker: .1, rate: 8, cutoff: .55 },
 } as const);
 
 /** The image the floor's metal and its shine reflect, the room's own: where it is taken, m, its side, px, and its filter's samples. */

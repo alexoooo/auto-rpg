@@ -4,12 +4,12 @@ import { sceneModel } from "../render/asset-cache.ts";
 import "@babylonjs/loaders/glTF/2.0/glTFLoader.js";
 import "@babylonjs/loaders/glTF/glTFFileLoader.js";
 import "@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent.js";
+import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import { PointLight } from "@babylonjs/core/Lights/pointLight.js";
 import { SpotLight } from "@babylonjs/core/Lights/spotLight.js";
-import type { RenderTargetTexture } from "@babylonjs/core/Materials/Textures/renderTargetTexture.js";
 import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator.js";
 import { MaterialPluginBase } from "@babylonjs/core/Materials/materialPluginBase.js";
 import type { Material } from "@babylonjs/core/Materials/material.js";
@@ -45,8 +45,7 @@ const DAMP_REACH = Object.freeze({ x: 3.8, z: 2.7 });
 /**
  * A torch's shadowing spot light, set by eye: `lift` m above its light, aimed out along its facing
  * and `down`, its cone `cone` rad wide and falling off by `exponent`, reaching `range` m, its
- * shadow drawn from `near` to `far` m, once in `every` frames: of what throws one, only a door moves. A fire on the floor has a
- * light in its place that falls all round.
+ * shadow drawn from `near` to `far` m. A fire on the floor has a light in its place that falls all round.
  */
 const TORCH_SHADOW = Object.freeze({
   lift: .1,
@@ -56,7 +55,6 @@ const TORCH_SHADOW = Object.freeze({
   range: 12,
   near: .1,
   far: 18,
-  every: 8,
 });
 /** The shade at the foot of a fire that stands on a ledge, m, and how much wider than what stands on the floor its own is and how
  * dark, set by eye. */
@@ -289,12 +287,23 @@ export function cryptLook(plan: CryptRoomPlan): ChamberLook {
 /** The torches whose lights cast shadows: the ones nearest what the camera looks at, so the budget holds as a level grows. */
 const SHADOWING_TORCHES = 2;
 
+/** A ball about a standing body, by which a shadow map tells whether it can see one: how high its middle is and how far it reaches, m. */
+const BODY_BALL = Object.freeze({ height: .9, reach: 1.3 });
+
+/** A body that throws a shadow: its meshes, and where it stands. */
+interface Caster {
+  readonly meshes: readonly AbstractMesh[];
+  feet(): Point;
+}
+
 /** What the reference look dresses: the level drawn, at a quality, seen from `azimuth`, in `look`. */
 interface ReferenceSetting {
   readonly level: DungeonWorld;
   readonly quality: ReferenceQuality;
   readonly azimuth: number;
   readonly look: ChamberLook;
+  /** The bodies in it now. */
+  readonly bodies: () => readonly Caster[];
 }
 
 /** The reference look on a level (`dressReference`). */
@@ -303,11 +312,14 @@ export interface ReferenceDressing {
   setAzimuth(next: number): void;
   /** Shows or hides the torch fittings. */
   setEnabled(enabled: boolean): void;
+  /** Has each shadowing light burn as its torch does: `strength` says how strongly, as a share, by the torch's place in the list. */
+  burn(strength: (torch: number) => number): void;
   dispose(): void;
 }
 
 /** Visual-only owner: all solid props have already been built by the level (`buildDungeonWorld`). */
-export async function dressReference(scene: Scene, { level, quality, azimuth, look }: ReferenceSetting): Promise<ReferenceDressing> {
+export async function dressReference(scene: Scene, setting: ReferenceSetting): Promise<ReferenceDressing> {
+  const { level, quality, azimuth, look, bodies } = setting;
   const art = await loadArtAssets();
   const container=await sceneModel(art.model(look.model),scene);
   container.addAllToScene();
@@ -474,10 +486,41 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
     Object.assign(toward, cameraToward(next));
     showFittings();
   };
+  // What throws a shadow beside the bodies: not the ground, and not a flame.
+  const moving=new Set(bodies().flatMap(({meshes})=>meshes));
+  const still=scene.meshes.filter(mesh=>mesh instanceof Mesh && mesh.getTotalVertices() && mesh.isEnabled() && mesh.isVisible
+    && !moving.has(mesh) && !/^reference\.(floor|earth|moss)$|flame|-shade/.test(mesh.name));
+  const burning={begun:false};
+  /**
+   * What `light` draws on side `face` of its map: whatever it reaches that this side can see, each thing taken as a ball about it.
+   * Until the fires burn it is everything, to have the shaders made.
+   */
+  const casting=(light: PointLight | SpotLight, face: number): AbstractMesh[]=>{
+    if (!burning.begun) return [...still,...bodies().flatMap(({meshes})=>meshes)];
+    const forward=light.getShadowDirection(face);
+    const seen=(middle: Vector3, reach: number)=>{
+      const away=middle.subtract(light.position);
+      if (away.length() > light.range+reach) return false;
+      if (light instanceof SpotLight) return true;
+      // A side looks along an axis and sees as far to each side as ahead.
+      const ahead=Vector3.Dot(away,forward);
+      const aside=away.subtractInPlace(forward.scale(ahead));
+      return Math.max(Math.abs(aside.x),Math.abs(aside.y),Math.abs(aside.z))-ahead < reach*Math.SQRT2;
+    };
+    return [
+      ...still.filter(mesh=>{
+        const {centerWorld,radiusWorld}=mesh.getBoundingInfo().boundingSphere;
+        return seen(centerWorld,radiusWorld);
+      }),
+      ...bodies().flatMap(body=>{
+        const {x,z}=body.feet();
+        return seen(new Vector3(x,BODY_BALL.height,z),BODY_BALL.reach) ? body.meshes : [];
+      }),
+    ];
+  };
   /** A light that casts shadows, and the torch it is at. */
   interface Lamp {
     readonly light: PointLight | SpotLight;
-    readonly map: RenderTargetTexture;
     at: TorchPlacement | null;
   }
   const lampOf=(round: boolean, i: number): Lamp=>{
@@ -488,25 +531,24 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
     light.range=TORCH_SHADOW.range;
     light.shadowMinZ=TORCH_SHADOW.near;
     light.shadowMaxZ=TORCH_SHADOW.far;
-    const shadow=new ShadowGenerator(shadowMapSize(quality),light);
+    const shadow=new ShadowGenerator(shadowMapSize(quality)/(light instanceof PointLight ? 2 : 1),light);
     shadow.usePercentageCloserFiltering=true;
     shadow.bias=.001;
     shadow.normalBias=.018;
     const map=shadow.getShadowMap()!;
-    map.refreshRate=TORCH_SHADOW.every;
-    // The ground throws no shadow, and neither does a flame.
-    for(const mesh of scene.meshes)if(mesh instanceof Mesh && mesh.getTotalVertices() && mesh.isEnabled() && mesh.isVisible
-      && !/^reference\.(floor|earth|moss)$|flame|-shade/.test(mesh.name))shadow.addShadowCaster(mesh);
+    map.renderList=still;
+    map.getCustomRenderList=(face)=>casting(light,face);
+    // The stone is dark and takes a light this strong. A body is several times as bright and takes only the fire's own.
+    light.includedOnlyMeshes=level.surfaces;
     shadows.push(shadow);
-    return {light,map,at:null};
+    return {light,at:null};
   };
   const moveTo=(lamp: Lamp, torch: TorchPlacement)=>{
-    const {light,map}=lamp;
+    const {light}=lamp;
     lamp.at=torch;
     light.position=new Vector3(torch.light.x,torch.light.y+TORCH_SHADOW.lift,torch.light.z);
     if (light instanceof SpotLight) light.direction=new Vector3(torch.facing.x,TORCH_SHADOW.down,torch.facing.z).normalize();
     light.diffuse=fireColour(torch,CRYPT_LIGHT);
-    map.resetRefreshCounter();
   };
   // The lamps go from torch to torch with the room that is viewed, and none is ever put out or lit: a stone's shader is made for the
   // kind of light in each place, in the order they were lit, and the stone goes undrawn while it is made again.
@@ -536,6 +578,10 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
     setEnabled(enabled: boolean) {
       view.enabled = enabled;
       showFittings();
+    },
+    burn(strength) {
+      burning.begun=true;
+      for (const {lamps} of groups) for (const {light: lamp,at} of lamps) if (at) lamp.intensity=look.fire*strength(torches.indexOf(at));
     },
     dispose() {
       scene.onBeforeRenderObservable.remove(observer);

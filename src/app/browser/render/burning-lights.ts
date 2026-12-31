@@ -8,6 +8,7 @@ import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import "@babylonjs/core/Lights/Clustered/clusteredLightingSceneComponent.js";
 import { flames, type FlameSize } from "./fire.ts";
+import { flameFalloff } from "./flame-falloff.ts";
 import { orthographicLightProxy } from "./light-proxy.ts";
 
 /** One fire: the middle of its flame and where its light stands, m, and its light's colour and steady strength. */
@@ -24,7 +25,7 @@ export interface Fire {
 
 /** How fires burn, set by eye. */
 export interface Burning {
-  /** How far a light swings about its steady strength, either way, and how fast, rad/s. */
+  /** How far a light swings about its steady strength, either way, as a share of it, and how fast, rad/s. */
   readonly flicker: number;
   readonly rate: number;
   /** The contribution at which a light's range is drawn (`lightRange`). */
@@ -85,11 +86,13 @@ export class BurningLights {
   private readonly lights: readonly PointLight[];
   private readonly container: ClusteredLightContainer | null;
   private lit = true;
+  private time = 0;
 
   constructor(scene: Scene, name: string, fires: readonly Fire[], burning: Burning) {
     this.fires = fires;
     this.burning = burning;
     this.look = flames(scene);
+    flameFalloff();
     fadeAtRange(scene);
     this.flames = fires.map((fire, i) => {
       const flame = this.look.create(`${name}.flame.${i}`, fire.flame, fire.size);
@@ -101,7 +104,7 @@ export class BurningLights {
       light.diffuse = fire.colour;
       light.specular = fire.colour;
       light.intensity = fire.intensity;
-      light.range = lightRange(fire.intensity + burning.flicker, burning.cutoff);
+      light.range = lightRange(fire.intensity * (1 + burning.flicker), burning.cutoff);
       return light;
     });
     // The container takes its lights out of `scene.lights`, and its own switch is the only one it reads: a member
@@ -114,11 +117,15 @@ export class BurningLights {
 
   /** Burns the fires the `seconds` a frame took: the flames move on and each light flickers. A page that is paused does not call it. */
   burn(seconds: number): void {
+    this.time = this.look.burn(seconds);
+    this.lights.forEach((light, i) => { light.intensity = this.fires[i]!.intensity * this.strength(i); });
+  }
+
+  /** How strongly fire `i` burns now, as a share of its steady strength: a slow swell with a quicker, smaller one on it. */
+  strength(i: number): number {
     const { flicker, rate } = this.burning;
-    const time = this.look.burn(seconds);
-    this.lights.forEach((light, i) => {
-      light.intensity = this.fires[i]!.intensity + Math.sin(time * rate + i * FLICKER_STAGGER) * flicker;
-    });
+    const at = this.time * rate + i * FLICKER_STAGGER;
+    return 1 + flicker * (.65 * Math.sin(at) + .35 * Math.sin(at * 2.7 + 1));
   }
 
   /** Lights the scene by the fires, or not. Plain lights wait for the next `keepNearest`. */

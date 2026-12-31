@@ -24,14 +24,14 @@ const DUNGEON_LOOK = Object.freeze({
   /** The ground's colour under the ambient fill. */
   ambient: Object.freeze({ ground: "#1a1614" }),
   /** Carried at `height`, `behind` metres from the hero toward the camera, so the faces the camera sees are lit.
-   * A PBR point light falls off by inverse square, so it stands close and bright. */
+   * A light falls off by the square of its distance (`flameFalloff`), so it stands close. */
   lantern: Object.freeze({ height: 2.6, behind: 0.8 }),
   /** The flame volume's centre stands above its anchor so the iron basket shows beneath the fire. */
   flameLift: .20,
   /** Contact shadow at the foot of walls and bodies, sized for a camera that stands 30 m off. */
   ssao: Object.freeze({ ratio: 0.5, radius: 0.35, totalStrength: 1.1, samples: 8 }),
   /** How a torch burns. The cutoff, the lantern's too, is a sixth of a generated level's ambient: 14.8 m for a torch. */
-  burning: Object.freeze({ flicker: 0.6, rate: 8, cutoff: 0.03 }),
+  burning: Object.freeze({ flicker: 0.1, rate: 8, cutoff: 0.03 }),
 });
 
 export interface LookSwitches {
@@ -89,6 +89,8 @@ export interface DungeonLighting {
    * flames move on and each light flickers. A page that is paused does not call it, so they stand still.
    */
   burn(seconds: number): void;
+  /** How strongly torch `i` burns now, as a share of its steady strength. */
+  strength(i: number): number;
   dispose(): void;
 }
 
@@ -203,6 +205,7 @@ export function lightDungeon(scene: Scene, camera: FreeCamera, { map, torches, a
       if (isTactical(scene)) return;
       fires.burn(seconds);
     },
+    strength: (i) => fires.strength(i),
     dispose() {
       fires.dispose();
       ao?.dispose(true);

@@ -19,8 +19,8 @@ export const DRESSING = Object.freeze({
   /** The flame's centre height, and how far proud of the wall face it stands. A flame is translucent light and owns
    * no body, so it may hang over the floor. */
   torchHeight: 2.05, torchProud: 0.12,
-  /** How far off the wall face the torch's light stands. A light at the flame would sit 0.12 m from the stone, and an
-   * inverse-square light that close burns a hot spot into the wall; this one lights the floor the flame looks at. */
+  /** How far off the wall face the torch's light stands. A light at the flame would sit 0.12 m from the stone and
+   * graze it; this one lights the wall about the flame and the floor it looks at. */
   torchLightProud: 0.4,
   /** Flat markings: a whole number of them in each room, drawn between these, and a chance for each corridor cell. */
   decalsPerRoom: Object.freeze([7, 12] as const), corridorDecalsPerCell: 0.06,

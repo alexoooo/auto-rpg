@@ -491,6 +491,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
         quality: page.selectedQuality,
         azimuth,
         look: cryptPlan ? cryptLook(cryptPlan) : REFERENCE_LOOK,
+        bodies: () => run.actors,
       });
       stillShown();
       // The lantern shows who fights; the fires alone light the stone.
@@ -933,7 +934,11 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       run.play(!page.paused && playing());
       meter.world(run.received(), !page.paused && playing() ? run.speed : 0);
       if (!page.paused && playing()) {
-        if (view.view === "world") page.lighting?.burn(seconds);
+        const { lighting, referenceLook } = page;
+        if (lighting && view.view === "world") {
+          lighting.burn(seconds);
+          referenceLook?.burn(lighting.strength);
+        }
       }
       run.pose(run.between(performance.now()));
       // The steps may have ended the run.
