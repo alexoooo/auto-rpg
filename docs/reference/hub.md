@@ -10,6 +10,24 @@
 names another, by configuration, by entrant or by the record's id, and draws no other as an opponent; `scripts/fingerprint.mjs` plays
 that file's `cases` where `--only` names none. A walk is measured with what those fighters hold and nothing else. It is the owner's to change, and is read afresh each time. The Crypt keeps its own foes.
 
+## What holds a skill back
+
+`POST /tasks { by, workflow: "skill", body, variation, cell, hours, requirements }` opens a task. `requirements` is what was asked for, in the words of
+whoever asked, a sentence each; more are added by `POST /tasks/<id>/required { by, requirements }`, and none is taken off.
+
+The look's question is yes or no: would whoever asked for this know it as what they asked for? `POST /tasks/<id>/verdict { by, looks, fails, besides, motion, note }`:
+a no names in `fails` which requirements are not there, word for word, and is refused without one; any other fault goes in `besides` and holds nothing back.
+The owner may overrule either answer on the page. Without a yes on the skill's code and settings as they stand
+(`unseen`, `hub/recipe.mjs`) the hub refuses:
+
+- any fight with it: first runs, moments, drills of kept fights, bouts, the Crypt, a fix's check;
+- its prices and every run of its task;
+- a requirement marked met: `POST /tasks/<id>/met { by, requirement, evidence, note }`, `evidence` pictures or videos taken in the game;
+- closing it done, which also needs each requirement marked met. Closed otherwise it is not met, what is missing said first.
+
+The hub cannot tell whether the words are those of whoever asked, or whether the pictures show what is said of them. The yes covers the skill's own
+code and settings: a change to the body or the physics does not ask for it again.
+
 ## A skill in whole games
 
 A skill is judged on the next seconds of kept fights, minutes of work, and nothing longer is played by itself. Where those cannot tell, or
@@ -123,7 +141,8 @@ each of `settings` (`{ name, variation?, tuning? }`, the variation as `skill/var
 the first, start by start. He throws only where the strike says it is ready, so starts are drawn until each has `throws` that the first threw from too. `foe` is `struck`, a Warrior standing, or `none`: he is seen and nothing meets him, so
 only the motion is read. The log, under `.tmp/throws/`, says how far the hips and the chest turn, how high the hand winds, how fast
 and how square the edge goes, who fell, and what the blade met and took. Beside it are each throw's figures (`.json`) and strips of
-the first standing and the first walking throw, from the side and from ahead. A motion is worked out on it by `tuning` before it is anyone's variation.
+the first standing and the first walking throw, from the side and from ahead. A motion being worked out, a variation
+that has not landed or a `tuning` over one that has, is thrown only with its skill task open and its look judged, yes or no.
 
 ## What an opponent costs
 

@@ -307,7 +307,7 @@ async function main() {
   /** At most `most` of `from`, spread evenly over it. */
   const spread = (from, most) => { const length = Math.min(from.length, most); return Array.from({ length }, (_, k) => from[Math.floor(k * from.length / length)]); };
   const trials = spread(all, count);
-  const hz = flag("hz", null) === null ? undefined : Number(flag("hz")), code = lookCode(variation, tuning, hz, beside), dir = flag("dir", null) === null ? lookDir(body, variation, code) : resolve(flag("dir"));
+  const hz = flag("hz", null) === null ? undefined : Number(flag("hz")), code = lookCode(variation, { tuning, hz, beside }), dir = flag("dir", null) === null ? lookDir(body, variation, code) : resolve(flag("dir"));
   mkdirSync(dir, { recursive: true });
   const pool = trialPool(Math.min(defaultLanes(), trials.length));
   let played;

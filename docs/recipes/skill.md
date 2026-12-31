@@ -6,6 +6,9 @@ the requests the hub takes in [the hub](../reference/hub.md).
 
 ## The procedure
 
+**What was asked for comes first.** A task opens with its requirements, in the words of whoever asked, and is done only when each is shown
+met in the game. Where a plan conflicts with them, stop and say so before going on. What is not met is the first line of every report.
+
 1. **Author** the movement. 2. **Look** at it. 3. **Make it work some of the time**, by hand.
 4. **Tune** only its timings and gains. 5. **Install and confirm** it.
 
@@ -37,9 +40,16 @@ decides what to keep.
 - `npm run look -- <body> <skill/variation>`, run by the hub, plays it on its drill and draws strips
   at each change of stage, each moment from the side and under it from above. Someone who did not make the change reads them against how a person does
   the motion.
-- **A look names what departs from how a person does it.** Each fault is mended, or shown by a measurement to cost nothing and written
-  down, so that no later look raises it again. It comes first because it is cheap: a plain fault is mended before fights are paid for.
-- **A look holds back no fight and nothing that helps, but a skill is not finished while a fault is open**, or while it does far less in
+- **A look names what departs from what was asked for.** Each such fault is mended before fights are paid for.
+- **Nothing plays it in a fight or prices it before a look says yes**: someone who did not make it, given its strips and the requirements word
+  for word, says that it looks like what was asked for. The yes is for the skill's code and settings exactly as they stand; a change to them is looked at again.
+  Fights say whether a skill wins, never whether it is the skill that was asked for.
+- **A no is about what was asked for, and nothing else.** It names the requirement that is not there. Any other fault, such as a stance that is as bad
+  without the skill, is written beside it, holds nothing back and is mended as work of its own.
+- **On a no it is mended on its drill** and, a strike, on its throws (`POST /throws`), which wait on a verdict and not on a yes.
+- **Strips do not show everything.** What they cannot, such as a strike that follows a moving foe, is shown by pictures or a video taken in the
+  game (`POST /tasks/<id>/met`), which whoever asked can judge in seconds. A changed motion is shown again.
+- **A skill is not finished while what was asked for is not there**, or while it does far less in
   fights than its motion could and nobody knows why. Better than not having it is a low bar: a weak skill passes it.
 - **A change is looked at beside what it changed**, neither named as the newer. A fault mended in a motion that is still bad leaves it bad,
   and still better: whether the motion is good is another question.
@@ -72,7 +82,7 @@ decides what to keep.
 
 ### 5. Install and confirm
 
-- **Its runs are the hub's** (`INSTALL`, `hub/recipe.mjs`), and the task closes once each has run
+- **Its runs are the hub's** (`INSTALL`, `hub/recipe.mjs`), and the task closes done once its look says yes, each requirement is shown met, each run has run
   and its finish is met: its fighters, holding the skill, win more than the same fighters without it
   against the same opponents.
 - **Its record and its predictor are installed in one change**, since the game prices a skill by its

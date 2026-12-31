@@ -620,6 +620,11 @@ export interface SkillTask {
    * were set (`Accompanying`): balance's walk.
    */
   readonly with?: readonly string[];
+  /**
+   * What whoever asked for the skill asked of it, in their own words, one sentence each (`Required`
+   * adds to them); a task opened before they were asked for has none.
+   */
+  readonly requirements?: readonly string[];
   /** Who asked its bar or fall limit and on whose word, in their words. */
   readonly note?: string;
   /**
@@ -874,8 +879,8 @@ export const FIGHT_HORIZON = 6;
  * panel (`hub/fights.mjs`), each opponent's own states, gap, error and bank (`opponents`); one read
  * before, of its body's Warrior's mirror bank alone (`bank`). A change is judged on it (`judge`), and a skill is trialled and
  * installed only once it shows the skill helps (`notWinning`, `hub/recipe.mjs`). One that `waits`
- * was not read: the skill's motion was not yet ready to tune, why said, and its fights are read
- * once it is (`readFights`, `hub/skill.mjs`).
+ * was not read: no one has yet said that the skill's motion looks like it, or it was not ready to tune, why said, and its
+ * fights are read once it is (`readFights`, `hub/skill.mjs`).
  */
 export type FightReading = FightRead | { readonly failed: string } | { readonly waits: string };
 
@@ -939,7 +944,7 @@ export interface Verdict {
   readonly looks: boolean;
   /**
    * Whether, however rough, it is recognisably the motion (a run, a walk, a punch), where it does not
-   * look like it: the bar its search and its learned actor wait on (the skill recipe's step 3).
+   * look like it: the bar its search and its learned actor wait on (the skill recipe's step 3), and no other.
    */
   readonly motion?: boolean;
   /**
@@ -948,6 +953,10 @@ export interface Verdict {
    */
   readonly pair?: readonly string[];
   readonly better?: string | null;
+  /** Of a no, which of the requirements of its task the motion fails, word for word: a no is of what was asked for and nothing else. */
+  readonly fails?: readonly string[];
+  /** What else its looker saw wrong, which no requirement asks for: it holds nothing back. */
+  readonly besides?: string;
   readonly note: string;
   readonly reverted?: string;
   readonly candidate?: true;
@@ -1054,6 +1063,8 @@ export interface Probed {
   };
   readonly look?: string;
   readonly count?: Count;
+  /** Its fight reading, where it was probed to its fights. */
+  readonly fights?: FightReading;
   /** How each level of its drill moved from the baseline's it was probed on, trial by trial (`Measured.drill`). */
   readonly drill?: readonly Said[];
   readonly failed?: string;
@@ -1261,8 +1272,35 @@ export interface Ended {
     readonly score?: PairedChange;
     readonly repeats?: PairedChange;
   };
+  /** A close not met: what was asked of it and not shown met (`unmetRequirements`, `hub/recipe.mjs`). */
+  readonly unmet?: readonly string[];
   /** A close not met: why it ends there, said by whoever closed it. */
   readonly note?: string;
+}
+
+/** What was asked of a task's skill since it was opened, in the words of whoever asked, one sentence each. */
+interface Required {
+  readonly type: "required";
+  readonly at: string;
+  readonly by: string;
+  readonly task: string;
+  readonly requirements: readonly string[];
+}
+
+/**
+ * One of a task's requirements shown met: by pictures taken in the game (`evidence`, kept beside the look), of the motion its
+ * `look` is of and of no other, so a change to the motion asks for it again.
+ */
+export interface Met {
+  readonly type: "met";
+  readonly at: string;
+  readonly by: string;
+  readonly task: string;
+  readonly requirement: string;
+  readonly look: string;
+  readonly evidence: readonly string[];
+  /** What the pictures show of it. */
+  readonly note: string;
 }
 
 /**
@@ -1295,6 +1333,8 @@ export type SkillEvent =
   | Probed
   | Ran
   | Ended
+  | Required
+  | Met
   | Reported;
 /**
  * A fighter said not to fight back, by the one whose word draws a panel: on no panel drawn after
