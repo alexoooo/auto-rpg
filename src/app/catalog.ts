@@ -26,9 +26,10 @@ export { FIGHT_ENTRY, type EntryRule, type Offered } from "../minds/catalog/cata
 /**
  * **The Mind each body plays unless its fight or run says otherwise**, as its entry gives it (`BODY_MODELS`), by preset id
  * (`MINDS`): `mind`, and in `minds` another with a loadout it names (`loadoutKey`). Every body shares `option-standard`, with
- * nothing chosen for one situation, but two. The empty-handed man plays the Mind that rated highest on the hub
- * (`option-tuned`). The rat plays what was read for it (`option-aggressive`): it values the Warrior's life five times its own
- * and a blow sooner more than one later, so it goes back in to bite him where the shared Mind waits at the edge of his reach.
+ * nothing chosen for one situation, but three. The armed Warrior leaves his jog to orders (`option-walking`). The empty-handed man
+ * plays the Mind that rated highest on the hub (`option-tuned`). The rat plays what was read for it (`option-aggressive`): it
+ * values the Warrior's life five times its own and a blow sooner more than one later, so it goes back in to bite him where the
+ * shared Mind waits at the edge of his reach.
  */
 const PLAYED: Readonly<Record<BodyModel, { readonly mind: string; readonly minds?: Readonly<Record<string, string>> }>> = characters.bodies;
 

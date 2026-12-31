@@ -66,18 +66,12 @@ interface Round {
   readonly envelopes: (colliders: readonly Envelope[]) => readonly Envelope[];
   /** Whether a way may turn at a corner inside another envelope: of many that overlap, those outside them all are enough. */
   readonly inside: boolean;
-  /** Whether a way costs the turn onto it from the way the body walks already (`WayRules.begins`). */
-  readonly turns: boolean;
 }
 
-/**
- * **What a way past a body lying goes round** (`groundRoute`): one box round all of it, alone or with the turn onto a way
- * counted, or a box round each of its limbs.
- */
+/** **What a way past a body lying goes round** (`groundRoute`): one box round all of it, or a box round each of its limbs. */
 export const ROUNDS = {
-  body: { label: "All of it", envelopes: (colliders) => [around(colliders)], inside: true, turns: false },
-  steady: { label: "All of it, a turn off its way counted", envelopes: (colliders) => [around(colliders)], inside: true, turns: true },
-  limbs: { label: "Each limb", envelopes: (colliders) => colliders, inside: false, turns: false },
+  body: { label: "All of it", envelopes: (colliders) => [around(colliders)], inside: true },
+  limbs: { label: "Each limb", envelopes: (colliders) => colliders, inside: false },
 } as const satisfies Readonly<Record<string, Round>>;
 
 /** What a way goes round, by name (`ROUNDS`). */

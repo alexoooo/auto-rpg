@@ -7,13 +7,13 @@ import type { MemberPost, MemberSense, SensedBody, TeamLevel } from "./senses.ts
 
 /**
  * **What a member is to accomplish**, and the word or two that says so to a person (`task`): fight
- * foes, go somewhere past any foe, walking where `walk` says so, hold a place, facing the direction `face` there where it is not
- * null, or go after a teammate. Which of its foes it fights, and how, is its Mind's: nothing here can name a skill, a limb, a
- * stance or the way it faces a foe.
+ * foes, go somewhere past any foe, walking where `walk` says so and on through it where `through` does, hold a place, facing the
+ * direction `face` there where it is not null, or go after a teammate. Which of its foes it fights, and how, is its Mind's: nothing
+ * here can name a skill, a limb, a stance or the way it faces a foe.
  */
 export type Objective = { readonly task: string } & (
   | { readonly kind: "fight"; readonly foes: readonly string[] }
-  | { readonly kind: "go"; readonly to: GroundPoint; readonly walk?: true }
+  | { readonly kind: "go"; readonly to: GroundPoint; readonly walk?: true; readonly through?: boolean }
   | { readonly kind: "hold"; readonly at: GroundPoint; readonly face: GroundPoint | null }
   | { readonly kind: "follow"; readonly member: string });
 

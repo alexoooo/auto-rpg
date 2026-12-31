@@ -45,6 +45,7 @@ Each is every body's only code or his default. Times are with the change less wi
 | `balance/quickening`: from a stand he speeds up at once whichever way he is asked | 16.2 s sooner, surely | .08 fewer | +2 |
 | `homes` .2: a kick's foot steps back to where it stood, not down on the body it kicked; 288 starts | 1.6 s sooner | .37 fewer, surely | +1 |
 | `rests` .07: a kick waits until he would come to rest near the line of his feet; 288 starts | 6.1 s sooner | .29 fewer, surely | +2 |
+| His way past the fallen counts the turn onto it ([travel](travel.md#the-way-past-the-fallen)); 288 starts each | 2.3 s sooner | .08 fewer | −1 |
 
 - **`walk/upright` is out again**: in for a day, no gain shown in the Crypt (4.8 s later, 8.7 sooner to 18.4 later), and 41% of 384 bouts won against himself without it. Deleted since.
 - **He falls more against himself with each of the last two**: .33 a bout for .23 with `balance/stepsround`, then .43 and .40 for .30 with `balance/halting`, for about as many wins (.48 for .52 ± .05).
@@ -61,11 +62,12 @@ Of about 100 s: walking to a kick 32 to 37, kicking 17, walking out 11, down 10,
 - **A slow run is one of many kicks.** On the quick start a run's time goes with its kicks (.75 over 504 runs): the fastest quarter clear in 42 s with 3.6 kicks and .2 falls, the slowest in 132 s with 17 and 2.2.
   The way out takes 7 s in the first and 14 in the last. No setting of his search moved it (below).
   Of 2204 kicks 40 in 100 take under .02 of a life, the middle one .036, one in ten over .36; harm goes with the square of the foot's speed.
-- **A run or a jog gains nothing on the way out.** `run/jogging` falls no more than his walk now, told new ways (.25 a minute for 8.55 before): it slows sooner for corners, turns them as his walk does, and brakes along the way it goes before it
-  turns. But the way out is 5.5 m with a bend or two, where it is slower than walking (7.3 s for 6.5 alone); in the Crypt, before it braked first, he was out in 7.3 s for 7.8 and fell on 10 of 68 ways
-  for 3 (`fix-my8er11k`, dropped). Braking first he falls no more there, 6 of 71 ways for 6 of 70, and is out in 7.4 s for 6.8: the Crypt and 192 bouts level (`fix-my8j2l76`, dropped). His chest forward and his legs planned on no push in flight, he is out in 7.2 s for 7.9 (± .5 and .9), 3 falls on the way for 8, and
-  clears in 75.4 s for 73.5 (8 sooner to 12 later) over 144; in 192 bouts he never jogs, his foe too near (`fix-my9o0297`, dropped as level). Only its straight ways would gain, .2 s a run together. It stays a setting, for places with ways of 6 m and more; there his Mind has first to price how a run comes up
-  to speed. `walk-to`'s `picks: first` keeps a run out of his moves among foes.
+- **He jogs out, by default** (`run/jogging`, with `walk-to`'s `picks: first` keeping it out of his moves among foes): .36 s sooner out than walking (± .29, the middle one .51; 7.45 s for 8.00 over all) on 288 new
+  starts each played both ways, 203 of them the same to the last kill (`fix-myanc2kx`). Falls .51 a run for .51 (± .06), 12 on those ways out for 8, won 283 for 285, cleared 1.6 s sooner (± 2.0).
+  **It was refused once** (`fix-myakjezw`: falls .71 a run for .51), each side on 144 starts of its own: the jog's 144 then walked fell .65, so most of that was the draw of starts, and he was out
+  .32 s sooner (± .34). What a change does to the way out is read on the same starts both ways: a set listing each start twice, side by side, plays it so.
+  Before it stopped hard and took its corners gently it gained nothing (`fix-my8er11k`, `fix-my8j2l76`, `fix-my9o0297`).
+  **What is left there**: some 2.2 s pass from the last kill until he steadily goes 1 m/s, jogging or walking, .5 of them before he is told to go. He falls jogging where he goes .8 to 1.6 m/s and is thrown 60 to 100 degrees off his facing.
   **Instead, a quicker start** (`balance/quickening`), **his default since 29 December** (`fix-my8hmxx8`): he clears 16 s sooner (8 to 25) over two sets of 144, 20 and then 12, and falls about as often. The gain is among his foes, where most of his
   walks are starts; the way out is no quicker, 7 s. A quick start felled him where he still went across or against the new way, and from a stand it is safe any way: .33 m in his first
   second for .21.
@@ -123,12 +125,12 @@ body, tried again and again, is most of the falls over 15 s; the foot of a kick 
 | The kick placed and priced by what its part is worth (`swings`), or sent where a punch would go (`telling`) | the same parts met |
 | The kick forecast further out, aimed again as it drives (`reaims`), driven past .36 m, sent .8 rad aside | nothing, or later |
 | The kick driven in .11 s for .14 | .34 falls fewer on 192 starts at a lying skeleton, then .04 more on 384; 5.3 s sooner in 144 crypts (17.4 sooner to 6.9 later); 189 of 384 bouts. In .08 s, 4.9 s later at the skeleton |
-| The kick driven .44 m past its target for .32; folded .24 s for .18; begun sooner (`settled` 0, `facing` .7, `admitSpeed` 1): 384 starts at a lying skeleton | he hardly kicks; nothing; .5 falls more, 5.6 s later |
+| The kick driven .44 m past its target for .32; folded .24 s for .18; begun sooner (`settled` 0, `facing` .7, `admitSpeed` 1): 384 starts at a lying skeleton | he hardly kicks; nothing, and in 144 crypts .8 s sooner (6.8 sooner to 5.1 later), folded .21 s 1.4 later, falls .49 for .44 with each; .5 falls more, 5.6 s later |
 | The kick's weight ahead, 3 or 4 cm inside, following the foot (`follows`), `settled` 0 | nothing; past 2 cm inside surely worse |
 | A kick begun further off square, or while moving faster | 6.2 and 7.3 s later |
 | `balance/striding`, deleted since; a pace that climbs faster, before `starting` | 3.6 s later; under its noise |
 | The way up: another side chosen, no flatten, turned off the back sooner or later, Rock up for Knee spring | not sooner, or slower |
-| `run/sprint` or `run/jogging` beside his walk; his rolls, deleted since | won fewer; no more |
+| `run/sprint` or `run/jogging` beside his walk among his foes; his rolls, deleted since | won fewer; no more |
 | Land and Regain, deleted since: 144 starts | won .958 for .958, 89.6 s for 89.7, 1.19 falls a run for 1.15 |
 | A kick only at a foe that stands (`foe: standing`), 144 starts | won .139 for .958: he hardly fought, .06 kicks a run for 11.3; why is not found, so it says nothing of waiting |
 | `chooser.keeps` 1.5 for .5, 432 starts | 13.9 and 5.2 s sooner, then 6.2 later: 4.3 sooner (11 sooner to 2.5 later); 379 of 768 bouts against himself |

@@ -1,19 +1,26 @@
 import { SUPPORT_REFERENCE } from "../../../control/support-reference.ts";
 import { MOTOR_BALANCE } from "../../../control/motor-part.ts";
 import { deepFreeze } from "../../../core/state.ts";
-import { technique } from "../shared/bilateral.ts";
+import type { Varied } from "../../framework/variations.ts";
+import { techniquePart } from "../shared/bilateral.ts";
 import { ONE_SIDE } from "../shared/modes.ts";
 import { RISE_ICON } from "../shared/technique.ts";
 import { kipUp } from "./kip-up/kip-up.ts";
 
+interface KipUpConfig extends Varied {
+  readonly kind: "kip-up";
+}
+
 declare module "../shared/technique.ts" {
   interface TechniqueConfigs {
-    readonly "kip-up": { readonly kind: "kip-up" };
+    readonly "kip-up": KipUpConfig;
   }
 }
 
 /** Free the legs and push through the hands into a spring from the knees. */
-export const KIP_UP = technique("kip-up", {
+export const KIP_UP = techniquePart<KipUpConfig>({
+  defaults: { kind: "kip-up" },
+  keys: { kind: true, variation: true },
   asSkill: { group: "Stand-up", ends: ["standing"] },
   label: "Knee spring",
   icon: RISE_ICON,

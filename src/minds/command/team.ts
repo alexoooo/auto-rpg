@@ -92,7 +92,7 @@ export function createTeam(level: TeamLevel, commander: Commander | null): Team 
         return ahead ? { move: throughDoors(door, member, follow(ahead.id), senses, level), face: null } : STAND_ORDERS;
       }
       case "go": {
-        const move = throughDoors(door, member, placeMovement(objective.to, ARRIVAL.point), senses, level);
+        const move = throughDoors(door, member, placeMovement(objective.to, ARRIVAL.point, objective.through), senses, level);
         return { move, face: null, firm: true, ...objective.walk && { walk: true } };
       }
       default: {

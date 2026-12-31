@@ -107,10 +107,12 @@ export interface Locomotion extends Skill {
   readonly heading: number;
   /**
    * How it stops, by the stretches of its speeds, slowest first (`GaitStop`): what the movement
-   * pipeline brakes by before a place and a corner (`travelSpeed`, `src/skills/locomotion/shared/travel.ts`);
+   * pipeline brakes by before a place (`travelSpeed`, `src/skills/locomotion/shared/travel.ts`);
    * none for legs that do not walk, which the speed rule takes nowhere.
    */
   readonly stops: readonly GaitStop[];
+  /** How it slows for a corner of its way, which it goes on from, by the same stretches: for most gaits as it stops (`stops`). */
+  readonly slows: readonly GaitStop[];
   /**
    * Whether, asked to stand (a legs goal with no walk), it keeps the legs until the body is still,
    * whichever gait is wanted (`move`); none, it gives them up between steps as any gait does.
@@ -185,4 +187,4 @@ export interface GaitStop {
 }
 
 /** What the speed rule reads of the gait the body goes by: what it holds, how it stops (`GaitStop`), and whether it turns onto its way. */
-export type GaitLimits = Pick<Locomotion, "envelope" | "stops" | "turnsOnto">;
+export type GaitLimits = Pick<Locomotion, "envelope" | "stops" | "slows" | "turnsOnto">;

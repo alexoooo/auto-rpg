@@ -134,6 +134,11 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
     // With a forearm pinned under the chest, clear the other shoulder on the next attempt.
     if (state.ended === "failed" && g.lie === "front") state.side = state.side === "left" ? "right" : "left";
     else if (state.ended !== "stalled" && Math.abs(bank) > .36) state.side = bank > 0 ? "left" : "right";
+    // A turn would throw him flat off the hands and knees he already bears on.
+    if (g.position === "fours") {
+      enter("post");
+      return;
+    }
     // Off his back he turns over the ground beside him: to the side with more of it free.
     if (g.lie === "back") {
       const more = roomTo(view, "left") - roomTo(view, "right");

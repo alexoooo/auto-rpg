@@ -2,7 +2,7 @@
   "bodies": {
     "man": {
       "anatomy": "man", "hp": 6, "steadiness": 0, "character": "warrior",
-      "items": "empty,sword", "mind": "option-standard", "minds": { "empty,empty": "option-tuned" },
+      "items": "empty,sword", "mind": "option-walking", "minds": { "empty,empty": "option-tuned" },
       "art": "man", "tint": "#8c99a8", "wears": { "boots": true, "armour": true },
       "crypt": { "hero": true, "radius": 0.35 }
     },
@@ -43,6 +43,7 @@
         "lowered/lowered",
         "move/move",
         "walk/turning",
+        "run/jogging",
         "back-step/back-step",
         "balance/quickening",
         "flatten/flatten",

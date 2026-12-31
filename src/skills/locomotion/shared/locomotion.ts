@@ -441,7 +441,7 @@ export function locomotion(
     return { ...base, swing: placing.step };
   };
   return {
-    state, get envelope() { return envelopeNow(); }, supports: names, stops,
+    state, get envelope() { return envelopeNow(); }, supports: names, stops, slows: stops,
     get lower() { return CARRIAGES[state.carriage].lower; },
     get heading() { return state.heading; },
     get pace() { return state.pace; },

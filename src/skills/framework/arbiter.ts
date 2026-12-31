@@ -277,6 +277,7 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
       const was = limits[i]!;
       const one = of(i);
       same = envelopes[i] === (one?.envelope ?? null) && was.stops === (one?.stops ?? NO_STOPS)
+        && was.slows === (one?.slows ?? NO_STOPS)
         && was.turnsOnto === (one?.turnsOnto ?? false);
     }
     if (!same) {
@@ -286,6 +287,7 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
         return {
           envelope: envelope === envelopes[i] ? limits[i]!.envelope : envelope && structuredClone(envelope),
           stops: one?.stops ?? NO_STOPS,
+          slows: one?.slows ?? NO_STOPS,
           turnsOnto: one?.turnsOnto ?? false,
         };
       });
@@ -662,7 +664,7 @@ function legsGoal(
  */
 function navigated(navigation: Navigator | null, { sight, legs, envelope, requested, dt, available }: {
   readonly sight: NavigationSight;
-  readonly legs: Pick<Locomotion, "heading" | "envelope" | "stops" | "turnsOnto">;
+  readonly legs: Pick<Locomotion, "heading" | "envelope" | "stops" | "slows" | "turnsOnto">;
   readonly envelope: WalkEnvelope | null;
   readonly requested: Intent;
   readonly dt: number;

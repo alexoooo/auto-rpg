@@ -73,7 +73,7 @@ export function pawLegs(body: Body, gaits: Readonly<Partial<Record<PawGaitName, 
   const stops = Object.fromEntries(names.map(name =>
     [name, deepFreeze([{ below: Infinity, lag: 0, rates: [{ stopping: gaits[name]!.travel.stopping, past: 0 }] }])]));
   const limits: Readonly<Record<string, GaitLimits>> = Object.freeze(Object.fromEntries(names.map(name =>
-    [name, Object.freeze({ envelope: envelopes[name]!, stops: stops[name]!, turnsOnto: false })])));
+    [name, Object.freeze({ envelope: envelopes[name]!, stops: stops[name]!, slows: stops[name]!, turnsOnto: false })])));
   const state = {
     kind: names[0]!, reacquire: false, homeAt: 0, stable: 0, pace: 0,
     /** The support's count (`SupportGoal.sequence`): a gait changed or the footing sought afresh. */
@@ -205,6 +205,7 @@ export function pawLegs(body: Body, gaits: Readonly<Partial<Record<PawGaitName, 
     lower: 0,
     get heading() { return view.legs.facing; },
     get stops() { return stops[state.kind]!; },
+    get slows() { return stops[state.kind]!; },
     get pace() { return state.pace; },
     get placed() { return !state.reacquire && gaits[state.kind]!.state.phase === "settle"; },
     get gait() { return state.kind; },
