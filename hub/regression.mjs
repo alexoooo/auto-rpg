@@ -6,6 +6,7 @@ import { skillTasks } from "../src/app/hub/skill-task.ts";
 import { gapsOf } from "./bout.mjs";
 import { fighterId } from "./fighter.mjs";
 import { pairedMean, SCORE, untouchedOf } from "./finish.mjs";
+import { unseen } from "./recipe.mjs";
 import { repeatRows } from "./repeats.mjs";
 
 const matches = (e, r) => e.type === "lapses" && e.fighter === r.fighter && e.opponents.includes(r.against)
@@ -68,9 +69,8 @@ export function readRegression(store, played, repo, s) {
   const before = a.summary, code = played.codeKey();
   if (code === base.code || gameCommit() === gameCommit(base.commit)) reasons.push("Commit a change to the game");
   if (played.worktreeKey() !== code || repo.worktreeKey() !== repo.codeKey()) reasons.push("Uncommitted game or measurement changes");
-  const look = s.baseline?.look, verdict = s.facts.findLast(e => e.type === "verdict" && e.look === look);
-  if (s.pending || !look || s.baseline.code !== repo.codeKey() || !(verdict?.looks || verdict?.motion))
-    reasons.push("The current measured look needs a positive motion verdict");
+  const held = s.pending || s.baseline?.code !== repo.codeKey() ? "its code as it stands is not measured" : unseen(s);
+  if (held) reasons.push(held);
   const play = facts.findLast(e => matches(e, r) && e.at > r.at && e.code === code);
   if (!play || play.code !== played.codeKey(play.commit))
     return { met: false, before, reasons: [...reasons, "Missing clean main bouts on the current committed code"] };

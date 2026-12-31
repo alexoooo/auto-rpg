@@ -25,14 +25,14 @@ const PLANS = join(ROOT, "docs", "plans");
 /** Where looks are kept. */
 export const LOOKS = join(ROOT, "research", "looks");
 
-/** Every file under `dir`, sorted, relative to the repository. */
+/** Every file under `dir`, sorted, each its whole path. */
 const filesUnder = (dir) => !existsSync(dir) ? [] : readdirSync(dir).sort().flatMap((name) => {
   const path = join(dir, name);
-  return statSync(path).isDirectory() ? filesUnder(path) : [relative(ROOT, path).replaceAll("\\", "/")];
+  return statSync(path).isDirectory() ? filesUnder(path) : [path];
 });
 
-/** The capability `skill` is of: the folder of `src/skills/` that holds its code, or none. */
-const groupOf = (skill) => readdirSync(join(ROOT, "src", "skills")).find((one) => existsSync(join(ROOT, "src", "skills", one, skill)));
+/** The capability `skill` is of in the checkout at `root`: the folder of `src/skills/` that holds its code, or none. */
+const groupOf = (skill, root = ROOT) => readdirSync(join(root, "src", "skills")).find((one) => existsSync(join(root, "src", "skills", one, skill)));
 
 /**
  * **The code a look is of**: the hash of `skill`'s folder, its group's shared code and their records
@@ -40,17 +40,17 @@ const groupOf = (skill) => readdirSync(join(ROOT, "src", "skills")).find((one) =
  * `assets/skills/<group>/<name>/` for each folder `<name>` of the shared code: a staged way up's
  * record is `staged/`'s), the variation and the settings looked at, the rate where it is not
  * the game's, and the variations its bodies have beside it (`beside`, balance's walk; kept as `held` in the hash, as looks were coded so), with their
- * skills' code and records. A change to any is another look.
+ * skills' code and records. A change to any is another look. It is read of the checkout at `root`, this one where none is named.
  */
-export function lookCode(variation, tuning = null, hz = undefined, beside = []) {
+export function lookCode(variation, { tuning = null, hz, beside = [], root = ROOT } = {}) {
   const hash = createHash("sha256").update(JSON.stringify({ variation, tuning, ...(hz === undefined ? {} : { hz }), ...(beside.length ? { held: beside } : {}) }));
   for (const skill of [variation, ...beside].map((one) => one.split("/")[0])) {
-    const group = groupOf(skill);
+    const group = groupOf(skill, root);
     if (!group) throw new Error(`no skill ${skill} under src/skills`);
-    const shared = join(ROOT, "src/skills", group, "shared");
-    const sharedRecords = !existsSync(shared) ? [] : readdirSync(shared).filter((name) => statSync(join(shared, name)).isDirectory()).sort().map((name) => join(ROOT, "assets/skills", group, name));
-    for (const file of [join(ROOT, "src/skills", group, skill), shared, join(ROOT, "assets/skills", group, skill), ...sharedRecords].flatMap(filesUnder))
-      hash.update(file).update(readFileSync(join(ROOT, file)));
+    const shared = join(root, "src/skills", group, "shared");
+    const sharedRecords = !existsSync(shared) ? [] : readdirSync(shared).filter((name) => statSync(join(shared, name)).isDirectory()).sort().map((name) => join(root, "assets/skills", group, name));
+    for (const file of [join(root, "src/skills", group, skill), shared, join(root, "assets/skills", group, skill), ...sharedRecords].flatMap(filesUnder))
+      hash.update(relative(root, file).replaceAll("\\", "/")).update(readFileSync(file));
   }
   return hash.digest("hex").slice(0, 12);
 }
@@ -75,6 +75,9 @@ export const lookedOf = (record) => record.includes("/") ? record : `${record}/$
 /** Where the look of `body`'s `variation` at `code` is kept. */
 export const lookDir = (body, variation, code) => join(LOOKS, body, variation.replace("/", "-"), code);
 
+/** That place as the hub's record names it: from the repository's root, with forward slashes. */
+export const lookName = (body, variation, code) => relative(ROOT, lookDir(body, variation, code)).replaceAll("\\", "/");
+
 /**
  * Whether `look` is of the skill's authored part: one played with its actor off (`alone`), or any
  * look of a skill that holds no learned actor (`learned`), which has nothing else to play. The gate
@@ -87,9 +90,8 @@ const readAlone = (look, learned) => !learned || look.alone === true;
  * **The gate** ([the skill recipe](../docs/recipes/skill.md#2-look-at-it)): throws unless the look
  * of `body`'s `variation` (with `tuning`, the search's start or the settings written) at the
  * skill's code now is there, read of what its authored part does where the skill runs a learned
- * actor (`hasActor`, `readAlone`). What its verdict says holds nothing back: a look is read to
- * find what to mend, and what measures better is kept (the owner's word, [the skill
- * recipe](../docs/recipes/skill.md#2-look-at-it)). What is about to work on the skill's drill, a search scored on it (`drill`) or
+ * actor (`hasActor`, `readAlone`). What its verdict says is held to by the hub, which runs what calls
+ * this: a skill being developed is neither priced nor played in fights on a no (`unseen`, `hub/recipe.mjs`). What is about to work on the skill's drill, a search scored on it (`drill`) or
  * a training on it (`training`), also needs its count (`look.json`): at least one trial its
  * drill passes (`passed`, the evaluation's own success: a travel case met, a rise done), so it
  * works some of the time there; and where the skill runs a learned actor or is to be trained,
@@ -102,7 +104,7 @@ const readAlone = (look, learned) => !learned || look.alone === true;
  * table of predictors (`requireLooks`).
  */
 export function requireLook({ body, variation, tuning = null, drill = false, training = false }) {
-  const dir = lookDir(body, variation, lookCode(variation, tuning)), verdict = join(dir, "verdict.md"), counts = join(dir, "look.json");
+  const dir = lookDir(body, variation, lookCode(variation, { tuning })), verdict = join(dir, "verdict.md"), counts = join(dir, "look.json");
   const how = `npm run look -- ${body} ${variation}${tuning ? " --tuning <its settings>" : ""}, read the strips, and write ${relative(ROOT, verdict)}`;
   if (!existsSync(verdict) || !existsSync(counts)) throw new Error(`no look at ${body}'s ${variation} as its code is now: look at it first (${how})`);
   const look = JSON.parse(readFileSync(counts, "utf8"));
@@ -147,7 +149,7 @@ export const authoredWorkOpen = (variation) => !existsSync(PLANS) ? false : read
  */
 export function installShares({ body, variation, tuning }) {
   requireLook({ body, variation, tuning, training: true });
-  const dir = lookDir(body, variation, lookCode(variation, tuning)), played = join(dir, "actor.json");
+  const dir = lookDir(body, variation, lookCode(variation, { tuning })), played = join(dir, "actor.json");
   if (!existsSync(played)) throw new Error(`no look at ${body}'s ${variation} with the actor it installs: play it (npm run look -- ${body} ${variation} --tuning <its settings> --actor)`);
   const alone = JSON.parse(readFileSync(join(dir, "look.json"), "utf8")), actor = JSON.parse(readFileSync(played, "utf8"));
   const shares = { alone: alone.passed / alone.trials, actor: actor.passed / actor.trials }, fault = shareFault(shares, variation, authoredWorkOpen(variation));

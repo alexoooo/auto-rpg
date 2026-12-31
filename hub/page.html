@@ -298,7 +298,7 @@ const skillRows = (task) => {
     else if (fact.type === "verdict") {
       const verdict = fact.looks ? el("span", { className: "kept", textContent: "looks like the motion" })
         : el("span", { className: "reverted" }, "does not look like the motion", fact.reverted ? ", reverted by " : "", fact.reverted ? short(fact.reverted) : "");
-      row(fact.at, "look", null, fact.by, fact.note, "", "", verdict);
+      row(fact.at, "look", null, fact.by, `${fact.fails ? `fails ${fact.fails.join("; ")}: ` : ""}${fact.note}${fact.besides ? ` Besides, holding nothing back: ${fact.besides}` : ""}`, "", "", verdict);
       // A no on a change kept takes it off: the code before it is the task's again.
       if (fact.reverted) before = previous.pop() ?? before;
     }
@@ -313,7 +313,7 @@ const skillRows = (task) => {
     } else if (fact.type === "ran") {
       const ended = fact.failed ? "failed" : fact.stopped ? "stopped" : fact.moved ? "done, cases moved" : "done";
       row(fact.at, `run ${fact.run}`, null, fact.by, firstLine(fact.failed ?? fact.stopped ?? fact.said), "", "", fact.failed || fact.stopped ? el("span", { className: "reverted", textContent: ended }) : ended);
-    } else row(fact.at, fact.type, null, fact.by, "", "", "", "");
+    } else row(fact.at, fact.type, null, fact.by, ["required", "met"].includes(fact.type) ? factText(fact) : "", "", "", "");
   }
   if (change) row(change.at, "change", change.commit, change.by, change.note, counted(before), counted(change.after), "measuring");
   return rows.reverse();
@@ -362,7 +362,9 @@ const factText = (f, notes) => ({
   probed: () => f.failed ? `a try probed, not committed: ${firstLine(f.failed)}` : `a try probed${f.to ? ` to ${f.to}` : ""}, not committed: ${counted(f.count)}`,
   tuning: () => `its search (${f.search}) begun`,
   tuned: () => `its search ended: ${f.failed ? firstLine(f.failed) : `the ${f.kept} kept`}`,
-  closed: () => `closed${"met" in f ? (f.met ? ": done, it fights better" : `, not met${f.note ? `: ${firstLine(f.note)}` : ": it fights no better"}`) : ""}`,
+  required: () => `asked of it too: ${f.requirements.join("; ")}`,
+  met: () => `shown met by ${f.by}: ${f.requirement}`,
+  closed: () => `closed${"met" in f ? (f.met ? ": done, it fights better" : `, not met${f.unmet?.length ? `, asked for and not shown: ${f.unmet.join("; ")}` : ""}${f.note ? `: ${firstLine(f.note)}` : ": it fights no better"}`) : ""}`,
   reopened: () => "reopened",
 })[f.type]();
 
@@ -504,15 +506,22 @@ const skillTask = (task) => {
   const tune = task.mine && task.step === "change" && searches.length ? el("span", {}, ...searches.flatMap((search) => [el("button", { className: "act", type: "button", textContent: searches.length > 1 ? `Tune ${search}` : "Tune", title: `its search (${search}) to its plateau`,
     onclick: () => post(`/tasks/${task.id}/tune`, { search }, said) }), " "])) : null;
   const where = `${task.step}${task.holder ? `, held by ${task.holder.by}` : ""}`;
-  // At its look, the owner's verdict on the strips beneath: what the frames show, and whether that is the motion.
-  const noteBox = el("input", { placeholder: "what the frames show, against how a person does the motion", style: "width: 40em" });
-  const verdict = (looks) => () => noteBox.value.trim() ? post(`/tasks/${task.id}/verdict`, { looks, note: noteBox.value }, said) : (said.textContent = "say what the frames show first");
+  // What was asked of it, each with what it was shown met by, or that it has not been.
+  const shownBy = (file) => { const src = `/looks/${file.slice("research/looks/".length)}`; return el("a", { href: src, target: "_blank" }, /[.](mp4|webm)$/.test(file) ? "video" : el("img", { src, alt: file, loading: "lazy", style: "max-height: 12em" })); };
+  const asked = el("ul", {}, ...task.requirements.map(({ requirement, met }) => el("li", { className: met ? "kept" : "reverted" }, `${met ? "met" : "not shown met"}: ${requirement}`,
+    ...(met ? [` (${met.by}: ${met.note}) `, ...met.evidence.map(shownBy)] : []))));
+  // At its look, the owner's verdict on the strips beneath: what the frames show, and whether that is what was asked for.
+  const noteBox = el("input", { placeholder: "what the frames show, against what was asked for", style: "width: 40em" });
+  const fails = el("select", {}, ...task.requirements.map(({ requirement }) => el("option", { value: requirement, textContent: requirement })));
+  const verdict = (looks, motion) => () => noteBox.value.trim() ? post(`/tasks/${task.id}/verdict`, { looks, ...(looks ? {} : { motion, fails: [fails.value] }), note: noteBox.value }, said) : (said.textContent = "say what the frames show first");
   const looking = task.mine && (task.step === "look" || task.step === "change") && task.looked ? el("p", { className: "note" },
     task.step === "look" ? (task.candidate ? "Its search's best awaits a verdict on its look: " : "Its look awaits a verdict: ") : "Overrule the look: ", noteBox, " ",
-    el("button", { className: "act", type: "button", textContent: "Looks like the motion", onclick: verdict(true) }), " ",
-    el("button", { className: "act", type: "button", textContent: "Does not", onclick: verdict(false) })) : null;
+    el("button", { className: "act", type: "button", textContent: "Looks like what was asked for", onclick: verdict(true) }), " or it fails ", fails, " ",
+    el("button", { className: "act", type: "button", textContent: "Not yet, but recognisable", onclick: verdict(false, true) }), " ",
+    el("button", { className: "act", type: "button", textContent: "Not recognisable", onclick: verdict(false, false) })) : null;
   return el("div", { className: "skill" },
     el("h3", {}, `${body}'s ${variation} `, machineOf(task), " ", el("small", { className: "note", textContent: `${cell} cell · ${where}` }), " ", buttons, " ", tune),
+    asked,
     task.next && task.step !== "closed" ? el("p", { className: "note", textContent: `Next, ${task.next.who === "hub" ? "the hub's" : task.next.who === "you" ? "its agent's" : "no one's"}: ${task.next.say.replace(/: GET \S+ returns once it moves$/, "")}.` }) : null, searching,
     task.input.panel ? el("p", { className: "note", textContent: `Judged on and against the frontier's strongest fighters as it opened${task.facts.some((f) => f.type === "panel") ? ", drawn again since" : ""}, none holding it${task.input.bar ? ", its bar's opponent among them" : ""}: ${task.input.panel.join(", ")}.` })
       : el("p", { className: "note", textContent: "Opened before a task's opponents were fixed as it opens, so as closed: a new task on its variation has them." }),
@@ -531,12 +540,13 @@ const allTasks = (tasks) => {
   const said = el("span", { className: "error" }), field = (name, value, hint) => el("input", { name, value, placeholder: hint, required: true }), bar = (name, hint) => el("input", { name, placeholder: hint });
   const form = el("form", { className: "open" }, "Open a skill task:", field("body", "man", "body"), field("variation", "", "skill/variation"), field("cell", "", "its table cell"),
     " to take", field("hours", "", "hours to its answer"),
+    el("textarea", { name: "requirements", required: true, rows: 3, placeholder: "what you ask of it, in your words, one a line" }),
     " held to a bar, or none: it beats", bar("against", "a fighter of the record"), "within", bar("within", "seconds"), "in", bar("share", "share of its bouts, 0 to 1"), bar("note", "the bar in your words"),
     el("button", { type: "submit", textContent: "Open" }), said);
   form.addEventListener("submit", (event) => {
     event.preventDefault();
-    const { against, within, share, note, hours, ...task } = Object.fromEntries(new FormData(form));
-    post("/tasks", { workflow: "skill", ...task, hours: Number(hours), ...(against || within || share || note ? { bar: { against, within: Number(within), share: Number(share) }, note } : {}) }, said);
+    const { against, within, share, note, hours, requirements, ...task } = Object.fromEntries(new FormData(form));
+    post("/tasks", { workflow: "skill", ...task, hours: Number(hours), requirements: requirements.split("\n").filter((one) => one.trim()), ...(against || within || share || note ? { bar: { against, within: Number(within), share: Number(share) }, note } : {}) }, said);
   });
   const ratings = tasks.filter((task) => task.workflow === "ratings"), skills = tasks.filter((task) => task.workflow === "skill");
   const open = skills.filter((task) => task.step !== "closed"), closed = skills.filter((task) => task.step === "closed");

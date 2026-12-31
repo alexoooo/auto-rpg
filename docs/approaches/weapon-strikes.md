@@ -3,7 +3,12 @@
 **Where it stands.** The club swings at the head (`club-swing/head`), held out 29 of 30 (`9ef3f183`,
 `fbd33453`); the sword thrusts, and slashes at whatever its path meets (`sword/slash`, `d219022cc`); the
 buckler's part is its ward, under Guarding. Not yet: the club's swing takes 1.9 s to land, most of it
-footwork; it misses from another start or on a moving target; and a slash takes less than half of what a thrust does.
+footwork; it misses from another start or on a moving target; a slash takes less than half of what a thrust
+does, in about a third of its time; and the thrust's settings are of 3 November, not searched on the game as it is.
+
+**The slash that was asked for is not built**: one that looks like a slash, picks its swing and tracks the foe ([its plan](../plans/2026-12-31-sword-slash.md)). `sword/over`, made in its name, is one fixed swing from over the
+shoulder: it does not track, its cut stops on the body, and its last look said no (`a591b7c73861`). It was taken on to fights all the same, which a skill may no longer be. **Nor does today's thrust look like one**: he leans away as his arm goes out
+([its plan](../plans/2026-12-31-sword-stab.md)).
 
 **A two-handed weapon** waits for an item that says it takes two hands, the second hand closed on its haft, a guard for it, and `both` as a third
 place for a record beside `front` and `back`. Three things alone were fitted from fights with a weapon in hand: what a foe with a club or a sword
@@ -26,6 +31,17 @@ costs, what the club swing at the head brings, and what the slash brings.
   more often); 75 met edge first, 122 blunt, 3 nothing (`0d8eb812e`, `9b576feb4`). *Shown.*
 - **A guessed blow is priced by its edge or its point**, not as a blunt one: he thrusts 2.65 times a bout for .83, and scores .462
   against himself for .417, .497 and .431 without it (`beb0f8f85`). *Shown.*
+- **A fixed swing from over the shoulder takes more and wins more bouts than today's**, though it is not yet a slash to look at (`sword/over`, `50041a23a`, its price `efe7f5a57`): the hand goes up over the shoulder and
+  the trunk swings .2 s ahead of the arm. 95 in 100, but where a standard error is named. *Shown.*
+  - In the air, 144 throws: his chest comes back 1.30 rad through the cut where today's turns .29 the other way, the blade's middle goes 10.6 m/s for 7.0, the
+    edge leads in 136, and he falls in none (`266dc85fc`).
+  - At a Warrior from the same starts: .75 ± .08 hp a throw for .28 ± .03, +.50 ± .10 paired. Its edge alone takes +.47 ± .10 more, and that is 79% of what
+    it takes for 55%. The gain is walking (.86 for .26); from a stand it does no more (.30 ± .15 for .35 ± .06) (`5ad60edf32de`).
+  - Against himself with today's, 144 starts from both sides: a score of .681 for .438, .378 and .493 in three plays without it, +.19 to +.30 paired, standard
+    error .06. A slash took .054 ± .005 of a life for .025 ± .004 of his foe's, a thrust .084 ± .008.
+  - The Crypt, 144 starts with it and 144 without, not surely either way: 142 won for 139 (+.021 ± .036), 91.6 s for 98.4 (-6.7 ± 7.5), .56 falls for .60
+    (-.04 ± .18).
+- **A cut that ends as it touches does not fold him over**: ended .03 s after, his trunk leans 9.6 degrees at the most for 20.3, for .04 hp of .82 (`62cc55e7a`). *Shown.*
 
 **Does not work, and why**
 
@@ -41,22 +57,51 @@ costs, what the club swing at the head brings, and what the slash brings.
   the swing lands 1 of 16 (`c460c637`, `f61dd813`). *Shown.*
 - **A sword swung as a club fails on its edge's orientation, not on speed**: the grip lays the blade
   square to the hand (`13ad8999`, `9ca0a63d`), so the wrist has to bring the edge round, as the slash's does. *Shown.*
-- **A slash takes less than half of what a thrust does**: over 144 bouts against himself, foes standing, .031 of a life for each of 1,335
-  thrown, for .077 for each of 720 thrusts. Life was taken while it ran in 57% of the slashes, more than a twentieth of one in 16%, and
-  in 84% and 31% of the thrusts. *Counted.* In three bouts watched blow by blow the slash's worst wounds were of its tip and its
-  edge's were next to nothing; in three before them its edge took .40 to .66 hp from forearms and hands. That it is
-  mostly met by a guarding arm, and seldom edge first, is *Suspected*.
-- **A slash touches something two times in three, a thrust one in two** (`01203df45`): 32% of 1,473 slashes and 51% of 517 thrusts
-  end on nothing, at .032 and .019 of a life a throw. The hub said 73% and 94%: it kept a blade's blow by its region, "edge" or "tip",
-  and looked for it by the limb's name. The gaps and the prices fitted read all the life dealt, and were not touched by it. *Shown.*
+- **A slash takes less than half of what a thrust does, and as much a second**: what the blade itself took of a standing foe, two sets of
+  288 bouts against himself without it (`beb0f8f85`, `0beba2e88`), 95 in 100: .030 ± .003 and .031 ± .003 of a life for each of 1,589 and
+  1,375 slashes, .067 ± .008 and .072 ± .008 for each of 857 and 912 thrusts. A slash lasts .6 s and a thrust 1.6, most of it
+  waiting to stand quiet, so a second of the one takes .050 and .052 and of the other .040 and .046. *Counted.*
+- **A slash meets arms or nothing, a thrust the trunk**: of the slashes that swung, 64 and 69% touched and two in three of those that wounded did
+  most to an arm or a hand; of the thrusts that drove, 95% touched and two in three of those that wounded did most to the trunk. *Counted.* The hub's fight reading
+  has 32% of slashes and 51% of thrusts on nothing (`01203df45`): it follows a strike for 1 s (`SPAN`,
+  `research/skills/fight-runs.mjs`), before many a thrust has landed, so it does not compare strikes of different lengths.
+- **The thrust is not trained on the game as it is**: its schedule was searched up to 3 November (`4671a0bef`, `aaf4d0137`), steering it with a
+  network brought nothing (`7cd655043`), and on 29 December it landed none of 16 in its drill, most on the mark but too weak. The slash was
+  written by hand and never searched. Neither says what a sword could do. *Shown.*
+- **The slash does not look like one**: both looks at it answered no (`82049e9add01`, drawn without the sword, and `8856f6ee6a9e`). The hand goes out to the side
+  at chest height and never up over the shoulder, the trunk turns back little, he stoops, and in one strip it is almost a poke with nothing past the hip.
+  It went on to its fights without the motion being mended. *Shown.*
+- **He falls more with the slash from over the shoulder, so he keeps the other**: .417 falls a bout for .229, .278 and .299 in three plays without it, +.19, +.15 and
+  +.13 paired, standard error .07 (`6ef5fa3df`). It was to be his if surely better in bouts or the Crypt and surely worse in neither, but not where
+  he fell surely more. *Shown.*
+  - **It is the swing that nothing stops**: he was down within 2 s of 37 of the 474 slashes that took nothing (7.8%) and of 23 of the 1,014 that wounded (2.3%); with
+    today's 1.5% and 1.2%. Two in three of these falls came as he stepped back or walked to a kick, most of them 1 to 1.7 s after it began. *Counted.* Why his
+    feet do not hold him then is not traced.
+  - Throws at a man had not shown it: 3 of 412 for 1 of 471, and 5 of 737 for 1 of 791 before.
+- **The swing from over the shoulder does not look like a slash: it has no last third**, and the hub's look said no. Watched in the game, the cut gets to belly height and stops. Beside today's, neither named, "B is a recognisable slash missing its last third",
+  better "by a wide margin, in both conditions" (`5ad60edf32de`). The hub's look: "The wind-up and the first half of the cut are a person's slash"; it "reads as a chop
+  stopped on the body and taken back" (`a591b7c73861`). *Shown.* Still open:
+  - **No follow-through**, the one plain fault: the blade stops at the other's neck or shoulder and goes back the way it came. Looks drawn at a man cannot
+    tell whether the motion or the body stops it.
+  - Moderate: its path is shallow; from a stand the trunk gives little and leans back 15 degrees. Mild: the wind-up is held still, and
+    the upper arm stands off the shoulder.
+- **Turning the hips by the feet for a cut** made him fall in 21 of 144 throws in the air, and the trunk going ahead of the arm turned them without it (`266dc85fc`). *Shown.*
+- **Asking for room between the trunks before a cut** did no good: none asked, +.019 ± .015 hp over every start; .16 m, -.016 ± .022; .24 m, -.054 ± .026
+  (`10ff10393221`). *Shown.*
+- **One thrust in five goes in, and those do 83% of its damage** (`952d128a1`, 101 thrusts in 24 bouts): its point meets the surface too far from square, or the
+  blade's side, a sword or nothing is met. About 5 J is nearly as deep as counts, so it is not short of power. *Counted.*
+- **The thrust leans him the wrong way**: in four watched in the game on 2026-12-31, one fight, his chest and head went back as the arm went out, the hand dropped to the hip, and in the first he stood about half a second with the sword held out. *Counted.*
 - **Its measured price is not shown to be better than the guess** (`0beba2e88`, 3,250 forks): the Crypt 3.3 s sooner, ± 7.7, but the
   hub's reading of a fight's next 6 s .016 ± .009 behind (standard error). He has the measured one. *Shown.*
 
 **Not yet tried**
 
 - **A faster swing at the head by fewer or quicker steps.**
-- **A steer inside the stroke for a moving target.**
-- **What makes most slashes take little in a fight**, read from what the edge meets and how: the first thing to do for it.
+- **What makes him fall after a slash from over the shoulder that meets nothing**: the first thing to do for it, and what keeps it from him. His fights with it
+  are the place to look, not throws in the air, where he never fell.
+- **A slash that looks like one, picks its height and slant and tracks who it is thrown at**: [its plan](../plans/2026-12-31-sword-slash.md). What is said here of today's and of `sword/over` is of fixed swings.
+- **A thrust with a new motion**: [its plan](../plans/2026-12-31-sword-stab.md). **An attack on a foe who is down**: [its plan](../plans/2026-12-31-sword-downward-stab.md).
+- **What makes most slashes take little in a fight**, read from what the edge meets and how. A third of the new ones took nothing (474 of 1,488), and why is not counted.
 - **A low cut** for a foe lying down, **a cut back the other way** after the first, a level and an overhead one: each a new
   variation of `sword`, its own angles and the same code.
 - **The slash with a buckler, or in the left hand**: he may pick it there, and neither has been played.

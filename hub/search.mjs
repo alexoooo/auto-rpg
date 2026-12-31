@@ -30,7 +30,7 @@ import { DATA_VERSIONS } from "../src/minds/catalog/versioned.ts";
 import { characterNamed, isBodyModel, modelCharacter } from "../src/core/bodies/models.ts";
 import { randomStream, seedOf } from "../src/core/math/random.ts";
 import { bodyHolding, boutRefusal, mindOf, namedMind } from "../src/app/hub/facts.ts";
-import { computeOf, developing, fittedPool, frontierOf, groundsOf, ofEra, PANEL_SIZE, panelOf, passive, pool, ratingsOf } from "../src/app/hub/ratings.ts";
+import { computeOf, developing, fittedPool, frontierOf, groundsOf, ofEra, PANEL_SIZE, panelOf, passive, pool, ratingsOf, unlanded } from "../src/app/hub/ratings.ts";
 import { inFocus } from "./focus.mjs";
 import { partsOf, partValuesOf } from "../src/app/hub/parts.ts";
 import { CHOOSERS } from "../src/app/registration/option-choosers.ts";
@@ -308,10 +308,10 @@ export function frontierSearch({ file, facts, plays, now = () => new Date().toIS
     const kind = mindOf(seed)?.kind, ofKind = front.filter((e) => mindOf(e.configuration)?.kind === kind && !passive(e.configuration));
     const starts = ofKind.length ? ofKind : [{ fighter: id, configuration: seed }];
     // Each frontier fighter's changes not yet played; a fighter holding a variation being developed is not rated (`developing`),
-    // so its bouts would be played for nothing.
+    // so its bouts would be played for nothing; and one that has not landed is played by its own task alone, once looked at (`orderRefusal`).
     const unfinished = developing(all), seen = new Set(), open = starts.flatMap((from) => movesOf(from.configuration)
       .filter((move) => !tried.has(fighterId(move.configuration)) && !tried.has(playsAs(move.configuration))
-        && !move.configuration.skills.some((variation) => unfinished.has(`${move.configuration.body} ${variation}`)))
+        && !move.configuration.skills.some((variation) => unfinished.has(`${move.configuration.body} ${variation}`)) && !unlanded(all, move.configuration).length)
       .flatMap((move) => {
         const fighter = fighterId(move.configuration), as = playsAs(move.configuration);
         if (seen.has(as)) return [];

@@ -4,6 +4,7 @@ import { specChainTo } from "../../../control/kinematics.ts";
 import { scalarPathToRef } from "../../../control/point-path.ts";
 import { pairedSegment, type Side } from "../../../core/bodies/bilateral.ts";
 import { carriedFrame, rigidPoints } from "../../../core/bodies/build/rigid.ts";
+import { opposite } from "../../../core/bodies/mirror.ts";
 import { bodyPoint, carriedAt, segmentOf, type BodySpec, type ItemShape } from "../../../core/bodies/spec/body.ts";
 import type { Pose } from "../../../core/bodies/spec/pose.ts";
 import { add, dot, scale, sub } from "../../../core/bodies/spec/vec.ts";
@@ -15,12 +16,19 @@ import { regionSegments, sensedActionTarget } from "../../framework/action-aim.t
 import { straightSpot } from "../../intent/action-window.ts";
 import { firstCrossing, swungFrom, type Crossing, type SweepSample } from "../../perception/sweep.ts";
 import { nearestSurface } from "../../perception/targets.ts";
+import { clearAhead, trunksClear } from "../shared/strike-window.ts";
 import { recoiled, strokePath } from "../shared/stroke-path.ts";
 
 /**
  * **A cut's settings**: the poses it goes through, of the arm's and the trunk's freedoms by channel, rad, the right hand's: wound
  * up (`wind`) and at the end of its swing (`end`); how long each way takes, s; how long the hand is left to come back, s; the
- * response each freedom follows its path with, s; and the fastest its body may go over the ground as it begins, m/s.
+ * response each freedom follows its path with, s; and the fastest its body may go over the ground as it begins, m/s. With `lead`, the
+ * trunk swings that much before the arm, s: it is through that much before the cut ends, and the arm sets off that much after it
+ * begins (`spanOf`). Swung together, the arm speeding up holds the chest back, and the push of both turns the hips away from the cut.
+ * With `holds`, the cut foretells its path with the feet turning the body back over that long, s, as the swing turns it (`recoiled`);
+ * absent, with feet that give way. With `follow`, its swing is over that long after it first touches a body, s; absent, it goes on for
+ * its time, pushing on what has stopped it. With `room`, it is ready only where the two trunks stand at least that far apart, m
+ * (`trunksClear`); absent, up against the foe too, where a body has no room to turn.
  */
 export interface Cut {
   readonly wind: Pose;
@@ -30,7 +38,15 @@ export interface Cut {
   readonly recover: number;
   readonly pathSeconds: number;
   readonly pace: number;
+  readonly lead?: number;
+  readonly holds?: number;
+  readonly follow?: number;
+  readonly room?: number;
 }
+
+/** When a freedom sets off in `cut`'s swing and how long it takes, s: the trunk's, which are neither side's, `lead` before the arm's. */
+export const spanOf = ({ cutSeconds, lead = 0 }: Cut, channel: string): readonly [begins: number, takes: number] =>
+  [opposite(channel) === channel ? 0 : lead, cutSeconds - lead];
 
 /** How near each freedom is to where the wind asked it as it is wound up, rad. */
 export const POSED = .15;
@@ -114,9 +130,13 @@ export interface CutPath {
  */
 export function cutPath(spec: BodySpec, hand: Side, cut: Cut): CutPath {
   const chain = specChainTo(spec, pairedSegment("hand", hand));
-  const stroke = { chain, from: cut.wind, to: cut.end, seconds: cut.cutSeconds };
-  const goes = (points: readonly Vec3[]): readonly SweepSample[] => recoiled(spec, stroke, strokePath(stroke, points, INTERVALS, 0));
-  const half = INTERVALS / 2;
+  const stroke = { chain, from: cut.wind, to: cut.end, seconds: cut.cutSeconds, spans: (channel: string) => spanOf(cut, channel) };
+  const goes = (points: readonly Vec3[]): readonly SweepSample[] =>
+    recoiled(spec, stroke, strokePath(stroke, points, INTERVALS, 0), cut.holds);
+  const [setsOff, takes] = [cut.lead ?? 0, cut.cutSeconds - (cut.lead ?? 0)];
+  /** The sample of the path nearest `part` of the way through the arm's own swing. */
+  const through = (part: number): number => Math.round((setsOff + takes * part) / cut.cutSeconds * INTERVALS);
+  const half = through(1 / 2);
   // Which of the blade's edges leads: the one that faces the way it goes, halfway.
   const blade = bladeOf(spec, hand, (at, faces) => {
     const around = goes([at, add(at, faces)]);
@@ -127,11 +147,12 @@ export function cutPath(spec: BodySpec, hand: Side, cut: Cut): CutPath {
   const path = goes(points);
   const faces = goes([blade.edge[MIDDLE]!, add(blade.edge[MIDDLE]!, blade.faces)]).map(({ points: [at, out] }) => sub(out!, at!));
   const halfway = path[half]!.points;
-  const crossed = path.slice(INTERVALS / 4, INTERVALS * 3 / 4 + 1).map((sample) => sample.points[MIDDLE]![0]);
+  const crossed = path.slice(through(1 / 4), through(3 / 4) + 1).map((sample) => sample.points[MIDDLE]![0]);
   const along = [halfway[0]![2], halfway[POINTS - 1]![2]].sort((a, b) => a - b) as [number, number];
   const across: [number, number] = [Math.min(...crossed), Math.max(...crossed)];
   const facing = atan2(across[1] - across[0], along[0] + along[1]);
   const seconds = cut.windSeconds + cut.cutSeconds + cut.recover;
+  const clear = trunksClear(spec);
 
   /** How long the wind takes from `angles`, s: until its furthest freedom is as near as its cut waits for (`POSED`). */
   const winds = (angles: Readonly<Record<string, number>>): number => {
@@ -178,6 +199,11 @@ export function cutPath(spec: BodySpec, hand: Side, cut: Cut): CutPath {
       const here = struck(meets(foe, from, since, after), face);
       const forecast = (hit: Crossing | null): Window => hit
         ? { ...window, at: hit.at, strike: { segment: hit.segment, seconds, closing: hit.closing } } : window;
+      const { room } = cut;
+      const ahead = (nearest.at[0] - centre.x) * sin(face) + (nearest.at[2] - centre.z) * cos(face);
+      if (here && room !== undefined && ahead < clearAhead(view, nearest.at, face, foe, clear) + room) {
+        return { kind: "position", window: forecast(here), reason: "near" };
+      }
       if (here) {
         return hypot(velocity.x, velocity.z) <= cut.pace ? { kind: "ready", window: forecast(here) }
           : { kind: "position", window: forecast(here), reason: "fast" };

@@ -156,6 +156,11 @@
  * **Whether the Robbed Crypt's runs come to an end** (`POST /tasks/robbed { by, seeds, layouts, hp, dead, tree }`, `hub/robbed.mjs`): each seed
  * played in each layout, how it ended, what he saw and the longest time nothing happened, in a log under `.tmp/robbed/`.
  *
+ * **A strike's throws read one by one** (`POST /throws { by, body, loadout, skill, foe, throws, seed, settings }`, `hub/throws.mjs`): each of
+ * `settings` (`{ name, variation, tuning }`) thrown from the same starts, half standing and half walking, at a Warrior or, `foe` "none", in
+ * the air: how far he turns, how high the hand winds, how the edge goes and what it met, each against the first, in a log under
+ * `.tmp/throws/` with a strip of each. It refuses while a file is changed and not committed. `GET /throws`, the one running now, or none.
+ *
  * **Kept rows played again on a change** (`POST /replays { by, tree, evaluation, protocol,
  * subjects, minutes }`, `hub/replays.mjs`): the evaluation's cases played in `tree`, a worktree
  * standing on the change's commit, one of main's, that keeps its own rows, each row then set against the one the main
@@ -239,6 +244,7 @@ import { askReplay } from "./replays.mjs";
 import { errorLine, ran } from "./runs.mjs";
 import { askRobbed, ROBBED_STEPS } from "./robbed.mjs";
 import { askStepTimes } from "./step-times.mjs";
+import { askThrows } from "./throws.mjs";
 import { Trainings } from "./trainings.mjs";
 import { fixWorkflow, standing } from "./fix.mjs";
 import { scheduler } from "./schedule.mjs";
@@ -806,6 +812,8 @@ const keptRows = (evaluation) => rowStore(evaluation).rows;
 /** The measuring command's arguments for the measure `asked`. */
 const measureArgs = (asked) => ["research/minds/measure.mjs", ...asked.entrants, ...(asked.fits ? ["--fits", asked.fits.join(",")] : []),
   ...(asked.write ? ["--write"] : []), ...(asked.again ? ["--again"] : []), ...(asked.alone ? ["--alone"] : [])];
+/** The body an entrant's name (`ENTRANT`) gives, and the variations it holds beside its character's. */
+const namedHolding = (entrant) => { const [name, ...skills] = entrant.split("+"); return { body: name.split("/")[1], skills }; };
 /** Whether `by` names whoever asks: a name, and not the hub's. */
 const named = (by) => typeof by === "string" && by !== "" && by !== "hub";
 /** What a call that does not say who asks is answered. */
@@ -843,12 +851,13 @@ function askCrypt({ by, set, mind, skills, party, loadout, changes, places, swin
       warriorRefusal);
     if (fault) return answered(400, { error: `changes: ${fault}` });
   }
-  // A fix is held to its own check alone, and so to none of a skill's readings before.
-  const early = !fix && orderRefusal(facts(), [skills, ...Array.isArray(changes) ? changes.map((change) => change?.skills) : []]
-    .filter(Array.isArray).map((held) => ({ ...WARRIOR, ...loadout && { loadout }, skills: held })), of || fallen ? "kept" : "crypt");
-  if (early) return answered(409, { error: early });
   const checkout = logged.checkout(tree);
-  const refusal = checkout ? checkout.refusal() : `no checkout ${tree}`;
+  if (!checkout) return answered(409, { error: `no checkout ${tree}` });
+  // A fix is held to its own check alone, and so to no reading of a skill's before but the yes on its look.
+  const early = orderRefusal(facts(), [skills, ...Array.isArray(changes) ? changes.map((change) => change?.skills) : []]
+    .filter(Array.isArray).map((held) => ({ ...WARRIOR, ...loadout && { loadout }, skills: held })), { kind: fix || of || fallen ? "fights" : "crypt", root: checkout.path });
+  if (early) return answered(409, { error: early });
+  const refusal = checkout.refusal();
   if (refusal) return answered(409, { error: refusal });
   // What it plays is the game's code, so a commit of anything else while it waits does not stop it.
   const commit = checkout.commit(), gameCode = () => repository(checkout.path, LOADS).codeKey(), awaited = gameCode();
@@ -887,7 +896,7 @@ function askLapses(body, fix) {
   const mind = mindOf(all[0]), tuned = mind && tuningRefusal(mind);
   if (tuned) return answered(400, { error: `fighter: ${tuned}; a setting of a skill is played as a variation its \`skills\` name` });
   if (fix && (!base || fighterId(base) === fighterId(all[0]))) return answered(400, { error: "beside: a fix is checked beside the fighter without it" });
-  const early = !fix && orderRefusal(facts(), base ? [...all, base] : all, "bouts");
+  const early = orderRefusal(facts(), base ? [...all, base] : all, { kind: fix ? "fights" : "bouts", root: tree ?? ROOT });
   if (early) return answered(409, { error: early });
   const [fighter, ...opponents] = all.map(fighterId), starts = body.starts ?? null, configurations = Object.fromEntries([...all, ...base ? [base] : []].map((c) => [fighterId(c), c]));
   const ask = (one) => {
@@ -936,7 +945,7 @@ setInterval(() => {
   try { skills.overdue(); } catch (error) { console.error(`a task whose time is up was not closed: ${error.stack ?? error}`); }
 }, 60e3).unref();
 /** What may still be asked of a task while a fix stands to be applied: nothing that plays. */
-const QUIET = ["applied", "drop", "take", "withdraw", "report", "stop", "close"];
+const QUIET = ["applied", "drop", "take", "withdraw", "report", "required", "met", "stop", "close"];
 
 /** The longest a `GET /tasks/<id>?wait=` is held, in seconds. */
 const WAIT_MOST = 600;
@@ -945,12 +954,12 @@ const WAIT_MOST = 600;
  * the one thing it waits on (`next`), its code's look, fight reading and whole games, and
  * its last few facts; the head punch's whole task was 133 KB, read each turn.
  */
-const brief = ({ id, step, holder, error, measuring, measuringSaid, next, stopped, follows, input: { body, variation, cell, hub, due, worth, cause, bar, maxUntouched, regression, rising, feet, trade, with: held }, looked, strips, shows, fights, whole, facts: all }) => ({
-  id, body, variation, cell, hub, due, worth, cause, ...(stopped ? { stopped } : {}), ...(follows ? { follows } : {}), maxUntouched, regression, rising, ...(bar ? { bar } : {}), ...(feet ? { feet } : {}), ...(trade !== null && trade !== undefined ? { trade } : {}), ...(held?.length ? { with: held } : {}), step, holder, error, measuring, measuringSaid, next, looked, strips, shows,
+const brief = ({ id, step, holder, error, measuring, measuringSaid, next, stopped, follows, requirements, held: unseen, input: { body, variation, cell, hub, due, worth, cause, bar, maxUntouched, regression, rising, feet, trade, with: held }, looked, strips, shows, fights, whole, facts: all }) => ({
+  id, body, variation, requirements, ...(unseen ? { heldBack: unseen } : {}), cell, hub, due, worth, cause, ...(stopped ? { stopped } : {}), ...(follows ? { follows } : {}), maxUntouched, regression, rising, ...(bar ? { bar } : {}), ...(feet ? { feet } : {}), ...(trade !== null && trade !== undefined ? { trade } : {}), ...(held?.length ? { with: held } : {}), step, holder, error, measuring, measuringSaid, next, looked, strips, shows,
   fights, whole, facts: all.slice(-5), more: `GET /tasks/${id}?full: its instruction, its ${all.length} facts and its stages`,
 });
-/** What a look's file is served as: its strips and its counts. */
-const LOOK_TYPES = { ".png": "image/png", ".json": "application/json", ".md": "text/markdown; charset=utf-8" };
+/** What a look's file is served as: its strips, its counts and what its requirements were shown met by. */
+const LOOK_TYPES = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp", ".mp4": "video/mp4", ".webm": "video/webm", ".json": "application/json", ".md": "text/markdown; charset=utf-8" };
 
 const send = (response, status, body, type = "application/json") => {
   response.writeHead(status, { "Content-Type": type, "Cache-Control": "no-store" });
@@ -1037,6 +1046,8 @@ createServer(async (request, response) => {
         || write !== true || !Array.isArray(fits) || !fits.length || !fits.every(name => runs.some(one => one.run === name))
         || !(Number.isFinite(hours) && hours > 0 && hours <= BUDGET_HOURS))
         return send(response, 400, { error: `Expected a humanoid body, balance variation, write: true and fits from ${runs.map(one => one.run).join(", ")}` });
+      const early = orderRefusal(facts(), [{ body, skills: [`balance/${balance}`] }], { kind: "fights", root: ROOT });
+      if (early) return send(response, 409, { error: early });
       const measuring = logged.start("measures", { by, body, balance, fits, write }, hours, async log => {
         for (const one of runs) if (fits.includes(one.run)) {
           const file = `${log.file}.${one.run}.json`;
@@ -1131,6 +1142,13 @@ createServer(async (request, response) => {
       const answer = askStepTimes(logged, body);
       return send(response, answer.status, answer.body);
     }
+    if (request.method === "GET" && path === "/throws") return send(response, 200, logged.running("throws"));
+    if (request.method === "POST" && path === "/throws") {
+      const asked = await bodyOf(request);
+      if (!named(asked.by)) return send(response, 400, WHO);
+      const answer = askThrows(logged, asked, facts());
+      return send(response, answer.status, answer.body);
+    }
     if (first === "trainings") {
       if (request.method === "GET") return id === undefined ? send(response, 200, trainings.ids().map((one) => trainings.shown(one)))
         : trainings.ids().includes(id) ? send(response, 200, trainings.shown(id, 20)) : send(response, 404, { error: `no training ${id}` });
@@ -1159,6 +1177,8 @@ createServer(async (request, response) => {
         || bank !== undefined && (typeof bank !== "string" || !/^[0-9a-f]{7,40}$/.test(bank))
         || !Number.isSafeInteger(count) || count < 1 || !["develop", "confirm"].includes(split))
         return send(response, 400, { error: "expected entrants, variation, limb and optionally compare, count, split (develop or confirm), bank" });
+      const early = orderRefusal(facts(), entrants.map((one) => { const { body, skills } = namedHolding(one); return { body, skills: [...skills, variation, ...(compare ? [compare] : [])] }; }), { kind: "fights", root: ROOT });
+      if (early) return send(response, 409, { error: early });
       const asked = { by, entrants, variation, limb, compare, bank, count, split };
       const queued = logged.start("opportunities", asked, BUDGET_HOURS, async log => {
         const make = ["research/minds/bank.mjs", ...entrants, "--every", "10", "--bouts", String(FIGHT_BOUTS)];
@@ -1240,6 +1260,8 @@ createServer(async (request, response) => {
         || forks !== undefined && forks !== true && !(Number.isSafeInteger(forks) && forks > 0)
         || only !== undefined && !(forks && typeof only === "string" && /^[a-z][a-z/. -]*$/.test(only)))
         return send(response, 400, { error: `{ by, entrants, fits, write, again, alone, forks, only, on, nudges, rival, bouts, hours }: one or two entrants (mind/body/left,right, any +skill/variation after), fits of ${FITS.join(", ")}, forks true or a whole number of states, only (with forks) what the names of the Options forced begin with, on (with forks a number, and then entrants may be fighters' ids) the seconds every fork is played on to, 10 at most, under nudges nudges, rival (with on) a fighter, its id or its configuration, whose Mind is asked at each state too, only the states where the two take different Options forked, those two, bouts (with forks) how many of the matchup's bouts from each side its bank plays, all unless given, hours up to ${BUDGET_HOURS}` });
+      const early = orderRefusal(facts(), [...entrants.map((one) => fighters.get(one) ?? namedHolding(one)), ...(beside ? [beside] : [])], { kind: "fights", root: ROOT });
+      if (early) return send(response, 409, { error: early });
       const asked = { by: body.by, entrants, ...(fits ? { fits } : {}), write: body.write === true, again: body.again === true, alone: body.alone === true, ...(forks ? { forks } : {}), ...(only ? { only } : {}), ...(on ? { on, nudges } : {}), ...(beside ? { rival: fighterId(beside) } : {}), ...(bouts ? { bouts } : {}) };
       // Its bank first where asked: the matchup's bouts played into the record with every tenth decision saved, each save's own pick forked under four nudges, its first decisions forked whole; or, with `only`, the Options so named alone, wherever on offer; or, with `on`, every Option of each state its first decided, on to one clock.
       const given = whole ? entrants.map((one) => argumentOf(entrantOf(fighters.get(one), one))) : entrants;
@@ -1273,7 +1295,7 @@ createServer(async (request, response) => {
         // Refused as it is asked, as a set of bouts is (`/lapses`).
         const tuned = all.map((c) => tuningRefusal(mindOf(c))).find(Boolean);
         if (tuned) return send(response, 400, { error: `fighter: ${tuned}; a setting of a skill is played as a variation its \`skills\` name` });
-        const early = orderRefusal(facts(), all, "moments");
+        const early = orderRefusal(facts(), all, { kind: "fights", root: ROOT });
         if (early) return send(response, 409, { error: early });
         const [fighter, ...opponents] = all.map(fighterId), set = `${fighter}-${Date.now().toString(36)}`, asked = { by: body.by, keep: set, fighter, opponents, starts: body.starts ?? null, kinds, set, since: now() };
         drilling.push(asked);
@@ -1287,8 +1309,6 @@ createServer(async (request, response) => {
         return send(response, 400, { error: "fighter: of the record's id or a configuration, of the same body, physique, attributes, loadout and front foot as the fighter its moments were kept of" });
       const tuned = tuningRefusal(mindOf(configuration));
       if (tuned) return send(response, 400, { error: `fighter: ${tuned}; a setting of a skill is played as a variation its \`skills\` name` });
-      const early = orderRefusal(facts(), [configuration], "moments");
-      if (early) return send(response, 409, { error: early });
       if (body.draws !== undefined && !(Number.isInteger(body.draws) && body.draws >= 2 && body.draws <= 8)) return send(response, 400, { error: "draws: a null, each moment played that many times nudged (2 to 8), on the code that kept them" });
       const nudge = [body.nudge ?? NUDGE, body.at ?? "load"];
       if (!(Number.isFinite(nudge[0]) && nudge[0] > 0 && nudge[0] <= 0.1) || !(["load", "landing"].includes(nudge[1]) || Number.isFinite(nudge[1]) && nudge[1] >= 0))
@@ -1303,6 +1323,8 @@ createServer(async (request, response) => {
       // A worktree's code, played as /lapses plays one: a variant of the code drilled beside the main tree's, neither moved for the other.
       const { tree, refused } = treeAsked(body.tree, trace !== undefined);
       if (refused) return send(response, 400, { error: refused });
+      const early = orderRefusal(facts(), [configuration], { kind: "fights", root: tree ?? ROOT });
+      if (early) return send(response, 409, { error: early });
       const asked = { by: body.by, drill: kept.set, set: kept.set, fighter: fighterId(configuration), configuration, ...(body.draws ? { draws: body.draws, nudge } : {}),
         ...(trace ? { trace: { paths: trace.paths, every: trace.every ?? 1, seconds: trace.seconds ?? 1 } } : {}), ...(tree ? { tree } : {}), since: now() };
       drilling.push(asked);
@@ -1388,7 +1410,7 @@ createServer(async (request, response) => {
     if (id === undefined || id !== task.id) {
       const answer = id === undefined ? (body.workflow === "skill" ? skills.open(body) : body.workflow === "fix" ? mends.open(body) : body.workflow === "study" ? study.open(body) : { status: 400, body: { error: "the workflows opened by a POST are \"skill\", \"fix\" and \"study\"" } })
         : ["regression", "rises", "entangled"].includes(action) ? skills[action](id, body) : action === "take" ? skills.take(id, body.by) : action === "result" ? skills.result(id, body)
-        : action === "verdict" ? skills.verdict(id, body) : action === "tune" ? skills.tune(id, body) : action === "run" ? skills.install(id, body) : action === "measure" ? skills.measure(id, body) : action === "probe" ? skills.probe(id, body) : action === "withdraw" ? skills.withdraw(id, body) : action === "probes" ? skills.probes(id, body) : action === "report" ? skills.report(id, body) : action === "stop" ? skills.stop(id, body.by) : action === "panel" ? skills.redraw(id, body) : action === "trade" ? skills.trade(id, body) : action === "with" ? skills.with(id, body) : action === "reopen" ? skills.end(id, body, "reopened") : action === "close" ? skills.end(id, body, "closed") : { status: 404, body: { error: "not found" } };
+        : action === "verdict" ? skills.verdict(id, body) : action === "required" ? skills.required(id, body) : action === "met" ? skills.met(id, body) : action === "tune" ? skills.tune(id, body) : action === "run" ? skills.install(id, body) : action === "measure" ? skills.measure(id, body) : action === "probe" ? skills.probe(id, body) : action === "withdraw" ? skills.withdraw(id, body) : action === "probes" ? skills.probes(id, body) : action === "report" ? skills.report(id, body) : action === "stop" ? skills.stop(id, body.by) : action === "panel" ? skills.redraw(id, body) : action === "trade" ? skills.trade(id, body) : action === "with" ? skills.with(id, body) : action === "reopen" ? skills.end(id, body, "reopened") : action === "close" ? skills.end(id, body, "closed") : { status: 404, body: { error: "not found" } };
       return send(response, answer.status, answer.body);
     }
     if (action === "take") {
@@ -1401,6 +1423,8 @@ createServer(async (request, response) => {
       if (task.holder?.by !== body.by) return send(response, 409, { error: "take it first" });
       const c = body.data?.configuration, wrong = !c ? ["configuration"] : configurationFaults(c), named = body.data?.opponents;
       if (wrong.length) return send(response, 400, { error: `data.configuration needs ${wrong.join(", ")}` });
+      const early = orderRefusal(facts(), [c], { kind: "bouts", root: ROOT });
+      if (early) return send(response, 409, { error: early });
       const { fighters } = pool(facts());
       if (named !== undefined && !(Array.isArray(named) && named.length > 0 && named.every((id) => fighters.has(id))))
         return send(response, 400, { error: "data.opponents, where given: the ids of fighters of the pool (GET /ratings) it plays in place of the frontier's panel" });

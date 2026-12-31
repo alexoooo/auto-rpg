@@ -8,7 +8,7 @@ import type { CarriedStrikeMaking } from "../shared/carried-strike.ts";
 import { handMotion, handStroke, type HandMotion } from "../shared/hand-stroke.ts";
 import { eachHand } from "../shared/hands.ts";
 import { strikeExecutor, type Stroke } from "../shared/strike-executor.ts";
-import { cutPath, POSED, type Cut } from "./cut-path.ts";
+import { cutPath, POSED, spanOf, type Cut } from "./cut-path.ts";
 
 /** How many times its seconds a wind may take. */
 const LATE = 2;
@@ -21,7 +21,7 @@ interface CutMotion extends HandMotion {
 
 /**
  * **A cut**: the arm and the trunk are wound up, then swung through to the end of the cut, each freedom along a path of its own
- * and the swing at its muscles' full strength (`FreedomPath.firm`). The legs are left to whatever walks them.
+ * (`spanOf`) and the swing at its muscles' full strength (`FreedomPath.firm`). The legs are left to whatever walks them.
  */
 export function cutExecutor({ body, actions, resolve, hands }: CarriedStrikeMaking<Cut>, label: string): Executor {
   const paths = eachHand(hands, ({ settings }, hand) => cutPath(body.built.spec, hand, settings));
@@ -33,16 +33,25 @@ export function cutExecutor({ body, actions, resolve, hands }: CarriedStrikeMaki
     motion.from = Object.fromEntries(Object.keys(goals).map((channel) =>
       [channel, [view.angles[channel] ?? 0, motion.paths[channel]?.rate ?? 0] as const]));
   };
-  const along = ({ motion, time }: Stroke<CutMotion>, goals: Pose, seconds: number, firm: boolean): Record<string, FreedomPath> => {
+  /** A path for each freedom of `goals`, each as `sample` leaves it in `sampled`. */
+  const pathsOf = (goals: Pose, seconds: number, firm: boolean, sample: (channel: string, goal: number) => void) => {
     const paths: Record<string, FreedomPath> = {};
     for (const [channel, goal] of Object.entries(goals)) {
-      const [angle, rate] = motion.from[channel]!;
-      scalarPathToRef(angle, rate, goal, time, seconds, sampled);
-      paths[channel] = { angle: sampled[0], rate: sampled[1], acceleration: sampled[2], seconds: settingsOf(motion.hand).pathSeconds,
-        ...(firm ? { firm } : {}) };
+      sample(channel, goal);
+      paths[channel] = { angle: sampled[0], rate: sampled[1], acceleration: sampled[2], seconds, ...(firm ? { firm } : {}) };
     }
     return paths;
   };
+  const winding = ({ motion, time }: Stroke<CutMotion>, { wind, windSeconds, pathSeconds }: Cut) =>
+    pathsOf(wind, pathSeconds, false, (channel, goal) => scalarPathToRef(...motion.from[channel]!, goal, time, windSeconds, sampled));
+  /** The swing's paths: a freedom that sets off later goes on to where the wind asks it until it does, and from there. */
+  const swinging = ({ motion, time }: Stroke<CutMotion>, cut: Cut) => pathsOf(cut.end, cut.pathSeconds, true, (channel, goal) => {
+    const [begins, takes] = spanOf(cut, channel);
+    const wound = cut.wind[channel]!;
+    if (begins === 0) scalarPathToRef(...motion.from[channel]!, goal, time, takes, sampled);
+    else if (time < begins) scalarPathToRef(...motion.from[channel]!, wound, time, begins, sampled);
+    else scalarPathToRef(wound, 0, goal, time - begins, takes, sampled);
+  });
   const posed = (view: BodyView, goals: Pose): boolean =>
     Object.entries(goals).every(([channel, goal]) => Math.abs((view.angles[channel] ?? 0) - goal) <= POSED);
   return strikeExecutor(handStroke<CutMotion>({
@@ -67,13 +76,16 @@ export function cutExecutor({ body, actions, resolve, hands }: CarriedStrikeMaki
     },
     strike: (view, { motion }) => stage(view, motion, settingsOf(motion.hand).end),
     touches: (met) => met?.kind === "body",
-    over: ({ time, motion }) => time >= settingsOf(motion.hand).cutSeconds ? { kind: "completed" } : null,
+    over({ time, motion }, touched) {
+      const { cutSeconds, follow = cutSeconds } = settingsOf(motion.hand);
+      return touched !== null && touched >= follow || time >= cutSeconds ? { kind: "completed" } : null;
+    },
     command(_view, live) {
       const { motion, phase } = live;
-      const { wind, end, windSeconds, cutSeconds } = settingsOf(motion.hand);
+      const cut = settingsOf(motion.hand);
       switch (phase) {
-        case "prepare": return { paths: motion.paths = along(live, wind, windSeconds, false) };
-        case "commit": return { paths: motion.paths = along(live, end, cutSeconds, true) };
+        case "prepare": return { paths: motion.paths = winding(live, cut) };
+        case "commit": return { paths: motion.paths = swinging(live, cut) };
         case "release": return {};
         default: {
           const never: never = phase;

@@ -323,6 +323,7 @@ export const PREDICTOR_BANKS = Object.freeze([
   ["option-tuned/man/empty,empty+low-kick/swing"],
   ["option-tuned/man/empty,empty+back-step/retreat"],
   ["option-tuned/man/empty,sword+sword/slash"],
+  ["option-tuned/man/empty,sword+sword/over"],
 ]);
 
 /** **The skills of `table` the forks of `lines` hold**, each a fork of an act of it (`actsOf`) that ran, in the order first forked. */

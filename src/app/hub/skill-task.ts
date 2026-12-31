@@ -5,8 +5,8 @@
  */
 import {
   CELL, FIGHT_HORIZON,
-  type Changed, type Count, type FeetSaid, type FightRead, type FightReading, type HubEvent, type Measured, type Said, type SkillEvent,
-  type SkillTask,
+  type Changed, type Count, type FeetSaid, type FightRead, type FightReading, type HubEvent, type Measured, type Probed, type Said,
+  type SkillEvent, type SkillTask,
   type Tuned, type Tuning, type Verdict,
 } from "./facts.ts";
 import { FEET, type FeetMeasure } from "../../evaluation/feet.ts";
@@ -204,7 +204,8 @@ export interface Change {
  * code now (`kept`; a revert of the hub's took one off); its best code (`best`: the first, then
  * each a change made progress to or a run of the hub's wrote); the latest verdict on each code; a change not judged yet; the
  * search running (`tuning`); its best looked at and awaiting a verdict, or judged and
- * awaiting its write (`candidate`; `approved`, what its verdict said, which holds no write back);
+ * awaiting its write (`candidate`; `approved`, what its verdict said, which holds no write back); what
+ * was asked of it (`requirements`), as it opened and since;
  * when its panel was last drawn again (`drawn`, null where it is as it opened; its `task` holds the
  * panel it has now); when the variations its bodies have beside its own were last set
  * (`accompanied`, null where never; its `task` holds them); and whether it is closed, as one with
@@ -229,6 +230,7 @@ interface SkillTaskState {
   readonly approved: boolean | null;
   readonly drawn: string | null;
   readonly accompanied: string | null;
+  readonly requirements: readonly string[];
   readonly closed: boolean;
 }
 
@@ -260,7 +262,24 @@ interface Building {
   approved: boolean | null;
   drawn: string | null;
   accompanied: string | null;
+  requirements: string[];
   closed: boolean;
+}
+
+/**
+ * The fights `e` read of the code `t` stands on, where that code's measure left them waiting on its look, joined to that
+ * measure wherever `t` holds it: they are its own, read later.
+ */
+function joinFights(t: Building, e: Probed): void {
+  const kept = t.kept.at(-1);
+  const waited = kept?.measured.fights;
+  if (!kept || !waited || !("waits" in waited) || e.code !== kept.measured.code) return;
+  if (!e.fights || "failed" in e.fights || "waits" in e.fights) return;
+  const was = kept.measured;
+  const measured = { ...was, fights: e.fights };
+  t.kept[t.kept.length - 1] = { ...kept, measured };
+  t.changes = t.changes.map((one) => one.after === was ? { ...one, after: measured } : one);
+  if (t.best === was) t.best = measured;
 }
 
 /** Every skill task in the record, the oldest opened first. */
@@ -283,6 +302,7 @@ export function skillTasks(events: readonly HubEvent[]): SkillTaskState[] {
         approved: null,
         drawn: null,
         accompanied: null,
+        requirements: [...e.requirements ?? []],
         closed: false,
       });
       continue;
@@ -308,9 +328,12 @@ export function skillTasks(events: readonly HubEvent[]): SkillTaskState[] {
         t.candidate = null;
         t.approved = null;
         break;
-      case "judged":
-        if (t.after && t.kept.length) t.changes.push({ before: t.kept.at(-1)!.measured, after: t.after });
-        if (e.kept && t.after) t.kept.push({ measured: t.after, change: e.commit });
+      case "judged": {
+        // One whose fights waited on its look is judged again once they are read, and is kept already.
+        const again = t.pending === null && t.kept.at(-1)?.change === e.commit;
+        const after = again ? t.kept.at(-1)!.measured : t.after;
+        if (!again && after && t.kept.length) t.changes.push({ before: t.kept.at(-1)!.measured, after });
+        if (!again && e.kept && after) t.kept.push({ measured: after, change: e.commit });
         // A change making progress on the best is the best. Facts before `progress` were judged
         // against the code they changed.
         // A run's writing (a price fitted again, what each Option brings) is the hub's own and no
@@ -318,11 +341,12 @@ export function skillTasks(events: readonly HubEvent[]): SkillTaskState[] {
         // it leaves, and its measure is what the task makes progress on from there. And a code kept
         // that is the best's skill on the best's game (`sameSkill`) is the best measured as it is
         // measured now: nothing of it is to go back to.
-        if (e.kept && t.after && (t.pending?.by === "run"
+        if (e.kept && after && (t.pending?.by === "run"
           || (e.progress ?? e.did ?? "better") === "better"
-          || (t.best !== null && sameSkill(t.best, t.after)))) t.best = t.after;
+          || (t.best !== null && sameSkill(t.best, after)))) t.best = after;
         t.pending = null;
         break;
+      }
       case "verdict":
         t.verdicts.set(e.look, e);
         if (e.candidate && t.candidate) t.approved = e.looks;
@@ -356,7 +380,13 @@ export function skillTasks(events: readonly HubEvent[]): SkillTaskState[] {
         t.task = { ...t.task, with: e.with };
         t.accompanied = e.at;
         break;
-      case "priced": case "probed": case "ran": case "reported": break;
+      case "probed":
+        joinFights(t, e);
+        break;
+      case "required":
+        t.requirements.push(...e.requirements);
+        break;
+      case "priced": case "ran": case "met": case "reported": break;
       case "reopened":
         t.closed = false;
         if (e.due) t.task = { ...t.task, due: e.due };
