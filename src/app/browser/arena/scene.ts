@@ -1,4 +1,4 @@
-import { arenaDrawBudget, type ArenaDrawing, type DrawBudget } from "./draw-budget.ts";
+import { drawBudget, type Drawing, type DrawBudget } from "../render/draw-budget.ts";
 import { Scene } from "@babylonjs/core/scene.js";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera.js";
 import { DirectionalLight } from "@babylonjs/core/Lights/directionalLight.js";
@@ -7,7 +7,6 @@ import { Color3, Color4 } from "@babylonjs/core/Maths/math.color.js";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import type { Engine } from "@babylonjs/core/Engines/engine.js";
 import type { AssetContainer } from "@babylonjs/core/assetContainer.js";
-import type { DefaultRenderingPipeline } from "@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline.js";
 
 import { loadForge } from "./forge-assets.ts";
 import { dressForgeRoom } from "./forge-room.ts";
@@ -30,7 +29,7 @@ export interface Arena {
   scene: Scene;
   camera: FreeCamera;
   shadows: ShadowGenerator;
-  drawing: DrawBudget | null;
+  drawing: DrawBudget;
   setLevel(level: ArenaLevel): Promise<void>;
   setEnabled(on: boolean): void;
   /** Keeps the room out of the way between the camera and the targets (`ArenaRoom`). */
@@ -69,7 +68,7 @@ const ARENA_LIGHT = Object.freeze({
  * The arena's scene: its light, its room and its solids, drawn. The world that steps the bout, in a
  * worker (`src/app/worker/`), holds the solids as fixed colliders (`addArenaSolids`).
  */
-export function buildArena(engine: Engine, signal: AbortSignal, mode: ArenaDrawing): Arena {
+export function buildArena(engine: Engine, signal: AbortSignal, mode: Drawing): Arena {
   const scene = new Scene(engine);
   scene.clearColor = new Color4(...ARENA_LIGHT.clear);
   scene.ambientColor = new Color3(...ARENA_LIGHT.ambient);
@@ -100,19 +99,7 @@ export function buildArena(engine: Engine, signal: AbortSignal, mode: ArenaDrawi
   shadows.filteringQuality = ShadowGenerator.QUALITY_MEDIUM;
   shadows.bias = ARENA_LIGHT.shadow.bias;
   shadows.normalBias = ARENA_LIGHT.shadow.normalBias;
-  let post: DefaultRenderingPipeline | undefined;
-  let fullSamples = 1;
-  const drawing = arenaDrawBudget({ engine, signal, mode, effects(shadowScale, fullPost) {
-    const size = ARENA_LIGHT.shadow.size * shadowScale;
-    if (shadows.mapSize !== size) shadows.mapSize = size;
-    if (post && post.bloomEnabled !== fullPost) {
-      post.automaticBuild = false;
-      post.samples = fullPost ? fullSamples : 1;
-      post.bloomEnabled = fullPost;
-      post.automaticBuild = true;
-      post.prepare();
-    }
-  } });
+  const drawing = drawBudget({ engine, signal, mode });
 
   let world: ArenaRoom | undefined;
   let fire: BurningLights | undefined;
@@ -130,8 +117,7 @@ export function buildArena(engine: Engine, signal: AbortSignal, mode: ArenaDrawi
     world = arenaRoom(pieces, forge.materials.block, {
       add: mesh => shadows.addShadowCaster(mesh), remove: mesh => shadows.removeShadowCaster(mesh),
     });
-    post = postPipeline(scene, camera, FORGE_GRADE);
-    fullSamples = post.samples;
+    postPipeline(scene, camera, FORGE_GRADE);
     roomVisuals = visualGroup(scene.meshes.filter(mesh => !before.has(mesh)));
     roomVisuals.setEnabled(shown);
     return world;

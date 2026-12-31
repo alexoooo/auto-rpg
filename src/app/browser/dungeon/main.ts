@@ -6,7 +6,8 @@ import { playerControls, type PlayerControls } from "../ui/player-controls.ts";
 import { isRefused, type Refused } from "../../../core/refusal.ts";
 import type { SkeletonArt } from "../../../core/bodies/human/skeleton-art.ts";
 import { ContactShade } from "../render/contact-shade.ts";
-import { canvasScaling, sceneProfile, visualGroup, type SceneProfile } from "../render/scene-profile.ts";
+import { drawBudget, readDrawing, type DrawBudget } from "../render/draw-budget.ts";
+import { sceneProfile, visualGroup, type SceneProfile } from "../render/scene-profile.ts";
 import { solidGeometry, type SolidGeometry } from "../render/solid-geometry.ts";
 import { viewControls } from "../ui/view-controls.ts";
 import { cameraControls } from "../ui/camera-controls.ts";
@@ -83,6 +84,9 @@ function verdictText(run: RunView): string {
   }
 }
 
+/** The most a crypt draws at the quality "reduced", px. */
+const REDUCED = Object.freeze({ width: 1280, height: 720 });
+
 /** Mount a dungeon whose DOM and resources belong to this screen's lifetime. */
 export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => void {
   const location = context.address;
@@ -132,6 +136,8 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     readonly hover: EnemyHover;
     readonly probe: LookProbe;
     readonly meter: FrameMeter;
+    /** How many pixels the canvas draws. */
+    readonly drawing: DrawBudget;
     /** Ends every listener the page added. */
     readonly abort: AbortController;
     readonly signal: AbortSignal;
@@ -197,7 +203,6 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
   /** The page before its first run: the engines, the sound, the look's probe and the frame meter. */
   function createPage(skeletonArt: Promise<SkeletonArt>): DungeonPage {
     const engine = new Engine(canvas, true, { stencil: true, antialias: true });
-    engine.setHardwareScalingLevel(canvasScaling());
     const hover = new EnemyHover();
     const sound = document.createElement("div");
     const audio = new GameAudio({ dungeon: true, mount: sound });
@@ -241,6 +246,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       hover,
       probe: lookProbe(engine, () => page.scene && page.lighting ? { scene: page.scene, lighting: page.lighting } : null),
       meter,
+      drawing: drawBudget({ engine, signal: context.signal, mode: readDrawing(context.address.search, "adaptive") }),
       abort,
       signal: abort.signal,
       party: null,
@@ -381,19 +387,10 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     page.subjects.clear();
   }
 
-  /** The scenario's opening frame and rendering scale. Camera modes belong to the shared View settings. */
-  function cameraFor(page: DungeonPage): { zoom: number; scaling: number } {
-    const { crypt, zoom } = SCENARIOS[page.selectedScenario];
-    return {
-      zoom,
-      scaling: crypt && page.selectedQuality === "reduced" ? 1.4 : canvasScaling(),
-    };
-  }
-
   /** Replaces the run on show with one of `nextSeed`, in the scenario and with the party the start panel chose. */
   async function buildRun(page: DungeonPage, nextSeed: number, paint: () => Promise<void>): Promise<void | Refused> {
     const { engine, audio } = page;
-    const { crypt, make } = SCENARIOS[page.selectedScenario];
+    const { crypt, zoom, make } = SCENARIOS[page.selectedScenario];
     const art = await loadArtAssets();
     page.signal.throwIfAborted();
     const seed = nextSeed >>> 0;
@@ -410,8 +407,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     page.seed = seed;
     page.cryptPlan = cryptPlan;
     page.haul = null;
-    const cameraSettings = cameraFor(page);
-    engine.setHardwareScalingLevel(cameraSettings.scaling);
+    page.drawing.limit(crypt && page.selectedQuality === "reduced" ? REDUCED : null);
 
     const scene = page.scene = new Scene(engine);
     page.routes = movementRoutes(scene);
@@ -425,7 +421,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     const camera = page.camera = new FreeCamera("dungeon camera", new Vector3(0, 20, 0), scene);
     camera.minZ = 0.1;
     camera.maxZ = 160;
-    page.rig = orbitCamera(camera, view, { extent: cameraSettings.zoom });
+    page.rig = orbitCamera(camera, view, { extent: zoom });
     pitch = page.rig.pitch;
     azimuth = CAMERA_AZIMUTH;
     toward = cameraToward(azimuth);
@@ -515,7 +511,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     run.present();
     lighting.refreshFog(run.explored);
     showScreen("playing");
-    engine.resize();
+    page.drawing.fit();
     framing(page);
     const physical: SolidSense[] = [];
     // What hides a fighter stands in two pieces, so that the cut can take the upper and leave its footprint.
@@ -800,7 +796,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
 
   /** Shared player and camera gestures, with the Dungeon's selection and world picking. */
   function wirePointer(page: DungeonPage, party: Party): void {
-    const { signal, hover, engine } = page;
+    const { signal, hover } = page;
     /** Whether the person's pointer gives the party an order now. */
     const orders = () => !!page.run && !page.paused && !page.launching && page.run.status === "playing";
     cameraControls(canvas, { signal, enabled: () => page.rig !== null && !page.launching, orders,
@@ -846,7 +842,6 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     };
     canvas.addEventListener("pointerleave", unhover, { signal });
     window.addEventListener("blur", unhover, { signal });
-    window.addEventListener("resize", () => engine.resize(), { signal });
   }
 
   /** Draws each living party member's current navigation path. */
@@ -948,7 +943,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       return;
     }
     if (page.freshFrame) meter.reset();
-    meter.frame(() => {
+    const { interval } = meter.frame(() => {
       const seconds = page.freshFrame ? 0 : engine.getDeltaTime() / 1000;
       page.freshFrame = false;
       const playing = () => run.status === "playing";
@@ -1005,6 +1000,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       }
       scene.render();
     });
+    if (!page.paused) page.drawing.frame(interval / 1000);
   }
 
   /** Ends the page: its sound, its listeners, its loop, the run on show and the engine. */

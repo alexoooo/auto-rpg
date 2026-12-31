@@ -6,6 +6,7 @@ import type { ScreenContext } from "../ui/screen.ts";
 import { need as find } from "../dom.ts";
 import { MENU_HREF } from "../../../game/route.ts";
 import { wornBy } from "../../../game/appearance/models.ts";
+import { readDrawing } from "../render/draw-budget.ts";
 import { dresserFor } from "../render/dress.ts";
 import { DrawnFighter } from "../render/drawn-fighter.ts";
 import { ContactShade } from "../render/contact-shade.ts";
@@ -63,7 +64,7 @@ export async function bootCrowd(context: ScreenContext): Promise<void> {
   const playback = readPlayback(location.search, speed);
   const opening = openWorld<TeamCard>({ kind: "team", start: { recipe, aftermath: AFTERMATH_SECONDS } }, context.signal, playback);
   context.own(() => void opening.then((link) => link.dispose(), () => { /* A world that failed to open has no worker left. */ }));
-  const arena = buildArena(engine, context.signal, "adaptive");
+  const arena = buildArena(engine, context.signal, readDrawing(context.address.search, "adaptive"));
   const { scene, camera, shadows } = arena;
   context.own(() => scene.dispose());
   await arena.setLevel("open");
@@ -223,7 +224,7 @@ export async function bootCrowd(context: ScreenContext): Promise<void> {
       meter.reset();
       return;
     }
-    meter.frame(() => {
+    const { interval } = meter.frame(() => {
       const now = performance.now();
       const seconds = last < 0 ? 0 : (now - last) / 1000;
       last = now;
@@ -234,6 +235,7 @@ export async function bootCrowd(context: ScreenContext): Promise<void> {
       arena.updateRoomOcclusion(bodies.filter(({ drawn }) => !drawn.out).map(({ drawn }) => drawn.centre));
       scene.render();
     });
+    if (running && decided === null) arena.drawing.frame(interval / 1000);
   });
   /** From a console, `__crowd.step(n)` takes `n` steps in the worker, then draws the newest, as a hidden tab needs. */
   const step = async (steps = 1) => {

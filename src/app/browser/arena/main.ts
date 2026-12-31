@@ -30,6 +30,7 @@ import { GameAudio } from "../audio/game-audio.ts";
 import { unhookConsole } from "../console-hook.ts";
 import { need as find } from "../dom.ts";
 import { damageFlashes } from "../render/damage-flashes.ts";
+import { readDrawing } from "../render/draw-budget.ts";
 import { dresserFor, type Dresser } from "../render/dress.ts";
 import { movementRoutes } from "../render/movement-routes.ts";
 import { pickingCoordinates } from "../render/picking.ts";
@@ -239,7 +240,7 @@ class ArenaPage {
     });
     this.level = readLevel(address.search);
     this.openingGap = readGap(address.search, this.level) ?? LEVELS[this.level].gap.default;
-    this.arena = buildArena(this.engine, context.signal, address.searchParams.get("drawing") === "adaptive" ? "adaptive" : "full");
+    this.arena = buildArena(this.engine, context.signal, readDrawing(address.search, "full"));
     const { scene, camera, shadows } = this.arena;
     context.own(() => scene.dispose());
     this.routes = movementRoutes(scene);
@@ -501,13 +502,11 @@ class ArenaPage {
     const run = this.bout !== null && this.warm && !this.paused && !this.context.busy && document.visibilityState === "visible";
     if (run === this.running) return;
     this.running = run;
-    this.arena.drawing?.reset();
     this.bout?.link.run(run);
   }
 
   /** Ends the bout under way, if any, and frees what was drawn of it. */
   private end(): void {
-    this.arena.drawing?.reset();
     this.routes.update([]);
     this.flashes.clear();
     this.context.root.classList.remove("is-draining");
@@ -981,7 +980,6 @@ class ArenaPage {
     const { verdict } = news;
     const last = reel.at + 1 >= reel.trials.length;
     this.trialShown = true;
-    this.arena.drawing?.reset();
     this.need("bout-end").style.setProperty("--side-colour", verdict?.winner ? ARENA_SIDES[verdict.winner].colour : "var(--hot)");
     const outcome = trial.outcome === null ? "" : `: ${trial.outcome}`;
     this.need("bout-verdict").textContent = `Trial ${reel.at + 1} of ${reel.trials.length}${outcome}`;
@@ -996,7 +994,6 @@ class ArenaPage {
   private showVerdict({ winner, ending, time }: Verdict): void {
     this.hud.frame.pauseButton.hidden = true;
     this.verdictShown = true;
-    this.arena.drawing?.reset();
     this.need("bout-end").style.setProperty("--side-colour", winner ? ARENA_SIDES[winner].colour : "var(--hot)");
     this.need("bout-verdict").textContent = winner ? `${ARENA_SIDES[winner].label} wins${winner === this.you ? " (you)" : ""}` : "Draw";
     this.need("bout-ending").textContent = `${winner ? `${this.matchupLabel(winner)} ` : ""}${endingText(ending)} · ${time.toFixed(1)} s`;
@@ -1037,6 +1034,7 @@ class ArenaPage {
     });
     const active = this.running && !!bout && !bout.news?.verdict && !bout.news?.done;
     const simulated = this.shownTime - shownBefore;
+    if (active) this.arena.drawing.frame(timing.interval / 1000);
     this.measurement?.record({ ...timing, simulated, time: this.shownTime, hz: bout?.link.hz ?? 0, active });
     // A view change can need fresh shaders. Keep drawing until the frozen view is complete.
     if (still && drawnReady(scene)) {
@@ -1048,13 +1046,12 @@ class ArenaPage {
 
   /** Poses `bout`'s bodies at the moment drawn, which is its newest frame where the world is `still`. */
   private drawBout(bout: Bout, still: boolean): void {
-    const { link, news } = bout;
+    const { link } = bout;
     const received = link.received();
     const now = performance.now();
     this.meter.world(received, this.running ? link.newest[2]! : 0);
     const newest = link.newest;
     this.pose(still ? { from: newest, to: newest, share: 1 } : link.between(now));
-    if (this.running && !news?.verdict && !news?.done) this.arena.drawing?.sample(this.shownTime, this.speed.scale, received.ms, now);
   }
 
   /** Takes `steps` steps in the worker, then draws the newest, as a hidden tab needs. */
