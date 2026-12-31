@@ -1,0 +1,27 @@
+{
+  "man": {
+    "sword": {
+      "back": {
+        "made": "By hand: from over the sword's shoulder to the other hip, the edge leading, its poses found from the arm's own geometry. The chest is asked for only the turn the swing's own push lets it make: asked for more, it fell .5 rad behind and the blade left its path.",
+        "settings": {
+          "wind": {
+            "thoracic flexion": -0.11, "thoracic lateral flexion right": -0.24, "thoracic rotation right": 0.38, "lumbar rotation right": 0.05,
+            "shoulder.right flexion": 0.22, "shoulder.right abduction": -0.42, "shoulder.right internal rotation": -0.56,
+            "elbow.right flexion": 1.5,
+            "wrist.right flexion": -0.49, "wrist.right radial deviation": -0.84, "wrist.right pronation": -0.86
+          },
+          "end": {
+            "thoracic flexion": 0, "thoracic lateral flexion right": -0.24, "thoracic rotation right": 0.2, "lumbar rotation right": 0,
+            "shoulder.right flexion": 1.34, "shoulder.right abduction": -0.04, "shoulder.right internal rotation": 0.95,
+            "elbow.right flexion": -0.71,
+            "wrist.right flexion": 1.29, "wrist.right radial deviation": -0.84, "wrist.right pronation": -1.34
+          },
+          "windSeconds": 0.3,
+          "cutSeconds": 0.3,
+          "recover": 0.3,
+          "pathSeconds": 0.02
+        }
+      }
+    }
+  }
+}
