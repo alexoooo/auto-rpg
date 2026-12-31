@@ -1,10 +1,14 @@
 # Strikes that work on whatever they would meet
 
-**Planned 2026-12-29.** The owner: "I want strikes to work against any opponent in any position, it should be possible to use them as long as
+**Planned 2026-12-29, its idea changed 2026-12-31.** The owner: "I want strikes to work against any opponent in any position, it should be possible to use them as long as
 they are able to inflict damage in the current context." And: "I want the strike to do a specific motion, I don't want to move Option decisions
 into the strikes." Of this plan: "these should be new versions of strikes, they can re-use the existing strike motions but should be separately
 selectable (to compare before vs after)." Of their names: "it should be descriptive and intuitive", "we can have 'Punch' with 'Straight'/'High', and 'Kick' with 'Low'",
 "keep in mind that this is a game".
+
+And on 2026-12-31, of the first form of this plan, in which the Option went through the foe's parts and walked to the best: "the aiming plan is broken". "I don't want strike targetting to be body part specific.
+For example, a middle strike can hit the torso, or if the enemy is getting up then it can hit their head." "The strike being a motion (the 'what') with several variations, and then it picks among those (the 'how') is what I want."
+"It shouldn't just be a pre-recorded motion, it needs to track the target and adjust accordingly." A strike does not control locomotion.
 
 What today's strikes do is not touched. The new versions are skills of their own beside them, with the same motions and the same training, picked by themselves.
 
@@ -20,20 +24,28 @@ What today's strikes do is not touched. The new versions are skills of their own
 
 - **The choice of a part is spread over four places**: the strike's named regions, its aim (`telling`, `surface`), the kick itself (`driveTarget`
   in `src/skills/strikes/low-kick/leg-swing.ts` walks to the heaviest part of a lying foe) and the Option.
-- **What is needed is mostly there.** An Option can already ask a strike about one single part (`Region` of kind `segment`), and the answer already has
-  a place for what it would meet and how fast (`Window.strike`: `segment`, `closing`, `seconds`). Only the kick fills it in with what it would really meet.
+- **What is needed is mostly there.** A strike's answer already has
+  a place for what it would meet and how fast (`Window.strike`: `segment`, `closing`, `seconds`). Only the kick and the sword slash fill it in with what they would really meet.
 - **Under these rules almost any touch does some damage** (`blowDamage`: "every blow is priced, however light"). The exception is a bare hand or foot
   struck by a bare one, which shrugs off a light blow (`Rulebook.fist`). So "can do damage" is a low bar, and what the blow is worth has to do the choosing.
 
 ## The one idea
 
-**The strike says what its motion would meet. The Option says whether that is worth it, and which part to go for.**
+**The strike is a motion with a range. It takes the swing that would do most to whatever is there, and keeps it on the foe as it goes. The Option says whether that is worth it.**
 
-- Asked about one part of a foe, a strike answers with the part it would meet **first**, how fast, and when. That may be another part: a
-  thigh in front of the shin. It never picks a part.
-- The Option asks about every part the foe has, turns each answer into life lost, and takes the most. No part is named in it, so a rat's
-  back, a lying man's thigh and a skeleton's skull are all read alike.
-- Where nothing a motion would meet costs any life, the strike is not on offer there.
+| | Decides |
+| --- | --- |
+| Option | whether to strike, by what the strike says it would do. No part is named or asked about |
+| Strike | how: which swing of its range, chosen as it begins and corrected as it goes |
+| Walk | where he stands. A strike says from where it could begin, as today, and moves no foot to aim |
+
+- **A range, not a list.** A swing has a few numbers, a cut's height and slant, and its poses are worked out from them by the arm's own joints. What is trained or set by hand is the middle of the range and how far it goes.
+- **What a swing would do is foretold**: its path against the foe's surfaces as they are and as they move, the first it meets, how fast, and how squarely the edge or the point meets it. The rules turn that into life lost. A part of the body
+  comes in there and nowhere else, so a standing man, one getting up and a rat are read alike.
+- **It tracks.** Through the wind-up it may take any swing of its range, for the foe as he will be when the blow lands. Once the arm is under way it corrects the swing it has and takes no other. He sees .15 s late, and a blade at speed can only be nudged,
+  so the early part does most of it.
+- **It has a way out.** Where nothing it could do is worth anything any more, it is dropped in its wind-up.
+- Where no swing of its range would cost any life, the strike is not on offer there.
 
 **It does not make a motion reach where it does not go.** A punch goes no lower than .25 m under the shoulder, so it still cannot hit a rat or a man lying down. That needs a
 motion of its own, trained. What this gives is that such a motion works on every foe from the day it is trained.
@@ -70,9 +82,9 @@ No character is given the new skills until step 5 says so.
 
 - **Each new skill is a strike in `STRIKES`**, of those step 2 leaves, made with today's executors and records and not a copy of them. Its part says `foretells: true` (`ExecutorPart`), which the shared executors
   (`straight-drive.ts`, `swing.ts`, `kick.ts`) and the Option read. Without it every line runs as it does now.
-- **One Option for each skill** (`strike-punch`, `strike-kick`): it names no variation, so it throws each one the fighter has. A body without the skill gets no such Option, so every Mind may list it and no old fighter changes.
+- **One Option for each skill** (`strike-punch`, `strike-kick`): it names no variation and no part. A body without the skill gets no such Option, so every Mind may list it and no old fighter changes.
   A Mind written out whole in an old link has it not, as with any strike added.
-- **It is aimed at the region `any`**, and its aim only turns one given part into a point: Punch keeps `telling`, which with one part has nothing to choose; Club keeps `centre`, which its steering was trained on; Sword and Kick take `nearest`.
+- **It is aimed at the region `any`**, and the swing it takes is its own choice (step 3). Until a strike has a range it keeps the aim it has: Punch `telling`, Club `centre`, which its steering was trained on, Sword and Kick `nearest`.
 - **What was measured of the old is read for the new**: the entry a Mind makes of a skill (`executorEntry`) carries `measuredAs`, `straight-punch/moving` for `punch/straight`, and `strikeSkill` (`src/skills/framework/profile/lookup.ts`) answers with it.
   Fights with the new ones go under their own name and do not mix into what is fitted for the old.
 - **The tool that writes records** (`skill-records.mjs`) lists only strikes with records of their own.
@@ -81,7 +93,7 @@ No character is given the new skills until step 5 says so.
 
 1. `node scripts/fingerprint.mjs --json` and `node scripts/inventory.mjs --json` before, to `.tmp/aiming/`, and `--compare` after. **No existing fight may move, in any step.** Step 4 adds
    two cases: the Warrior with Punch and Kick against himself, and in the Crypt.
-2. `--relay 127` from step 4 on, on those two: the Option then remembers a part. `npm run check`, `npm test`, `npm run build`.
+2. `--relay 127` from step 4 on, on those two: a strike then remembers the swing it took. `npm run check`, `npm test`, `npm run build`.
 3. A fresh session gets the diff and is asked to break it.
 
 ## The steps, in order
@@ -112,53 +124,26 @@ So the two punches are measured now, and the club and the sword when the owner a
 
 ### 2. A strike answers with what it would meet
 
-**In `src/skills/strikes/shared/stroke-path.ts`**, which the kick and the sword slash share: the kept path and where the body stands in, `SweepSample[]` out. The kick's own tools do the rest (`firstCrossing`, `src/skills/perception/sweep.ts`).
-For a skill that foretells:
+**In `src/skills/strikes/shared/stroke-path.ts`**, which the kick and the sword slash share: the path of a swing and where the body stands in, `SweepSample[]` out. The kick's own tools do the rest (`firstCrossing`, `src/skills/perception/sweep.ts`).
 
-- **Ready**: `Window.strike` is the first part met from where he stands now.
-- **Not in place** (`position`): it is the first part met from the middle of the window, facing the target. So the Option can choose where to walk by what he would hit there.
-- **It would meet nothing**: `beyond`, "its path meets nothing there". For a swing this takes the place of `placedHeightFits`, which asks what the arm could reach and not where the club goes. A drive keeps its height band: outside it the punch was never trained.
-- **How the foe moves**: as he goes on now, as the kick reads it. A swing that places its feet reads him standing still, since it strikes where he stood when it began. Its misses on a moving foe are that motion's fault, and stay.
-- **A punch looks past the guard.** It is built to drive through a hand or a forearm (`touches`, `moving/stroke.ts`), and where the arm is seen foretells little: it moves 13 cm before the fist comes. So a punch
-  answers with the first part met that is none of the foe's guards (`marks.guards`), unless it was asked about one of them. No gate on a poor punch has ever paid, and this must not become one.
-- **Asked about `any`**, as the menu of the Arena and the drills ask (`menuOf`), it answers for the part its aim picks, as today, and tells what it would meet there.
+- **Ready**: `Window.strike` is the first thing met from where he stands now. **Not in place**: it is the first met from the middle of the window. **Nothing met**: `beyond`.
+- **How the foe moves**: as he goes on now, as the kick reads it.
+- **A punch looks past the guard**, which it is built to drive through and whose place at the touch is foretold badly: it answers with the first thing met behind.
 
-The kick answers the same way:
+**Is the answer right?** Each strike is thrown at a still and a walking foe, standing, getting up and lying, and what was foretold is set against what was met. *Done when* each has been read. **A strike whose answer is no better than a guess stops here**:
+a swing chosen by it would be chosen by nothing.
 
-- What it foretells may be any part, bare hands and feet among them, which it no longer leaves out itself.
-- Its check that the blow still lands a little sooner or later (`transferSeconds`) asks for any part and not for the one asked about. Else a thigh now and a shin .2 s later would be refused, which today's kick allows.
-- Asked about one part, `driveTarget` has nothing to choose.
-- Its last correction, through the point it foresees (`intercept`), stays: that is how its foot lands.
+### 3. The strike picks its swing, and tracks
 
-**Is the answer right?** The same tool, asked to `read`, throws each strike at a still and a walking foe, standing and lying, and compares the part foretold with the part met, beside today's guess, which is the part aimed at. The foes are the Warrior and the Crypt's skeleton.
+**The sword slash is first**: its path is worked out from his joints and the sword's shape, with nothing recorded, so a swing never thrown can be foretold.
 
-*Done when* each strike has been read: whether the part foretold is met more often than the part aimed at, by more than twice the error.
+1. **Its range**: how high the blade crosses in front of him, and how steeply. The hand's way through is moved and tilted so, and the arm's angles are solved for it. *Done when* the edge leads over the whole range in the air, he falls surely no more, and a look
+   names no plain fault at its ends.
+2. **Which swing**: a few across the range are foretold as it is asked, then the best is refined. *Done when* it takes surely more life a throw than the middle swing alone, on foes standing, getting up, lying and going past, and a decision takes at most a tenth longer.
+3. **Tracking**: through the wind-up it is foretold again at each look he has at the foe, and the poses move with it; in the swing only height and slant are corrected, by as much as the arm can give. *Done when* it takes surely more life a throw at a foe who moves than the
+   swing it began with would.
 
-**A strike whose answer is no better stops here.** An Option that chooses by it would choose by a guess no better than today's, and this is where the plan is
-likeliest to fail: a foe's arm moves 13 cm between the throw and the touch, and an aim that weighs every part played level. No skill is made of it in
-step 4, what was made for it alone goes, and the approaches say what was read. The steps below are for the strikes that are left, and where none is,
-the plan ends with step 7.
-
-### 3. The Option picks the part
-
-In `src/minds/option/options/strike.ts`, for a strike whose skill foretells:
-
-1. **Which parts**: every one the foe has. Where a player's order names a region, those of that region (`regionSegments`).
-2. **What each is worth**: the life lost at the part it would **meet**, at the speed told. That is `blowLife`, less what a bare hand or foot shrugs off, as a function beside it (`src/combat/blow-life.ts`). `blowLife` itself stays, because today's `telling` reads it.
-3. **Which it takes**: of those he can strike now, the one worth most; where there is none, of those he could walk to, the one worth most, the nearer of two alike. A part he could strike now for nothing, a bare hand in the
-   way of a kick, counts as one he is not in place for: so he still has somewhere to walk, as today.
-4. **For how long**: the parts are weighed afresh every .1 s, and in between the part taken is asked about alone, which costs what today's does. **The part he walks to is held** until it has no window or no place left, or another is worth half as much again
-   (a guess, kept by name). Without that he would turn from one to the next: letting places beside a lying foe go sooner has cost Crypts before (128 won of 144, then 119, then 107).
-5. **Through a blow** the part stays: the request already holds it (`ActionRequest.target`). Today's punch may change its part in mid-air; the new one follows its part and does not switch. When a blow is let go at its exit and the next is thrown, the part is chosen anew.
-6. **Lying foes**: the place beside him is found for the part taken. What the strike foretells and what a place must strike are then two lists, where today's kick has one (`strikes` in `leg-swing.ts`): every part, and the part taken (`Window.swing.strikes`). `aimsOn` still tries places about the heavier parts, and
-   keeps only one from which the part taken is struck.
-7. **An order at a region**: the blow now names one part, so two comparisons that ask for the same region (`bound` in `strike.ts`, `adopts` in `src/evaluation/scripts/drill.ts`) ask whether the part is in it. Else a firm order would be dropped as its blow began.
-
-**What the blow is worth against everything else he could do** is priced as today: by what was fitted, where something was, else by the Mind's guess, which already reads the part and the speed told. The fits do not know which part is struck. So
-under "Planner", the Warrior's own Mind, both versions of a punch are priced alike, and what is compared is the aiming and nothing else. Under "Standard", which has no such fits, a punch that foretells its hit is priced as the kick is
-there, by its price as it was launched (`state.launch`).
-
-*Done when* `src/minds/option/options/strike.ts` and the strikes name no body part for the new skills.
+Each is a setting the slash leaves unset until it is read, and each stops there where it does surely no more. The kick and the punches come after, the punch's trained steer kept: what it gains is the choice and not the tracking.
 
 ### 4. They can be picked
 
@@ -207,13 +192,13 @@ Today's weapon training is weak whatever the aim: in the fingerprint's drill cel
 
 ### 7. The documents, and the plan goes
 
-- [The architecture](../architecture.md) and [the skill recipe](../recipes/skill.md): a strike says what its motion would meet; the Option picks. A new strike brings a motion and its path, and no aim. A skill is named for what the fighter does, its variation for how.
+- [The architecture](../architecture.md) and [the skill recipe](../recipes/skill.md): a strike picks the swing of its range that would do most, tracks with it and says what it is worth; the Option takes it or not. A new strike brings a motion, its range and its path, and no aim. A skill is named for what the fighter does, its variation for how.
 - [Unarmed strikes](../approaches/unarmed-strikes.md): what step 5 read. "A punch at whatever is there" is no longer untried.
 - This plan is deleted.
 
 ## Not in this plan
 
-- **New motions**: a punch or a swing at something low.
+- **New motions**: a punch at something low, or a swing lower than its range goes.
 - **The bite**, which already picks by what its teeth would meet, and has one place to look for it.
 - **A fit that knows the part struck.** Worth it only where step 5 reads better.
 - **Two blows chosen together**, a feint or a guard drawn away.
