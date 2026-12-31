@@ -1,7 +1,7 @@
 # A stab down at what lies there
 
-**Planned 2026-12-31.** The owner: "i want a new sword attack that will target downed opponents". The Warrior with a sword and an empty off hand, and nobody else. Not begun:
-it comes after the slash and before the stab of [the new motions](2026-12-31-sword-motions.md), for the chance the Crypt gives it.
+**Planned 2026-12-31.** The owner: "i want a new sword attack that will target downed opponents". The Warrior with a sword and an empty off hand, and nobody else. Not begun.
+One of three plans for his sword, each run and ended by itself: this one, [the slash's new motion](2026-12-31-sword-slash-motion.md) and [the stab's new motion](2026-12-31-sword-stab-motion.md).
 
 ## The chance there is
 
@@ -44,18 +44,60 @@ From how a person does it: a step up beside the body, the front knee bending and
 weight of the trunk drive it straight down; it comes straight back up. The sword is .62 m from hand to point, so he has to go down to a lying trunk: that bend is what is new
 here, and what may fell him.
 
+## What holds at every step
+
+- **No step waits for the owner.** The strips of each look, with the looker's own words, are sent as they come, and the work goes on.
+- **"Surely"** is past the 95 in 100 error of the same starts, paired. Falls stop a step only where they are surely more.
+- **A look names faults**, by [the recipe](../recipes/skill.md). Each is mended, or shown by a measurement to cost nothing and written down.
+- It is a new skill, which no character has until step 5.
+- **No result counts until he is seen to use it.** Each set of games says in how many runs he threw it, how often, and at whom. Thrown in fewer than half the runs, the set says nothing of
+  whether it is good: what kept him from it (its price, its reach, where he stands) is found and mended first, twice at most.
+- Each change is committed on local main with the checks of `AGENTS.md`. No push.
+
 ## The steps
 
-**No result counts until he is seen to use it.** Each set says in how many runs he threw it, how often, and at whom. Where he threw it in fewer than half the runs, the set says nothing of
-whether it is good: what kept him from it is found first (its price, its reach, or where he stands), and mended.
+### 1. Can he reach?
 
-1. **Can he reach?** The bend alone, no foe: how low his hand goes and comes back from, standing and off a walk, and whether he falls.
-   *Stops if* the point cannot come within a lying trunk without his falling more than with the low kick.
-2. **The motion by hand, and its look**, judged by [the recipe](../recipes/skill.md): each fault mended or shown to cost nothing.
-3. **Against the low kick**: 100 throws of each at a lying Warrior and at a lying skeleton, the same starts. *Goes on if* it takes surely more life a throw and he falls surely no more.
-   *Stops* after two mends.
-4. **Does he pick it?** His Mind prices it by what it would meet. Read on the hub's start with one skeleton lying on open ground (`fallen`, `hub/fallen-play.mjs`), where there is nothing else to
-   do: how often he throws it, how soon the skeleton is dead, and his falls. Two things that start lacks are a change to the hub first: he is always empty-handed there, and it counts his low kicks alone.
-5. **The Crypt decides**: 144 starts by the hub, with it beside without it: runs won, then the time to clear. Surely better, he has it. Surely neither, the owner decides. Surely worse, it stays to
-   be picked. His bouts against himself are read only to see that it costs nothing there: too few lie down for more.
-6. **The documents**, and this plan is deleted.
+The bend alone, no foe: 60 of them, half standing and half off a walk, beside the low kick thrown the same way.
+
+*Goes on if* the point comes to within .1 m of the floor, which is inside a lying trunk, and he is upright again after, in at least 9 of 10, and he falls surely no more than with the kick. *Stops*
+after three reworkings, each for a cause seen in a trace.
+
+### 2. The motion, by hand, and its look
+
+At a lying Warrior. *Goes on* once the look names no plain fault, or after three reworkings: what is open then is measured in step 3.
+
+### 3. Against the low kick
+
+200 starts of each, half at a lying Warrior and half at a lying skeleton, from 1 to 2 m off and any side, 10 s each, the same starts: the life taken, the walk there counted in, since most of
+the kick's time is that walk.
+
+*Goes on if* it takes surely more life and he falls surely no more. Else it is mended, twice at most, each time for the cause that costs most, and read on new starts. *Stops* after that.
+
+### 4. Does he pick it?
+
+His Mind prices it by what it would meet. Read on the hub's start with one skeleton lying on open ground (`fallen`, `hub/fallen-play.mjs`), with it beside without it, 144 starts. A change to the hub
+comes first, a commit of its own: that start takes what he holds, as the Crypt's sets do, and counts every strike and not his low kicks alone.
+
+*Goes on if* he throws it in at least half the starts and the skeleton is surely not dead later. Else its price or its reach is mended, twice at most. After that it stays to be picked.
+
+### 5. The Crypt decides
+
+By the hub, 144 starts with it beside without it: runs won, then the time to clear. And 144 bouts against himself, only to see that it costs nothing there: too few lie down for more.
+
+| Read | Then |
+| --- | --- |
+| the Crypt surely better, his bouts not surely worse | he has it, at its measured price |
+| the Crypt surely neither, his bouts not surely worse | 144 new Crypt starts, once, and both sets read together; still neither, it stays to be picked |
+| surely worse in either | it stays to be picked, and the approaches say why |
+
+## How it ends
+
+In one of three ways, each written up in [weapon strikes](../approaches/weapon-strikes.md) with its figures, each look's words and any fault still open, and this plan deleted:
+
+1. He has the downward stab.
+2. It stays to be picked.
+3. It stopped at step 1 or 3, and nothing new is in the game.
+
+**He may have it and it still not be finished**: where a fault is open, or where the throws that did little are not put to causes that cover most of them, the approaches say so and name the next
+thing to mend.
