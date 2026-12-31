@@ -4,7 +4,8 @@
 `fbd33453`); the sword thrusts, and slashes at whatever its path meets (`sword/slash`, `d219022cc`); the
 buckler's part is its ward, under Guarding. Not yet: the club's swing takes 1.9 s to land, most of it
 footwork; it misses from another start or on a moving target; a slash takes less than half of what a thrust
-does, in about a third of its time; and the thrust's settings are of 3 November, not searched on the game as it is.
+does, in about a third of its time; a new one from over the shoulder (`sword/over`) takes nearly twice as much and wins more bouts, but he falls more with it,
+so it waits to be picked; and the thrust's settings are of 3 November, not searched on the game as it is.
 
 **A two-handed weapon** waits for an item that says it takes two hands, the second hand closed on its haft, a guard for it, and `both` as a third
 place for a record beside `front` and `back`. Three things alone were fitted from fights with a weapon in hand: what a foe with a club or a sword
@@ -27,6 +28,17 @@ costs, what the club swing at the head brings, and what the slash brings.
   more often); 75 met edge first, 122 blunt, 3 nothing (`0d8eb812e`, `9b576feb4`). *Shown.*
 - **A guessed blow is priced by its edge or its point**, not as a blunt one: he thrusts 2.65 times a bout for .83, and scores .462
   against himself for .417, .497 and .431 without it (`beb0f8f85`). *Shown.*
+- **A slash from over the shoulder takes more and wins more bouts** (`sword/over`, `50041a23a`, its price `efe7f5a57`): the hand goes up over the shoulder and
+  the trunk swings .2 s ahead of the arm. 95 in 100, but where a standard error is named. *Shown.*
+  - In the air, 144 throws: his chest comes back 1.30 rad through the cut where today's turns .29 the other way, the blade's middle goes 10.6 m/s for 7.0, the
+    edge leads in 136, and he falls in none (`266dc85fc`).
+  - At a Warrior from the same starts: .75 ± .08 hp a throw for .28 ± .03, +.50 ± .10 paired. Its edge alone takes +.47 ± .10 more, and that is 79% of what
+    it takes for 55%. The gain is walking (.86 for .26); from a stand it does no more (.30 ± .15 for .35 ± .06) (`5ad60edf32de`).
+  - Against himself with today's, 144 starts from both sides: a score of .681 for .438, .378 and .493 in three plays without it, +.19 to +.30 paired, standard
+    error .06. A slash took .054 ± .005 of a life for .025 ± .004 of his foe's, a thrust .084 ± .008.
+  - The Crypt, 144 starts with it and 144 without, not surely either way: 142 won for 139 (+.021 ± .036), 91.6 s for 98.4 (-6.7 ± 7.5), .56 falls for .60
+    (-.04 ± .18).
+- **A cut that ends as it touches does not fold him over**: ended .03 s after, his trunk leans 9.6 degrees at the most for 20.3, for .04 hp of .82 (`62cc55e7a`). *Shown.*
 
 **Does not work, and why**
 
@@ -56,6 +68,23 @@ costs, what the club swing at the head brings, and what the slash brings.
 - **The slash does not look like one**: both looks at it answered no (`82049e9add01`, drawn without the sword, and `8856f6ee6a9e`). The hand goes out to the side
   at chest height and never up over the shoulder, the trunk turns back little, he stoops, and in one strip it is almost a poke with nothing past the hip.
   It went on to its fights without the motion being mended. *Shown.*
+- **He falls more with the slash from over the shoulder, so he keeps the other**: .417 falls a bout for .229, .278 and .299 in three plays without it, +.19, +.15 and
+  +.13 paired, standard error .07 (`6ef5fa3df`). It was to be his if surely better in bouts or the Crypt and surely worse in neither, but not where
+  he fell surely more. *Shown.*
+  - **It is the swing that nothing stops**: he was down within 2 s of 37 of the 474 slashes that took nothing (7.8%) and of 23 of the 1,014 that wounded (2.3%); with
+    today's 1.5% and 1.2%. Two in three of these falls came as he stepped back or walked to a kick, most of them 1 to 1.7 s after it began. *Counted.* Why his
+    feet do not hold him then is not traced.
+  - Throws at a man had not shown it: 3 of 412 for 1 of 471, and 5 of 737 for 1 of 791 before.
+- **The slash from over the shoulder looks like one, but for its last third.** Beside today's, neither named, "B is a recognisable slash missing its last third",
+  better "by a wide margin, in both conditions" (`5ad60edf32de`). The hub's look: "The wind-up and the first half of the cut are a person's slash"; it "reads as a chop
+  stopped on the body and taken back" (`a591b7c73861`). *Shown.* Still open:
+  - **No follow-through**, the one plain fault: the blade stops at the other's neck or shoulder and goes back the way it came. Looks drawn at a man cannot
+    tell whether the motion or the body stops it.
+  - Moderate: its path is shallow; from a stand the trunk gives little and leans back 15 degrees. Mild: the wind-up is held still, and
+    the upper arm stands off the shoulder.
+- **Turning the hips by the feet for a cut** made him fall in 21 of 144 throws in the air, and the trunk going ahead of the arm turned them without it (`266dc85fc`). *Shown.*
+- **Asking for room between the trunks before a cut** did no good: none asked, +.019 ± .015 hp over every start; .16 m, -.016 ± .022; .24 m, -.054 ± .026
+  (`10ff10393221`). *Shown.*
 - **One thrust in five goes in, and those do 83% of its damage** (`952d128a1`, 101 thrusts in 24 bouts): its point meets the surface too far from square, or the
   blade's side, a sword or nothing is met. About 5 J is nearly as deep as counts, so it is not short of power. *Counted.*
 - **Its measured price is not shown to be better than the guess** (`0beba2e88`, 3,250 forks): the Crypt 3.3 s sooner, ± 7.7, but the
@@ -64,8 +93,11 @@ costs, what the club swing at the head brings, and what the slash brings.
 **Not yet tried**
 
 - **A faster swing at the head by fewer or quicker steps.**
-- **A steer inside the stroke for a moving target.**
-- **What makes most slashes take little in a fight**, read from what the edge meets and how: the first thing to do for it.
+- **What makes him fall after a slash from over the shoulder that meets nothing**: the first thing to do for it, and what keeps it from him. His fights with it
+  are the place to look, not throws in the air, where he never fell.
+- **A slash that picks its height and slant and tracks who it is thrown at**: [the strikes' plan](../plans/2026-12-29-strike-aiming.md). The one from over the shoulder was
+  judged as a fixed swing, which says nothing against one that tracks. Fewer swings would meet nothing. Its times are read after that.
+- **What makes most slashes take little in a fight**, read from what the edge meets and how. A third of the new ones took nothing (474 of 1,488), and why is not counted.
 - **A low cut** for a foe lying down, **a cut back the other way** after the first, a level and an overhead one: each a new
   variation of `sword`, its own angles and the same code.
 - **The slash with a buckler, or in the left hand**: he may pick it there, and neither has been played.

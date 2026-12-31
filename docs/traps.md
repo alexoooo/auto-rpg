@@ -129,3 +129,5 @@ and in the tools on the development machine. Read the section before work of its
   such rows in blocks under 1 GB (`priorLaid`).
 - **The run's envelope is not measured on a body whose character has no run**: `walk-envelope.mjs --legs run` stops, saying it
   runs no one variation. The man has had none since `8ae484d04`.
+- **A hub's `fork` run can stop with "does not reserve its effector"** on a punch (`src/skills/framework/action-instances.ts`), twice so far, once
+  with each sword slash. Its cause is not found. Run it again: it keeps the states it has read and plays the rest.

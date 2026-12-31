@@ -1,7 +1,7 @@
 # A new motion for the sword's stab, whose point goes in
 
 **Planned 2026-12-31.** The owner: "i do want new motion for the slash and the stab". The Warrior with a sword and an empty off hand, and nobody else. Not begun.
-One of three plans for his sword, each run and ended by itself: this one, [the slash's new motion](2026-12-31-sword-slash-motion.md) and [the downward stab](2026-12-31-sword-downward-stab.md).
+One of two plans for his sword, each run and ended by itself: this one and [the downward stab](2026-12-31-sword-downward-stab.md). The slash's has ended ([weapon strikes](../approaches/weapon-strikes.md)).
 
 ## What is true today
 

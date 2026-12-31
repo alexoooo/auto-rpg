@@ -35,7 +35,8 @@ What the skills do wrong in the game as it stands (read 2026-12-24).
 - **A step going round the standing foot is asked metres aside** early in its swing, 226 of 27051 steps by .5 m or more. Mended (`4e69e6d6c`) it
   saved no falls that show: at most 3 in 100 such steps, 6 in 100 of the falls after them. So it is not worth taking up again for the falls.
 - **Balance under a push** stops and settles short: 31 of 128 trials pass, none falls.
-- **A sword slash takes less than half of what a thrust does, and as much a second**: .031 of a life a throw for .072, in .6 s for 1.6 ([weapon strikes](approaches/weapon-strikes.md)).
+- **A sword slash takes less than half of what a thrust does, and as much a second**: .031 of a life a throw for .072, in .6 s for 1.6.
+  One from over the shoulder takes nearly twice as much, and he falls more with it: it is there to be picked ([weapon strikes](approaches/weapon-strikes.md)).
 - **A Warrior with a club and the other hand empty only punched**, one bout against the still opponent.
 - **The woman, the skeleton and the reptile, empty-handed, did not beat the still opponent** in 90 s, one bout each. They were never developed.
 - **The woman and the skeleton under their own Minds do not get up** from the back or the front, one throw each way and 20 s

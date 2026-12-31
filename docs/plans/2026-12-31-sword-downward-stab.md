@@ -1,7 +1,7 @@
 # A stab down at what lies there
 
 **Planned 2026-12-31.** The owner: "i want a new sword attack that will target downed opponents". The Warrior with a sword and an empty off hand, and nobody else. Not begun.
-One of three plans for his sword, each run and ended by itself: this one, [the slash's new motion](2026-12-31-sword-slash-motion.md) and [the stab's new motion](2026-12-31-sword-stab-motion.md).
+One of two plans for his sword, each run and ended by itself: this one and [the stab's new motion](2026-12-31-sword-stab-motion.md). The slash's has ended ([weapon strikes](../approaches/weapon-strikes.md)).
 
 ## The chance there is
 
