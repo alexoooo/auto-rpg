@@ -9,6 +9,7 @@ import { byHand, type Source } from "../../../skills/framework/profile/source.ts
 import type { GuessedLimb, GuessedStrike, GuessedWay, Guesses, Prior, FallRate, Landing } from "../contract/predictors.ts";
 import type { Seen, Situation } from "../contract/situation.ts";
 import { blowLife, BLOW_SPEED } from "../../../combat/blow-life.ts";
+import type { Mechanism } from "../../../combat/rulebook.ts";
 import { limbReach } from "./limb-reach.ts";
 import { hypot } from "../../../core/math/real.ts";
 
@@ -163,11 +164,30 @@ const WAYS = handSet<Readonly<Record<GuessedWay, Prior>>>({
   value: { way: { seconds: 5, done: .7 }, settle: { seconds: .25, done: 1 } },
 });
 
+/** A strike's guess, each of its blows priced as meeting the foe with what `metWith` says of it. */
+const guessedStrike = (metWith: (strike: GuessedStrike) => Mechanism): Guesses["strike"] => (at, strike, progress) => {
+  const { action, throws, target, forecast } = strike;
+  const own = record(at.sight.report.ledger, action);
+  const expected = forecast(at);
+  const seconds = Math.max(own.seconds, expected?.seconds ?? 0);
+  const speed = Math.min(BLOW_SPEED, expected?.closing ?? BLOW_SPEED);
+  const aimed = target(at);
+  const segment = aimed?.kind === "body" && at.focus ? regionSegments(at.focus.spec, aimed.region)[0] : undefined;
+  const struck = expected?.segment ?? segment ?? at.focus?.spec.marks.high ?? "";
+  const meets = metWith(strike);
+  let blow = -Infinity;
+  for (let i = 0; i < action.effectors.length; i++) blow = Math.max(blow, at.predictions.blows(action.effectors[i]!, struck, speed, meets));
+  return {
+    done: own.lands, dealt: throws * own.lands * blow, taken: 0, seconds, recovers: 0,
+    down: clinched(at, Math.max(0, seconds - progress)), ends: [],
+  };
+};
+
 /**
  * **The guesses, set by hand** (`Guesses`).
  *
  * A strike: `throws` blows from its stronger limb at the surface it expects to meet, else its region's first segment
- * (`Predictions.blows` at `BLOW_SPEED`), each landing as often as its record says (`record`, of its action with its
+ * (`Predictions.blows` at `BLOW_SPEED`), each blunt and landing as often as its record says (`record`, of its action with its
  * limbs), as long as its record says it runs; and down as often as a clinch takes it down in the
  * time it has left (`clinched`).
  *
@@ -179,21 +199,7 @@ const WAYS = handSet<Readonly<Record<GuessedWay, Prior>>>({
  * A way up or a brace: `WAYS`.
  */
 export const BY_HAND: Guesses = Object.freeze<Guesses>({
-  strike(at, { action, throws, target, forecast }, progress) {
-    const own = record(at.sight.report.ledger, action);
-    const expected = forecast(at);
-    const seconds = Math.max(own.seconds, expected?.seconds ?? 0);
-    const speed = Math.min(BLOW_SPEED, expected?.closing ?? BLOW_SPEED);
-    const aimed = target(at);
-    const segment = aimed?.kind === "body" && at.focus ? regionSegments(at.focus.spec, aimed.region)[0] : undefined;
-    const struck = expected?.segment ?? segment ?? at.focus?.spec.marks.high ?? "";
-    let blow = -Infinity;
-    for (let i = 0; i < action.effectors.length; i++) blow = Math.max(blow, at.predictions.blows(action.effectors[i]!, struck, speed));
-    return {
-      done: own.lands, dealt: throws * own.lands * blow, taken: 0, seconds, recovers: 0,
-      down: clinched(at, Math.max(0, seconds - progress)), ends: [],
-    };
-  },
+  strike: guessedStrike(() => "blunt"),
   limb: (seen, limb) => guessedLimb(seen, limb, record(seen.sight.report.ledger, null).lands),
   blow: (seen, blow, range) => {
     const life = LANDS * blowLife(seen.rules, blow.foe.spec, blow.limb, seen.spec, blow.closing);
@@ -202,6 +208,9 @@ export const BY_HAND: Guesses = Object.freeze<Guesses>({
   way: (kind) => WAYS[kind],
   entries: ENTRIES,
 });
+
+/** The guesses, but a strike's blow meets the foe with what it strikes with (`GuessedStrike.meets`): an edge cuts, a point goes in. */
+export const FACED = Object.freeze<Guesses>({ ...BY_HAND, strike: guessedStrike(({ meets }) => meets) });
 
 /**
  * **Where a reading comes from where nothing measured reads** (`Source`): the Mind's guess `of`

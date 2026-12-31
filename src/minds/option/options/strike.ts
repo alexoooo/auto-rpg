@@ -24,6 +24,7 @@ import { threatened } from "../situation/reach-memory.ts";
 import type { Terms, TermSources } from "../contract/terms.ts";
 import { asMeasured, frontOf } from "../../../core/bodies/front.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
+import type { Mechanism } from "../../../combat/rulebook.ts";
 import { claimsLegs } from "../../../skills/framework/intent.ts";
 import { hypot } from "../../../core/math/real.ts";
 import { handSet } from "../../../core/hand-set.ts";
@@ -109,9 +110,10 @@ export type FoePosture = "standing" | "lying";
 const inPosture = (focus: BodySense, posture: FoePosture | null): boolean => posture === null || focus.down === (posture === "lying");
 
 /**
- * What a strike is made of (`strike`): its action, the walker, how many blows it throws, its
- * outcome model, what its Mind guesses where nothing is measured, its name, the one posture of
- * the foe it is withheld to, null none (`FoePosture`), and whether it keeps what it claims from the
+ * What a strike is made of (`strike`): its action, the walker, how many blows it throws, what each
+ * meets its target with (`ExecutorPart.meets`), its outcome model, what its Mind guesses where
+ * nothing is measured, its name, the one posture of the foe
+ * it is withheld to, null none (`FoePosture`), and whether it keeps what it claims from the
  * moment its blow is under way (`carried`), else only from its commit: what it is priced to bring is
  * a blow carried through, and one dropped in its wind-up for a walk priced near it brings nothing.
  * Thrown on the way (`onTheWay`), its walk goes on from one blow to the next: once it is ready, through the spot it stands at for
@@ -124,6 +126,7 @@ interface Striking {
   readonly skill: string;
   readonly walk: Walker;
   readonly throws: number;
+  readonly meets: Mechanism;
   readonly measure: StrikeMeasure;
   readonly guesses: Guesses;
   readonly name: string;
@@ -175,7 +178,7 @@ interface Striking {
  * on offer; elsewhere, at one of its sites (`atSite`), or where the spot it stands at is within its
  * window now, ready or not (`windowAny`, `windowHolds`), its model there as it would be here.
  */
-export function strike({ action, skill, walk, throws, measure, guesses, name, foe, carried }: Striking): StrikeOption {
+export function strike({ action, skill, walk, throws, meets, measure, guesses, name, foe, carried }: Striking): StrikeOption {
   const state = { target: null as TargetRef | null, id: null as number | null, since: 0, over: false, began: null as number | null,
     // Each side's place beside a body lying (`HeldBeside`), and its spot as last read: at what
     // time, for what focus, and where in its window (`placeInWindow`); and the spot last read with
@@ -435,7 +438,7 @@ export function strike({ action, skill, walk, throws, measure, guesses, name, fo
     return terms;
   };
   /** What its guess reads of it (`GuessedStrike`). */
-  const guessed: GuessedStrike = { action, throws, target: targetOf, forecast: at => windowAny(at)?.strike };
+  const guessed: GuessedStrike = { action, throws, meets, target: targetOf, forecast: at => windowAny(at)?.strike };
   /**
    * Whether its blow leaves the legs to a walk: what it needs with its first limb names no legs
    * (`SkillsActions.needs`), read once, its skill's for good.

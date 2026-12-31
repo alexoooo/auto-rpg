@@ -255,6 +255,14 @@ export function partThickness(spec: BodySpec): ReadonlyMap<string, Quantity<numb
   }));
 }
 
+/** Each spec's parts' thicknesses, m (`partThickness`), found once a spec. */
+const THICKNESS = new WeakMap<BodySpec, ReadonlyMap<string, number>>();
+export const thicknessOf = (spec: BodySpec): ReadonlyMap<string, number> => {
+  let made = THICKNESS.get(spec);
+  if (!made) THICKNESS.set(spec, made = new Map([...partThickness(spec)].map(([name, q]) => [name, q.value])));
+  return made;
+};
+
 /** A fresh pool for a body built from `spec`, under `rules`. */
 export function createPool(spec: BodySpec, rules: Rulebook): Pool {
   const groups = woundGroups(spec);
