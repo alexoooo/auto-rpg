@@ -1,7 +1,8 @@
 /**
  * **A carried strike's throws read one by one** (the hub's `POST /throws`, `hub/throws.mjs`): each of `settings`, ways of throwing one
- * strike, thrown from the same `throws` starts, half of them standing and half walked up from farther (`GAPS`), and each set against the
- * first, throw by throw. With `foe` "struck", at the drill's own Warrior; with "none", in the air: the drill's Warrior stands where the
+ * strike, thrown from the same starts, half of them standing and half walking in (`GAPS`), and each set against the
+ * first, throw by throw. A strike is thrown only where it says it is ready, so starts are drawn, the same for all, until every setting has `throws` throws
+ * from starts the first threw from too, or `MOST` times as many starts are played: what is read of a setting is its throws, and beside them how often it threw. With `foe` "struck", at the drill's own Warrior; with "none", in the air: the drill's Warrior stands where the
  * mind reads him, and nothing meets him (`SegmentBody.setPassable`), so what is read is the body's motion alone.
  *
  *   node research/skills/strikes/throws.mjs '<JSON: { body, loadout, skill, foe, throws, seed, settings, out }>'
@@ -24,31 +25,34 @@ import { Vector3 } from "../../../src/core/math/vector.ts";
 import { draws } from "../../../src/evaluation/stats.ts";
 import { cellOf, drillTrials, playTrial, subjectOf, withTuning } from "../../drill-trials.mjs";
 import { bodyShape, drawBodies, stripPng } from "../../look-image.mjs";
-import { workerJobs } from "../../worker-jobs.mjs";
+import { workerJobPool } from "../../worker-jobs.mjs";
 
-/** How far off the foe a throw starts, m, still and walked up to, and how far across, by the drill's own rungs. */
+/** How far off the foe a throw starts, m, still and walking in, and how far across, by the drill's own rungs; and how fast he walks in, m/s. */
 const GAPS = Object.freeze({ standing: [0.6, 1.3], walking: [1.6, 3] });
-const ACROSS = Object.freeze([0, 0.2]);
+const ACROSS = Object.freeze([0, 0.2]), WALKS = Object.freeze([0.6, 1.4]);
+/** The most starts played, times the throws asked. */
+const MOST = 8;
 /** How often a strip's frames are drawn, s; the most it has; how long it shows before the action and after it, s. */
 const EVERY = 0.05, PANELS = 16, BEFORE = 0.05, AFTER = 0.3;
 const degrees = (radians) => radians * 180 / Math.PI;
 const round = (value, digits = 3) => value === null || !Number.isFinite(value) ? null : +value.toFixed(digits);
 
-/** The starts: `count` drawn from `seed`, standing and walking by turns. */
-function startsOf(count, seed) {
+/** The starts drawn from `seed`, standing and walking by turns: each call gives the next `count`. */
+function starting(seed) {
   const next = draws(seed), within = ([low, high]) => round(low + next() * (high - low));
-  return Array.from({ length: count }, (_, k) => {
-    const from = k % 2 === 0 ? "standing" : "walking";
-    return { from, gap: within(GAPS[from]), across: within(ACROSS) };
+  let k = 0;
+  return (count) => Array.from({ length: count }, () => {
+    const from = k++ % 2 === 0 ? "standing" : "walking", gap = within(GAPS[from]), across = within(ACROSS), speed = within(WALKS);
+    return { from, gap, across, ...(from === "walking" ? { speed } : {}) };
   });
 }
 
-/** One throw of `setting` from `start`: the drill's trial there, and its subject's value so set. */
+/** One throw of `setting` from `start`: a still trial of the drill's there, walked in to where he starts walking, and its subject's value so set. */
 function trialOf({ body, loadout, skill }, { variation = null, tuning }, start) {
-  const trials = drillTrials(cellOf({ body, skill, loadout }), "cell", variation);
-  const like = trials.find(({ condition }) => condition.start === (start.from === "walking" ? "walking" : undefined));
-  if (!like) throw new Error(`${skill}'s drill has no trial ${start.from}`);
-  const trial = { ...like, condition: { ...like.condition, gap: start.gap, across: start.across } };
+  const like = drillTrials(cellOf({ body, skill, loadout }), "cell", variation).find(({ condition }) => condition.start === undefined);
+  if (!like) throw new Error(`${skill}'s drill has no trial from a stand`);
+  const approach = start.speed === undefined ? {} : { approach: { way: 0, speed: start.speed, seconds: round(start.gap / start.speed, 2) } };
+  const trial = { ...like, condition: { ...like.condition, gap: start.gap, across: start.across, ...approach } };
   const { value } = subjectOf(trial);
   return { trial, value: tuning ? withTuning(value, tuning) : value };
 }
@@ -150,7 +154,7 @@ async function play({ asked, setting, start, show }) {
   const motion = motionOf(rows, times), blade = bladeOf(duel, hand, times), swung = motion !== null;
   const span = times.began === null ? null : [times.began - BEFORE, (times.ended ?? rows.at(-1).time) + AFTER];
   const shown = show && span ? { trace: between(rows, ...span), frames: between(frames, ...span) } : null;
-  return { start, cone, outcome: played.outcome, reason: reading.reason, times, thrown: times.began !== null, swung, motion, life: blade.life, other: blade.other, by: blade.by, met: blade.met,
+  return { start, cone, outcome: played.outcome, reason: reading.reason, times, thrown: swung, going: reading.asked?.speed ?? null, motion, life: blade.life, other: blade.other, by: blade.by, met: blade.met,
     fell: reading.down, felled: reading.felled === true, taken: reading.taken, recovers: reading.recovers, shown };
 }
 
@@ -162,54 +166,63 @@ function within(values, digits = 2) {
   return `${middle.toFixed(digits)} ± ${error.toFixed(digits)}`;
 }
 
-/** What is said of a setting's throws `each`, beside the `base`'s from the same starts. */
-function say(name, each, base) {
-  const { cone } = each[0];
-  const swung = each.filter((one) => one.swung), of = (pick) => within(swung.map(({ motion }) => pick(motion)));
-  const count = (pick) => `${each.filter(pick).length} of ${each.length}`;
-  const lines = [`\n${name}: thrown ${count((one) => one.thrown)}, swung ${swung.length}, fell ${count((one) => one.fell)}`];
-  if (swung.length) {
-    const at = (pick) => [0, 1, 2].map((k) => mean(swung.map(({ motion }) => pick(motion)[k])).toFixed(2)).join(", ");
-    lines.push(`  wind ${of((m) => m.wind)} s, cut ${of((m) => m.cut)} s`,
-      `  chest over the ground, rad: wound back ${of((m) => m.chest.back)}, then turned ${of((m) => m.chest.through)} at the most and ${of((m) => m.chest.end)} by its end`,
-      `  hips over the ground, rad: wound back ${of((m) => m.pelvis.back)}, then turned ${of((m) => m.pelvis.through)} at the most and ${of((m) => m.pelvis.end)} by its end`,
-      `  hand over the shoulder, m: ${of((m) => m.over)} at its highest in the wind (over it in ${swung.filter(({ motion }) => motion.over > 0).length} of ${swung.length}), ${of((m) => m.overAtCut)} as the cut begins`,
-      `  from the shoulder (right, up, ahead), m: hand ${at((m) => m.fistWound)} wound and ${at((m) => m.fistEnd)} at the end; tip ${at((m) => m.tipWound)} wound and ${at((m) => m.tipEnd)} at the end`,
-      `  blade's middle, m/s: ${of((m) => m.fastest)} at its fastest, ${of((m) => m.speed)} over the middle half`,
-      `  edge off the way it goes over the middle half, degrees: ${of((m) => m.offMean)}, ${of((m) => m.offMost)} at its worst; within ${cone.toFixed(0)} all through in ${swung.filter(({ motion }) => motion.offMost <= cone).length} of ${swung.length}`,
-      `  trunk's lean at its most in the cut, degrees: ${of((m) => m.lean)}`);
-  }
-  const sum = (pick) => each.reduce((total, one) => total + pick(one), 0), hows = [...new Set(each.flatMap((one) => Object.keys(one.by)))];
+/** What is said of a setting's `plays`, beside the first's, `base`, from the same starts. */
+function say(name, plays, base) {
+  const each = plays.filter((one) => one.thrown), { cone } = plays[0], shares = Object.keys(GAPS).map((from) => {
+    const these = plays.filter((one) => one.start.from === from);
+    return `${from} from ${these.filter((one) => one.thrown).length} of ${these.length} starts`;
+  });
+  const lines = [`\n${name}: ${each.length} throws, ${shares.join(", ")}`];
+  if (!each.length) return lines.join("\n");
+  const of = (pick, digits) => within(each.map(({ motion }) => pick(motion)), digits), count = (pick, from = each) => `${from.filter(pick).length} of ${from.length}`;
+  const at = (pick) => [0, 1, 2].map((k) => mean(each.map(({ motion }) => pick(motion)[k])).toFixed(2)).join(", ");
+  lines.push(`  wind ${of((m) => m.wind)} s, cut ${of((m) => m.cut)} s; fell ${count((one) => one.fell)}`,
+    `  chest over the ground, rad: wound back ${of((m) => m.chest.back)}, then turned ${of((m) => m.chest.through)} at the most and ${of((m) => m.chest.end)} by its end`,
+    `  hips over the ground, rad: wound back ${of((m) => m.pelvis.back)}, then turned ${of((m) => m.pelvis.through)} at the most and ${of((m) => m.pelvis.end)} by its end`,
+    `  hand over the shoulder, m: ${of((m) => m.over)} at its highest in the wind (over it in ${count(({ motion }) => motion.over > 0)}), ${of((m) => m.overAtCut)} as the cut begins`,
+    `  from the shoulder (right, up, ahead), m: hand ${at((m) => m.fistWound)} wound and ${at((m) => m.fistEnd)} at the end; tip ${at((m) => m.tipWound)} wound and ${at((m) => m.tipEnd)} at the end`,
+    `  blade's middle, m/s: ${of((m) => m.fastest)} at its fastest, ${of((m) => m.speed)} over the middle half`,
+    `  edge off the way it goes over the middle half, degrees: ${of((m) => m.offMean, 1)}, ${of((m) => m.offMost, 1)} at its worst; within ${cone.toFixed(0)} all through in ${count(({ motion }) => motion.offMost <= cone)}`,
+    `  trunk's lean at its most in the cut, degrees: ${of((m) => m.lean, 1)}`);
+  const hows = [...new Set(each.flatMap((one) => Object.keys(one.by)))], met = Object.groupBy(each.filter((one) => one.met.length), ({ met: [on] }) => `${on.on}${on.item ? ` (${on.item})` : ""} by ${on.how}`);
   lines.push(`  life a throw, hp: blade ${within(each.map((one) => one.life))}, his other touches ${within(each.map((one) => one.other))}; foe felled ${count((one) => one.felled)}; own life lost ${within(each.map((one) => one.taken))}`,
-    `  the blade's touches: ${hows.map((how) => `${how} in ${each.filter((one) => how in one.by).length} throws, ${(sum((one) => one.by[how] ?? 0) / each.length).toFixed(2)} hp a throw`).join("; ") || "none"}`,
-    `  first met: ${Object.entries(Object.groupBy(each.filter((one) => one.met.length), (one) => `${one.met[0].on}${one.met[0].item ? ` (${one.met[0].item})` : ""} by ${one.met[0].how}`)).sort((a, b) => b[1].length - a[1].length).map(([on, them]) => `${on} ${them.length}`).join(", ") || "nothing"}`);
-  if (base !== each) {
-    const less = (pick) => within(each.map((one, k) => pick(one) - pick(base[k])), 3);
-    lines.push(`  beside the first, throw by throw: blade's life ${less((one) => one.life)}, falls ${less((one) => +one.fell)}, foe felled ${less((one) => +one.felled)}, own life lost ${less((one) => one.taken)}`);
-  }
+    `  the blade's touches: ${hows.map((how) => `${how} in ${each.filter((one) => how in one.by).length} throws, ${(each.reduce((sum, one) => sum + (one.by[how] ?? 0), 0) / each.length).toFixed(2)} hp a throw`).join("; ") || "none"}`,
+    `  first met: ${Object.entries(met).sort((a, b) => b[1].length - a[1].length).map(([on, them]) => `${on} ${them.length}`).join(", ") || "nothing"}`);
   for (const from of Object.keys(GAPS)) {
     const these = each.filter((one) => one.start.from === from);
-    lines.push(`  ${from}: thrown ${these.filter((one) => one.thrown).length} of ${these.length}, blade ${within(these.map((one) => one.life))} hp, fell ${these.filter((one) => one.fell).length}`);
+    if (these.length) lines.push(`  ${from}: going ${within(these.map((one) => one.going))} m/s as it began, blade ${within(these.map((one) => one.life))} hp, fell ${count((one) => one.fell, these)}`);
   }
+  if (base === plays) return lines.join("\n");
+  const pairs = plays.map((one, k) => [one, base[k]]).filter((pair) => pair.every((one) => one.thrown)), more = (pick) => within(pairs.map(([one, first]) => pick(one) - pick(first)), 3);
+  lines.push(pairs.length ? `  against the first, throw by throw, ${pairs.length} starts both threw from: blade's life ${more((one) => one.life)}, falls ${more((one) => +one.fell)}, foe felled ${more((one) => +one.felled)}, own life lost ${more((one) => one.taken)}` : "  no start both it and the first threw from",
+    `  over every start, thrown or not: blade's life ${within(plays.map((one, k) => one.life - base[k].life), 3)}`);
   return lines.join("\n");
 }
 
 /** How far each freedom was from where the cut wants it, at the wind's end and at the cut's, in a shown throw. */
 function lags({ start, times, shown }, { wind, end }) {
-  if (times.committed === null) return `  ${start.from}, first: it never swung`;
   const at = (time, pose) => Object.entries(pose).map(([channel, goal]) => `${channel} ${(nearest(shown.trace, time).angles[channel] ?? 0).toFixed(2)} for ${goal.toFixed(2)}`).join(", ");
   return `  ${start.from}, first, as the wind ended: ${at(times.committed, wind)}\n  ${start.from}, first, as the cut ended: ${at(times.released ?? times.ended, end)}`;
 }
 
 if (isMainThread) {
-  const asked = JSON.parse(process.argv[2]), starts = startsOf(asked.throws, asked.seed);
-  const jobs = asked.settings.flatMap((setting) => starts.map((start, k) => ({ asked, setting, start, show: k < 2 })));
-  const played = await workerJobs(jobs, { lanes: Math.min(defaultLanes(), jobs.length), create: (signal) => simulationWorker(new URL(import.meta.url), { signal }), message: (job) => job });
-  const sets = asked.settings.map((setting, k) => ({ setting, each: played.slice(k * starts.length, (k + 1) * starts.length) }));
+  const asked = JSON.parse(process.argv[2]), draw = starting(asked.seed), kinds = Object.keys(GAPS), starts = [], sets = asked.settings.map((setting) => ({ setting, each: [] }));
+  /** Whether every setting has its throws, as many of each kind, from starts the first threw from. */
+  const enough = () => kinds.every((from) => sets.every(({ each }) => each.filter((one, k) => one.start.from === from && one.thrown && sets[0].each[k].thrown).length >= asked.throws / kinds.length));
+  const pool = workerJobPool({ lanes: defaultLanes(), create: (signal) => simulationWorker(new URL(import.meta.url), { signal }) });
+  while (!enough() && starts.length < MOST * asked.throws) {
+    const more = draw(Math.max(asked.throws, 2 * defaultLanes()));
+    const played = await pool.run(asked.settings.flatMap((setting) => more.map((start) => ({ asked, setting, start }))));
+    sets.forEach(({ each }, k) => each.push(...played.slice(k * more.length, (k + 1) * more.length)));
+    starts.push(...more);
+  }
+  // The first throw of each kind that every setting made is shown, each setting's from that one start.
+  const shown = kinds.map((from) => starts.findIndex((start, k) => start.from === from && sets.every(({ each }) => each[k].thrown))).filter((k) => k >= 0);
+  for (const { setting, each } of sets) for (const k of shown) [each[k]] = await pool.run([{ asked, setting, start: starts[k], show: true }]);
+  await pool.close();
   for (const { setting, each } of sets) {
     console.log(say(setting.name, each, sets[0].each));
-    for (const one of each.slice(0, 2)) {
-      if (!one.shown) { console.log(`  ${one.start.from}, first: not thrown (${one.reason})`); continue; }
+    for (const one of shown.map((k) => each[k])) {
       if (setting.tuning?.wind) console.log(lags(one, setting.tuning));
       const { frames } = one.shown, keep = frames.length <= PANELS ? frames : Array.from({ length: PANELS }, (_, i) => frames[Math.round(i * (frames.length - 1) / (PANELS - 1))]);
       for (const way of ["side", "front"]) {
@@ -219,7 +232,7 @@ if (isMainThread) {
       }
     }
   }
-  writeFileSync(`${asked.out}.json`, JSON.stringify({ asked, starts, sets: sets.map(({ setting, each }) => ({ setting, each: each.map(({ shown, ...one }) => ({ ...one, trace: shown?.trace ?? null })) })) }));
+  writeFileSync(`${asked.out}.json`, JSON.stringify({ asked, sets: sets.map(({ setting, each }) => ({ setting, each: each.map(({ shown, ...one }) => ({ ...one, trace: shown?.trace ?? null })) })) }));
   console.log(`\neach throw: ${asked.out}.json`);
 } else {
   parentPort.on("message", async (job) => {
