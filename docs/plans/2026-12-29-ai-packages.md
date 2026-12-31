@@ -1,6 +1,6 @@
 # Fighter AIs as files of their own
 
-**Planned 2026-12-29.** The owner: "what if i wanted to save the current AI into some kind of WASM or other file, and then be able to fight it vs something from
+**Planned 2026-12-29, read again against the code on 2026-12-31: steps 1 to 4 are ready to build.** The owner: "what if i wanted to save the current AI into some kind of WASM or other file, and then be able to fight it vs something from
 a different version of the game, or to compare 2 AIs developed by different people." Of what the game knows of it: "wouldn't the plug-in AI be a black box?"
 Of its settings: "if it has a bunch of skills that it knows about and the player might select between them, or if there are some parameters like aggression."
 
@@ -19,7 +19,8 @@ Steps 1 to 6 are the first kind, and are worth having alone. Step 7 is the secon
   back (`MirrorChannel`, `src/minds/seat/mirror-channel.ts`). In the Arena each Mind has a worker of its own; in Node it runs beside the world, on the same mirror.
 - **The seat it is made in already has the few calls a file needs** (`SeatAsk`, `src/minds/seat/apart.ts`): make, step, go idle, go.
 - **A Mind is found by its config's `kind`** (`Controller`), and the config travels in links, bouts and the hub's record as plain data. A page loads the data it needs by key before a fight (`treeData`, `loadData`); in Node every lane loads one fixed list as it starts (`tests/harness/preload-data.mjs`).
-- **It bundles into one file.** Tried on 2026-12-29: `seatHost` and the whole catalog, through Vite, as one script; 1.4 MB, nothing left outside, read as text and ready in Node in 75 ms. The trained data is under half a MB more.
+- **It bundles into one file.** Tried on 2026-12-31: `seatHost`, the whole catalog and all its trained data, through Vite, as one script; 1.5 MB, .54 compressed, nothing left outside,
+  read as text and ready in Node in .1 s from a folder outside the repository. No fight was played with it: that is step 3.
 - **A body's description is plain data**: the Warrior's is 148 kB as text, 24 kB compressed, once what says where each number came from (`provenance`) is left out. Only the making of a body and the shape of a save read that.
 - **What the game knows of an AI's skills**: a character's list of them, the Skills panel and the Mind editor, orders that name one, the names shown in a fight, and the hub's readings of strikes. Damage knows nothing of them: it comes from what hits what, and how hard.
 
@@ -47,7 +48,7 @@ New, `src/minds/package/format.ts`: types and one number, `FORMAT`. Everything i
 | `idle`, `end` | | drops what it was doing; lets go |
 | `says` | | what it wants known of itself (below) |
 
-- **A body** is its `BodySpec` without `provenance` and **without `skills`**: those are the AI's own affair. It holds the parts, joints, muscles, attributes and items. An opponent's is the same, as its senses have it today.
+- **A body** is its `BodySpec` without `provenance` and **without `skills`**: those are the AI's own affair. It holds the parts, joints, muscles, attributes, items and the foot he keeps ahead, where one is chosen. An opponent's is the same, as its senses have it today.
 - **What a Mind is made from today** is its recipe without the config (`MindRecipe`: name, seed, phase, rules, the world's step), what its mirror is told once (`MirrorStatics`: gravity, the names of parts and joints in order, the delay), the arrays of
   numbers, and everything its mirror has been told so far. `phase` is easily missed: it is 0 for the left side and for the hero, so only a fighter on the right shows it gone.
 - **The numbers are the mirror's own**, in its order. No second layout is written.
@@ -65,7 +66,8 @@ More keys in a body's description do not change the format; a key gone or a numb
 1. `node scripts/fingerprint.mjs --json` before, to `.tmp/packages/`, and `--compare` after. **No existing fight may move, in any step.**
 2. **A package fights as the Mind it was made of, to the last digit.** Step 3 adds two cases, each the twin of one there is: `mirror man, packaged`, two Warriors who are both packages, so that the right side is shown too; and `crypt, two led by a person, packaged`,
    a package as the hero of a led pair, given orders by hand. Their packages are made from the working tree as the run begins. The poses, verdict and blows must equal the twin's.
-3. **A kept package goes on working.** The one of step 4 fights the Warrior in a third case, `mirror man, kept package`. A change that moves this line and no other has broken the format.
+   The Warrior of the first is empty-handed and the hero of the second has his sword, each with the Mind he plays so: both must be proved.
+3. **A kept package goes on working.** The two of step 4 fight each other in a third case, `mirror man, kept packages`, so no change to today's Mind moves it. A change that moves this line and no other has broken the format.
    The three have a function of their own: a package's fight cannot be saved, so they record no state, are left out of `--relay`, and name the variations of the Mind they were made of. Their names are ones `hub/focus.json` already plays.
 4. `npm run check`, `npm test`, `npm run build`, and for steps 4 to 7 a look in a browser. No test is added: the rules keep features out of them, and the three cases show more.
 5. A fresh session gets the diff and is asked to break it.
@@ -78,6 +80,7 @@ More keys in a body's description do not change the format; a key gone or a numb
 - **The controller** passes each call on: `fits`, `builtIn` and `obeys` from `check`, `create` from `start`. Asked about a config that names no file, or one not loaded, `fits` refuses in words and does not throw. A Mind's maker is given its numbers beside its body
   (`BodyHost.take`), so `MirrorChannel` and `MirrorStatics` move to `src/minds/mirror.ts`. What the package writes is copied into the body's control, so the seat, its delay and its order sheets stay as they are.
 - **What is newly met is read by a count of its own.** The seat's mirror moves the channel's (`heard`) before the package is asked, so a package that shared it would never learn a foe's name.
+  It starts from nothing each time a Mind is made: a fight may make one again on another thread as it first steps (`place`, `src/app/apart/host.ts`).
 - **Orders are asked for in `think`**, once the senses are fresh, as an Option Mind does. Asked in `act` they would stop a step late.
 - **A yes stands for the entry rules** (`attacks`, `uses-held`): the game cannot see what a black box strikes with, so the controller names every limb and every held item.
 - **The file is data**, under the key `package@<file>`: the store learns one loader for that family of keys, given by the application, and does not freeze what it yields; `Part.reads` may name such a key. A file whose bytes are not what its name says is refused.
@@ -92,6 +95,8 @@ More keys in a body's description do not change the format; a key gone or a numb
 - **What goes in** (new, `src/app/package/`): `seatHost` over the game's catalog, behind the format's calls. It puts the chosen skills back on the body's description before it makes the Mind, **in their character's order**, which is the order the Mind weighs them in.
 - **What makes it**: `node scripts/pack-ai.mjs --character warrior [--mind <preset>] [--loadout left,right] [--name "..."]`. It bundles that code with Vite as tried above, into `<file>.ai.txt`, and writes into the same file the fighter's Mind and skills as its settings to start from, and
   the data of **every skill the body can use**, not only those ticked, since a player may tick another. Loaded values are written as `encodeExact` writes them, so no digit is lost.
+  They are read from their files with `readData` (`scripts/data-file.mjs`), some JSON and some packed `.bin` files, and written in place of each `dataAsset(new URL(...))`: a script has no address of its own to find a file from.
+  What a module needs as it loads is written in by the build's own plugin (`dataInCode`, `scripts/data-assets.mjs`).
 - **It says where it came from**: the commit, and whether anything was not committed. The first line of the file is a comment holding `about`, so it can be read without running the file.
 - **It remembers the body it was made for**, by its description. Given another, `check` still says yes where the skills fit, with a note from the first difference that counts: "Made for a lighter Warrior", "Made for empty hands".
   A body's name is not enough: an old AI would call a heavier Warrior its own.
@@ -115,8 +120,8 @@ Its cost: the body's mirror is read twice, by the seat and by the package. The c
   **It is listed by the bodies and items in its `about`**, for which nothing is run; `check` is asked once it is picked, and its refusal or its note stands where "Takes no orders" stands today.
 - **Kept in the browser's own storage** (IndexedDB) by `file`; the page, the world's worker and the Minds' workers each read it there. A link naming one the browser has not got says which it needs, and never fetches it.
 - **Before a JavaScript file is run for the first time**, the game says so and asks: "This AI can run code in your browser. Only add it if you trust where it came from." It has read `about` from the first line, and run nothing.
-- **Today's Warrior is packed and kept in the repository**, `assets/ai/`, on offer to everyone as "Warrior, December 2026". Loaded only where picked, as a data asset is. It is the fingerprint's third case, and the first old version to beat. This is worth doing before
-  the new strikes are built.
+- **Today's Warrior is packed twice and kept in the repository**, `assets/ai/`: empty-handed and with his sword, the two `hub/focus.json` names. A package holds one Mind, and he plays another with each (`option-tuned`, `option-walking`). Everyone is offered them, each by its hands and
+  the month it was packed, as "Warrior with a sword, December 2026". Loaded only where picked, as a data asset is. They are the fingerprint's third case, and the first old versions to beat. The sooner the better: he has had the sword slash since 2026-12-31, and more strikes are on their way.
 
 A look in a browser: the Arena with the package against today's Warrior, the list, a file added, a link to a missing one, and the Crypt with it as the hero.
 
@@ -147,14 +152,14 @@ Each has an id, a name, a group and what it starts at. **The list is asked for a
 
 - **A fighter whose Mind is a package** is taken wherever the hub takes a whole Mind (`POST /tasks/ratings/result`, `/lapses`), its `skills` written as none. The hub finds the file in `.cache/packages` or `assets/ai`, loads it before it asks whether the body fits (`boutRefusal`), and refuses one it has not got.
   **A missing file is this machine's lack and not the fighter's end**: it counts as `refusedHereAlone`, or `pruneTraced` would throw that fighter's rows away first.
-  `hub/focus.json` holds as ever: the empty-handed Warrior.
+  `hub/focus.json` holds as ever: the Warrior, empty-handed or with his sword.
 - **What is read** is all that is seen from outside: who won, the score, life left, falls, blows. What a package keeps to itself is left blank and never counted as none: strikes begun, how each ended, what it was running as it fell.
-- **The first comparison**: the kept Warrior rated beside today's, with his skills and Mind as they are. They are one fighter, so the two must read level; a difference is a fault of this plan. After the strikes land it is a real question.
+- **The first comparison**: each kept Warrior rated beside today's with the same hands. Where his skills and Mind have not changed since he was packed they are one fighter, so the two must read level, and a difference is a fault of this plan. Where they have, it is a real question.
 - [The hub's page](../reference/hub.md) says how to ask for it.
 
 Both fight in today's world: today's weights, today's physics. An old AI that does worse may have been beaten, or may no longer suit its body, and its note from `check` says which to suspect.
 
-*Done when* `POST /lapses` with the kept Warrior as the opponent answers.
+*Done when* `POST /lapses` with a kept Warrior as the opponent answers.
 
 ### 7. AIs from other people
 
@@ -186,4 +191,4 @@ A WASM file makes the same calls, a body and settings passed as text in its memo
 - **Sharing files between players** through the game, or fetching one from a link.
 - **A thinking budget that is the same on every machine.** An AI that thinks for longer has an edge, and the hub already reads what each costs (`POST /compute`), so a slow one is seen. A fair limit needs its work counted and not timed.
 - **Today's Minds moved behind the format.** Worth asking once a package has shown it costs nothing.
-- **AIs from before step 2.** There was nothing to pack them with.
+- **AIs from before step 2**, the Warrior from before the slash among them. Steps 1 and 2 added to a checkout of an older commit may well pack one; nobody has tried.
