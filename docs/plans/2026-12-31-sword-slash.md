@@ -1,0 +1,71 @@
+# A sword slash
+
+**For the owner to read before anything is built. Not begun.** The Warrior with a sword and an empty off hand. One attack, one plan: it leans on no other.
+
+## What was asked for
+
+These are the owner's words, and the whole of what "done" means. They open the hub task as its `requirements`.
+
+1. It looks like a slash. Of the last one: "it was just totally broken and did't look anything like a 'slash'."
+2. "it shouldn't just be a pre-recoded motion, it needs to track the target and adjust accordingly -- it needs to be a dynamic motion"
+3. "the strike being a motion (the "what") with several variations, and then it picks among those (the "how") is what i want"
+4. "i don't want strike targetting to be body part specific." "a middle strike can hit the torso, or if the enemy is getting up then it can hit their head." "without any hard-coded assumptions like this"
+5. "the sword slash must actually be able to generate cutting damage". "it would be good to separate stab vs slash"
+6. "i do want new motion for the slash and the stab"
+
+And the strike does not control locomotion: the walk puts him in place, the slash only says from where it could begin.
+
+## What a good slash looks like
+
+*For the owner to correct. This is what I and the reviewer hold the frames against.*
+
+- **Wind-up**: the sword goes up and back over the shoulder, and the chest turns with it. No pause at the top.
+- **Swing**: the chest starts to turn back, then the arm follows, then the blade, in one fast sweep.
+- **Path**: a long slanting arc, from high on his sword side to low on the other, right across the space in front of him. The arm opens out, and the edge leads all the way.
+- **Follow-through**: the blade carries on past the foe and ends by his other hip. It does not stop on the foe and go back the way it came.
+- **After**: he is upright, and his hand returns to guard from where the blade ended.
+
+It is not a poke, not a chop that stops, and he does not lean away from it.
+
+**One limit**: bodies in the game are solid, so a blade cannot pass through a chest. It should bite, drag across and come off the far side. Where a trunk stops it dead, it stops, and he must not fold over it.
+
+## What there is today
+
+Neither slash in the game is this. `sword/slash`, the one he uses, and `sword/over`, the last attempt, are each two fixed poses with a swing between them. Neither tracks. `sword/over` has the better wind-up, but its cut
+gets to belly height and stops, and its last look said no. Both stay in the game to compare with.
+
+## The steps
+
+### 1. It looks like a slash
+
+The swing is made from a path in space, not from two stored poses: how high the blade crosses and how steeply it slants, with the arm's angles worked out from that each step. So it can be moved later without being rebuilt.
+Here only the middle one is shown.
+
+I watch it in the game myself, standing and walking in, on a foe and past one, from the side and the front. Then someone who did not make it answers the hub's question from its strips: would whoever asked for this know it as what they asked for?
+
+**Nothing else starts until both answers are yes.** There is no number of tries after which it goes on anyway. The frames go to the owner then, and the owner's no puts it back here whatever was said before.
+
+### 2. It picks its swing, and it tracks
+
+- **Picks**: as he winds up it works out what several swings, higher or lower, steeper or flatter, would meet on the foe as he is, and takes the one whose edge would do most. It asks what is in the way of the blade, never which part.
+- **Tracks**: the swing moves with the foe through the wind-up, and is corrected in the cut by as much as the arm can give. He sees .15 s late, so most of it is done early.
+- **Lets go**: where no swing would cut anything any more, he drops it in the wind-up.
+
+Looked at again in the game, by me and by the reviewer: a foe who stands, steps aside, walks past, crouches or is getting up, and the highest, lowest, steepest and flattest swings. Every one must still look like a slash.
+
+Measured by throws at those same foes, beside the same slash with its choice and tracking off: how often it cuts, and the life its **edge** takes, the flat, hilt and point counted apart.
+
+*Goes on* once it visibly follows a foe who moves, cuts more often than with both off, and its damage comes mainly from the edge.
+
+### 3. Fights
+
+Only now. By the hub, the same starts with it and with today's slash: bouts against himself, and the Crypt.
+
+- **Better, or no worse**: he gets it.
+- **Worse, or he falls more**: the owner is told so, the cause is found and mended, and it is looked at again. `sword/over` fell more after swings that met nothing, so that is watched for.
+
+## When it is done
+
+When every requirement above is shown by frames from the game, and he has it. Otherwise it is **not done**, and the report's first line says what is missing. If I get stuck I say so and stop; the plan does not end by itself.
+
+Anything found on the way that conflicts with the words at the top stops the work until the owner has answered.
