@@ -7,7 +7,7 @@ import { measuredFrom, type Source } from "../../../../skills/framework/profile/
 import type { FoePhase } from "../../../../skills/perception/threat.ts";
 import { remembered } from "../../../../core/remembered.ts";
 import { fixedAt, keyedForests, treesAt, validKeyed, validTrees, type KeyedTrees, type Trees } from "../value/boosted-trees.ts";
-import { losses, observedFeatures, validExposures, type Exposure, type ObservedPressure } from "./observed.ts";
+import { observedFeatures, validExposures, type Exposure, type ObservedPressure } from "./observed.ts";
 
 /** What the foe can be doing as the struck body senses it (`FoePhase`), each a model of its own. */
 const PHASES: readonly FoePhase[] = deepFreeze(["striking", "down", "rising", "clear"]);
@@ -142,20 +142,6 @@ export const pairPressure = remembered((model: PressureModel | ObservedPressure)
   })));
 
 /**
- * **`ys` at `seconds`**, one a horizon of `horizons`: through none at none, straight between
- * horizons; none at none or before.
- */
-function alongHorizons(horizons: readonly number[], ys: readonly number[], seconds: number): number {
-  if (!(seconds > 0)) return 0;
-  let k = 0;
-  while (k < horizons.length && horizons[k]! < seconds) k++;
-  if (k === horizons.length) return ys[k - 1]!;
-  const h0 = k === 0 ? 0 : horizons[k - 1]!;
-  const y0 = k === 0 ? 0 : ys[k - 1]!;
-  return y0 + (ys[k]! - y0) * (seconds - h0) / (horizons[k]! - h0);
-}
-
-/**
  * **The life `pressure` reads lost by each seconds after a moment `range` m apart centre to
  * centre**, the striker in `phase`, or in any where null: the model's reading at each horizon,
  * never below none nor below the horizon before; straight between horizons, and on past the last
@@ -167,7 +153,7 @@ export function pressureCurve(
   const { model } = pressure;
   if ("models" in model) {
     const x = observedFeatures(pressure.striker, pressure.struck, range, velocity, phase ?? "clear");
-    return curveThrough(model.horizons, losses(model.models, x));
+    return curveThrough(model.horizons, (k) => treesAt(model.models[k]!, x));
   }
   const at = Math.round(range * CURVE_GRAIN) / CURVE_GRAIN;
   const moves = model.features.length > SPEEDLESS;
@@ -178,18 +164,29 @@ export function pressureCurve(
   let curve: PressureCurve | null = null;
   if (seen && at >= seen.ranges[0] && at <= seen.ranges[1]) {
     const x = pressureFeatures(pressure.striker, pressure.struck, at, velocity);
-    const ys: number[] = [];
-    for (const [k, trees] of phaseTrees(model)[phase ?? "any"]!.entries()) ys.push(Math.max(treesAt(trees, x), k === 0 ? 0 : ys[k - 1]!));
-    curve = curveThrough(model.horizons, ys);
+    const trees = phaseTrees(model)[phase ?? "any"]!;
+    curve = curveThrough(model.horizons, (k) => treesAt(trees[k]!, x));
   }
   if (!moves) curves.set(key, curve);
   return curve;
 }
 
-/** The curve through none at none and `ys` at each of `horizons`, rising, straight between, on past the last at its last span's rate. */
-function curveThrough(horizons: readonly number[], ys: readonly number[]): PressureCurve {
+/**
+ * The curve through none at none and what `read` says at the place of each of `horizons`, never below the one before: straight between,
+ * on past the last at its last span's rate, and none at none or before. A horizon is read once a time past the one before it is asked for:
+ * most are of the next second, and the farthest horizon is many.
+ */
+function curveThrough(horizons: readonly number[], read: (k: number) => number): PressureCurve {
   const last = horizons.length - 1;
-  const before = last === 0 ? 0 : horizons[last - 1]!;
-  const rate = (ys[last]! - (last === 0 ? 0 : ys[last - 1]!)) / (horizons[last]! - before);
-  return (seconds) => seconds >= horizons[last]! ? ys[last]! + rate * (seconds - horizons[last]!) : alongHorizons(horizons, ys, seconds);
+  const ys: number[] = [];
+  return (seconds) => {
+    if (!(seconds > 0)) return 0;
+    let k = 0;
+    while (k < last && horizons[k]! < seconds) k++;
+    while (ys.length <= k) ys.push(Math.max(read(ys.length), ys.at(-1) ?? 0));
+    const h0 = k === 0 ? 0 : horizons[k - 1]!;
+    const y0 = k === 0 ? 0 : ys[k - 1]!;
+    return seconds >= horizons[last]! ? ys[last]! + (ys[last]! - y0) / (horizons[last]! - h0) * (seconds - horizons[last]!)
+      : y0 + (ys[k]! - y0) * (seconds - h0) / (horizons[k]! - h0);
+  };
 }
