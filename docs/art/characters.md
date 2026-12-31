@@ -33,6 +33,9 @@ The Warrior's clothes are cut by `scripts/character-lab/realistic/warrior.py` an
 cuts its own again in the saved master and leaves the rest. The Bandit's are laid on the body by casting onto it (`Over`), which gives them their fit and their
 skin weights. His cloth is all one material and his hide another: what tells two pieces apart, and the dirt and wear on them, are colours on their corners.
 
+The hide's creases are a photograph's, Poly Haven's `fabric_leather_02` (<https://polyhaven.com/a/fabric_leather_02>, CC0 1.0), kept in
+`assets/character-lab/fabrics/`: its light and dark, without its colour, and its normals, at 512 pixels each.
+
 A body makes only the meshes it wears. The delivered model joins the meshes of one garment and one material, so each is one draw; the lossless
 export keeps them apart for the scripts that measure them.
 
