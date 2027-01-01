@@ -152,9 +152,14 @@ async function read() {
     if (!/^[0-9a-f]+$/i.test(values.cores)) throw new Error("--cores is a mask in hex");
     keepTo(values.cores);
   }
+  // Its own two listeners alone are taken off: a worker with all of them gone, Node's own too, is heard no more.
   const answer = (worker) => new Promise((done, failed) => {
-    const settled = (then) => (value) => { worker.removeAllListeners(); then(value); };
-    worker.once("message", settled(done)).once("error", settled(failed));
+    const heard = (then) => (value) => {
+      worker.off("message", said).off("error", threw);
+      then(value);
+    };
+    const said = heard(done), threw = heard(failed);
+    worker.on("message", said).on("error", threw);
   });
   const ask = (worker, asked) => { const said = answer(worker); worker.postMessage(asked); return said; };
   const workers = Array.from({ length: lanes }, () => new Worker(new URL(import.meta.url), { workerData: { seconds: Number(values.seconds), trials: Number(values.trials) } }));
