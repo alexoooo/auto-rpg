@@ -127,7 +127,7 @@ const ROUND = 1;
 const nearer = (from: number, to: number, most: number): number => from + Math.max(-most, Math.min(most, to - from));
 
 /** How far behind its way round the blade must be, rad, for what it met to have stopped it: more than a free swing lags. */
-const BEHIND = .8;
+const BEHIND = .4;
 
 /** How far inside its range each of the arm's freedoms is held, rad. */
 const INSIDE = .02;
