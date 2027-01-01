@@ -118,7 +118,7 @@ export function arcForecast(
     for (const met of crossings(foe, goes(there, since, runs).filter(({ time }) => time >= since))) {
       const struck = segmentMass(foe.spec, met.segment);
       const mass = behind[met.point]!;
-      const off = region.includes(met.segment) ? offSquare(met, runs, there) : null;
+      const off = region.includes(met.segment) ? offSquare(met, there, since, runs) : null;
       const put = off === null ? 0 : likely(off) * impactEnergy(mass, struck, met.closing * kept);
       energy += put;
       if (put > most) [most, hit] = [put, met];

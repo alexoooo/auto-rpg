@@ -110,6 +110,15 @@ export interface Footing {
   readonly halts?: { readonly walk: readonly [number, number]; readonly seconds: number };
 }
 
+/** How long a body that leans takes to be upright again, s: as it walks it sways, and half a second on little of a lean is left. */
+const RIGHTS = .6;
+
+/** Where the own up of a body that leans along `up` points `time` s on: it rights itself evenly. */
+function righted([x, , z]: Vec3, time: number): Vec3 {
+  const left = Math.min(1, Math.max(0, 1 - time / RIGHTS));
+  return [x * left, Math.sqrt(1 - left * left * (x * x + z * z)), z * left];
+}
+
 /** `way` of a body that stands upright, turned as the body leans, its own up pointing along `up`. */
 function leant(way: Vec3, [x, y, z]: Vec3): Vec3 {
   const axis: Vec3 = [z, 0, -x];
@@ -195,15 +204,16 @@ export function swingOf({ path, faces, cutSeconds }: KnownSwing) {
         const [x, z] = from.halts?.walk ?? [0, 0];
         const on: Vec3 = [from.going[0] * gone - x * short, 0, from.going[1] * gone - z * short];
         const hips: Vec3 = [from.x, from.y, from.z];
-        return { time, points: at.map((point) => add(from.up ? add(hips, leant(sub(point, hips), from.up)) : point, on)) };
+        const up = from.up && righted(from.up, gone);
+        return { time, points: at.map((point) => add(up ? add(hips, leant(sub(point, hips), up)) : point, on)) };
       });
     },
-    /** How squarely the edge meets `met`, its body standing as it does, rad off square; null, something else of the sword meets it. */
-    offSquare(met: Crossing, after: number, { face, up }: Pick<Footing, "face" | "up">): number | null {
+    /** How squarely the edge of a swing that `goes` so meets `met`, rad off square; null, something else of the sword meets it. */
+    offSquare(met: Crossing, { face, up }: Pick<Footing, "face" | "up">, since: number, after: number): number | null {
       if (met.point >= POINTS || met.closing <= 0) return null;
       const [x, y, z] = faces[Math.round((met.time - after) / cutSeconds * INTERVALS)]!;
       const turned: Vec3 = [x * cos(face) + z * sin(face), y, z * cos(face) - x * sin(face)];
-      const into = dot(normalize(up ? leant(turned, up) : turned), scale(met.normal, -1));
+      const into = dot(normalize(up ? leant(turned, righted(up, met.time - since)) : turned), scale(met.normal, -1));
       return acos(Math.max(-1, Math.min(1, into)));
     },
   };
@@ -244,7 +254,7 @@ export function cutForecast(spec: BodySpec, swing: KnownSwing): CutPath {
       const after = since + winds(view.angles);
       const window: Window = { at: nearest.at, on: foe.id, along, across, facing, speed: pace };
       const struck = (met: Crossing | null, at: number): Crossing | null =>
-        met && region.includes(met.segment) && (offSquare(met, after, { face: at }) ?? Infinity) <= limit ? met : null;
+        met && region.includes(met.segment) && (offSquare(met, { face: at }, since, after) ?? Infinity) <= limit ? met : null;
       const from: Footing = { x: position.x, y: position.y, z: position.z, face, going: [velocity.x, velocity.z] };
       const here = struck(meets(foe, from, since, after), face);
       const forecast = (hit: Crossing | null): Window => hit
