@@ -11,8 +11,10 @@ import { MIND_APART, type At } from "../seat/apart.ts";
 import { commandReader, type CommandReader } from "../seat/mirror-channel.ts";
 import { described, describedRules } from "./described.ts";
 import {
-  type Met, type PackageCheck, type Package, type PackageFighter, type PackageProgram, type PackageSays, type PackageSettings,
+  type Met, type PackageCheck, type Package, type PackageFighter, type PackageProgram, type PackageSays, type PackageSetting,
+  type PackageSettings,
 } from "./format.ts";
+import { heldSettings } from "./settings.ts";
 
 declare module "../../core/data/store.ts" {
   interface DataOf {
@@ -41,12 +43,21 @@ export const packageKey = (file: string): `package@${string}` => `package@${file
 /** The AI whose file is called `file`, where it is loaded; null where it is not. */
 export const packageOf = (file: string): Package | null => loadedData<"package">(packageKey(file));
 
+/** What `program` lets a player set for a body of `spec`. */
+const offeredBy = (program: PackageProgram, spec: BodySpec): readonly PackageSetting[] => program.settings?.(described(spec)) ?? [];
+
+/** What a player may set of the AI `config` names, for a body of `spec`; nothing where its file is not loaded. */
+export function packageSettings(spec: BodySpec, { file }: PackageConfig): readonly PackageSetting[] {
+  const found = packageOf(file);
+  return found ? offeredBy(found.program, spec) : [];
+}
+
 /** Whether the AI `config` names can play a body of `spec`, as the AI says (`PackageProgram.check`), or why there is nothing to ask. */
 export function packageCheck(spec: BodySpec, { file, settings }: PackageConfig): PackageCheck {
   if (file === "") return { refused: "no AI is chosen" };
   const found = packageOf(file);
   if (!found) return { refused: `the AI ${file} is not here: add its file` };
-  return found.program.check(described(spec), settings);
+  return found.program.check(described(spec), heldSettings(offeredBy(found.program, spec), settings));
 }
 
 /** What `says` leaves out is what a Mind that says nothing of it reports. */
@@ -89,7 +100,8 @@ class PackageMind implements Mind {
     this.read = commandReader(statics);
     const { spec, ...told } = statics;
     this.fighter = program.start({
-      body: described(spec), settings, seed: host.seed, phase: host.phase, rules: describedRules(host.rules),
+      body: described(spec), settings: heldSettings(offeredBy(program, spec), settings),
+      seed: host.seed, phase: host.phase, rules: describedRules(host.rules),
       dt: host.clock.dt, statics: told, at: this.now(), met: this.met(), inbound: channel.inbound, outbound: this.outbound,
     });
     this.said = this.fighter.says();

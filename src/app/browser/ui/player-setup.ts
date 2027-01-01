@@ -14,7 +14,7 @@ import type { LinkedFighter } from "../../../game/fighter-link.ts";
 import type { EntryRule } from "../../../minds/catalog/catalog.ts";
 import type { MindConfig } from "../../../minds/catalog/config.ts";
 import { walksStaggered } from "../../../skills/locomotion/walk/index.ts";
-import { isPackage, PACKAGE, packageCheck, type PackageConfig } from "../../../minds/package/controller.ts";
+import { isPackage, PACKAGE, packageCheck, packageSettings, type PackageConfig } from "../../../minds/package/controller.ts";
 import { loadPackages } from "../../package/named.ts";
 import { MINDS, partOf, skillsFor, treeData, treeObeys } from "../../catalog.ts";
 import { DUMMY, frontierFor, styleOf, type FrontierFighter } from "../../frontier.ts";
@@ -22,6 +22,7 @@ import { mindKey, mindOf } from "../../hub/facts.ts";
 import type { PlayerPanel } from "./player-panel.ts";
 import { CONTROLS, controlCharacter, controlsFor, defaultControl, mindFaults, writeFighter } from "../setup.ts";
 import { addAI, aiFiles, aiName, aisFor } from "./ai-files.ts";
+import { aiSettings } from "./ai-settings.ts";
 import { attributeEditor } from "./attribute-editor.ts";
 import { mindEditor } from "./mind-editor.ts";
 import { skillEditor } from "./skill-editor.ts";
@@ -100,6 +101,13 @@ export class PlayerSetup {
    */
   private readonly warning = document.createElement("p");
   private readonly skillPanel;
+  /** What a player may set of an AI from a file, shown in place of the skills and the mind. */
+  private readonly aiPanel = aiSettings((settings) => {
+    const { config } = this.editor;
+    if (!isPackage(config)) return;
+    const next: PackageConfig = { ...config, settings };
+    this.showSettings(next);
+  });
   /** The attributes' base the panel shows, as text: the chosen mind's character (`controlCharacter`). */
   private shownBase = "{}";
   /** The character its fighters were last listed for, and what it holds; null before the first listing, which keeps the link's mind. */
@@ -169,7 +177,7 @@ export class PlayerSetup {
       onChange: () => this.nameControl(),
     });
     this.settings.append(summary, this.editor.element);
-    choices.append(this.attributePanel.element, this.skillPanel.element, this.warning, this.settings);
+    choices.append(this.attributePanel.element, this.skillPanel.element, this.aiPanel.element, this.warning, this.settings);
 
     this.controlPicker.addEventListener("change", () => this.controlPicked());
     this.opener.addEventListener("change", () => void this.filePicked());
@@ -383,8 +391,10 @@ export class PlayerSetup {
   private showSettings(config: MindConfig): void {
     this.based();
     this.skillPanel.refresh();
+    const spec = this.editorSpec();
     this.skillPanel.element.hidden = isPackage(config);
-    this.editor.set(config, this.editorSpec());
+    this.aiPanel.show(isPackage(config) ? packageSettings(spec, config) : [], isPackage(config) ? config.settings : {});
+    this.editor.set(config, spec);
     this.settings.hidden = partOf(config).fields.length === 0 && partOf(config).slots.length === 0;
     this.nameControl();
   }

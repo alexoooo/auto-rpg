@@ -27,6 +27,22 @@ export type PackageBody = Omit<BodySpec, "skills">;
 /** What a player set of an AI, by each setting's id: only what differs from what the AI starts at. */
 export type PackageSettings = Readonly<Record<string, boolean | number | string>>;
 
+/**
+ * **One thing a player may set of an AI**, which the game draws by its name under its group, and never learns the meaning of. Its
+ * `id` is the same in every version of the AI; `start` is what it is where nothing is set.
+ */
+export type PackageSetting = { readonly id: string; readonly name: string; readonly group: string } & (
+  | { readonly kind: "switch"; readonly start: boolean }
+  | {
+    readonly kind: "number";
+    readonly start: number;
+    readonly least: number;
+    readonly most: number;
+    readonly step: number;
+    readonly unit: string;
+  }
+  | { readonly kind: "choice"; readonly start: string; readonly options: readonly { readonly value: string; readonly name: string }[] });
+
 /** **What a file says it is**, in its first line, so that a list of files runs none of them. */
 export interface PackageAbout {
   readonly format: number;
@@ -98,6 +114,9 @@ export interface PackageFighter {
 
 /** **An AI, as its file's script gives it.** */
 export interface PackageProgram {
+  /** What a player may set of it for a body, in order; an AI that has no such call offers nothing. */
+  settings?(body: PackageBody): readonly PackageSetting[];
+  /** `settings` is only what the AI offers for `body`, each value one that it may hold (`heldSettings`), here and at `start`. */
   check(body: PackageBody, settings: PackageSettings): PackageCheck;
   start(given: PackageStart): PackageFighter;
 }
