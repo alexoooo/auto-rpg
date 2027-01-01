@@ -44,7 +44,8 @@ export interface Swing {
  * hand and the blade each go (`spans`); the arm's angles its solve is begun from (`arm`), rad; how long it is drawn on to its end from
  * where a body stopped it (`draw`), s; how near its top each freedom is as it turns there from its wind into its swing (`posed`), rad;
  * the time it closes on its path in as it cuts (`tight`), s: drawn on or wound up, it is as loose as any cut (`Cut.pathSeconds`);
- * the swings it picks among: the slants of its plane (`slants`, its own among them), how far it is tipped up about its
+ * the swings it picks among: the slants of its plane (`slants`, its own among them), how much further out than its own
+ * path the hand goes, m (`outs`; less than none, it is drawn in for a foe up close), how far it is tipped up about its
  * shoulder (`tilts`) and how far to the side of its foe it goes (`rounds`), rad, turned no further than `turns`; how fast it goes
  * over from one to another as its foe moves (`sway`), m/s at the blade, none at 0; and the times and pace of a cut (`Cut`).
  */
@@ -57,6 +58,7 @@ export interface Arc {
   readonly draw: number;
   readonly posed: number;
   readonly slants: readonly number[];
+  readonly outs: readonly number[];
   readonly tilts: readonly number[];
   readonly rounds: readonly number[];
   readonly turns: readonly [least: number, most: number];

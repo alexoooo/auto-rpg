@@ -15,12 +15,6 @@ import {
 /** How many places to stand a swing is tried from. */
 const STANDS = 14;
 
-/** How many depths it is tried at from where the body stands. */
-const DEPTHS = 3;
-
-/** How much further than its own path the hand can take it, m: past that the arm is straight, and any nearer it is cramped. */
-const FURTHER = .04;
-
 /** How much more another swing must do than the one he is at for him to go over to it: a hair's difference has him waver. */
 const BETTER = 1.1;
 
@@ -88,9 +82,9 @@ function goesOn({ going: [x, y, z], normal, closing }: Crossing, mass: number, s
  */
 export function arcForecast(
   swings: readonly PlaneSwing[], own: SwingAim,
-  { tilts, rounds, turns, behind }: {
-    readonly tilts: readonly number[]; readonly rounds: readonly number[]; readonly turns: readonly [least: number, most: number];
-    readonly behind: readonly number[];
+  { outs, tilts, rounds, turns, behind }: {
+    readonly outs: readonly number[]; readonly tilts: readonly number[]; readonly rounds: readonly number[];
+    readonly turns: readonly [least: number, most: number]; readonly behind: readonly number[];
   },
 ): ArcForecast {
   /** The one of them in the plane nearest `slant`. */
@@ -105,7 +99,6 @@ export function arcForecast(
   const aside = atan2(halfway[MIDDLE]![0], halfway[MIDDLE]![2]);
   const nearest = hypot(halfway[0]![0], halfway[0]![2]);
   const furthest = Math.max(...path.flatMap(({ points }) => points.slice(0, POINTS).map(([x, , z]) => hypot(x, z))));
-  const outs = Array.from({ length: DEPTHS }, (_, i) => FURTHER * (1 - i / (DEPTHS - 1)));
 
   const limit = acos(inPlane(own.slant).swing.alignment);
   /** How likely an edge planned to meet a surface `off` square, rad, is to cut it, turned up to `OFF` from its plan either way. */
