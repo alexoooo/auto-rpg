@@ -38,7 +38,7 @@ const validCut = (settings: Partial<Cut>): settings is Cut =>
   && (settings.lead ?? 0) < settings.cutSeconds!;
 
 /** How many numbers each part of an arc's swing has: one of its own (0), or a list. */
-const SWING = { slant: 0, pitch: 0, lift: 0, centre: 3, hand: 2, reach: 3, blade: 2 } as const;
+const SWING = { slant: 0, pitch: 0, centre: 3, hand: 2, reach: 3, blade: 2, lift: 2 } as const;
 
 /** Whether `settings` are an arc's, whole: its times over nothing, and every number of its swing, its spans and its poses finite. */
 function validArc(settings: Partial<Arc>): settings is Arc {

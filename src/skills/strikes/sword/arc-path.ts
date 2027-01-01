@@ -21,7 +21,8 @@ type Span = readonly [begins: number, ends: number];
  * The plane comes down toward the other side by `slant` and down ahead by `pitch`, rad. In it the hand goes round `centre` (body
  * frame, m) from the bearing `hand[0]` to `hand[1]`, rad from straight ahead toward the other side, `reach` m from it as it sets off,
  * halfway and at its end; the blade stands off the hand's own bearing by `blade[0]` as it sets off and `blade[1]` at its end, behind
- * it where under nothing. The hand begins `lift` m over the plane and comes down into it.
+ * it where under nothing. The hand begins `lift[0]` m over the plane, comes down into it,
+ * and ends `lift[1]` m over it: on the other side.
  */
 export interface Swing {
   readonly slant: number;
@@ -30,7 +31,7 @@ export interface Swing {
   readonly hand: readonly [from: number, to: number];
   readonly reach: readonly [from: number, halfway: number, to: number];
   readonly blade: readonly [from: number, to: number];
-  readonly lift: number;
+  readonly lift: readonly [from: number, to: number];
 }
 
 /**
@@ -85,7 +86,8 @@ function heldAt({ swing, spans }: Arc, time: number): Held {
   const off = 2 * gone - 1;
   const out = reach[1] - (reach[1] - reach[off < 0 ? 0 : 2]) * off * off;
   const points = bearing + between(...blade, through(time, spans.blade));
-  const above = lift * (1 - gone) * (1 - gone);
+  // Over the plane toward its end alone: what it meets halfway it meets on the plane.
+  const above = lift[0] * (1 - gone) * (1 - gone) + lift[1] * gone * gone * gone * gone;
   return { grip: add(add(centre, scale(at(bearing), out)), scale(over, above)), blade: at(points), edge: at(points + Math.PI / 2) };
 }
 
