@@ -129,11 +129,12 @@ export function arcForecast(
     }
     return { worth, hit };
   };
-  /** What it does however the foe comes, as much nearer as further: the less of the two. */
-  const surely = (foe: BodySense, region: readonly string[], from: Footing, since: number, after: number, aim: SwingAim): Work => {
+  /** What it does on the whole, the foe as likely to come nearer than foreseen as further: halfway between the two. */
+  const onTheWhole = (foe: BodySense, region: readonly string[], from: Footing, since: number, after: number, aim: SwingAim): Work => {
     const [near, far] = [STRAY, -STRAY].map((off) => workOn(foe, region,
       { ...from, x: from.x + off * sin(from.face), z: from.z + off * cos(from.face) }, since, after, aim)) as [Work, Work];
-    return near.worth < far.worth ? near : far;
+    const most = near.worth > far.worth ? near : far;
+    return { hit: most.hit, worth: (near.worth + far.worth) / 2 };
   };
   /** The best of its swings by `works`, from `start` on: one of its ways at a time, and its depth again once another way has it cut. */
   const best = (works: (aim: SwingAim) => Work, was: SwingAim, toward: number, swung: boolean): Work & { readonly aim: SwingAim } => {
@@ -190,8 +191,8 @@ export function arcForecast(
       const one = standAs({ ...own, tilt });
       if (one.worth > stand.worth) stand = one;
     }
-    const sure = (aim: SwingAim): Work => surely(foe, region, placed(stand.off), since, woundAt(view, since, aim.slant), aim);
-    return { off: stand.off, ...best(sure, stand.aim, 0, false) };
+    const whole = (aim: SwingAim): Work => onTheWhole(foe, region, placed(stand.off), since, woundAt(view, since, aim.slant), aim);
+    return { off: stand.off, ...best(whole, stand.aim, 0, false) };
   };
 
   return {
@@ -203,7 +204,7 @@ export function arcForecast(
       const [region, from] = [regionSegments(foe.spec, target.region), standing(view, foe)];
       const stand = bestStand(view, foe, region, since, start);
       const going = halting(from, view, foe, stand.off);
-      const { aim, worth } = best((one) => surely(foe, region, going, since,
+      const { aim, worth } = best((one) => onTheWhole(foe, region, going, since,
         swung === null ? woundAt(view, since, one.slant) : since - swung, one), start, towardFoe(from, foe), swung !== null);
       return { aim, worth };
     },
@@ -216,7 +217,7 @@ export function arcForecast(
       const since = Math.max(0, view.time - (foe.time ?? view.time));
       const stand = bestStand(view, foe, region, since, own);
       const standingHere = halting(standing(view, foe), view, foe, stand.off);
-      const here = best((aim) => surely(foe, region, standingHere, since, woundAt(view, since, aim.slant), aim), own,
+      const here = best((aim) => onTheWhole(foe, region, standingHere, since, woundAt(view, since, aim.slant), aim), own,
         towardFoe(standingHere, foe), false);
       if (stand.worth === 0 && here.worth === 0) return { kind: "beyond", reason: "its path cuts nothing there" };
       const thrown = here.worth > 0 && here.worth >= THROWN * stand.worth;
