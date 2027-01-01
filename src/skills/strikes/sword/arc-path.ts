@@ -171,6 +171,8 @@ export function arcCut(spec: BodySpec, hand: Side, arc: Arc): HandCut {
   const solve = (angles: number[][], drawn: readonly (readonly number[])[], held: Held, faces: Vec3): number => {
     const free = chain.flatMap((joint, j) => joint.dofs.flatMap((dof, k) => channels[j]![k]! in arc.wind ? []
       : [{ joint: j, k, min: dof.spec.min.value + INSIDE, max: dof.spec.max.value - INSIDE, preferred: drawn[j]![k]! }]));
+    // Something in its way may have left the arm's path outside its range: it is solved from within it.
+    for (const { joint, k, min, max } of free) angles[joint]![k] = Math.max(min, Math.min(max, angles[joint]![k]!));
     return solveReach(chain, angles, free, [{ point: grip, target: held.grip }], undefined, work,
       { target: turnTaking(points, faces, held.blade, held.edge, turn), lever: LEVER });
   };
