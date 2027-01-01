@@ -173,12 +173,16 @@ export function arcForecast(
   /** When the wind to the plane of `slant` is done from where the body of `view` has it. */
   const woundAt = (view: CutAsk["view"], since: number, slant: number): number => since + inPlane(slant).swing.winds(view.angles);
 
-  /** The best place to stand along the line to the middle of `foe`, the furthest first, facing so that the blade is over it halfway. */
+  /**
+   * The best place to stand along the line to the middle of `foe`, the furthest first, facing so that the blade is over it halfway. He
+   * leans there as he does now: a place is better for where it is, not for how still he would stand there.
+   */
   const bestStand = (view: CutAsk["view"], foe: BodySense, region: readonly string[], since: number, at: SwingAim) => {
     const { root: { position: { y } }, legs: { centre } } = view;
+    const { up } = standing(view, foe);
     const line = atan2(foe.centre.x - centre.x, foe.centre.z - centre.z);
     const placed = (off: number): Footing =>
-      ({ x: foe.centre.x - off * sin(line), y, z: foe.centre.z - off * cos(line), face: line - aside, going: [0, 0] });
+      ({ x: foe.centre.x - off * sin(line), y, z: foe.centre.z - off * cos(line), face: line - aside, going: [0, 0], up });
     const thrown = (off: number, aim: SwingAim): Work =>
       workOn(foe, region, placed(off), since, woundAt(view, since, aim.slant), aim);
     const standAs = (aim: SwingAim) => ready(Array.from({ length: STANDS }, (_, i) => {
