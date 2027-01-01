@@ -75,7 +75,7 @@
     "tight": 0.04,
     "turnSeconds": 0.2,
      "pace": 1.5,
-     "draw": 0.25,
+     "draw": 0.4,
      "posed": 0.5,
      "slants": [
       0.5,
