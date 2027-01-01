@@ -106,6 +106,8 @@ their predictors.
   forked 16 or 32 times. More wins come from what the Options do. *Shown.*
 - **More runs or decisions buy nothing**, on the tail or the leaf (15 for 10, 30 a second for 20, 300 for 50; in 144 crypts
   30 won 121 for 126). Nor do priors from each Option's own step, holding an open Option, or playing Options forward. *Repeated.*
+- **With a sword, 10 runs lose to 50**: 262 of 582 bouts (45% ±2), for 8 to 16% less time a step (`option-c98ac8` for `option-walking-c95a82`,
+  `19646e659`). That more runs buy nothing was read on empty-handed fighters alone. *Shown.*
 - **The `valued` chooser, every line two deep with no leaf or prior, is weaker and dearer.** *Shown.*
 
 ## Timings and cost
