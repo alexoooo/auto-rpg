@@ -1,7 +1,7 @@
 import type { BalanceGoal } from "../../control/balance/goal.ts";
 import type { Clearance } from "./navigation.ts";
 import type { GaitLimits, GaitStop, LegsDrive, Locomotion, LocomotionPart } from "./locomotion-part.ts";
-import { kitOf, menuOf, type SpotFinder } from "./menu.ts";
+import { kitOf, menuOf, type MenuAsk, type SpotFinder } from "./menu.ts";
 import { aimsState, keepingNothing, type Aims } from "./aim-part.ts";
 import { facesTravel, SERVICES, type Intent, type Service } from "./intent.ts";
 import type { Body, BodyCommand, BodyView } from "../../control/body.ts";
@@ -514,9 +514,9 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
     navigation: { clearance: services.clearance },
     actions: {
       kit,
-      menu: () => keepingNothing(
+      menu: (asked?: MenuAsk) => keepingNothing(
         services.aims,
-        () => menuOf(kit, body.view, around, instances.readiness, services.spot, navigation?.report.request ?? null),
+        () => menuOf(kit, body.view, around, instances.readiness, services.spot, navigation?.report.request ?? null, asked),
       ),
       readiness, needs: instances.needs, around,
     },

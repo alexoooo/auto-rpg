@@ -150,8 +150,8 @@
  * after and the code before again, so the reading after is set against the band between the two
  * before. `before` and `after` each name a checkout: `.` the main one, or a worktree's path. It
  * refuses while a file is changed and not committed in either, and a worktree on no commit of main's. It is the hub's one job at a time
- * and answers at once with its log, under `.tmp/step-times/`. `{ by, what: "muster" }` times a crowded level instead, on one checkout. `GET /step-times`, the one running
- * now, or none.
+ * and answers at once with its log, under `.tmp/step-times/`. `{ by, what: "muster" }` times a crowded level instead, on one checkout,
+ * and `{ by, what: "offline" }` says where the time of the hub's own fights and drills goes. `GET /step-times`, the one running now, or none.
  *
  * **Whether the Robbed Crypt's runs come to an end** (`POST /tasks/robbed { by, seeds, layouts, hp, dead, tree }`, `hub/robbed.mjs`): each seed
  * played in each layout, how it ended, what he saw and the longest time nothing happened, in a log under `.tmp/robbed/`.

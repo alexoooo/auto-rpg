@@ -4,7 +4,7 @@ import type { BodyHost } from "../mind.ts";
 import type { Orders } from "../orders.ts";
 import type { Catalog } from "../catalog/catalog.ts";
 import type { Rulebook } from "../../combat/rulebook.ts";
-import type { MenuEntry } from "../../skills/framework/menu.ts";
+import type { MenuAsk, MenuEntry } from "../../skills/framework/menu.ts";
 import type { MindConfig } from "../catalog/config.ts";
 import { skillOwners, type SkillOwners } from "../../skills/framework/skills.ts";
 import type { Mind, MindHandle } from "../mind.ts";
@@ -60,7 +60,7 @@ export type SeatAsk =
   | { readonly kind: "make"; readonly recipe: MindRecipe; readonly at: At }
   | { readonly kind: "step"; readonly at: At; readonly orders?: Orders | null }
   | { readonly kind: "idle"; readonly at: At }
-  | { readonly kind: "menu"; readonly at: At }
+  | { readonly kind: "menu"; readonly at: At; readonly asked?: MenuAsk }
   | { readonly kind: "owners" }
   | { readonly kind: "dispose" };
 
@@ -115,8 +115,8 @@ export interface Seat {
   answer(): void;
   /** The report for its last applied command, or its initial report before the first command. */
   said(): SeatSays;
-  /** Ask it for its menu at `at`, and wait for it. */
-  menu(at: At): readonly MenuEntry[] | null;
+  /** Ask it for its menu at `at`, all of it or the choices `asked` asks for, and wait for it. */
+  menu(at: At, asked?: MenuAsk): readonly MenuEntry[] | null;
   engagement(): MindReport["engagement"];
   owners(): SkillOwners | null;
 }
@@ -245,7 +245,7 @@ export function seatHost(catalogs: Readonly<Record<string, Catalog>>): SeatHost 
         case "menu": {
           const seated = seatOf(seat);
           tick(seated, ask.at);
-          seated.menu = seated.surface.report?.menu ?? null;
+          seated.menu = seated.surface.report?.menu(ask.asked) ?? null;
           return;
         }
         case "owners": return;

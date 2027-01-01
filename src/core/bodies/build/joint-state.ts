@@ -77,7 +77,7 @@ export function rotationOfToRef(axes: ReadJoint["axes"], a: number, b: number, c
 }
 
 /** `rotationOfToRef` from the angles' half tangents, t_k = tan(a_k / 2), read from `half` at `at` on. */
-export function rotationOfHalfTansToRef(axes: ReadJoint["axes"], half: ArrayLike<number>, at: number, out: Quaternion): Quaternion {
+function rotationOfHalfTansToRef(axes: ReadJoint["axes"], half: ArrayLike<number>, at: number, out: Quaternion): Quaternion {
   const tx = half[at]!;
   const ty = half[at + 1]!;
   const tz = half[at + 2]!;
@@ -87,25 +87,6 @@ export function rotationOfHalfTansToRef(axes: ReadJoint["axes"], half: ArrayLike
   const z = w * tz;
   const { x: X, y: Y, z: Z } = axes;
   return out.copyFromFloats(x * X[0] + y * Y[0] + z * Z[0], x * X[1] + y * Y[1] + z * Z[1], x * X[2] + y * Y[2] + z * Z[2], w);
-}
-
-/**
- * The half tangents `joint`'s angles at `angles` (own senses) give, into `out` from `at` on:
- * tan(a_k / 2) of each freedom's angle in the engine's sense, a locked one's at zero. What
- * `rotationOfToRef`, `turningToRef` and `motionAxesToRef` read of the angles, refused as
- * `rotationOfToRef` refuses them.
- */
-export function halfTansToRef(joint: JointKinematics, angles: readonly number[], out: Float64Array, at: number): Float64Array {
-  const a = engineAngle(joint, angles, 0);
-  const b = engineAngle(joint, angles, 1);
-  const c = engineAngle(joint, angles, 2);
-  if (!(Math.abs(a) < Math.PI && Math.abs(b) < Math.PI && Math.abs(c) < Math.PI)) {
-    throw new Error(`angles (${a}, ${b}, ${c}) reach a half turn`);
-  }
-  out[at] = tan(a / 2);
-  out[at + 1] = tan(b / 2);
-  out[at + 2] = tan(c / 2);
-  return out;
 }
 
 /** Freedom `k` of `joint` at `angles` (own senses) in the engine's sense, a locked one at zero. */
@@ -142,8 +123,8 @@ function turningToRef(joint: JointKinematics, angles: readonly number[], out: nu
   return turningOfHalfTansToRef(joint, half, 0, out);
 }
 
-/** `turningToRef` from the half tangents of the joint's angles (`halfTansToRef`), read from `half` at `at` on. */
-export function turningOfHalfTansToRef(joint: JointKinematics, half: ArrayLike<number>, at: number, out: number[][]): number[][] {
+/** `turningToRef` from the half tangents of the joint's angles, t_k = tan(a_k / 2), read from `half` at `at` on. */
+function turningOfHalfTansToRef(joint: JointKinematics, half: ArrayLike<number>, at: number, out: number[][]): number[][] {
   const { dofs } = joint;
   const count = dofs.length;
   const x = half[at]!;
@@ -218,8 +199,8 @@ export function motionAxesToRef(
   return motionAxesOfHalfTansToRef(joint, half, 0, out);
 }
 
-/** `motionAxesToRef` from the half tangents of the joint's angles (`halfTansToRef`), read from `half` at `at` on. */
-export function motionAxesOfHalfTansToRef(
+/** `motionAxesToRef` from the half tangents of the joint's angles, t_k = tan(a_k / 2), read from `half` at `at` on. */
+function motionAxesOfHalfTansToRef(
   joint: JointKinematics,
   half: ArrayLike<number>,
   at: number,

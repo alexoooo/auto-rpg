@@ -226,7 +226,7 @@ export async function duelStage(
       if (!state.hold || !led || !state.person || duel.verdict) return false;
       const own = duel.duelists[state.person];
       const report = own.minded.report;
-      const menu = report?.menu;
+      const menu = report?.menu();
       return !!menu && watch.changed(menu, report!.ended ?? [], own.body.down, duel.clock);
     };
     const sentParts = bySeat((): FighterReading["parts"] | null => null);
@@ -245,7 +245,7 @@ export async function duelStage(
         assisted: fighter.body.assist.on, hud,
         feet: { x: centre.x, z: centre.z }, route: report?.navigation?.route.map(point => ({ x: point.x, z: point.z })) ?? null,
         target: report?.focus && namesFoe(duel.state.given[side], report.focus) ? report.focus : null,
-        ...look.menu ? { menu: report?.menu ?? null } : {},
+        ...look.menu ? { menu: report?.menu() ?? null } : {},
         ...look.mind ? { inspected: inspection[side](inspectedOf(fighter)) } : {} };
     };
     return {

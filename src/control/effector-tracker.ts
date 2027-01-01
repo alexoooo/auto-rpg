@@ -4,9 +4,8 @@ import type { Vec3 } from "../core/quantity.ts";
 import { distance } from "../core/bodies/spec/vec.ts";
 import { bodyEffectors, type EffectorModel, type Freedom } from "./effectors.ts";
 import { pointPathTargetToRef } from "./point-path.ts";
-import {
-  pointNowToRef, reachWork, solveReach, type ReachEnd, type ReachWork, type ReachOrientation, type ReachWays,
-} from "./kinematics.ts";
+import { pointNowToRef } from "./kinematics.ts";
+import { solveReach, type ReachEnd, type ReachOrientation, type ReachWays } from "./reach.ts";
 import { turnBetweenToRef } from "../core/math/turn.ts";
 import { hypot } from "../core/math/real.ts";
 import type { ReadBody, ReadJoint, ReadSegment } from "../core/bodies/read-body.ts";
@@ -120,8 +119,6 @@ interface Effector {
   readonly free: Freedom[];
   /** The chain's fixed freedoms, in the chain's order. */
   readonly fixed: readonly FixedFreedom[];
-  /** What its reach works in (`solveReach`). */
-  readonly work: ReachWork;
   /** The tasks of a goal of one place and of two. */
   readonly tasks: readonly [readonly Task[], readonly Task[]];
   /** The angles solved a step before the path's time, at it and a step after, by chain joint. */
@@ -169,7 +166,7 @@ export function effectorTracker(built: ReadBody, root: ReadSegment) {
     const task = (): Task => ({ point: [0, 0, 0], target: [0, 0, 0] });
     const first = task();
     const angles = () => chain.map((joint) => joint.dofs.map(() => 0));
-    return { chain, segment, free, fixed, points, work: reachWork(free.length), tasks: [[first], [first, task()]],
+    return { chain, segment, free, fixed, points, tasks: [[first], [first, task()]],
       solved: [angles(), angles(), angles()], goals: free.map(() => [0, 0, 0] as [number, number, number]),
       orientation: { target: new Quaternion(), lever: distance(segment.spec.proximal.value, segment.spec.distal.value) },
       memory: { goal: null, started: false, from: [], time: 0, fromRotation: [0, 0, 0, 1],
@@ -233,7 +230,7 @@ export function effectorTracker(built: ReadBody, root: ReadSegment) {
   const inverse = new Quaternion();
   /** The angles that put the path's places where they are at `time`, solved from the angles last solved, into `angles`. */
   const solveAt = (effector: Effector, time: number, angles: number[][]): number[][] => {
-    const { chain, free, points, work, memory, orientation: rotational, tasks: lists } = effector;
+    const { chain, free, points, memory, orientation: rotational, tasks: lists } = effector;
     for (let j = 0; j < angles.length; j++) {
       const row = angles[j]!;
       const was = memory.angles[j]!;
@@ -260,7 +257,7 @@ export function effectorTracker(built: ReadBody, root: ReadSegment) {
       turnBetweenToRef(fromTurn, toTurn, amount, turn);
       rotational.target.copyFrom(turn);
     }
-    solveReach(chain, angles, free, tasks, end, work, orientation ? rotational : undefined, memory.goal!.unbend ? UNBEND : undefined);
+    solveReach(chain, angles, free, tasks, end, orientation ? rotational : undefined, memory.goal!.unbend ? UNBEND : undefined);
     state.reach.solves++;
     state.reach.passes += end.passes;
     if (!end.still) state.reach.capped++;

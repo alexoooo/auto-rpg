@@ -5,7 +5,8 @@ import type { Vec3 } from "../../../../core/quantity.ts";
 import { REPTILE_TROT } from "../../shared/quadruped/tuning.ts";
 import type { Gait, PawGaitBody } from "../../shared/quadruped/parts.ts";
 import type { PawView } from "../../../../control/quadruped/paws.ts";
-import { chainTo, reachWork, solveReach } from "../../../../control/kinematics.ts";
+import { chainTo } from "../../../../control/kinematics.ts";
+import { solveReach } from "../../../../control/reach.ts";
 import {
   anchorAt, anchorsOf, completeSettings, gaitPoser, gaitStart, headingError, meanOf, overMean, settledCentre,
 } from "../../shared/quadruped/gait.ts";
@@ -241,12 +242,11 @@ function floorReach(built: ReadBody, name: string, height: number): readonly [nu
   const chain = chainTo(built, segment);
   const free = chain.flatMap((joint, j) =>
     joint.dofs.map((dof, k) => ({ joint: j, k, min: dof.spec.min.value, max: dof.spec.max.value, preferred: 0 })));
-  const work = reachWork(free.length);
   const flat = { target: new Quaternion(), lever: REACH_LEVER };
   const reaches = (along: number) => {
     const angles = chain.map(joint => joint.dofs.map(() => 0));
     return solveReach(
-      chain, angles, free, [{ point: sole, target: [sole[0], sole[1] + height, sole[2] + along] }], undefined, work, flat,
+      chain, angles, free, [{ point: sole, target: [sole[0], sole[1] + height, sole[2] + along] }], undefined, flat,
     ) < REACH_MISS;
   };
   const edge = (sense: 1 | -1) => {

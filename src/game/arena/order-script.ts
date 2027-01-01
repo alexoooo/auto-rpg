@@ -5,7 +5,7 @@ import type { SensedBody } from "../../minds/command/senses.ts";
 import type { Orders } from "../../minds/orders.ts";
 import type { ActionStatus, Ended } from "../../skills/framework/action.ts";
 import type { GroundPoint } from "../../skills/framework/movement.ts";
-import type { KitEntry, MenuEntry } from "../../skills/framework/menu.ts";
+import type { KitEntry, MenuAsk, MenuEntry } from "../../skills/framework/menu.ts";
 
 /**
  * What a script reads of the body it orders, as the bout and the body's Mind report it
@@ -20,8 +20,8 @@ export interface ScriptBody {
   readonly kit: readonly KitEntry[] | null;
   readonly actions: readonly ActionStatus[] | null;
   readonly ended: readonly Ended[] | null;
-  /** Its choices now, read when asked. */
-  readonly menu: readonly MenuEntry[] | null;
+  /** Its choices now, read at each call: all of them, or those `asked` asks for. */
+  menu(asked?: MenuAsk): readonly MenuEntry[] | null;
 }
 
 /** What a script reads each step: the bout's clock, s, its own body, and every other. */

@@ -73,7 +73,7 @@ const reportOf = (says: () => PackageSays): MindReport => ({
   kit: null,
   actions: null,
   ended: null,
-  menu: null,
+  menu: () => null,
 });
 
 /**

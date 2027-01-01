@@ -149,7 +149,7 @@ function saidReport(said: () => SaidReport, live: MindReport): MindReport {
     get kit() { return said().kit; },
     get actions() { return said().actions; },
     get ended() { return said().ended; },
-    get menu() { return live.menu; },
+    menu: (asked) => live.menu(asked),
   };
 }
 
@@ -219,7 +219,7 @@ function embodyApart(
       get kit() { return said()?.kit ?? null; },
       get actions() { return said()?.actions ?? null; },
       get ended() { return said()?.ended ?? null; },
-      get menu() { return seat!.menu(at()); },
+      menu: (asked) => seat!.menu(at(), asked),
     };
     return {
       trusted: { muscles, assist: help.assist, senses: sense },

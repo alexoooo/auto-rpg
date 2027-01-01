@@ -42,6 +42,7 @@ node research/step-garbage.mjs --sites                     # where a bout's step
 node research/step-time.mjs --profile                      # one bout's steps: the solver and the rest
 node research/step-time.mjs --crowd --runs 4 --minds 4     # the crowd fight, its minds on worker threads
 node research/call-count.mjs --crowd --cap 30              # the step's heavy work, counted
+node research/offline-cost.mjs --cores 555                 # where a fight's and a drill's time goes, as the hub plays them
 node research/reach-bed.mjs                                # a bout's reach solves, solved again
 node research/crypt-plan.mjs --seeds 1,2,3,4 --profile     # a crypt run's planning in its step
 node research/crypt-step.mjs --seeds 10,25 --seconds 60 --runs 3 --minds 4

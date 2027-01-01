@@ -159,15 +159,14 @@ function drilling(config: DrillConfig): OrderScript {
    * and could start or be walked to (which it then keeps), else the first that fits.
    */
   const ordered = (body: ScriptBody, foe: string): MenuEntry | null => {
-    const fits = (entry: MenuEntry, want: Partial<Choice>) => entry.foe === foe && entry.region !== null
-      && (want.skill === undefined || entry.skill === want.skill)
-      && (want.limb === undefined || entry.limb === want.limb)
-      && (want.region === undefined || covers(entry.region, want.region));
-    const menu = body.menu ?? [];
-    if (state.choice) return menu.find((entry) => fits(entry, state.choice!)) ?? null;
-    const open = menu.find((entry) => fits(entry, config) && (entry.readiness.kind === "ready" || entry.readiness.kind === "position"));
+    const { skill, limb, region } = state.choice ?? config;
+    const fitting = body.menu({
+      foe, ...(skill === undefined ? {} : { skill }), ...(limb === undefined ? {} : { limb }), ...(region === undefined ? {} : { region }),
+    }) ?? [];
+    if (state.choice) return fitting[0] ?? null;
+    const open = fitting.find((entry) => entry.readiness.kind === "ready" || entry.readiness.kind === "position");
     if (open) state.choice = { skill: open.skill, limb: open.limb, region: config.region ?? open.region! };
-    return open ?? menu.find((entry) => fits(entry, config)) ?? null;
+    return open ?? fitting[0] ?? null;
   };
   /**
    * A stand facing `face`; beside a body lying, a stay at its spot by that body (`MovementRequest`'s

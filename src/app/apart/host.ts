@@ -271,8 +271,8 @@ export function mindThreads(links: readonly ThreadLink[]): MindPlace {
           }
           return seated.engagement ?? null;
         },
-        menu(now) {
-          carry(seat, seated, { kind: "menu", at: now });
+        menu(now, asked) {
+          carry(seat, seated, { kind: "menu", at: now, ...(asked ? { asked } : {}) });
           join(seated);
           return seated.menu;
         },

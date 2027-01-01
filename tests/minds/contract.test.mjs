@@ -267,7 +267,7 @@ test("reading an offered strike does not change either Mind's memory", async () 
     for (let i = 0; i < bout.world.hz / 10; i++) {
       bout.world.step();
       const before = memory();
-      const menu = sides.flatMap(side => side.minded.report.menu);
+      const menu = sides.flatMap(side => side.minded.report.menu());
       if (menu.some(entry => entry.foe !== null)) offered = true;
       assert.deepEqual(memory(), before);
     }

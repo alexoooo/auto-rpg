@@ -20,7 +20,7 @@ import { effectorAim } from "../../control/effectors.ts";
 import { sensedPosture } from "../../skills/perception/threat.ts";
 import { ownCarriage, sensedCarriage } from "../../skills/perception/carriage-numbers.ts";
 import { acos, cos } from "../../core/math/real.ts";
-import { covers, skillOf } from "../../skills/framework/menu.ts";
+import { skillOf } from "../../skills/framework/menu.ts";
 import type { ActionStatus, Region } from "../../skills/framework/action.ts";
 import type { Skills } from "../../skills/framework/skills.ts";
 import { faceOf } from "../../skills/strikes/shared/carried-face.ts";
@@ -880,8 +880,10 @@ class StrikerSenses {
   private placed(): Pick<Sensed, "window" | "height"> {
     const { view, skills, asking } = this;
     if (!view) return { window: null, height: null };
-    const entry = skills.actions.menu().find((one) => one.limb === asking.effector && one.foe === this.struck.id
-      && covers(one.region, { kind: "mark", mark: asking.mark }) && (asking.skill === undefined || one.skill === asking.skill));
+    const entry = skills.actions.menu({
+      limb: asking.effector, foe: this.struck.id, region: { kind: "mark", mark: asking.mark },
+      ...(asking.skill === undefined ? {} : { skill: asking.skill }),
+    })[0];
     const ready = entry?.readiness;
     if (!((ready?.kind === "ready" || ready?.kind === "position") && ready.window)) return { window: null, height: null };
     const centre = view.legs.centre;
