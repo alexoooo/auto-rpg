@@ -77,8 +77,8 @@ const FLOOR = 200;
  * carries out game orders, the scenario's script or stands, and throws no strike the address bars; what it decides
  * is logged (`mind-log.ts`), and the Thinking section shows the log up to the time shown. It is drawn in one
  * of two views: World, the human model's skin (`skin.ts`), wearing the loadout's clothing, or
- * Tactical, the collision shapes themselves (`src/app/browser/render/body-shapes.ts`); what a hand holds is drawn as its shapes
- * in both. A Free, an Isometric, a Chase or a Side camera follows it (`camera.ts`).
+ * Tactical, the collision shapes themselves in plain colours (`src/app/browser/render/body-shapes.ts`); what a hand holds
+ * is drawn as its shapes in both. A Free, an Isometric, a Chase or a Side camera follows it (`camera.ts`).
  *
  * The body is heard (`sound-log.ts`): its touches, its air, and the scenario's own instruments,
  * logged at the mind's time and played as the time shown passes them, so a replay sounds as the
@@ -254,6 +254,7 @@ export async function bootLab(address: LabAddress & { readonly scenario: Scenari
     if (!current) return;
     const skinned = shown.view === "world" && current.skin.meshes.length > 0;
     for (const mesh of current.view.meshes) mesh.setEnabled(!skinned);
+    for (const mesh of current.carried.meshes) mesh.setEnabled(skinned);
     current.skin?.setEnabled(skinned);
   }
 

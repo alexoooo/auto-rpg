@@ -50,7 +50,9 @@ export class DrawnFighter {
   life = 1;
   out = false;
   readonly skin: SkinView;
+  /** Its plain shapes, and what it holds as plain as they are. */
   readonly shapes: BodyShapes | null;
+  /** What it holds as the World view shows it. */
   readonly carried: BodyShapes;
 
   constructor({ scene, shade, bars }: FighterStage, drawing: FighterDrawing) {
@@ -82,9 +84,10 @@ export class DrawnFighter {
     this.out = out;
   }
 
-  /** Shows its skin in the World view and its plain shapes in the Tactical one. */
+  /** Shows its skin and what it holds in the World view, and its plain shapes in the Tactical one. */
   show(view: ViewMode): void {
     this.skin.setEnabled(view === "world");
+    for (const mesh of this.carried.meshes) mesh.setEnabled(view === "world");
     for (const mesh of this.shapes?.meshes ?? []) mesh.setEnabled(view === "tactical");
   }
 

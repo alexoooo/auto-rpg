@@ -44,7 +44,9 @@ and in the tools on the development machine. Read the section before work of its
   such pixels, and `npm run assets:check` refuses them.
 - **The Tactical view turns the scene's textures off** (`scene.texturesEnabled`): a material that is only
   its textures draws black there. What must read in both views carries a colour of its own or draws
-  with a `ShaderMaterial`.
+  with a `ShaderMaterial`. A `PBRMaterial` already drawn with its images is not drawn there at all: Babylon leaves them in its
+  shader and no longer binds them, and WebGL refuses the draw (`Two textures of different types use the same sampler
+  location`), though the mesh still counts as ready. Give the Tactical view its own mesh with a plain material.
 - **A light's range means three things.** A `StandardMaterial` fades a light evenly out to its range, so
   one strong enough for stone burns it white; a `PBRMaterial` lets it fall by the square and never end; a
   clustered container stops it at its range, an edge that shows without `useGLTFLightFalloff`

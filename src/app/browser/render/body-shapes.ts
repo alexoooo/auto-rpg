@@ -1,4 +1,5 @@
 import { VertexBuffer } from "@babylonjs/core/Buffers/buffer.js";
+import type { Material } from "@babylonjs/core/Materials/material.js";
 import { PBRMaterial } from "@babylonjs/core/Materials/PBR/pbrMaterial.js";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
@@ -103,7 +104,7 @@ function shapeMesh(name: string, frame: SegmentFrame, shape: ShapeSpec, scene: S
 /** The faint grey sheen of the plain shapes, set by eye. */
 const SHEEN = 0.08;
 
-/** Draw every segment and contact region in the body's colour. */
+/** Draw every segment and contact region in the body's colour, and what its hands hold in plain colours (`CARRIED`). */
 export function drawBody(built: DrawnBody, scene: Scene, tint: Color3): BodyShapes {
   const material = new StandardMaterial(`${built.spec.model}.view`, scene);
   material.diffuseColor = tint;
@@ -119,7 +120,7 @@ export function drawBody(built: DrawnBody, scene: Scene, tint: Color3): BodyShap
   });
   const changing: { segment: DrawnSegment; mesh: Mesh; regions: Mesh[]; rigid: DrawnSegment["rigid"] }[] = [];
   for (const segment of built.segments.values()) {
-    // Its own shape and regions as they are now, a hand's in its pose and a foot's with its toes; what it carries is `drawCarried`'s.
+    // Its own shape and regions as they are now, a hand's in its pose and a foot's with its toes; what it holds is `held`'s.
     const mesh = shapeMesh(`${segment.node.name}.view`, segment.frame, segment.rigid.shapes[0]!, scene);
     mesh.parent = segment.node;
     mesh.material = material;
@@ -127,6 +128,13 @@ export function drawBody(built: DrawnBody, scene: Scene, tint: Color3): BodyShap
     meshes.push(mesh, ...regions);
     if (segment.configuration || segment.toes) changing.push({ segment, mesh, regions, rigid: segment.rigid });
   }
+  const held = drawHeld(built, `${built.spec.model}.view.held`, scene, (name, substance) => {
+    const plain = new StandardMaterial(name, scene);
+    plain.diffuseColor = CARRIED[substance].plain;
+    plain.specularColor = new Color3(SHEEN, SHEEN, SHEEN);
+    return plain;
+  });
+  meshes.push(...held.meshes);
   const observer = scene.onBeforeRenderObservable.add(() => {
     for (const item of changing) {
       // Hands and toes can move while their tactical geometry is hidden. Read their current
@@ -156,6 +164,7 @@ export function drawBody(built: DrawnBody, scene: Scene, tint: Color3): BodyShap
     dispose() {
       scene.onBeforeRenderObservable.remove(observer);
       for (const mesh of meshes) mesh.dispose(false, false);
+      held.dispose();
       material.dispose();
     },
   };
@@ -163,17 +172,20 @@ export function drawBody(built: DrawnBody, scene: Scene, tint: Color3): BodyShap
 
 /**
  * What a hand holds, as a surface, set by eye. The steel is neutral, to keep it legible against either character's skin,
- * and not wholly metal, so that it has a colour of its own where nothing is reflected, as in the Tactical view. One repeat
+ * and not wholly metal, so that it has a colour of its own where nothing is reflected. One repeat
  * of its images covers `span`, m, long on steel, whose tarnish is rubbed out into streaks. `relieved` is
- * how deep they are, and `bright` how far a dark image is raised to the colour it is seen with.
+ * how deep they are, and `bright` how far a dark image is raised to the colour it is seen with. `plain` is its colour
+ * among the plain shapes, which have no images: lighter than the floor and walls there, so that it stands out from them.
  */
 const CARRIED = Object.freeze({
   wood: {
-    colour: new Color3(.45, .38, .31), metallic: 0, roughness: .75, span: { across: .35, along: .35 }, relieved: 1,
+    colour: new Color3(.45, .38, .31), plain: new Color3(.66, .47, .29),
+    metallic: 0, roughness: .75, span: { across: .35, along: .35 }, relieved: 1,
     bright: 14, grain: "crypt-kit/wood-albedo.png", packed: null, relief: "crypt-kit/wood-normal.png",
   },
   metal: {
-    colour: new Color3(.58, .61, .64), metallic: .8, roughness: .6, span: { across: .2, along: 3 }, relieved: .3,
+    colour: new Color3(.58, .61, .64), plain: new Color3(.86, .89, .92),
+    metallic: .8, roughness: .6, span: { across: .2, along: 3 }, relieved: .3,
     bright: 1, grain: null, packed: "forge/bronze-orm.png", relief: "forge/bronze-normal.png",
   },
 });
@@ -270,13 +282,17 @@ export function drawItem(item: ItemSpec, parent: TransformNode, scene: Scene): B
   };
 }
 
+/** Draw what `built`'s hands hold as the World view shows it: the skin has no mesh for a carried item. */
+export const drawCarried = (built: DrawnBody, scene: Scene): BodyShapes =>
+  drawHeld(built, `${built.spec.model}.view.carried`, scene, (name, substance) => carriedMaterial(name, substance, scene));
+
 /**
- * Draw what `built`'s hands hold, as the solver has it: each segment's rigid body is its own shape
- * with its natural regions and carried items (`rigidOf`); carried items and their regions are drawn here.
- * The skin has no mesh for a carried item, so World shows these too.
+ * Draw what `built`'s hands hold, as the solver has it, each substance in the material `made` for it: each segment's rigid
+ * body is its own shape with its natural regions and carried items (`rigidOf`); carried items and their regions are drawn here.
  */
-export function drawCarried(built: DrawnBody, scene: Scene): BodyShapes {
-  const materials = new Map<string, PBRMaterial>();
+function drawHeld(built: DrawnBody, prefix: string, scene: Scene,
+  made: (name: string, substance: keyof typeof CARRIED) => Material): BodyShapes {
+  const materials = new Map<string, Material>();
   const meshes: Mesh[] = [];
   const holds: TransformNode[] = [];
   for (const segment of built.segments.values()) {
@@ -288,7 +304,7 @@ export function drawCarried(built: DrawnBody, scene: Scene): BodyShapes {
       const substance = madeOf(item, shape);
       let material = materials.get(substance);
       if (!material) {
-        material = carriedMaterial(`${built.spec.model}.view.carried.${substance}`, substance, scene);
+        material = made(`${prefix}.${substance}`, substance);
         materials.set(substance, material);
       }
       let held = items.get(owner.carried);
