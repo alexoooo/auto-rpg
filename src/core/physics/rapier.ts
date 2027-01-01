@@ -19,11 +19,13 @@ import {
   type PhysicsWorld,
   type Pose,
   type SegmentBody,
+  type Way,
 } from "./engine.ts";
 import { sin, cos, hypot } from "../math/real.ts";
 import { turnAboutToRef } from "../math/turn.ts";
 import { readSave, restorePoses, WorldMakeup, writeSave, type SavedWorld } from "./rapier-save.ts";
 import { ShapeChanges } from "./rapier-shape.ts";
+import { firstMetOf } from "./first-met.ts";
 
 /**
  * **The core's physics engine: Rapier**, the SIMD build of its WebAssembly (`@dimforge/rapier3d-simd-compat`,
@@ -1018,6 +1020,10 @@ export function createRapierPhysics(R: Rapier, { hz, gravity }: PhysicsOptions, 
       making.manifolds = [];
       if (!wanted) whole.manifolds.set(body, made);
       return made;
+    },
+    firstMet(a, b, from, to) {
+      const collidersOf = (way: Way) => colliderHandles.get(own(way.body))!.map((handle) => raw.getCollider(handle));
+      return firstMetOf(R, [a, b], [collidersOf(a), collidersOf(b)], from, to);
     },
     contactsOf(segment, wanted) {
       const body = own(segment);

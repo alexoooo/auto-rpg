@@ -14,9 +14,10 @@ import { duelBody, duelFighters, duelSpec, entryRules, SIDES, type DuelRecipe } 
 import { endingText, endRuleOf, GAME_ENDS } from "../../../game/arena/end-rule.ts";
 import type { Verdict } from "../../../game/arena/fight.ts";
 import type { FighterReading } from "../../../game/arena/fighter-readout.ts";
+import type { BlowReading } from "../../../combat/rulebook.ts";
 import { LEVELS, type ArenaLevel } from "../../../game/arena/levels.ts";
 import {
-  ARENA_START, matchupModels, namesBout, readGap, readLevel, readMatchup, readYou, youSearch, type Matchup,
+  ARENA_START, matchupModels, namesBout, readGap, readLevel, readMatchup, readReads, readYou, youSearch, type Matchup,
 } from "../../../game/arena/matchup.ts";
 import { bySeat } from "../../../game/arena/seat.ts";
 import type { ArenaSeat as Side } from "../../../game/arena/seat.ts";
@@ -115,6 +116,9 @@ const FOCUS_NAMES = { both: "Both", left: "Left", right: "Right" } satisfies Rec
 /** A ray as the worker reads it (`Ray`). */
 const vec = ({ x, y, z }: { readonly x: number; readonly y: number; readonly z: number }): Vec3 => [x, y, z];
 
+/** What a blow with a carried item may be read from (`BlowReading`), as its picker names each. */
+const READS: Readonly<Record<BlowReading, string>> = { pushed: "As pushed", traced: "Traced" };
+
 /** The side a Control picker's value names, or null where it names none: the person watches. */
 const sideOf = (value: string): Side | null => value === "left" || value === "right" ? value : null;
 
@@ -163,6 +167,8 @@ class ArenaPage {
   private readonly audio: GameAudio;
   private readonly cast: BoutCast;
   private readonly levelView: LevelView;
+  /** What a blow with a carried item is read from (`READS`). */
+  private readonly readsPicker: HTMLSelectElement;
   private readonly meter;
   private readonly measurement;
   private readonly hud: BoutHud;
@@ -275,6 +281,10 @@ class ArenaPage {
     });
     context.own(() => this.levelView.dispose());
     this.levelView.picker.addEventListener("change", () => this.levelPicked());
+    this.readsPicker = this.need<HTMLSelectElement>("arena-reads");
+    for (const [value, label] of Object.entries(READS)) this.readsPicker.append(new Option(label, value));
+    this.readsPicker.value = readReads(address.search);
+    this.readsPicker.addEventListener("change", () => this.context.replace(new URL(this.setupAddress())));
 
     this.wireView();
     document.addEventListener("visibilitychange", () => this.sync(), { signal: context.signal });
@@ -413,6 +423,7 @@ class ArenaPage {
     const address = this.context.address;
     const query = new URLSearchParams(address.search);
     query.set("level", this.levelView.picker.value);
+    query.set("reads", this.readsPicker.value);
     for (const side of SIDES) this.sides[side].write(query, side);
     return new URL(arenaViewSearch(youSearch(fighterSearch(query), sideOf(this.youPicker.value)), this.view), address).href;
   }

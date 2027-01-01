@@ -176,7 +176,7 @@
   border: 1px solid #8b684861; border-radius: 0; cursor: pointer;
 }
 :where(#screen-root[data-screen="arena"]) .bout-actions { grid-area: 2 / 1; justify-self: center;
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 6px 10px;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: end; gap: 6px 10px;
   width: min(560px, 100%); padding: 8px 14px; }
 :where(#screen-root[data-screen="arena"]) .bout-choice { width: 100%; font-size: 12px; color: #b7a790; text-align: center; }
 :where(#screen-root[data-screen="arena"]) .bout-choice[aria-busy="true"] select { opacity: .7; }

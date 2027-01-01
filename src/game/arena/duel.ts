@@ -183,13 +183,13 @@ export function duelFighters(recipe: DuelRecipe, defaultMind: GameContext["defau
 }
 
 /** What a bout is of besides its two fighters, as a page or a link sets it. */
-type DuelConditions = Pick<DuelRecipe, "level" | "gap" | "capSeconds" | "seed">;
+type DuelConditions = Pick<DuelRecipe, "level" | "gap" | "capSeconds" | "seed" | "rules">;
 
 /**
  * **The recipe of a bout of `fighters`** under `conditions` (`duelFighters` reads them back). It says of a character and its
  * skills only what is not its body's and its character's own, as every recipe the hub has played does.
  */
-export function duelOf(fighters: Readonly<Record<Side, Fighter>>, { level, gap, capSeconds, seed }: DuelConditions): DuelRecipe {
+export function duelOf(fighters: Readonly<Record<Side, Fighter>>, { level, gap, capSeconds, seed, rules }: DuelConditions): DuelRecipe {
   const models = bySeat((side) => fighterModel(fighters[side]));
   const of = <T>(read: (side: Side) => T | null): Partial<Record<Side, T>> | null => {
     const made = Object.fromEntries(SIDES.flatMap((side) => {
@@ -205,7 +205,8 @@ export function duelOf(fighters: Readonly<Record<Side, Fighter>>, { level, gap, 
     ...models, ...characters ? { characters } : {}, ...level === undefined ? {} : { level }, minds: bySeat((side) => fighters[side].mind),
     attributes: bySeat((side) => fighters[side].attributes), ...gap === undefined ? {} : { gap },
     ...capSeconds === undefined ? {} : { capSeconds }, loadouts: bySeat((side) => fighters[side].loadout),
-    ...seed === undefined ? {} : { seed }, ...skills ? { skills } : {}, ...fronts ? { fronts } : {},
+    ...seed === undefined ? {} : { seed }, ...rules === undefined ? {} : { rules },
+    ...skills ? { skills } : {}, ...fronts ? { fronts } : {},
   };
 }
 

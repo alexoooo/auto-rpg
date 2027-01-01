@@ -3,7 +3,7 @@ import { referencePointToRef, turnOfToRef } from "../core/bodies/read-motion.ts"
 import { carriedFrame } from "../core/bodies/build/rigid.ts";
 import { pointsInto } from "./points.ts";
 import type { BuiltBody } from "../core/bodies/build/build-body.ts";
-import type { ContactPair } from "../core/physics/engine.ts";
+import type { ContactPair, ShapesMet } from "../core/physics/engine.ts";
 import type { Vec3 } from "../core/quantity.ts";
 import type { FaceSpec, PlaceSpec } from "../core/bodies/spec/body.ts";
 import { deepFreeze } from "../core/state.ts";
@@ -287,7 +287,7 @@ export function watchBlows(world: World, starting: readonly Fighter[], rules: Ru
   const land = (
     first: Part<Fighter>,
     second: Part<Fighter>,
-    pair: ContactPair,
+    pair: ShapesMet,
     location: Pick<ContactPair, "point" | "normal">,
     energy: number,
     kg: readonly [number, number],
@@ -378,6 +378,13 @@ export function watchBlows(world: World, starting: readonly Fighter[], rules: Ru
       }
     }
   };
+  const carries = ({ segment }: Part<Fighter>): boolean =>
+    segment.rigid.owners.some(({ kind }) => kind === "carried" || kind === "carried-region");
+  /** The shapes `touch` is read from (`Rulebook.reads`). */
+  const readFrom = (touch: Touch<Fighter>): ShapesMet => {
+    const met = rules.reads === "traced" && (carries(touch.of) || carries(touch.on!)) ? touches.firstMet(touch) : null;
+    return met ?? strongest(touch.pairs);
+  };
   const placeOf = (fighter: Fighter): number => watched.get(fighter)!.place;
   const touches: TouchWatch<Fighter> = watchTouches(world, starting, {
     // A touch is read from the earlier of its two: only a fighter with one of another side after it has one to read.
@@ -390,7 +397,7 @@ export function watchBlows(world: World, starting: readonly Fighter[], rules: Ru
   }, (touch: Touch<Fighter>) => {
     const first = touch.of;
     const second = touch.on!;
-    const pair = strongest(touch.pairs);
+    const pair = readFrom(touch);
     const stiffness = seriesStiffness([
       surfaceOf(first, pair.mine, touch.point).stiffness,
       surfaceOf(second, pair.theirs, touch.point).stiffness,

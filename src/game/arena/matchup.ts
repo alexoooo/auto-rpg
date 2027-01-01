@@ -7,6 +7,7 @@ import {
 } from "../fighter-link.ts";
 import { duelOf, SIDES, type DuelRecipe } from "./duel.ts";
 import { gapFits, LEVELS, type ArenaLevel } from "./levels.ts";
+import { BLOW_READINGS, rulebook, type BlowReading } from "../../combat/rulebook.ts";
 import { bySeat, type ArenaSeat as Side } from "./seat.ts";
 
 /** A link chooses a named stage; malformed UI input starts on the open stage. */
@@ -78,6 +79,12 @@ function readSeed(search: string): number | undefined {
   return seed !== undefined && Number.isInteger(seed) ? seed : undefined;
 }
 
+/** What an address says a blow with a carried item is read from: `&reads=`; the rules' own for anything else. */
+export function readReads(search: string): BlowReading {
+  const reads = new URLSearchParams(search).get("reads");
+  return BLOW_READINGS.find((one) => one === reads) ?? rulebook("arena").reads;
+}
+
 /** Bind the reading of an Arena address to one immutable application context. */
 export function createMatchup(context: GameContext) {
   const { chosenFighter, readFighter } = createFighterLinks(context);
@@ -94,9 +101,10 @@ export function createMatchup(context: GameContext) {
     const gap = readGap(search, level);
     const capSeconds = readCap(search);
     const seed = readSeed(search);
+    const reads = readReads(search);
     return duelOf(bySeat((side) => chosenFighter(linked[side])), {
       level, ...gap === undefined ? {} : { gap }, ...capSeconds === undefined ? {} : { capSeconds },
-      ...seed === undefined ? {} : { seed },
+      ...seed === undefined ? {} : { seed }, ...reads === rulebook("arena").reads ? {} : { rules: { reads } },
     });
   }
   return { readFighters, recipeOf };

@@ -7,7 +7,7 @@
  *
  *   node research/skills/strikes/throws.mjs '<JSON: { body, loadout, skill, foe, throws, seed, settings, out }>'
  *
- * `settings`: `{ name, variation?, tuning? }`, his own variation unless another is named (`sword/over`), `tuning` set over its record. `out` is what
+ * `settings`: `{ name, variation?, tuning?, rules? }`, his own variation unless another is named (`sword/over`), `tuning` set over its record. `out` is what
  * the files it writes are called: `<out>.json`, every throw with what it read, and for each setting's first standing and first
  * walking throw a trace of it and two strips, `<out>-<setting>-<standing|walking>-<side|front>.png`, seen from the side of the hand
  * that strikes and from ahead.
@@ -141,6 +141,7 @@ async function play({ asked, setting, start, show }) {
   const { trial, value } = trialOf(asked, setting, start), hand = trial.condition.hand, rows = [], frames = [];
   let read = null, shapes = null, nextAt = 0, duel = null, cone = null;
   const played = await playTrial(trial, value, {
+    ...(setting.rules ? { rules: setting.rules } : {}),
     prepare(built) {
       duel = built.duel;
       cone = coneOf(duel.duelists.left.built.spec, hand);
