@@ -4,13 +4,13 @@ import { scriptEntry, type OrderScript, type ScriptConfig } from "../../game/are
 
 /**
  * **A beat's move**: the body's own judgement (`own`, no orders), standing (`stand`), holding a
- * range of the foe from `near` to `far` m (`range`), or attacking the foe (`strike`). The foe is
- * the first other body that is still in the fight.
+ * range of the foe from `near` to `far` m (`range`), going round it to one `side` where that is told, or
+ * attacking the foe (`strike`). The foe is the first other body that is still in the fight.
  */
 type BeatMove =
   | { readonly kind: "own" }
   | { readonly kind: "stand" }
-  | { readonly kind: "range"; readonly near: number; readonly far: number }
+  | { readonly kind: "range"; readonly near: number; readonly far: number; readonly side?: -1 | 0 | 1 }
   | { readonly kind: "strike" };
 
 /** One beat of a script: its move, for `seconds`. */
@@ -40,7 +40,8 @@ function beatsFaults(config: BeatsConfig): string[] {
       case "own": case "stand": case "strike": return [];
       case "range": {
         const ranged = Number.isFinite(move.near) && move.near >= 0 && Number.isFinite(move.far) && move.far >= move.near;
-        return ranged ? [] : [`${at}.move: a range from near to far, m, not negative`];
+        const sided = move.side === undefined || [-1, 0, 1].includes(move.side);
+        return ranged && sided ? [] : [`${at}.move: a range from near to far, m, not negative, and its side, if any, -1, 0 or 1`];
       }
       default: return [`${at}.move: own, stand, range or strike`];
     }
@@ -65,7 +66,7 @@ function ordersOf(move: BeatMove, foe: SensedBody | undefined): Orders | null {
   switch (move.kind) {
     case "own": return null;
     case "stand": return STAND_ORDERS;
-    case "range": return foe ? { move: { kind: "range", focus: foe.id, near: move.near, far: move.far }, face: null } : STAND_ORDERS;
+    case "range": return foe ? { move: { ...move, focus: foe.id }, face: null } : STAND_ORDERS;
     case "strike": return foe ? { face: null, foes: [foe.id] } : STAND_ORDERS;
     default: {
       const never: never = move;

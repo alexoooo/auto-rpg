@@ -2,7 +2,7 @@
  * **A carried strike's throws read one by one** (the hub's `POST /throws`, `hub/throws.mjs`): each of `settings`, ways of throwing one
  * strike, thrown from the same starts, half of them standing and half walking in (`GAPS`), and each set against the
  * first, throw by throw. A strike is thrown only where it says it is ready, so starts are drawn, the same for all, until every setting has `throws` throws
- * from starts the first threw from too, or `MOST` times as many starts are played: what is read of a setting is its throws, and beside them how often it threw. With `foe` "struck", at the drill's own Warrior; with "none", in the air: the drill's Warrior stands where the
+ * from starts the first threw from too, or `MOST` times as many starts are played: what is read of a setting is its throws, and beside them how often it threw. With `foe` "struck", at the drill's own Warrior, who stands; with "round" or "press", at one who goes round him or walks in on him (`DRILL_OPPONENTS`); with "none", in the air: the drill's Warrior stands where the
  * mind reads him, and nothing meets him (`SegmentBody.setPassable`), so what is read is the body's motion alone.
  *
  *   node research/skills/strikes/throws.mjs '<JSON: { body, loadout, skill, foe, throws, seed, settings, out }>'
@@ -24,6 +24,8 @@ import { rigidPoints } from "../../../src/core/bodies/build/rigid.ts";
 import { carriedAt } from "../../../src/core/bodies/spec/body.ts";
 import { headingOf, motionAtToRef, pointOfToRef } from "../../../src/core/bodies/read-motion.ts";
 import { Vector3 } from "../../../src/core/math/vector.ts";
+import { CONTEXT } from "../../../src/app/node/context.ts";
+import { createDrillOpponents } from "../../../src/evaluation/drill-opponents.ts";
 import { draws } from "../../../src/evaluation/stats.ts";
 import { cellOf, drillTrials, playTrial, subjectOf, withTuning } from "../../drill-trials.mjs";
 import { bodyShape, drawBodies, stripPng } from "../../look-image.mjs";
@@ -49,6 +51,14 @@ function starting(seed) {
     const from = k++ % 2 === 0 ? "standing" : "walking", gap = within(GAPS[from]), across = within(ACROSS), speed = within(WALKS);
     return { from, gap, across, ...(from === "walking" ? { speed } : {}) };
   });
+}
+
+/** What a throw's bout has in place of its drill's: the setting's `rules`, and the mind and the script of a `foe` who moves. */
+function changedBy({ foe }, { rules }) {
+  const moving = foe === "struck" || foe === "none" ? null : createDrillOpponents(CONTEXT).opponentOf(`drill-${foe}`);
+  if (moving === undefined) throw new Error(`no drill opponent is called drill-${foe}`);
+  return ({ minds, scripts }) => ({ ...(rules ? { rules } : {}),
+    ...(moving ? { minds: { ...minds, right: moving.mind }, scripts: { ...scripts, right: moving.script } } : {}) });
 }
 
 /** One throw of `setting` from `start`: a still trial of the drill's there, walked in to where he starts walking, and its subject's value so set. */
@@ -141,7 +151,7 @@ async function play({ asked, setting, start, show }) {
   const { trial, value } = trialOf(asked, setting, start), hand = trial.condition.hand, rows = [], frames = [];
   let read = null, shapes = null, nextAt = 0, duel = null, cone = null;
   const played = await playTrial(trial, value, {
-    ...(setting.rules ? { rules: setting.rules } : {}),
+    recipe: changedBy(asked, setting),
     prepare(built) {
       duel = built.duel;
       cone = coneOf(duel.duelists.left.built.spec, hand);
