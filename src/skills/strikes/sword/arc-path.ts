@@ -135,6 +135,9 @@ const nearer = (from: number, to: number, most: number): number => from + Math.m
 /** How far behind its way round the blade must be, rad, for what it met to have stopped it: more than a free swing lags. */
 const BEHIND = .4;
 
+/** The share of a stopped blade's drawing on that it is drawn back for, and carried across for at its end: for a while, both. */
+const DRAWS = .65;
+
 /** How far inside its range each of the arm's freedoms is held, rad. */
 const INSIDE = .02;
 
@@ -296,9 +299,14 @@ export function arcCut(spec: BodySpec, hand: Side, arc: Arc): HandCut {
         const lay = sub(at(add(grip, points)), held);
         const led = sub(at(add(grip, faces)), held);
         const goal = aimed(arc.cutSeconds, aim ?? own);
+        // Back along the blade first, which what it bit does not stop, then across.
+        const way = sub(goal.grip, held);
+        const back = scale(lay, Math.min(0, dot(way, lay)));
+        const across = sub(way, back);
         const [before, now, after] = [-NEARBY, 0, NEARBY].map((off) => {
-          const gone = through(since + off, [0, arc.draw]);
-          const place = add(held, scale(sub(goal.grip, held), gone));
+          const drawn = through(since + off, [0, arc.draw * DRAWS]);
+          const gone = through(since + off, [arc.draw * (1 - DRAWS), arc.draw]);
+          const place = add(held, add(scale(back, drawn), scale(across, gone)));
           const blade = normalize(add(scale(lay, 1 - gone), scale(goal.blade, gone)));
           const edge = add(scale(led, 1 - gone), scale(goal.edge, gone));
           const near = bit.map((joint, j) => joint.map((angle, k) => between(angle, last[j]![k]!, gone)));
