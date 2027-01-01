@@ -17,7 +17,7 @@ const CHOOSES = 1 / 30;
 /** How far behind its path up a freedom is, rad, as the blade touches something, where that is what holds it. */
 const CAUGHT = .6;
 
-/** How many times its seconds a wind may take. */
+/** How many times its seconds a wind may take, or the drawing back of a blade caught in one. */
 const LATE = 2;
 
 /** A freedom's angle and rate, rad and rad/s, as its stage began. */
@@ -162,12 +162,15 @@ export function cutExecutor<S>(
       const { wound, swung, drawn } = cuts[motion.hand]!;
       switch (phase) {
         case "prepare": {
-          // Caught once, it is drawn back once, and then wound up again from there.
+          // Caught once, it is drawn back once, until nothing holds it or it has had `LATE` times as long, and then wound up from there.
           if (drawn && motion.winds === 0 && handTouches(view, live) && caught(view, motion)) {
             motion.stopped = met(view, motion, time);
             motion.winds = time + drawn.back;
           }
-          if (motion.stopped && time < motion.winds) {
+          if (motion.stopped && handTouches(view, live) && time < motion.stopped.at + LATE * drawn!.back) {
+            motion.winds = Math.max(motion.winds, time);
+          }
+          if (motion.stopped && time <= motion.winds) {
             return { paths: motion.paths = drawn!.frees(motion.stopped.from, time - motion.stopped.at, motion.aim) };
           }
           if (motion.stopped) {

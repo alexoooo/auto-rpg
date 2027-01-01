@@ -280,7 +280,8 @@ export function arcCut(spec: BodySpec, hand: Side, arc: Arc, rules: Rulebook): H
       const place = add(held, add(scale(back, drawn), scale(across, gone)));
       const blade = normalize(add(scale(lay, 1 - gone), scale(goal.blade, gone)));
       const edge = add(scale(led, 1 - gone), scale(goal.edge, gone));
-      const near = bit.map((joint, j) => joint.map((angle, k) => between(angle, last[j]![k]!, gone)));
+      // Drawn back, a straight arm is bent as it is there: along its own line alone, no solve would bend it.
+      const near = bit.map((joint, j) => joint.map((angle, k) => between(angle, last[j]![k]!, leads === "back" ? drawn : gone)));
       const angles = near.map((joint) => [...joint]);
       solve(angles, near, { grip: place, blade, edge: normalize(sub(edge, scale(blade, dot(edge, blade)))) }, faces);
       return poseOf(angles);
@@ -288,7 +289,7 @@ export function arcCut(spec: BodySpec, hand: Side, arc: Arc, rules: Rulebook): H
     return Object.fromEntries(Object.entries(now!).map(([channel, angle]) => {
       const [a, c] = [before![channel]!, after![channel]!];
       return [channel, { angle, rate: (c - a) / (2 * NEARBY), acceleration: (c - 2 * angle + a) / (NEARBY * NEARBY),
-        seconds: arc.pathSeconds, firm: leads === "across" }];
+        seconds: arc.pathSeconds, firm: true }];
     }));
   };
   const own: SwingAim = { slant: arc.swing.slant, out: 0, tilt: 0, round: 0 };
