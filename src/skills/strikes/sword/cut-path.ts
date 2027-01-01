@@ -79,6 +79,23 @@ export interface CutAsk {
   readonly target: TargetRef;
 }
 
+/**
+ * **Which of a cut's swings**: its plane's `slant`, rad, and by halfway how much further `out` than its own path it goes, m, how far it
+ * is tipped up about its shoulder (`tilt`), and how far to the side it is thrown (`round`, as a facing turns), rad.
+ */
+export interface SwingAim {
+  readonly slant: number;
+  readonly out: number;
+  readonly tilt: number;
+  readonly round: number;
+}
+
+/** A swing chosen, and what it would do (`worth`), J: none at 0. */
+export interface SwingChoice {
+  readonly aim: SwingAim;
+  readonly worth: number;
+}
+
 /** Where the frame of a body stands that a cut's path goes with, the way it faces, and how it goes over the ground (x, z), m/s. */
 export interface Footing {
   readonly x: number;
@@ -101,7 +118,7 @@ const middleOf = (points: readonly Vec3[]): Vec3 => scale(points.reduce(add), 1 
 /**
  * **What the hand and what it holds would meet a body with**, each a point in the body frame at the reference pose: points of
  * its edge from the hilt out, then what meets a body blunt before it: the hand, and any region of the item that
- * stands out past the edge. And the way the edge faces. The edge is read to `short` m
+ * stands out past the edge. And the way the edge faces, and where the item ends. The edge is read to `short` m
  * from its end.
  */
 export function bladeOf(spec: BodySpec, hand: Side, way: (at: Vec3, facing: Vec3) => number, short: number) {
@@ -126,6 +143,7 @@ export function bladeOf(spec: BodySpec, hand: Side, way: (at: Vec3, facing: Vec3
     edge: Array.from({ length: POINTS }, (_, i) =>
       place(add(edge.ends[0]!, scale(sub(edge.ends[1]!, edge.ends[0]!), i / (POINTS - 1))))),
     blunt: [knuckles, ...out.map(place)],
+    end: place(regions.map(({ shape }) => middleOf(leading(shape, [0, 1, 0]))).reduce((a, b) => b[1] > a[1] ? b : a)),
     faces: edge.faces,
     alignment: edge.alignment,
   };
@@ -253,7 +271,7 @@ export function poseCut(spec: BodySpec, hand: Side, cut: Cut): HandCut {
     ...cutForecast(spec, { ...cut, path, faces, alignment: blade.alignment, through,
       winds: (angles) => windTime(cut.wind, cut.windSeconds, angles) }),
     times: cut,
-    wound: cut.wind,
+    wound: () => cut.wind,
     // A freedom that sets off later goes on to where the wind asks it until it does, and from there.
     swung: (began, time) => Object.fromEntries(Object.entries(cut.end).map(([channel, goal]) => {
       const [begins, takes] = spanOf(cut, channel);

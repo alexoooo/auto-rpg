@@ -249,6 +249,12 @@ export function surfaceContains(foe: BodySense, name: string, at: Vec3): boolean
   return !!segment && !!sensed && entryShapes(segment).some(shape => shapeEntry(shape, sensed, at, at) === false);
 }
 
+/** How far from its own place a sensed segment's surface goes at the most, m. */
+export function surfaceBound(foe: BodySense, name: string): number {
+  const segment = sensedSegment(foe, name);
+  return segment ? Math.max(0, ...entryShapes(segment).map((shape) => capsule(shape)?.bound ?? polyhedron(shape)?.bound ?? 0)) : 0;
+}
+
 /** First exposed entry into a sensed segment's primary collider or natural contact regions. */
 export function surfaceEntry(foe: BodySense, name: string, from: Vec3, to: Vec3): { readonly at: Vec3; readonly normal: Vec3 } | null {
   const segment = sensedSegment(foe, name);
