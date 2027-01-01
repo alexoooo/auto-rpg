@@ -35,8 +35,8 @@ export interface Swing {
 
 /**
  * **An arc's settings**: its `swing`; the trunk's angles wound up and at its end (`wind`, `end`) by channel, rad; when the trunk, the
- * hand and the blade each go (`spans`); the arm's angles its solve is begun from (`arm`), rad; how it is drawn on from where a body
- * stopped it (`draw`): `back` m toward himself, then round to its end, in `seconds`; and the times and pace of a cut (`Cut`).
+ * hand and the blade each go (`spans`); the arm's angles its solve is begun from (`arm`), rad; how long it is drawn on to its end from
+ * where a body stopped it (`draw`), s; and the times and pace of a cut (`Cut`).
  */
 export interface Arc {
   readonly swing: Swing;
@@ -44,7 +44,7 @@ export interface Arc {
   readonly end: Pose;
   readonly spans: { readonly trunk: Span; readonly hand: Span; readonly blade: Span };
   readonly arm: Pose;
-  readonly draw: { readonly seconds: number; readonly back: number };
+  readonly draw: number;
   readonly windSeconds: number;
   readonly cutSeconds: number;
   readonly recover: number;
@@ -98,9 +98,6 @@ function turnTaking(from: Vec3, fromEdge: Vec3, to: Vec3, toEdge: Vec3, out: Qua
 
 /** How far behind its way round the blade must be, rad, for what it met to have stopped it: more than a free swing lags. */
 const BEHIND = .8;
-
-/** The share of a stopped blade's way on that it is pulled back in; the rest it goes round in. */
-const PULLING = .4;
 
 /** How far inside its range each of the arm's freedoms is held, rad. */
 const INSIDE = .02;
@@ -201,7 +198,7 @@ export function arcCut(spec: BodySpec, hand: Side, arc: Arc): HandCut {
     }),
     times: arc,
     drawn: {
-      seconds: arc.draw.seconds,
+      seconds: arc.draw,
       stopped(view, time) {
         const now = channels.map((names) => names.map((name) => view.angles[name]!));
         const at = (point: Vec3): Vec3 => pointAtToRef(chain, now, point, new Vector3()).asArray();
@@ -215,13 +212,9 @@ export function arcCut(spec: BodySpec, hand: Side, arc: Arc): HandCut {
         const lay = sub(at(add(grip, points)), held);
         const led = sub(at(add(grip, faces)), held);
         const goal = heldAt(arc, arc.cutSeconds);
-        const back = add(held, [0, 0, -arc.draw.back]);
         const [before, now, after] = [-NEARBY, 0, NEARBY].map((off) => {
-          // First straight back toward himself, the blade lying as it does, and only then round to the end of the swing. Pulled along
-          // itself or turned while it is held, the blade is pressed on the side it met, and its grip there keeps it.
-          const pulled = through(since + off, [0, arc.draw.seconds * PULLING]);
-          const gone = through(since + off, [arc.draw.seconds * PULLING, arc.draw.seconds]);
-          const place = add(add(held, scale(sub(back, held), pulled)), scale(sub(goal.grip, back), gone));
+          const gone = through(since + off, [0, arc.draw]);
+          const place = add(held, scale(sub(goal.grip, held), gone));
           const blade = normalize(add(scale(lay, 1 - gone), scale(goal.blade, gone)));
           const edge = add(scale(led, 1 - gone), scale(goal.edge, gone));
           const near = bit.map((joint, j) => joint.map((angle, k) => between(angle, last[j]![k]!, gone)));

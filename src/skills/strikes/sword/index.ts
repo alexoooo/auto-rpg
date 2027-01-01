@@ -47,7 +47,7 @@ function validArc(settings: Partial<Arc>): settings is Arc {
   const listed = (list: unknown, count: number): boolean =>
     Array.isArray(list) && list.length === count && list.every(Number.isFinite);
   return TIMES.every((key) => Number.isFinite(settings[key]) && settings[key]! > 0) && Number.isFinite(follow) && follow >= 0
-    && draw.seconds > 0 && draw.back >= 0
+    && Number.isFinite(draw) && draw > 0
     && [wind, end, arm].every((pose) => Object.values(pose).every(Number.isFinite))
     && Object.keys(wind).sort().join() === Object.keys(end).sort().join()
     && Object.entries(SWING).every(([key, count]) => count === 0 ? Number.isFinite(swing[key as keyof typeof SWING])

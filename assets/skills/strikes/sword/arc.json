@@ -69,10 +69,7 @@
      "recover": 0.3,
      "pathSeconds": 0.07,
      "pace": 1.5,
-     "draw": {
-      "seconds": 0.5,
-      "back": 0.25
-     }
+     "draw": 0.25
     }
    }
   }
