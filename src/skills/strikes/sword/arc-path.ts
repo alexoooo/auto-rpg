@@ -36,7 +36,8 @@ export interface Swing {
 /**
  * **An arc's settings**: its `swing`; the trunk's angles wound up and at its end (`wind`, `end`) by channel, rad; when the trunk, the
  * hand and the blade each go (`spans`); the arm's angles its solve is begun from (`arm`), rad; how long it is drawn on to its end from
- * where a body stopped it (`draw`), s; and the times and pace of a cut (`Cut`).
+ * where a body stopped it (`draw`), s; how near its top each freedom is as it turns there from its wind into its swing (`posed`), rad;
+ * and the times and pace of a cut (`Cut`).
  */
 export interface Arc {
   readonly swing: Swing;
@@ -45,6 +46,7 @@ export interface Arc {
   readonly spans: { readonly trunk: Span; readonly hand: Span; readonly blade: Span };
   readonly arm: Pose;
   readonly draw: number;
+  readonly posed: number;
   readonly windSeconds: number;
   readonly cutSeconds: number;
   readonly recover: number;
@@ -194,7 +196,7 @@ export function arcCut(spec: BodySpec, hand: Side, arc: Arc): HandCut {
         return sub(out!, at!);
       }),
       through: (part) => Math.round(between(setsOff, ends, part) / arc.cutSeconds * INTERVALS),
-      winds: (angles) => windTime(wound, arc.windSeconds, angles),
+      winds: (angles) => windTime(wound, arc.windSeconds, angles, arc.posed),
     }),
     times: arc,
     drawn: {
@@ -230,6 +232,7 @@ export function arcCut(spec: BodySpec, hand: Side, arc: Arc): HandCut {
       },
     },
     wound,
+    posed: arc.posed,
     // What the wind left each freedom short of its place it makes up as it swings.
     swung(began, time, out) {
       const [before, now, after] = [-NEARBY, 0, NEARBY].map((off) => anglesAt(time + off, out));
@@ -237,7 +240,7 @@ export function arcCut(spec: BodySpec, hand: Side, arc: Arc): HandCut {
         const [a, c] = [before![channel]!, after![channel]!];
         const short: [number, number, number] = [0, 0, 0];
         const [from, rate] = began[channel]!;
-        scalarPathToRef(from - wound[channel]!, rate, 0, time, setsOff + ends, short);
+        scalarPathToRef(from - wound[channel]!, rate, 0, time, (setsOff + ends) / 2, short);
         return [channel, {
           angle: angle + short[0], rate: (c - a) / (2 * NEARBY) + short[1], seconds: arc.pathSeconds, firm: true,
           acceleration: (c - 2 * angle + a) / (NEARBY * NEARBY) + short[2],

@@ -42,12 +42,12 @@ const SWING = { slant: 0, pitch: 0, lift: 0, centre: 3, hand: 2, reach: 3, blade
 
 /** Whether `settings` are an arc's, whole: its times over nothing, and every number of its swing, its spans and its poses finite. */
 function validArc(settings: Partial<Arc>): settings is Arc {
-  const { swing, spans, wind, end, arm, draw, follow = 0 } = settings;
-  if (!swing || !spans || !wind || !end || !arm || draw === undefined) return false;
+  const { swing, spans, wind, end, arm, draw, posed, follow = 0 } = settings;
+  if (!swing || !spans || !wind || !end || !arm || draw === undefined || posed === undefined) return false;
   const listed = (list: unknown, count: number): boolean =>
     Array.isArray(list) && list.length === count && list.every(Number.isFinite);
   return TIMES.every((key) => Number.isFinite(settings[key]) && settings[key]! > 0) && Number.isFinite(follow) && follow >= 0
-    && Number.isFinite(draw) && draw > 0
+    && Number.isFinite(draw) && draw > 0 && Number.isFinite(posed) && posed > 0
     && [wind, end, arm].every((pose) => Object.values(pose).every(Number.isFinite))
     && Object.keys(wind).sort().join() === Object.keys(end).sort().join()
     && Object.entries(SWING).every(([key, count]) => count === 0 ? Number.isFinite(swing[key as keyof typeof SWING])
@@ -75,7 +75,7 @@ const validSwordCut = (settings: Partial<SwordCut>): settings is SwordCut => ofA
 
 /** **A cut's settings** (`StrikeSettings`), of either kind. */
 const CUT_SETTINGS: StrikeSettings<SwordCut> = deepFreeze({
-  keys: [...POSES, ...TIMES, "lead", "holds", "follow", "room", "swing", "spans", "arm", "draw"],
+  keys: [...POSES, ...TIMES, "lead", "holds", "follow", "room", "swing", "spans", "arm", "draw", "posed"],
   validPart: (settings: Partial<SwordCut>) => ofArc(settings) ? validArc(settings) : validCutPart(settings),
   valid: validSwordCut,
   channelFault: cutChannelFault,

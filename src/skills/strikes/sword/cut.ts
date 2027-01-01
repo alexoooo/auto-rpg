@@ -21,6 +21,8 @@ export interface HandCut extends CutPath {
   readonly times: Pick<Cut, "windSeconds" | "cutSeconds" | "recover" | "pathSeconds" | "follow">;
   /** Where each freedom is to be as it is wound up. */
   readonly wound: Pose;
+  /** How near it each freedom is to be for the swing to begin, rad; `POSED` if not given. */
+  readonly posed?: number;
   /** How much further out than its own path its swing goes, m, as it begins; none, it has the one path. */
   outward?(ask: CutAsk): number;
   /** Each freedom `time` into a swing that `began` as it did and goes `out` m further out than its own path. */
@@ -80,10 +82,10 @@ export function cutExecutor<S>(
     follow: (_view, live, at) => { live.aim = at; },
     prepares(view, live) {
       const { motion, time } = live;
-      const { times, wound } = cuts[motion.hand]!;
+      const { times, wound, posed = POSED } = cuts[motion.hand]!;
       live.stage = "wind";
       return time >= LATE * times.windSeconds
-        || Object.entries(wound).every(([channel, goal]) => Math.abs((view.angles[channel] ?? 0) - goal) <= POSED);
+        || Object.entries(wound).every(([channel, goal]) => Math.abs((view.angles[channel] ?? 0) - goal) <= posed);
     },
     strike(view, { motion, request: { target } }) {
       stage(view, motion);

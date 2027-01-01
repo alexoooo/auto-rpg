@@ -61,14 +61,14 @@ export const POINTS = 9;
 /** The one of them in the middle. */
 export const MIDDLE = (POINTS - 1) / 2;
 
-/** How long a wind of `seconds` to `wind` takes from `angles`, s: until its furthest freedom is near enough to swing (`POSED`). */
-export function windTime(wind: Pose, seconds: number, angles: Readonly<Record<string, number>>): number {
+/** How long a wind of `seconds` to `wind` takes from `angles`, s: until its furthest freedom is near enough to swing (`posed`, rad). */
+export function windTime(wind: Pose, seconds: number, angles: Readonly<Record<string, number>>, posed = POSED): number {
   const furthest = Math.max(...Object.entries(wind).map(([channel, goal]) => Math.abs((angles[channel] ?? 0) - goal)));
   const sampled: [number, number, number] = [0, 0, 0];
   for (let i = 0; i < INTERVALS; i++) {
     const time = seconds * i / INTERVALS;
     scalarPathToRef(furthest, 0, 0, time, seconds, sampled);
-    if (sampled[0] <= POSED) return time;
+    if (sampled[0] <= posed) return time;
   }
   return seconds;
 }
