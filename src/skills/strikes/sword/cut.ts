@@ -5,7 +5,7 @@ import { pairedSegment, type Side } from "../../../core/bodies/bilateral.ts";
 import type { Pose } from "../../../core/bodies/spec/pose.ts";
 import { segmentResource, TRUNK_RESOURCE, type Executor, type Resource } from "../../framework/action.ts";
 import type { CarriedStrikeMaking } from "../shared/carried-strike.ts";
-import { handMotion, handStroke, type HandMotion } from "../shared/hand-stroke.ts";
+import { handMotion, handStroke, handTouches, type HandMotion } from "../shared/hand-stroke.ts";
 import { eachHand } from "../shared/hands.ts";
 import { strikeExecutor, type Stroke } from "../shared/strike-executor.ts";
 import { POSED, type Cut, type CutAsk, type CutPath, type SwingAim, type SwingChoice } from "./cut-path.ts";
@@ -13,6 +13,9 @@ import { POSED, type Cut, type CutAsk, type CutPath, type SwingAim, type SwingCh
 
 /** How often a cut chooses its swing again, s. */
 const CHOOSES = 1 / 30;
+
+/** How far behind its path up a freedom is, rad, as the blade touches something, where that is what holds it. */
+const CAUGHT = .6;
 
 /** How many times its seconds a wind may take. */
 const LATE = 2;
@@ -56,6 +59,10 @@ export interface Drawn {
   stopped(view: BodyView, time: number, aim: SwingAim | null): boolean;
   /** Each freedom `since` seconds after the blade was stopped with the arm and the trunk at `from`. */
   goes(from: Pose, since: number, aim: SwingAim | null): Paths;
+  /** How long it takes to draw a blade back off what caught it as it was wound up, s. */
+  readonly back: number;
+  /** Each freedom `since` seconds after the blade was caught there with them at `from`. */
+  frees(from: Pose, since: number, aim: SwingAim | null): Paths;
 }
 
 /** What a cut keeps through one stroke: where each freedom's path in its stage began, and its last step's paths. */
@@ -67,7 +74,9 @@ interface CutMotion extends HandMotion {
   choice: SwingChoice | null;
   /** The world's clock when it chose it, s. */
   chosen: number;
-  /** How far into its swing a body stopped its blade, s, and each freedom's angle then, once one has. */
+  /** How far into its wind it winds up from, s: its start, or where its blade was drawn back to off what caught it. */
+  winds: number;
+  /** How far into its swing a body stopped its blade, or caught it in its wind, s, and each freedom's angle then, once it has. */
   stopped: { readonly at: number; readonly from: Pose } | null;
 }
 
@@ -85,6 +94,12 @@ export function cutExecutor<S>(
     motion.from = Object.fromEntries(Object.keys(cuts[motion.hand]!.wound(motion.aim)).map((channel) =>
       [channel, [view.angles[channel] ?? 0, motion.paths[channel]?.rate ?? 0]]));
   };
+  /** Whether a freedom is so far behind its path up that what the blade touches holds it (`CAUGHT`). */
+  const caught = (view: BodyView, { paths }: CutMotion): boolean =>
+    Object.entries(paths).some(([channel, { angle }]) => Math.abs((view.angles[channel] ?? 0) - angle) > CAUGHT);
+  /** Its blade is stopped or caught `time` into its stage: where each freedom is. */
+  const met = (view: BodyView, { from }: CutMotion, time: number): CutMotion["stopped"] =>
+    ({ at: time, from: Object.fromEntries(Object.keys(from).map((channel) => [channel, view.angles[channel]!])) });
   /** Whether each freedom is as near the top of its wind as it turns there. */
   const atTop = (view: BodyView, { hand, aim }: CutMotion): boolean => {
     const { wound, posed = POSED } = cuts[hand]!;
@@ -93,7 +108,7 @@ export function cutExecutor<S>(
   /** Chooses again, by what is seen now, and goes over toward it. */
   const follow = (view: BodyView, { motion, phase, time, step, request: { target } }: Stroke<CutMotion>): void => {
     const { picks } = cuts[motion.hand]!;
-    if (!picks || phase === "release" || motion.stopped) return;
+    if (!picks || phase === "release" || phase === "commit" && motion.stopped) return;
     if (view.time - motion.chosen > CHOOSES - step / 2) {
       motion.choice = picks.choose({ view, target }, motion.aim, phase === "commit" ? time : null);
       motion.chosen = view.time;
@@ -111,7 +126,7 @@ export function cutExecutor<S>(
       const at = resolve(view, request.target, request.action, request.effector)!;
       const choice = cuts[hand]!.picks?.choose({ view, target: request.target }, null, null) ?? null;
       const aim = choice && choice.aim;
-      const motion: CutMotion = { ...handMotion(hand), from: {}, paths: {}, aim, choice, chosen: view.time, stopped: null };
+      const motion: CutMotion = { ...handMotion(hand), from: {}, paths: {}, aim, choice, chosen: view.time, winds: 0, stopped: null };
       stage(view, motion);
       return { motion, aim: at };
     },
@@ -124,14 +139,17 @@ export function cutExecutor<S>(
       const { motion, time } = live;
       live.stage = "wind";
       // Wound up, it is thrown or let go (`drops`), never held: where he and the foe are going is foreseen already.
-      return time >= LATE * cuts[motion.hand]!.times.windSeconds || atTop(view, motion);
+      return time >= motion.winds + LATE * cuts[motion.hand]!.times.windSeconds || atTop(view, motion);
     },
     drops(view, { motion }) {
       if (!motion.choice) return null;
       if (motion.choice.worth === 0) return { kind: "lost", reason: "no swing would cut it" };
       return atTop(view, motion) ? null : { kind: "lost", reason: "it was never wound up" };
     },
-    strike: (view, { motion }) => stage(view, motion),
+    strike(view, { motion }) {
+      motion.stopped = null;
+      stage(view, motion);
+    },
     touches: (met) => met?.kind === "body",
     over({ time, motion }, touched) {
       const { times: { cutSeconds, follow = cutSeconds }, drawn } = cuts[motion.hand]!;
@@ -143,11 +161,24 @@ export function cutExecutor<S>(
       const { motion, phase, time } = live;
       const { wound, swung, drawn } = cuts[motion.hand]!;
       switch (phase) {
-        case "prepare": return { paths: motion.paths = windingTo(motion.from, wound(motion.aim), time, cuts[motion.hand]!) };
+        case "prepare": {
+          // Caught once, it is drawn back once, and then wound up again from there.
+          if (drawn && motion.winds === 0 && handTouches(view, live) && caught(view, motion)) {
+            motion.stopped = met(view, motion, time);
+            motion.winds = time + drawn.back;
+          }
+          if (motion.stopped && time < motion.winds) {
+            return { paths: motion.paths = drawn!.frees(motion.stopped.from, time - motion.stopped.at, motion.aim) };
+          }
+          if (motion.stopped) {
+            motion.stopped = null;
+            stage(view, motion);
+          }
+          return { paths: motion.paths = windingTo(motion.from, wound(motion.aim), time - motion.winds, cuts[motion.hand]!) };
+        }
         case "commit": {
           if (drawn && !motion.stopped && motion.touched !== null && drawn.stopped(view, time, motion.aim)) {
-            const from = Object.fromEntries(Object.keys(motion.from).map((channel) => [channel, view.angles[channel]!]));
-            motion.stopped = { at: time, from };
+            motion.stopped = met(view, motion, time);
           }
           return { paths: motion.paths = motion.stopped
             ? drawn!.goes(motion.stopped.from, time - motion.stopped.at, motion.aim)
