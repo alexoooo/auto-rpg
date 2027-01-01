@@ -1,11 +1,11 @@
 [package]
-name = "reach"
+name = "solvers"
 version = "0.0.0"
 edition = "2021"
 publish = false
 
 [lib]
-path = "reach.rs"
+path = "lib.rs"
 crate-type = ["cdylib"]
 
 [dependencies]

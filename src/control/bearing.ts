@@ -22,7 +22,7 @@ import {
 import { solveLinear } from "../core/math/linalg.ts";
 import type { MuscleCommand, MuscleReading } from "../core/bodies/muscle/driver.ts";
 import type { AssistReading } from "../core/bodies/assist.ts";
-import { groundWrenchWork, patchPlace, shareGroundWrench, type GroundWrenchWork, type Patch, type ShareEffort } from "./contact-wrench.ts";
+import { patchPlace, shareGroundWrench, type Patch, type ShareEffort } from "./contact-wrench.ts";
 import type { ServoWork } from "./servo.ts";
 import { LEG_DAMPING } from "./balance/tuning.ts";
 import { GROUND_FRICTION } from "./support.ts";
@@ -148,7 +148,6 @@ interface BearingScratch {
   /**
    * What the share works in, made for every limb bearing on a sole, and the bearing limbs, their patches and parts as it is handed them.
    */
-  readonly wrench: GroundWrenchWork;
   readonly bearing: Limb[];
   readonly patches: Patch[];
   readonly parts: number[];
@@ -225,7 +224,7 @@ function bearingScratch(limbs: readonly Limb[], effort: boolean): BearingScratch
   return {
     shares: limbs.map(() => ({ force: new Vector3(), moment: new Vector3() })),
     missed: { force: new Vector3(), moment: new Vector3() },
-    wrench: groundWrenchWork(limbs.length, 0), bearing: [], patches: [], parts: [],
+    bearing: [], patches: [], parts: [],
     stems: limbs.map((limb) => limb.stem.map(() => 0)),
     solves: limbs.map((limb) => limbSolve(limb.task.accel.length, limb.stem.length)),
     P: new Float64Array(36), w0: new Float64Array(6), W: new Float64Array(6), given: new Float64Array(6),
@@ -489,14 +488,14 @@ function bearingLimbs(b: Bearing): Limb[] {
 function shareAmong(
   b: Bearing, bearing: readonly Limb[], at: Vector3, force: Vector3, moment: Vector3, lever: number, effort?: ShareEffort,
 ): void {
-  const { wrench, patches, parts, shares, missed } = b.scratch;
+  const { patches, parts, shares, missed } = b.scratch;
   for (let k = 0; k < bearing.length; k++) {
     patches[k] = bearing[k]!.work.patch!;
     parts[k] = bearing[k]!.work.share;
   }
   patches.length = bearing.length;
   parts.length = bearing.length;
-  shareGroundWrench(wrench, patches, at, force, moment, GROUND_FRICTION, lever, shares, missed, parts, effort);
+  shareGroundWrench(patches, at, force, moment, GROUND_FRICTION, lever, shares, missed, parts, effort);
 }
 
 /**

@@ -1,6 +1,6 @@
 /**
- * Builds the reach solver (`src/control/native/reach.rs`) into the WebAssembly the game loads,
- * `src/control/native/reach.bin`: run it after a change of the Rust, and commit both. It needs Rust
+ * Builds motor control's solvers (`src/control/native/lib.rs`) into the WebAssembly the game loads,
+ * `src/control/native/solvers.bin`: run it after a change of the Rust, and commit both. It needs Rust
  * with the `wasm32-unknown-unknown` target; nothing else of the project does.
  *
  *   npm run native
@@ -17,6 +17,6 @@ const FLAGS = "-C target-feature=+simd128 -C link-arg=-zstack-size=65536";
 
 execFileSync("cargo", ["build", "--release", "--target", "wasm32-unknown-unknown", "--manifest-path", path.join(CRATE, "Cargo.toml"),
   "--target-dir", TARGET], { stdio: "inherit", env: { ...process.env, RUSTFLAGS: FLAGS } });
-const bytes = readFileSync(path.join(TARGET, "wasm32-unknown-unknown/release/reach.wasm"));
-writeData(path.join(CRATE, "reach.bin"), { bytes: bytes.toString("base64") });
-console.log(`src/control/native/reach.bin: ${bytes.length} bytes of WebAssembly`);
+const bytes = readFileSync(path.join(TARGET, "wasm32-unknown-unknown/release/solvers.wasm"));
+writeData(path.join(CRATE, "solvers.bin"), { bytes: bytes.toString("base64") });
+console.log(`src/control/native/solvers.bin: ${bytes.length} bytes of WebAssembly`);

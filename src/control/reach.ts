@@ -1,10 +1,7 @@
 import type { Quaternion } from "../core/math/vector.ts";
 import type { Vec3 } from "../core/quantity.ts";
 import type { JointKinematics } from "../core/bodies/read-body.ts";
-import { dataInCode } from "../core/data/asset.ts";
-
-/** The solver's WebAssembly, in base64, as `npm run native` builds it. */
-const native = dataInCode(new URL("./native/reach.bin", import.meta.url)) as { readonly bytes: string };
+import { solverNumbers, solvers } from "./solvers.ts";
 
 /** A point of the chain's last segment (body frame, reference pose, m) and where it goes (root's frame, m). */
 interface ReachTask {
@@ -61,31 +58,8 @@ const LEFT = LEVER + 1;
 const PASSES = LEVER + 2;
 const STILL = LEVER + 3;
 
-/** The solver (`native/reach.rs`) in this realm: its numbers, and the call that solves what they ask. */
-interface Solver {
-  readonly io: Float64Array;
-  readonly solve: () => number;
-}
-
-/** What the WebAssembly exports. */
-interface SolverExports {
-  readonly memory: WebAssembly.Memory;
-  readonly io: () => number;
-  readonly size: () => number;
-  readonly solve: () => number;
-}
-
-let solver: Solver | null = null;
-
-/** The solver, loaded at the realm's first solve. Its memory never grows, so its numbers stay where they are. */
-function loaded(): Solver {
-  const text = atob(native.bytes);
-  const bytes = new Uint8Array(text.length);
-  for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
-  const { memory, io, size, solve } = new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports as object as SolverExports;
-  if (size() !== STILL + 1) throw new Error("src/control/native/reach.bin is not of this reach.ts: npm run native");
-  return { io: new Float64Array(memory.buffer, io(), size()), solve };
-}
+/** The solver's numbers in this realm, had at the first solve. */
+let numbers: Float64Array | null = null;
 
 /** `v` into `io` from `at` on. */
 function put(io: Float64Array, at: number, v: Vec3): void {
@@ -119,7 +93,8 @@ export function solveReach(
   if (chain.length > JOINTS || free.length > FREEDOMS) {
     throw new Error(`a reach of ${chain.length} joints and ${free.length} freedoms in a solver of ${JOINTS} and ${FREEDOMS}`);
   }
-  const { io, solve } = (solver ??= loaded());
+  const { reach_io, reach_size, reach_solve } = solvers();
+  const io = numbers ??= solverNumbers(reach_io(), reach_size(), STILL + 1);
   io[0] = chain.length;
   io[1] = free.length;
   io[2] = tasks.length;
@@ -161,7 +136,7 @@ export function solveReach(
     io[TURN + 3] = target.w;
     io[LEVER] = lever;
   }
-  const refused = solve();
+  const refused = reach_solve();
   if (refused === 1) throw new Error("a reach's angles reach a half turn");
   if (refused === 2) throw new Error("a reach's two points are one");
   for (let i = 0; i < free.length; i++) {

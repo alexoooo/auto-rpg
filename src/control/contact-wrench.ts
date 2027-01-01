@@ -1,5 +1,5 @@
 import { Vector3 } from "../core/math/vector.ts";
-import { normIn } from "../core/math/real.ts";
+import { solverNumbers, solvers } from "./solvers.ts";
 
 /**
  * A flat sole on level ground (y up), bearing: where its middle is, which way it lies, how far its
@@ -50,25 +50,30 @@ interface PatchWrench {
   readonly moment: Vector3;
 }
 
-/** A pivoted LU factor for the ordered working limits of one contact problem. */
-interface ContactFactor {
-  valid: boolean;
-  readonly working: Int32Array;
-  readonly lu: Float64Array;
-  readonly order: Int32Array;
-}
+/** The most patches that share, and with them unknowns and limits (`PATCHES` of `native/share.rs`). */
+const PATCHES = 8;
+const UNKNOWNS = PATCHES * unknownsOf("sole");
+const LIMITS = PATCHES * limitsOf("sole");
+/**
+ * Where each part of a problem lies in the solver's numbers (`Io` of `native/share.rs`): the counts of unknowns and of
+ * limits, the gradient, the limits' constants, the share, the Hessian and the limits.
+ */
+const GRADIENT = 2;
+const CONSTANT = GRADIENT + UNKNOWNS;
+const SHARE = CONSTANT + LIMITS;
+const HESSIAN = SHARE + UNKNOWNS;
+const LIMIT = HESSIAN + UNKNOWNS * UNKNOWNS;
+const NUMBERS = LIMIT + LIMITS * UNKNOWNS;
 
 /**
- * **What a share of the ground's wrench works in** (`shareGroundWrench`), for up to the patches it
- * is made for, as flat arrays read with the call's own count of unknowns as their stride. The
- * owning body can solve several wrenches against one set of contacts. Preparing the next set
- * invalidates its factors.
+ * **What a share of the ground's wrench works in** (`prepareGroundWrench`), one a realm, as flat arrays read with the
+ * call's own count of unknowns as their stride. Those the solver reads are its own numbers.
  */
-export interface GroundWrenchWork {
-  /** The most unknowns, limits and patches it holds. */
-  readonly unknowns: number;
-  readonly limits: number;
-  readonly patches: number;
+interface GroundWrenchWork {
+  /** How many problems were prepared: a wrench is shared in the last alone. */
+  prepared: number;
+  /** How many unknowns and limits the problem has. */
+  readonly counts: Float64Array;
   /** Each patch's first column. */
   readonly first: Int32Array;
   /** The wrench the unknowns make about the centre (6 rows), and what it is asked (`b`). */
@@ -84,18 +89,8 @@ export interface GroundWrenchWork {
   /** The limits, C x + d >= 0, a row of `C` and an entry of `d` a limit. */
   readonly C: Float64Array;
   readonly d: Float64Array;
-  /** The share, as the active set moves it, and its step. */
+  /** The share: where the solver starts, then what it finds. */
   readonly x: Float64Array;
-  readonly p: Float64Array;
-  /** One reusable factor per working-set size, valid until the next contact problem is prepared. */
-  readonly factors: ContactFactor[];
-  readonly rhs: Float64Array;
-  readonly solution: Float64Array;
-  /** The working limits, by their rows, and an orthonormal basis of their span. */
-  readonly working: Int32Array;
-  readonly basis: Float64Array;
-  /** A limit less its part in the basis. */
-  readonly rest: Float64Array;
   /** The wrench's miss. */
   readonly miss: Float64Array;
 }
@@ -112,32 +107,26 @@ export interface ShareEffort {
   readonly t0: Float64Array;
 }
 
-/** A work for up to `soles` soles and `points` points bearing at once; a sole's room holds a point. */
-export function groundWrenchWork(soles: number, points: number): GroundWrenchWork {
-  const unknowns = unknownsOf("sole") * soles + unknownsOf("point") * points;
-  const limits = limitsOf("sole") * soles + limitsOf("point") * points;
-  const system = unknowns + limits;
-  return {
-    unknowns,
-    limits,
-    patches: soles + points,
-    first: new Int32Array(soles + points),
-    A: new Float64Array(6 * unknowns),
+let shared: GroundWrenchWork | null = null;
+
+/** This realm's work, made when a wrench is first shared. */
+function groundWrenchWork(): GroundWrenchWork {
+  if (shared) return shared;
+  const { share_io, share_size } = solvers();
+  const io = solverNumbers(share_io(), share_size(), NUMBERS);
+  return shared = {
+    prepared: 0,
+    counts: io.subarray(0, GRADIENT),
+    first: new Int32Array(PATCHES),
+    A: new Float64Array(6 * UNKNOWNS),
     b: new Float64Array(6),
     Q: new Float64Array(6),
-    D: new Float64Array(unknowns),
-    H: new Float64Array(unknowns * unknowns),
-    g: new Float64Array(unknowns),
-    C: new Float64Array(limits * unknowns),
-    d: new Float64Array(limits),
-    x: new Float64Array(unknowns),
-    p: new Float64Array(unknowns),
-    factors: [],
-    rhs: new Float64Array(system),
-    solution: new Float64Array(system),
-    working: new Int32Array(limits),
-    basis: new Float64Array(limits * unknowns),
-    rest: new Float64Array(unknowns),
+    D: new Float64Array(UNKNOWNS),
+    H: io.subarray(HESSIAN, LIMIT),
+    g: io.subarray(GRADIENT, CONSTANT),
+    C: io.subarray(LIMIT, NUMBERS),
+    d: io.subarray(CONSTANT, SHARE),
+    x: io.subarray(SHARE, HESSIAN),
     miss: new Float64Array(6),
   };
 }
@@ -168,8 +157,8 @@ export function groundWrenchWork(soles: number, points: number): GroundWrenchWor
  * small regularizer that picks, among the shares that give the wrench, the least: the patches share
  * the weight as their levers do. x = 0 meets every limit (the ground's are homogeneous, the ankles'
  * holds are bounds), so a share always exists, and one close to zero load meets them strictly; the
- * problem is solved from there by a primal active-set method (Nocedal and Wright 2006, "Numerical optimization", algorithm
- * 16.3). Where the patches can give the wrench, the miss is zero to the regularizer's order; where
+ * problem is solved from there by a primal active-set method (`native/share.rs`). Where the patches can
+ * give the wrench, the miss is zero to the regularizer's order; where
  * they cannot, the miss is the least they leave. Returns the miss, force and moment, into `miss`.
  *
  * A sole's limits are those of a rigid rectangular sole on rigid ground with a friction pyramid at
@@ -186,15 +175,13 @@ export function groundWrenchWork(soles: number, points: number): GroundWrenchWor
  * weighs, besides the patches' wrenches, the sum of the squares of those torques as the caller has
  * weighed them, so that among the shares that give the wrench the one the muscles carry most
  * easily is taken: a share the limbs' parts favour but a weak freedom cannot carry is not.
- *
- * It works in `work` (`groundWrenchWork`), made for at least as many patches.
  */
 export function shareGroundWrench(
-  work: GroundWrenchWork, patches: readonly Patch[], centre: Vector3, force: Vector3, moment: Vector3,
+  patches: readonly Patch[], centre: Vector3, force: Vector3, moment: Vector3,
   friction: number, lever: number, out: PatchWrench[],
   miss?: { force: Vector3; moment: Vector3 }, parts?: readonly number[], effort?: ShareEffort,
 ): void {
-  prepareGroundWrench(work, patches, centre, friction, lever, out, miss, parts, effort)(force, moment);
+  prepareGroundWrench(patches, centre, friction, lever, out, miss, parts, effort)(force, moment);
 }
 
 /**
@@ -203,14 +190,18 @@ export function shareGroundWrench(
  */
 export type GroundWrenchShare = (force: Vector3, moment: Vector3) => void;
 
-/** Prepare the contacts once. Each call shares a fresh wrench into the given outputs.
- * The geometry, weights and effort stay fixed until the caller prepares this work again. A miss of the moment about the
- * vertical weighs `yaw` times one of the moment's level parts. */
-export function prepareGroundWrench(work: GroundWrenchWork, patches: readonly Patch[], centre: Vector3,
+/**
+ * **Prepares the contacts once** (`shareGroundWrench`). Each call of what it returns shares a fresh wrench into
+ * the outputs given, until contacts are prepared again, by anyone. A miss of the moment about the vertical
+ * weighs `yaw` times one of the moment's level parts.
+ */
+export function prepareGroundWrench(patches: readonly Patch[], centre: Vector3,
   friction: number, lever: number, out: PatchWrench[], miss?: PatchWrench, parts?: readonly number[], effort?: ShareEffort, yaw = 1,
 ): GroundWrenchShare {
-  for (const factor of work.factors) factor.valid = false;
+  const work = groundWrenchWork();
   const { first, A, b, Q, D, H, g, C, d, x } = work;
+  const prepared = ++work.prepared;
+  if (patches.length > PATCHES) throw new Error(`a share of ${patches.length} patches in a solver of ${PATCHES}`);
   // Each patch's first column: the widths before it; and the count of limits.
   let n = 0;
   let limits = 0;
@@ -219,9 +210,6 @@ export function prepareGroundWrench(work: GroundWrenchWork, patches: readonly Pa
     first[s] = n;
     n += unknownsOf(kind);
     limits += limitsOf(kind);
-  }
-  if (patches.length > work.patches || n > work.unknowns || limits > work.limits) {
-    throw new Error(`a share of ${patches.length} patches in a work made for ${work.patches}`);
   }
   // A: rows force (3), moment about the centre (3); columns each patch's force (3) and, a sole's, moment (3).
   A.fill(0, 0, 6 * n);
@@ -412,7 +400,12 @@ export function prepareGroundWrench(work: GroundWrenchWork, patches: readonly Pa
       default: unknownKind(patch);
     }
   }
+  work.counts[0] = n;
+  work.counts[1] = limits;
+  const { share_prepare, share_solve } = solvers();
+  share_prepare();
   return (force: Vector3, moment: Vector3): void => {
+    if (work.prepared !== prepared) throw new Error("a wrench shared among contacts prepared before the last");
     b[0] = force.x;
     b[1] = force.y;
     b[2] = force.z;
@@ -439,7 +432,7 @@ export function prepareGroundWrench(work: GroundWrenchWork, patches: readonly Pa
     x.fill(0, 0, n);
     // Strictly inside every limit: a light press at each patch's place.
     for (let s = 0; s < patches.length; s++) x[first[s]! + 1] = START;
-    activeSet(work, n, limits);
+    share_solve();
     for (let s = 0; s < patches.length; s++) {
       const patch = patches[s]!;
       const o = first[s]!;
@@ -507,191 +500,5 @@ function unknownKind(patch: never): never {
  * move a share the soles can give by a measurable amount.
  */
 const REGULARIZER = 1e-6;
-/**
- * The part of a limit's normal outside the working limits' span, relative to the normal, below
- * which the limit is taken to depend on them: rounding, a numeric setting.
- */
-const DEPENDENT = 1e-9;
 /** The press each patch starts from, N: strictly inside every limit, and far below any share. A numeric setting. */
 const START = 1e-3;
-
-/**
- * Minimize 1/2 x' H x + g' x subject to C x + d >= 0, from `x`, feasible, into `x`, with `n`
- * unknowns and `limits` limits: a primal active-set method, the working set added to at a blocking
- * limit and dropped from at the most negative multiplier. A working limit holds with equality, so a
- * step keeps to its null space whatever its constant, and the constants enter only where a limit
- * blocks.
- */
-function activeSet(work: GroundWrenchWork, n: number, limits: number): void {
-  const { H, g, C, d, x, rhs, solution, p, working } = work;
-  let m = 0;
-  // After a full step x is the least in the working set's subspace, and the next solve's step is
-  // rounding: its multipliers decide.
-  let settled = false;
-  for (let iteration = 0; iteration < 8 * (n + limits); iteration++) {
-    // The active limits select the matrix of [H -C_W'; C_W 0] [p; l] = [-(H x + g); 0].
-    const size = n + m;
-    for (let i = 0; i < n; i++) {
-      let q = g[i]!;
-      for (let j = 0; j < n; j++) q += H[i * n + j]! * x[j]!;
-      rhs[i] = -q;
-    }
-    rhs.fill(0, n, size);
-    solveFactored(contactFactor(work, n, m), rhs, solution, size);
-    for (let j = 0; j < n; j++) p[j] = solution[j]!;
-    if (settled || normIn(p, 0, n) <= 1e-12 * (1 + normIn(x, 0, n))) {
-      settled = false;
-      let worst = -1;
-      let least = -1e-12;
-      for (let r = 0; r < m; r++) {
-        const l = solution[n + r]!;
-        if (l < least) {
-          least = l;
-          worst = r;
-        }
-      }
-      if (worst < 0) return;
-      for (let r = worst; r < m - 1; r++) working[r] = working[r + 1]!;
-      m--;
-      continue;
-    }
-    // As far along p as the limits outside the working set allow. p lies in the working limits'
-    // null space, so in exact arithmetic a limit it moves toward is independent of them. A step of
-    // rounding's size has rounding's direction, and can seem to move toward a limit that is a
-    // combination of the working ones; taken into the working set, it makes the next solve
-    // singular. So a limit blocks only if it is independent of the working limits, which is
-    // decided from the limits alone, whatever the step's size.
-    let step = 1;
-    let blocking = -1;
-    let based = -1;
-    for (let c = 0; c < limits; c++) {
-      if (holds(working, m, c)) continue;
-      let along = 0;
-      let at = d[c]!;
-      for (let j = 0; j < n; j++) {
-        along += C[c * n + j]! * p[j]!;
-        at += C[c * n + j]! * x[j]!;
-      }
-      if (along >= 0) continue;
-      const t = Math.max(0, -at / along);
-      if (t >= step) continue;
-      if (based < 0) based = orthonormal(work, n, m);
-      if (!independent(work, n, based, c)) continue;
-      step = t;
-      blocking = c;
-    }
-    for (let j = 0; j < n; j++) x[j] = x[j]! + step * p[j]!;
-    if (blocking >= 0) working[m++] = blocking;
-    else settled = true;
-  }
-}
-
-/** Whether limit `c` is among the first `m` of `working`. */
-function holds(working: Int32Array, m: number, c: number): boolean {
-  for (let r = 0; r < m; r++) if (working[r] === c) return true;
-  return false;
-}
-
-/** H and C are fixed for this contact problem. The ordered active limits select its matrix. */
-function contactFactor(work: GroundWrenchWork, n: number, m: number): ContactFactor {
-  const { factors, working, H, C } = work;
-  const size = n + m;
-  let factor = factors[m];
-  if (!factor || factor.order.length < size) {
-    factor = factors[m] = { valid: false, working: new Int32Array(m), order: new Int32Array(size), lu: new Float64Array(size * size) };
-  }
-  if (factor.valid) {
-    let r = 0;
-    while (r < m && factor.working[r] === working[r]) r++;
-    if (r === m) return factor;
-  }
-  const { lu, order } = factor;
-  for (let i = 0; i < n; i++) {
-    for (let j = 0; j < n; j++) lu[i * size + j] = H[i * n + j]!;
-  }
-  for (let r = 0; r < m; r++) {
-    const limit = working[r]!;
-    const at = (n + r) * size;
-    factor.working[r] = limit;
-    for (let i = 0; i < n; i++) {
-      const v = C[limit * n + i]!;
-      lu[i * size + n + r] = -v;
-      lu[at + i] = v;
-    }
-    lu.fill(0, at + n, at + size);
-  }
-  for (let i = 0; i < size; i++) order[i] = i;
-  for (let c = 0; c < size; c++) {
-    let pivot = c;
-    for (let r = c + 1; r < size; r++) if (Math.abs(lu[order[r]! * size + c]!) > Math.abs(lu[order[pivot]! * size + c]!)) pivot = r;
-    const swapped = order[c]!;
-    order[c] = order[pivot]!;
-    order[pivot] = swapped;
-    const top = order[c]! * size;
-    for (let r = c + 1; r < size; r++) {
-      const at = order[r]! * size;
-      const f = lu[at + c]! / lu[top + c]!;
-      lu[at + c] = f;
-      if (f !== 0) for (let k = c + 1; k < size; k++) lu[at + k] = lu[at + k]! - f * lu[top + k]!;
-    }
-  }
-  factor.valid = true;
-  return factor;
-}
-
-/** Apply the recorded pivots and multipliers to this right-hand side in elimination order. */
-function solveFactored({ lu, order }: ContactFactor, rhs: Float64Array, solution: Float64Array, size: number): void {
-  for (let r = 0; r < size; r++) {
-    const row = order[r]!;
-    const at = row * size;
-    let sum = rhs[row]!;
-    for (let c = 0; c < r; c++) {
-      const f = lu[at + c]!;
-      if (f !== 0) sum -= f * solution[c]!;
-    }
-    solution[r] = sum;
-  }
-  for (let r = size - 1; r >= 0; r--) {
-    const at = order[r]! * size;
-    let sum = solution[r]!;
-    for (let k = r + 1; k < size; k++) sum -= lu[at + k]! * solution[k]!;
-    solution[r] = sum / lu[at + r]!;
-  }
-}
-
-/**
- * An orthonormal basis of the span of the first `m` working limits, into `work.basis`, a row a
- * vector of `n` (modified Gram-Schmidt; a limit dependent on those before adds nothing): returns
- * how many it has.
- */
-function orthonormal(work: GroundWrenchWork, n: number, m: number): number {
-  const { C, working, basis, rest } = work;
-  let count = 0;
-  for (let r = 0; r < m; r++) {
-    const c = working[r]!;
-    remainder(work, n, count, c);
-    const size = normIn(rest, 0, n);
-    if (size > DEPENDENT * normIn(C, c * n, n)) {
-      for (let j = 0; j < n; j++) basis[count * n + j] = rest[j]! / size;
-      count++;
-    }
-  }
-  return count;
-}
-
-/** Limit `c` less its projection on the first `count` vectors of the orthonormal basis, into `work.rest`. */
-function remainder(work: GroundWrenchWork, n: number, count: number, c: number): void {
-  const { C, basis, rest } = work;
-  for (let j = 0; j < n; j++) rest[j] = C[c * n + j]!;
-  for (let e = 0; e < count; e++) {
-    let dot = 0;
-    for (let j = 0; j < n; j++) dot += basis[e * n + j]! * rest[j]!;
-    for (let j = 0; j < n; j++) rest[j] = rest[j]! - dot * basis[e * n + j]!;
-  }
-}
-
-/** Whether limit `c` has a part outside the span of the basis's first `count` vectors, beyond rounding. */
-function independent(work: GroundWrenchWork, n: number, count: number, c: number): boolean {
-  remainder(work, n, count, c);
-  return normIn(work.rest, 0, n) > DEPENDENT * normIn(work.C, c * n, n);
-}

@@ -37,16 +37,16 @@ import type { BodyControl } from "../core/bodies/body-control.ts";
  *   the freedom would have given (an ankle on its dorsiflexion stop, asked to lift a swinging
  *   sole's middle, leaves the sole low and its toes catch the ground short of the landing).
  *
- * It works in arrays made with the solve (`makeWholeBody`), sized from the body and its limbs; a
- * call writes every entry it reads, and keeps nothing.
+ * The least squares are solved by `native/rows.rs`, in whose numbers the rows are written. The rest is worked in arrays
+ * made with the solve (`makeWholeBody`), sized from the body and its limbs. A call writes every entry it reads, and keeps
+ * nothing.
  */
 import { Vector3 } from "../core/math/vector.ts";
 import type { MuscleReading } from "../core/bodies/muscle/driver.ts";
 import type { AssistReading } from "../core/bodies/assist.ts";
 import { bearsNow, give, groundTorque, jacobianTo, keepRows, type Limb, type Row } from "./bearing.ts";
-import {
-  groundWrenchWork, patchPlace, prepareGroundWrench, type GroundWrenchShare, type GroundWrenchWork, type Patch,
-} from "./contact-wrench.ts";
+import { patchPlace, prepareGroundWrench, type GroundWrenchShare, type Patch } from "./contact-wrench.ts";
+import { solverNumbers, solvers } from "./solvers.ts";
 import type { ServoWork } from "./servo.ts";
 import { GROUND_FRICTION } from "./support.ts";
 import { linearWork, solveLinearTo, type LinearWork } from "../core/math/flat.ts";
@@ -93,31 +93,35 @@ export interface WholeBodyAsk {
   readonly asked: readonly { readonly at: Vector3; readonly force: Vector3; readonly moment: Vector3 }[];
 }
 
+/** The most columns and rows the solver holds (`SIZE` and `ROWS` of `native/rows.rs`). */
+const SIZE = 48;
+const ROWS = 512;
+/**
+ * Where each part of a problem lies in the solver's numbers (`Io` of `native/rows.rs`): the counts of rows and of columns
+ * and the damping, the rows' targets and weights, the columns known and found, and the rows.
+ */
+const TARGET = 3;
+const WEIGHED = TARGET + ROWS;
+const KNOWN = WEIGHED + ROWS;
+const FOUND = KNOWN + SIZE;
+const ROW = FOUND + SIZE;
+const NUMBERS = ROW + ROWS * SIZE;
+
 /** **What the solve works in**: each value is written by a call before that call reads it. */
 export interface WholeBodyWork {
   /** The freedoms, and the unknowns: six for the root, then one a freedom. */
   readonly count: number;
   readonly size: number;
-  /** The rows it has room for, each `size` wide, their targets and weights. */
-  readonly capacity: number;
+  /** The solver's counts of rows and columns and its damping, then the rows, each `size` wide, their targets and weights. */
+  readonly asked: Float64Array;
   readonly A: Float64Array;
   readonly y: Float64Array;
   readonly w: Float64Array;
   /**
-   * By column: the acceleration known of it, or NaN for an unknown's; the unknowns' columns; and the accelerations found, every column's.
+   * By column: the acceleration known of it, or NaN for an unknown's; and the accelerations found, every column's.
    */
   readonly known: Float64Array;
-  readonly unknown: Int32Array;
-  /** One row's nonzero unknown coefficients, in reduced column order. */
-  readonly rowColumns: Int32Array;
-  readonly rowValues: Float64Array;
   readonly x: Float64Array;
-  /** The problem's Hessian over the unknowns, its Cholesky factor, its gradient, a triangular solve's answer and the unknowns found. */
-  readonly H: Float64Array;
-  readonly L: Float64Array;
-  readonly g: Float64Array;
-  readonly z: Float64Array;
-  readonly xs: Float64Array;
   /**
    * By freedom: whether a driven limb moves it, whether a bearing one does, whether a driven point's
    * limb does (`pinFree`), whether it is held at a stop, the torque it is pinned at (NaN, none), the
@@ -154,7 +158,6 @@ export interface WholeBodyWork {
   readonly rowsB: Float64Array;
   readonly rowsK: Float64Array;
   /** The share of the ground's wrench: the bearing limbs, their patches and parts, their shares and the miss. */
-  readonly wrench: GroundWrenchWork;
   readonly bearing: Limb[];
   readonly patches: Patch[];
   readonly parts: number[];
@@ -167,30 +170,22 @@ export interface WholeBodyWork {
   readonly ang: Vector3;
 }
 
-/** The solve of a body of `count` freedoms driven through up to `limbs` limbs that may bear and `free` more that never do. */
-export function makeWholeBody(count: number, limbs: number, free = 0): WholeBodyWork {
+/** The solve of a body of `count` freedoms, up to `limbs` of whose limbs may bear. */
+export function makeWholeBody(count: number, limbs: number): WholeBodyWork {
   const size = 6 + count;
   const f = (n: number) => new Float64Array(n);
-  // Six root aims, six a limb and one ahead and one toward a freedom of it, a torque row a pushed
-  // freedom, six root rows held, and a pinned row a freedom.
-  const capacity = 6 + 8 * (limbs + free) * count + count + 6 + count;
+  if (size > SIZE) throw new Error(`a body of ${count} freedoms in a solver of ${SIZE} columns`);
+  const { rows_io, rows_size } = solvers();
+  const io = solverNumbers(rows_io(), rows_size(), NUMBERS);
   return {
     count,
     size,
-    capacity,
-    A: f(capacity * size),
-    y: f(capacity),
-    w: f(capacity),
-    known: f(size),
-    unknown: new Int32Array(size),
-    rowColumns: new Int32Array(size),
-    rowValues: f(size),
-    x: f(size),
-    H: f(size * size),
-    L: f(size * size),
-    g: f(size),
-    z: f(size),
-    xs: f(size),
+    asked: io.subarray(0, TARGET),
+    A: io.subarray(ROW, NUMBERS),
+    y: io.subarray(TARGET, WEIGHED),
+    w: io.subarray(WEIGHED, KNOWN),
+    known: io.subarray(KNOWN, KNOWN + size),
+    x: io.subarray(FOUND, FOUND + size),
     inLimb: new Uint8Array(count),
     free: new Uint8Array(count),
     carries: new Uint8Array(count),
@@ -212,7 +207,6 @@ export function makeWholeBody(count: number, limbs: number, free = 0): WholeBody
     rowsS: f(6 * count),
     rowsB: f(36),
     rowsK: f(6),
-    wrench: groundWrenchWork(limbs, 0),
     bearing: [],
     patches: [],
     parts: [],
@@ -503,7 +497,7 @@ function bearingLimbs(b: WholeBodyWork, limbs: readonly Limb[]): Limb[] {
 
 /** Row `r` of `A` zeroed, with target `y` and weight `w`: the next row to write. */
 function openRow(b: WholeBodyWork, r: number, y: number, w: number): number {
-  if (r >= b.capacity) throw new Error(`a solve of more than ${b.capacity} rows`);
+  if (r >= ROWS) throw new Error(`a solve of more than ${ROWS} rows`);
   b.A.fill(0, r * b.size, (r + 1) * b.size);
   b.y[r] = y;
   b.w[r] = w;
@@ -686,62 +680,15 @@ function pitchRow(b: WholeBodyWork, rows: number, R: MuscleReading["dynamics"]["
 }
 
 /**
- * The least of the `rows` rows' weighted misses over the unknowns, into `x` with the known: H =
- * A' W A + d E over the unknowns' columns by Cholesky, each row's target less what its known
- * columns give.
+ * The least of the `rows` rows' weighted misses over the unknowns, into `x` with the known, each row's target less what
+ * its known columns give (`native/rows.rs`).
  */
 function solveRows(b: WholeBodyWork, rows: number): void {
-  const N = b.size;
-  const { A, y, w, H, L, g, z, x, xs, known, unknown, rowColumns, rowValues } = b;
-  let m = 0;
-  for (let c = 0; c < N; c++) if (Number.isNaN(known[c]!)) unknown[m++] = c;
-  H.fill(0, 0, m * m);
-  g.fill(0, 0, m);
-  for (let r = 0; r < rows; r++) {
-    const at = r * N;
-    const weight = w[r]!;
-    let target = y[r]!;
-    let count = 0;
-    let column = 0;
-    for (let c = 0; c < N; c++) {
-      const ac = A[at + c]!;
-      if (Number.isNaN(known[c]!)) {
-        if (ac !== 0) {
-          rowColumns[count] = column;
-          rowValues[count++] = ac;
-        }
-        column++;
-      } else if (ac !== 0) target -= ac * known[c]!;
-    }
-    for (let a = 0; a < count; a++) {
-      const i = rowColumns[a]!;
-      const wi = weight * rowValues[a]!;
-      const offset = i * m;
-      g[i] = g[i]! + wi * target;
-      for (let b = 0; b <= a; b++) {
-        const index = offset + rowColumns[b]!;
-        H[index] = H[index]! + wi * rowValues[b]!;
-      }
-    }
-  }
-  for (let i = 0; i < m; i++) H[i * m + i] = H[i * m + i]! + DAMPING;
-  for (let i = 0; i < m; i++) for (let j = 0; j <= i; j++) {
-    let sum = H[i * m + j]!;
-    for (let k = 0; k < j; k++) sum -= L[i * m + k]! * L[j * m + k]!;
-    L[i * m + j] = i === j ? Math.sqrt(sum) : sum / L[j * m + j]!;
-  }
-  for (let i = 0; i < m; i++) {
-    let sum = g[i]!;
-    for (let k = 0; k < i; k++) sum -= L[i * m + k]! * z[k]!;
-    z[i] = sum / L[i * m + i]!;
-  }
-  for (let i = m - 1; i >= 0; i--) {
-    let sum = z[i]!;
-    for (let k = i + 1; k < m; k++) sum -= L[k * m + i]! * xs[k]!;
-    xs[i] = sum / L[i * m + i]!;
-  }
-  for (let c = 0; c < N; c++) x[c] = known[c]!;
-  for (let i = 0; i < m; i++) x[unknown[i]!] = xs[i]!;
+  const { asked } = b;
+  asked[0] = rows;
+  asked[1] = b.size;
+  asked[2] = DAMPING;
+  solvers().rows_solve();
 }
 
 /**
@@ -779,7 +726,7 @@ function groundWrenchTo(b: WholeBodyWork, R: MuscleReading["dynamics"]["root"]):
 function prepareShares(
   b: WholeBodyWork, bearing: readonly Limb[], R: MuscleReading["dynamics"]["root"], lever: number, yaw: number,
 ): GroundWrenchShare {
-  const { wrench, patches, parts, shares, missed, at } = b;
+  const { patches, parts, shares, missed, at } = b;
   for (let k = 0; k < bearing.length; k++) {
     patches[k] = bearing[k]!.work.patch!;
     parts[k] = bearing[k]!.work.share;
@@ -787,7 +734,7 @@ function prepareShares(
   patches.length = bearing.length;
   parts.length = bearing.length;
   at.set(R.centre[0], R.centre[1], R.centre[2]);
-  return prepareGroundWrench(wrench, patches, at, GROUND_FRICTION, lever, shares, missed, parts, undefined, yaw);
+  return prepareGroundWrench(patches, at, GROUND_FRICTION, lever, shares, missed, parts, undefined, yaw);
 }
 
 /**

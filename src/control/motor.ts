@@ -351,7 +351,7 @@ export function motorControl(body: MotorBody, options: MotorOptions, balanceMake
         for (const one of points) aimPoint(one, state.points, driver, work);
         asked = driven;
       }
-      solveBody(whole ??= makeWholeBody(freedoms, 2, points.length), driver, command, work, asked, assist);
+      solveBody(whole ??= makeWholeBody(freedoms, 2), driver, command, work, asked, assist);
     }
     else servoSolve(driver, command.muscles, work, undefined, standing?.pose ? balance.owned : undefined);
     // A firm freedom is a velocity motor toward the speed asked, at its muscles' full strength.

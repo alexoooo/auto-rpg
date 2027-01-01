@@ -1,20 +1,11 @@
 //! **The reach solver**: the angles that put a point of an arm or a leg at a place (`solveReach`,
-//! src/control/reach.ts, which says what is asked and answered). Built by `npm run native`.
-//!
-//! Its arithmetic is JavaScript's: 64-bit floats, no fused operations, and fdlibm's tangent and
-//! arctangent, which `libm` has as `src/core/math/real.ts` has them. It was written from the TypeScript
-//! it took the place of, each operation in the same order, and gave its answers to the bit.
-//!
-//! The host writes a question into `Io`, calls `solve`, and reads the answer there. Nothing else is
-//! kept from one call to the next.
+//! src/control/reach.ts, which says what is asked and answered). Nothing is kept from one call to the next.
 //!
 //! The method is damped least squares. Each pass moves the free angles by J' (J J' + d^2)^-1 e, with e
 //! what is left to the place and J how each angle moves the point, and then clamps each to its range.
 //! Where there are more free angles than rows asked, a pull toward the preferred angles is added in the
 //! directions that do not move the point, so a redundant arm settles where the posture asks.
-#![no_std]
-#[panic_handler]
-fn panic(_: &core::panic::PanicInfo) -> ! { core::arch::wasm32::unreachable() }
+use crate::{abs, max, min, norm, sqrt};
 
 const JOINTS: usize = 16;
 const FREE: usize = 24;
@@ -74,14 +65,9 @@ struct Free { j: usize, k: usize, least: f64, most: f64, preferred: f64 }
 struct Walk { before: [Q; JOINTS], centre: [V; JOINTS], last: Q, half: [V; JOINTS], spin: [V; FREE] }
 
 static mut IO: Io = unsafe { core::mem::zeroed() };
-#[no_mangle] pub extern "C" fn io() -> *mut Io { &raw mut IO }
-#[no_mangle] pub extern "C" fn size() -> usize { core::mem::size_of::<Io>() / 8 }
+#[no_mangle] pub extern "C" fn reach_io() -> *mut Io { &raw mut IO }
+#[no_mangle] pub extern "C" fn reach_size() -> usize { core::mem::size_of::<Io>() / 8 }
 
-#[inline(always)] fn sqrt(x: f64) -> f64 { core::arch::wasm32::f64x2_extract_lane::<0>(core::arch::wasm32::f64x2_sqrt(core::arch::wasm32::f64x2_splat(x))) }
-// WebAssembly's own minimum and maximum treat signed zeros and what is no number as JavaScript's do.
-#[inline(always)] fn max(a: f64, b: f64) -> f64 { use core::arch::wasm32::*; f64x2_extract_lane::<0>(f64x2_max(f64x2_splat(a), f64x2_splat(b))) }
-#[inline(always)] fn min(a: f64, b: f64) -> f64 { use core::arch::wasm32::*; f64x2_extract_lane::<0>(f64x2_min(f64x2_splat(a), f64x2_splat(b))) }
-#[inline(always)] fn abs(x: f64) -> f64 { f64::from_bits(x.to_bits() & !(1 << 63)) }
 /// `hypot` of src/core/math/real.ts.
 fn hypot(a: f64, b: f64, c: f64) -> f64 {
     let (x, y, z) = (abs(a), abs(b), abs(c));
@@ -92,21 +78,6 @@ fn hypot(a: f64, b: f64, c: f64) -> f64 {
     let second = (y / l) * (y / l);
     let both = first + second;
     sqrt(both + ((z / l) * (z / l) - ((both - first) - second))) * l
-}
-/// `normIn` of src/core/math/real.ts.
-fn norm(e: &[f64]) -> f64 {
-    let mut largest = 0.0;
-    for &v in e { largest = max(largest, abs(v)) }
-    if largest == 0.0 { return 0.0 }
-    let (mut sum, mut compensation) = (0.0, 0.0);
-    for &v in e {
-        let n = abs(v) / largest;
-        let summand = n * n - compensation;
-        let next = sum + summand;
-        compensation = (next - sum) - summand;
-        sum = next;
-    }
-    sqrt(sum) * largest
 }
 #[inline(always)] fn sub(a: V, b: V) -> V { [a[0] - b[0], a[1] - b[1], a[2] - b[2]] }
 #[inline(always)] fn add(a: V, b: V) -> V { [a[0] + b[0], a[1] + b[1], a[2] + b[2]] }
@@ -274,7 +245,7 @@ fn unbent(w: &Walk, chain: &[Joint], free: &[Free], angles: &mut [V; JOINTS], po
     sum
 }
 /// 0 solved; 1 an angle reached a half turn; 2 the two points are one.
-#[no_mangle] pub extern "C" fn solve() -> u32 {
+#[no_mangle] pub extern "C" fn reach_solve() -> u32 {
     let io = unsafe { &mut *(&raw mut IO) };
     let orient = io.lever > 0.0;
     if io.tasks == 2.0 { run::<5>(io, false) } else if orient { run::<6>(io, true) } else { run::<3>(io, false) }
