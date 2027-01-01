@@ -83,6 +83,11 @@ export function cutExecutor<S>(
     motion.from = Object.fromEntries(Object.keys(cuts[motion.hand]!.wound(motion.aim)).map((channel) =>
       [channel, [view.angles[channel] ?? 0, motion.paths[channel]?.rate ?? 0]]));
   };
+  /** Whether each freedom is as near the top of its wind as it turns there. */
+  const atTop = (view: BodyView, { hand, aim }: CutMotion): boolean => {
+    const { wound, posed = POSED } = cuts[hand]!;
+    return Object.entries(wound(aim)).every(([channel, goal]) => Math.abs((view.angles[channel] ?? 0) - goal) <= posed);
+  };
   /** Chooses again, by what is seen now, and goes over toward it. */
   const follow = (view: BodyView, { motion, phase, time, step, request: { target } }: Stroke<CutMotion>): void => {
     const { picks } = cuts[motion.hand]!;
@@ -115,13 +120,15 @@ export function cutExecutor<S>(
     },
     prepares(view, live) {
       const { motion, time } = live;
-      const { times, wound, posed = POSED } = cuts[motion.hand]!;
       live.stage = "wind";
       // Wound up with nothing to cut yet, it is held there for a foe coming into reach.
-      return time >= LATE * times.windSeconds || motion.choice?.worth !== 0
-        && Object.entries(wound(motion.aim)).every(([channel, goal]) => Math.abs((view.angles[channel] ?? 0) - goal) <= posed);
+      return time >= LATE * cuts[motion.hand]!.times.windSeconds || motion.choice?.worth !== 0 && atTop(view, motion);
     },
-    drops: ({ motion: { choice } }) => choice && choice.worth === 0 ? { kind: "lost", reason: "no swing would cut it" } : null,
+    drops(view, { motion }) {
+      if (!motion.choice) return null;
+      if (motion.choice.worth === 0) return { kind: "lost", reason: "no swing would cut it" };
+      return atTop(view, motion) ? null : { kind: "lost", reason: "it was never wound up" };
+    },
     strike: (view, { motion }) => stage(view, motion),
     touches: (met) => met?.kind === "body",
     over({ time, motion }, touched) {

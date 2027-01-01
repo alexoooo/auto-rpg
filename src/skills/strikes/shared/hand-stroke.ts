@@ -55,7 +55,7 @@ export interface HandBlow<M extends HandMotion> extends Pick<Movement<M>, "label
   /** Whether it is ready to begin its blow as it prepares, and which part of its preparation it is in (`Stroke.stage`). */
   prepares(view: BodyView, live: Stroke<M>, around: ActionAround): boolean;
   /** Why it is let go as its blow would begin, or null: it has nothing to strike; none, it never is. */
-  drops?(live: Stroke<M>): ActionEnding | null;
+  drops?(view: BodyView, live: Stroke<M>): ActionEnding | null;
   /** Its blow begins. */
   strike(view: BodyView, live: Stroke<M>): void;
   /** Whether a touch on `met` is its touch. */
@@ -104,7 +104,7 @@ export function handStroke<M extends HandMotion>(blow: HandBlow<M>): Movement<M>
           motion.quiet = ready ? motion.quiet + dt : 0;
           if (live.time >= PREPARE_LIMIT) comeBack(live, { kind: "stalled", reason: "settling deadline" });
           else if (ready && motion.quiet >= blow.settle(motion.hand)) {
-            const dropped = blow.drops?.(live);
+            const dropped = blow.drops?.(view, live);
             if (dropped) {
               comeBack(live, dropped);
               return null;
