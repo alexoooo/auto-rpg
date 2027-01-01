@@ -123,8 +123,8 @@ export function cutExecutor<S>(
     prepares(view, live) {
       const { motion, time } = live;
       live.stage = "wind";
-      // Wound up with nothing to cut yet, it is held there for a foe coming into reach.
-      return time >= LATE * cuts[motion.hand]!.times.windSeconds || motion.choice?.worth !== 0 && atTop(view, motion);
+      // Wound up, it is thrown or let go (`drops`), never held: where he and the foe are going is foreseen already.
+      return time >= LATE * cuts[motion.hand]!.times.windSeconds || atTop(view, motion);
     },
     drops(view, { motion }) {
       if (!motion.choice) return null;
