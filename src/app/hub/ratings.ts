@@ -12,6 +12,7 @@ import { isOptionMind, optionsOf, strikeless, type OptionMindConfig } from "../.
 import type { Loadout } from "../../core/bodies/items/carried.ts";
 import { randomStream, seedOf } from "../../core/math/random.ts";
 import { defaultMind, MINDS, partLookup, skillsFor } from "../catalog.ts";
+import { isPackage, packageOf, type PackageConfig } from "../../minds/package/controller.ts";
 import {
   bodyHolding, boutRefusal, canonicalText, COMPUTE_METHOD, mindOf, sealedRefusal, variationsOf, warmTurns,
   type Configuration, type HubEvent, type Limp, type Tried,
@@ -366,12 +367,20 @@ function optionsText(base: OptionMindConfig, mind: OptionMindConfig): string[] {
   ];
 }
 
+/** **An AI from a file in words**: its name and the day it was made, or its file where that is not here, and what is set of it. */
+function packageLabel({ file, settings }: PackageConfig): string {
+  const about = packageOf(file)?.about;
+  const set = Object.entries(settings).map(([id, value]) => `${id} ${value}`);
+  return [about ? `${about.name}, ${about.made}` : `AI ${file}`, ...set].join(", ");
+}
+
 /**
- * **A mind in words**: its preset's label; a mind of its own, what it sets otherwise than its
+ * **A mind in words**: its preset's label; an AI from a file's (`packageLabel`); a mind of its own, what it sets otherwise than its
  * body's default preset (`changesText`), its Options one by one (`optionsText`).
  */
 function mindLabel(c: Configuration, loadout: Loadout): string {
   if (typeof c.mind === "string") return MINDS[c.mind]?.label ?? c.mind;
+  if (isPackage(c.mind)) return packageLabel(c.mind);
   const base = defaultMind(c.body as BodyModel, loadout);
   const label = Object.values(MINDS).find((preset) => preset.config === base)?.label ?? "Default";
   const mind = c.mind;
@@ -386,7 +395,7 @@ function mindLabel(c: Configuration, loadout: Loadout): string {
 /**
  * **A fighter in words**, from the game's own names: its body's character (unless `body` is false),
  * its mind's (`mindLabel`), what it holds where its hands are not empty, the front foot, physique and attributes
- * set, and the skills it holds beyond or lacks against its character's, among those offered.
+ * set, and the skills it holds beyond or lacks against its character's, among those offered; an AI from a file holds none of the game's.
  */
 export function describe(c: Configuration, { body = true } = {}): string {
   const model = c.body as BodyModel;
@@ -399,7 +408,7 @@ export function describe(c: Configuration, { body = true } = {}): string {
     return `${offer?.label ?? skill}${variation === skill || offer?.variations.length === 1 ? "" : ` (${variation})`}`;
   };
   const offered = new Set(offers.flatMap((o) => o.variations.map((v) => `${o.skill}/${v}`)));
-  const usual = character.skills.filter((s) => offered.has(s));
+  const usual = sealedRefusal(c) ? [] : character.skills.filter((s) => offered.has(s));
   const set = (values: Readonly<Record<string, number>>) => Object.entries(values).map(([key, value]) => `${key} ${value}`);
   return [
     ...body ? [character.label] : [],

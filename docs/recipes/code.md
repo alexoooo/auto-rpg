@@ -92,6 +92,10 @@ it lives, [the traps](../traps.md) what has bitten in Rapier, Babylon, a browser
 - **A "reshaped" case is a change to what a save holds**, and every kept bank of saves refuses it: a change
   that moves nothing keeps the old shape for every body it does not change. One that must reshape it
   costs the hub an hour or more to bank again.
+- **An AI's file is played for good**, so what it is given keeps its shape (`src/minds/package/format.ts`). Where a number of the mirror moves,
+  or a key a file is given goes, `FORMAT` goes up, and the same commit writes what turns the new into the old for the files of `assets/ai/`.
+  This is the one thing kept for an older version. A key more changes nothing. The fingerprint's `mirror man, kept packages` shows it:
+  a change that moves that line and no other has broken the format.
 - **A `DuelRecipe`, a skill's record and a row's kept numbers keep their shape**: they are what a played row
   or a save is found by ([evaluations](../architecture.md#evaluations)).
 

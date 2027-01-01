@@ -21,7 +21,7 @@ are ranked too, general below specific.
 | Combat | `src/combat/` | blows, wounds, life and rulebooks |
 | Control | `src/control/` | motion and support goals turned into muscle commands |
 | Skills | `src/skills/framework/`, `reach/`, `perception/`, `locomotion/`, `intent/`, `guard/`, `strikes/`, `recovery/`, `assembly/` | capability contracts, implementations and owned records |
-| Minds | `src/minds/`, `catalog/`, `seat/`, `option/`, `command/` | Mind execution, catalogs, decision frameworks and reusable Options |
+| Minds | `src/minds/`, `catalog/`, `seat/`, `option/`, `package/`, `command/` | Mind execution, catalogs, decision frameworks, reusable Options and AIs from files |
 | Game | `src/game/` | gameplay and world builders receiving an immutable context |
 | Evaluation | `src/evaluation/` | cases and readings of the game's worlds |
 | Entrants | `src/entrants/<name>/` | a public manifest and private fighter assembly, components, presets and data |
@@ -224,6 +224,20 @@ A body is a different type to each holder:
 - **A mind is a tree of parts** (`Part`, `src/parts/`), each with a role, slots and defaults,
   saying why a body cannot carry it out (`fits`) and what is wrong with its config (`faults`).
   A slot's config is typed by its role (`ConfigFor`, `lookup.ts`).
+
+**An AI from a file** (`src/minds/package/`) is a Mind like any other, `{ kind: "package", file, settings }`, whose data is a script that
+plays the body. `file` is the first 16 digits of the SHA-256 of its text, so a name is one AI for good.
+
+- **The format** (`format.ts`) is the calls the game makes of it: whether it can play a body, what a player may set, and then a fighter that
+  is given the numbers a body's mirror is read from and writes the muscles' command. The game never learns its skills: what it says of
+  itself is text to show, or what a Commander reads of any fighter.
+- **Its file is there before its config is judged**, since only the file can say whether a body suits it: a page, a worker, a lane and the
+  hub each load what a fight names first (`loadPackages`, `src/app/package/named.ts`).
+- **`node scripts/pack-ai.mjs --character warrior`** makes today's AI into one, its code and its data as they are (`src/app/package/program.ts`).
+  Those everyone is offered are in `assets/ai/`, listed in `src/app/package/kept.ts`; one a person adds is kept in their browser.
+- **What a player may set** is listed by the AI (`PackageSetting`) and drawn by the names it gives. Only what differs from its start is kept.
+- **It may do whatever a page's code may**, so a person is asked before one they add is first run.
+- **Its fight is neither saved nor forked**, and what reads a Mind's decisions reads none of it.
 
 **Option Mind** (`src/minds/option/`) is the game's decision framework, for the humanoids and
 the bodies on paws alike. It is two classes and five ideas.

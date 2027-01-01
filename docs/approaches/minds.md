@@ -156,6 +156,16 @@ Last read in November 2026: the rat took 1 HP or more from the Warrior of that w
   stomp and the rat rolled**; down, it steps before four paws bear and rolls again.
 - **Not yet: a way out of a stomp but its gaits**, and its Mind priced from its own bouts.
 
+## An AI as a file
+
+- **A saved AI fights step for step as the Mind it was made of**, with settings changed too, for 4% more time a step empty-handed and 2%
+  with the sword (`0eade575c`, `0666ffc8c`). *Shown.*
+- **The Warriors saved in December and today's are one fighter**, empty-handed and with the sword: level in every set the hub played
+  (`2d3adbb69`). All that changed between them is the arc's slash, which he does not throw unless it is picked. *Shown.*
+- **Not built: AIs from people nobody vouches for.** A file is JavaScript and may do whatever a page's code may, so it is for the owner's
+  own and for those they trust. A WASM file would make the same calls and reach nothing else. The owner put it off; its design,
+  with a "Save AI" button and an AI's own orders, is in `git show 2d3adbb69:docs/plans/2026-12-29-ai-packages.md`.
+
 ## Measuring a Mind
 
 - **Level is read on 300 bouts from shared starts, wins with falls and margin beside them.** 180 tell a gain of ten in a
