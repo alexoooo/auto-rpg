@@ -28,6 +28,8 @@ export interface HandCut extends CutPath {
   readonly times: Pick<Cut, "windSeconds" | "cutSeconds" | "recover" | "pathSeconds" | "follow">;
   /** Where each freedom is to be as it is wound up for the swing `aim`, of those it picks among. */
   wound(aim: SwingAim | null): Pose;
+  /** How long the freedom `channel` takes to be wound up, s; `windSeconds` if not given. */
+  winds?(channel: string): number;
   /** How near it each freedom is to be for the swing to begin, rad; `POSED` if not given. */
   readonly posed?: number;
   /** How it picks its swing and keeps to what it is thrown at; none, it has the one swing, which goes where it goes. */
@@ -139,9 +141,9 @@ export function cutExecutor<S>(
     },
     command(view, live) {
       const { motion, phase, time } = live;
-      const { times, wound, swung, drawn } = cuts[motion.hand]!;
+      const { wound, swung, drawn } = cuts[motion.hand]!;
       switch (phase) {
-        case "prepare": return { paths: motion.paths = windingTo(motion.from, wound(motion.aim), time, times) };
+        case "prepare": return { paths: motion.paths = windingTo(motion.from, wound(motion.aim), time, cuts[motion.hand]!) };
         case "commit": {
           if (drawn && !motion.stopped && motion.touched !== null && drawn.stopped(view, time, motion.aim)) {
             const from = Object.fromEntries(Object.keys(motion.from).map((channel) => [channel, view.angles[channel]!]));
@@ -161,11 +163,12 @@ export function cutExecutor<S>(
   }), actions);
 }
 
-/** Each freedom of `goals` `time` into a wind of `windSeconds` to it, that `began` as it did. */
-function windingTo(began: Began, goals: Pose, time: number, { windSeconds, pathSeconds }: HandCut["times"]): Record<string, FreedomPath> {
+/** Each freedom of `goals` `time` into its wind to it, that `began` as it did. */
+function windingTo(began: Began, goals: Pose, time: number, { times, winds }: HandCut): Record<string, FreedomPath> {
+  const { windSeconds, pathSeconds } = times;
   return Object.fromEntries(Object.entries(goals).map(([channel, goal]) => {
     const sampled: [number, number, number] = [0, 0, 0];
-    scalarPathToRef(...began[channel]!, goal, time, windSeconds, sampled);
+    scalarPathToRef(...began[channel]!, goal, time, winds?.(channel) ?? windSeconds, sampled);
     const [angle, rate, acceleration] = sampled;
     return [channel, { angle, rate, acceleration, seconds: pathSeconds }];
   }));

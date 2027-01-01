@@ -66,6 +66,8 @@ export interface Arc {
   readonly recover: number;
   readonly pathSeconds: number;
   readonly tight: number;
+  /** How long the trunk takes to be wound up, s: ahead of the arm, it turns the blade off a foe before the arm lifts it. */
+  readonly turnSeconds: number;
   readonly pace: number;
   readonly follow?: number;
 }
@@ -310,6 +312,7 @@ export function arcCut(spec: BodySpec, hand: Side, arc: Arc): HandCut {
       },
     },
     wound: (aim) => wound((aim ?? own).slant),
+    winds: (channel) => channel in arc.wind ? arc.turnSeconds : arc.windSeconds,
     posed: arc.posed,
     // What the wind left each freedom short of its place it makes up as it swings.
     swung(began, time, aim, last) {
