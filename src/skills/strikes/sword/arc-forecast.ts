@@ -23,6 +23,9 @@ const BETTER = 1.1;
 /** The share of the best from any place that where the body stands must give for the swing to be thrown from there. */
 const THROWN = .4;
 
+/** The least a swing is to do for it to be thrown, as a share of what its blade holds at its fastest: less is no cut. */
+const LEAST = .1;
+
 /** How far behind its path the blade runs, s: what the arm's muscles fall behind by. */
 const LATE = .035;
 
@@ -102,6 +105,12 @@ export function arcForecast(
   const nearest = hypot(halfway[0]![0], halfway[0]![2]);
   const furthest = Math.max(...path.flatMap(({ points }) => points.slice(0, POINTS).map(([x, , z]) => hypot(x, z))));
 
+  /** What the blade holds at its fastest, J. */
+  const full = Math.max(...path.slice(1).flatMap(({ time, points }, i) => points.slice(0, POINTS).map((point, p) => {
+    const [x, y, z] = path[i]!.points[p]!;
+    const speed = hypot(point[0] - x, point[1] - y, point[2] - z) / (time - path[i]!.time);
+    return behind[p]! * speed * speed / 2;
+  })));
   const limit = acos(inPlane(own.slant).swing.alignment);
   /** How likely an edge planned to meet a surface `off` square, rad, is to cut it, turned up to `OFF` from its plan either way. */
   const likely = (off: number): number => Math.max(0, Math.min(1, (limit + OFF - off) / (2 * OFF)));
@@ -212,7 +221,7 @@ export function arcForecast(
       const going = halting(from, view, foe, stand.off);
       const { aim, worth } = best((one) => onTheWhole(foe, region, going, since,
         swung === null ? woundAt(view, since, one.slant) : since - swung, one), start, towardFoe(from, foe), swung !== null);
-      return { aim, worth };
+      return { aim, worth: swung === null && worth < LEAST * full ? 0 : worth };
     },
     readiness({ view, target }) {
       const foe = sensedActionTarget(view, target);
@@ -226,7 +235,7 @@ export function arcForecast(
       const here = best((aim) => onTheWhole(foe, region, standingHere, since, woundAt(view, since, aim.slant), aim), own,
         towardFoe(standingHere, foe), false);
       if (stand.worth === 0 && here.worth === 0) return { kind: "beyond", reason: "its path cuts nothing there" };
-      const thrown = here.worth > 0 && here.worth >= THROWN * stand.worth;
+      const thrown = here.worth >= Math.max(LEAST * full, THROWN * stand.worth);
       const [ahead, across] = [stand.off * cos(aside), stand.off * sin(aside)];
       const { hit, aim } = thrown ? here : stand;
       const window: Window = {
