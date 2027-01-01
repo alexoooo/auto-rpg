@@ -401,15 +401,20 @@ def arms(rig, sign, side, plate, brass, dark, hide):
     def cuff(t, radius, peak=0):
         return [(elbow + down*(t - peak * cos(a)) + radius*(out*cos(a) + back*sin(a)),
                  {'lowerarm_' + side: 1}) for a in angles(32)]
-    rows = [cuff(247, 46), cuff(243, 50), cuff(231, 53), cuff(187, 61), cuff(126, 69),
-            cuff(92, 75), cuff(77, 78, 27), cuff(73, 75, 27)]
+    # Close at the wrist, which is 30 mm at its widest: a cuff much wider has the hand stand in it like a stick in a bucket.
+    steel = [(247, 38), (243, 42), (231, 45), (187, 54), (126, 67), (92, 75)]
+    rows = [*(cuff(*section) for section in steel), cuff(77, 78, 27), cuff(73, 75, 27)]
     plate.surface(rows, closed=True, reverse=sign < 0)
+
+    def girth(t):
+        (t1, r1), (t0, r0) = next((low, high) for high, low in zip(steel, steel[1:]) if low[0] <= t)
+        return r1 + (r0 - r1) * (t - t1) / (t0 - t1)
     for row in (rows[1], rows[-2]):
         brass.welt(row, 3, closed=True)
     hide.surface([cuff(98, 65), cuff(74, 75, 27), cuff(69, 70, 27), cuff(72, 58, 27)], closed=True, reverse=sign < 0)
-    hide.surface([cuff(259, 33), cuff(252, 43), cuff(240, 47), cuff(211, 53)], closed=True, reverse=sign < 0)
-    for t, r in ((214, 61), (106, 75)):
-        rows = [cuff(t + 9, r), cuff(t, r + 2), cuff(t - 9, r + 2)]
+    hide.surface([cuff(259, 32), cuff(252, 36), cuff(240, 38), cuff(211, 45)], closed=True, reverse=sign < 0)
+    for t in (214, 106):
+        rows = [cuff(t + 9, girth(t + 9) + 4), cuff(t, girth(t) + 5), cuff(t - 9, girth(t - 9) + 4)]
         hide.surface(rows, closed=True, reverse=sign < 0)
         for i in (-3, 0, 3):
             brass.stud(rows[1][i], 4)

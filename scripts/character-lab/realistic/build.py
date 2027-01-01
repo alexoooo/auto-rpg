@@ -9,7 +9,7 @@ sys.path.insert(0,str(ROOT/'.tools/mpfb/mpfb2-master/src'))
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 sys.path.insert(0,str(ROOT/'scripts/art'))
 from source_images import unpack_images
-from cloth import mesh,tube,patch,finish_edges,bare,forearms
+from cloth import mesh,tube,patch,finish_edges,bare,forearms,taper
 import mpfb
 bpy.utils.extension_path_user=lambda *a,**k:str(ROOT/'.tools/mpfb/user')
 mpfb.get_preference=lambda k:{'mpfb_user_data':str(ROOT/'.tools/mpfb/user'),'mpfb_second_root':str(ROOT/'.tools/mpfb/assets'),'mpfb_shelf_label':'Character Lab'}.get(k)
@@ -91,6 +91,8 @@ def build(kind):
  def torso(p):return p.z>hip-.06 and p.z<neck-.015 and (abs(p.x)<abs(wrist.x)-.065 or p.z>wrist.z+.05)
  jacket=patch(body,'jacket__cloth',torso,.022,cloth,rig)
  finish_edges(jacket,cloth,rig)
+ for o in bpy.data.objects:
+  if o.name.startswith('jacket__'):taper(o,rig)
  # Body coverage is removed only in the exported visible skin, not the source anatomy.
  # The skin under a shirt and trousers is never shown: a body always wears both.
  hands=bare(body,'base__skin',lambda p:p.z>.12 and not(trouser(p) or torso(p)),rig)
@@ -122,6 +124,8 @@ def build(kind):
    axis=(wr-el).normalized()
    bracer=patch(body,'leather-armour__bracer_'+s,lambda p,el=el,wr=wr,axis=axis,sign=sign:sign*p.x>0 and .25<(p-el).dot(axis)/(wr-el).length<.94 and (p-(el+axis*(p-el).dot(axis))).length<.095,.033,leather,rig,'lowerarm_'+s)
    finish_edges(bracer,trim,rig)
+   for o in bpy.data.objects:
+    if o.name.startswith(bracer.name):taper(o,rig)
    calf=b['calf_'+s].head_local
    knee=patch(body,'leather-armour__knee_'+s,lambda p,sign=sign,calf=calf:sign*p.x>0 and abs(p.z-calf.z)<.068 and p.y<calf.y-.015,.027,steel,rig,'calf_'+s)
    finish_edges(knee,trim,rig)

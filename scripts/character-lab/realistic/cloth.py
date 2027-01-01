@@ -81,6 +81,19 @@ def finish_edges(o,mat,rig):
   bone=o.get('rigidBone') or ('lowerarm_'+('l' if centre.x>0 else 'r') if abs(centre.x)>.30 else 'pelvis' if centre.z<rig.data.bones['thigh_l'].head_local.z+.16 else 'neck_01')
   tube(o.name+'_seam'+str(serial),pts+[pts[0]],.005,mat,rig,bone,8);serial+=1
 
+# Where a forearm's garment begins to narrow and is narrowest, elbow 0 to wrist 1, and how much is taken off it there. Cloth and
+# leather laid over the arm at one thickness are twice as wide as the wrist, which then stands in them like a stick in a bucket.
+TAPER=(.5,.9,.28)
+
+def taper(o,rig):
+ """Narrows `o` along each forearm to the wrist (`TAPER`)."""
+ start,end,share=TAPER;b=rig.data.bones
+ for v in o.data.vertices:
+  elbow,hand=[b[n+('_l' if v.co.x>0 else '_r')].head_local for n in ('lowerarm','hand')]
+  down=hand-elbow;along=(v.co-elbow).dot(down)/down.length_squared;axis=elbow+down*along
+  if along<=start or (v.co-axis).length>ARM:continue
+  f=min(1,(along-start)/(end-start));v.co=axis+(v.co-axis)*(1-share*f*f*(3-2*f))
+
 def bare(body,name,predicate,rig,offset=.0005):
  """The body's own skin where `predicate` holds."""
  o=patch(body,name,predicate,offset,body.data.materials[0],rig)
