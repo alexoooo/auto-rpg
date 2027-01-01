@@ -20,4 +20,14 @@ export const KEPT: readonly (ListedAI & { readonly url: URL })[] = Object.freeze
     bodies: [{ model: "man", loadout: { left: "empty", right: "sword" } }],
     url: new URL("../../../assets/ai/dac5731d39b35a4c.ai.txt", import.meta.url),
   },
+  {
+    file: "c545c48a938ec8d4", name: "Empty-handed Warrior", made: "2027-01-01",
+    bodies: [{ model: "man", loadout: { left: "empty", right: "empty" } }],
+    url: new URL("../../../assets/ai/c545c48a938ec8d4.ai.txt", import.meta.url),
+  },
+  {
+    file: "db4c05fa0c7c8490", name: "Warrior with a sword", made: "2027-01-01",
+    bodies: [{ model: "man", loadout: { left: "empty", right: "sword" } }],
+    url: new URL("../../../assets/ai/db4c05fa0c7c8490.ai.txt", import.meta.url),
+  },
 ]);
