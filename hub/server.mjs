@@ -60,7 +60,7 @@
  * bouts their recipes fix (at the league's gaps, or with `starts` at that many gaps spread over
  * them, from both sides: a reading that needs more bouts than the league's 22; with `tree`, a
  * worktree of the repository's standing unchanged on a commit of main's (`treeAsked`), played on
- * its code as a probe plays one; with `reads`, its weapons' blows read so, `Rulebook.reads`), and records them
+ * its code as a probe plays one; with `rules`, played by those of its rules, `BoutRules`), and records them
  * (`LapsesRead`, its bouts kept apart in the record): nothing of the ratings, and no fighter of
  * the record made. With `beside` (a fighter, of the record's id or a configuration), they are a set
  * read against three plays of it (`DITHERS`, `besidePlays`): those of its plays against the same
@@ -201,7 +201,7 @@ import { basename, extname, join, relative, resolve } from "node:path";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import "../tests/harness/preload-data.mjs";
-import { BLOW_READINGS } from "../src/combat/rulebook.ts";
+import { BOUT_RULES } from "../src/combat/rulebook.ts";
 import { asRecorded, boutRefusal, boutSearch, COMPUTE_METHOD, entrantOf, lacksFile, mindOf, namedMind, sealedRefusal, tuningRefusal, variationsOf } from "../src/app/hub/facts.ts";
 import * as ratings from "../src/app/hub/ratings.ts";
 import { partValuesOf } from "../src/app/hub/parts.ts";
@@ -337,11 +337,11 @@ const fighterNames = once((all) => Object.fromEntries(all.filter((e) => e.type =
 
 /**
  * The fighter `configuration`'s bouts against `opponents` (`hub/play.mjs`), at the league's gaps or at `starts` of them spread over those, each
- * moved by `dither` m, their decisions recorded where `trace` is given, `kept` an earlier play of them to check and keep, their weapons' blows read as `reads`
- * says where given: its answer, or `{ failed }`.
+ * moved by `dither` m, their decisions recorded where `trace` is given, `kept` an earlier play of them to check and keep, their rules the Arena's but for
+ * `rules` where given: its answer, or `{ failed }`.
  */
-const bouts = (configuration, opponents, starts = null, tree = ROOT, dither = 0, signal = undefined, trace = null, kept = null, reads = undefined) =>
-  ranScript("hub/play.mjs", { fighter: configuration, opponents, ...(starts ? { starts } : {}), ...(dither ? { dither } : {}), ...(trace ? { trace } : {}), ...(kept ? { kept } : {}), ...(reads ? { reads } : {}) }, tree, signal);
+const bouts = (configuration, opponents, starts = null, tree = ROOT, dither = 0, signal = undefined, trace = null, kept = null, rules = undefined) =>
+  ranScript("hub/play.mjs", { fighter: configuration, opponents, ...(starts ? { starts } : {}), ...(dither ? { dither } : {}), ...(trace ? { trace } : {}), ...(kept ? { kept } : {}), ...(rules ? { rules } : {}) }, tree, signal);
 /** The code `hub/play.mjs` plays a fighter's bouts on (`POST /lapses`). */
 const played = repository(ROOT, ["hub/play.mjs"]);
 
@@ -685,15 +685,15 @@ const playedAgainst = (bouts, opponent, id) => bouts.filter((b) => b.opponent ==
 
 /** Play the bouts `asked` for their lapses (`fighter` and each of `opponents` a configuration by its id), and record them with their decisions as a rating's are, a worktree's too: it stands unchanged on a commit of main's (`treeRefusal`), which its rows name. */
 async function readLapses(asked, configurations) {
-  const { by, fighter, opponents, starts, tree, dither = 0, reads, beside = null, fix } = asked, began = Date.now(), { signal } = stoppers.get(asked).stop;
+  const { by, fighter, opponents, starts, tree, dither = 0, rules, beside = null, fix } = asked, began = Date.now(), { signal } = stoppers.get(asked).stop;
   asked.playing = now();
   try {
     if (signal.aborted) return;
     // A worktree's bouts are its code's, played as a probe plays one: the main tree is not moved for them.
     const code = tree ? repository(tree, ["hub/play.mjs"]) : played, changed = code.uncommitted(), traced = TRACE;
     // The newest play kept of the same bouts: where some of them come out as they did, the rest are not played again.
-    const last = playsOn(fighter, opponents, starts, reads).findLast((e) => (e.dither ?? 0) === dither), kept = last ? keptBouts(last) : null;
-    const { key, answer, moved } = await onOneCode(code, () => bouts(configurations[fighter], opponents.map((id) => ({ id, configuration: configurations[id] })), starts, tree ?? ROOT, dither, signal, traced && !reads ? { fighter } : null, kept, reads));
+    const last = playsOn(fighter, opponents, starts, rules).findLast((e) => (e.dither ?? 0) === dither), kept = last ? keptBouts(last) : null;
+    const { key, answer, moved } = await onOneCode(code, () => bouts(configurations[fighter], opponents.map((id) => ({ id, configuration: configurations[id] })), starts, tree ?? ROOT, dither, signal, traced && !rules ? { fighter } : null, kept, rules));
     if (traced) await pruneTraced();
     if (signal.aborted) return console.error(`${fighter}'s lapses were stopped (DELETE /lapses/${fighter}): nothing of them kept`);
     if (moved) return console.error(`${fighter}'s lapses were not read: the working tree's code changed while they were played`);
@@ -703,7 +703,7 @@ async function readLapses(asked, configurations) {
     const plays = fix && beside ? playsOf(beside.fighter, opponents, starts, beside.code).plays : [], worse = plays.length && plays.every(Boolean)
       ? opponents.flatMap((one) => worseBeside(besidePlays(playedAgainst(answer.bouts, one, fighter), plays.map((play) => playedAgainst(keptBouts(play) ?? [], one, beside.fighter)))).map((said) => `against ${one}: ${said}`)) : null;
     record({ type: "lapses", at: now(), by, commit: head(), code: key, ...(tree ? { tree: relative(ROOT, tree).replaceAll("\\", "/") } : {}), ...(changed.length ? { changed } : {}), fighter, configurations, opponents,
-      starts, dither, ...(reads ? { reads } : {}), ...(beside ? { beside } : {}), ...(worse ? { fix, worse } : {}), ...(answer.checked ? { same: { commit: last.same?.commit ?? last.commit, checked: answer.checked } } : {}), seconds: Math.round((Date.now() - began) / 1000), count: answer.bouts.length, read, bouts: answer.bouts });
+      starts, dither, ...(rules ? { rules } : {}), ...(beside ? { beside } : {}), ...(worse ? { fix, worse } : {}), ...(answer.checked ? { same: { commit: last.same?.commit ?? last.commit, checked: answer.checked } } : {}), seconds: Math.round((Date.now() - began) / 1000), count: answer.bouts.length, read, bouts: answer.bouts });
     commit(`${fighter}'s lapses against ${opponents.join(", ")}, ${answer.bouts.length} bouts${answer.checked ? `, kept from ${last.commit.slice(0, 9)}: ${answer.checked} played again came out the same` : ""}`);
   } finally { reading.splice(reading.indexOf(asked), 1); stoppers.delete(asked); }
 }
@@ -725,10 +725,10 @@ function stopLapses(id) {
   return { withdrawn, stopped, ...(stopped.length ? { kept: "nothing of a play stopped: its bouts are kept only once all are played" } : {}) };
 }
 
-/** Whether set `e` is fighter `id`'s against `opponents` at `starts`, on the main tree, its weapons' blows read as `reads` says (absent, as the Arena reads them). */
-const sameSet = (id, opponents, starts, reads) => (e) => e.fighter === id && !e.tree && e.reads === reads && [...e.opponents].sort().join() === [...opponents].sort().join() && e.starts === starts;
+/** Whether set `e` is fighter `id`'s against `opponents` at `starts`, on the main tree, by the rules `rules` sets (absent, the Arena's own). */
+const sameSet = (id, opponents, starts, rules) => (e) => e.fighter === id && !e.tree && JSON.stringify(e.rules) === JSON.stringify(rules) && [...e.opponents].sort().join() === [...opponents].sort().join() && e.starts === starts;
 /** Fighter `id`'s lapses kept of such a set (`sameSet`), on the main tree with nothing changed, in the order played. */
-const playsOn = (id, opponents, starts, reads) => facts().filter((e) => e.type === "lapses" && !e.changed && sameSet(id, opponents, starts, reads)(e));
+const playsOn = (id, opponents, starts, rules) => facts().filter((e) => e.type === "lapses" && !e.changed && sameSet(id, opponents, starts, rules)(e));
 
 /**
  * The plays a set is read beside (`DITHERS`): fighter `id`'s lapses against `opponents` at `starts`, on the main tree's code `code` with
@@ -756,7 +756,7 @@ function minutesFor(count, play) {
  */
 function lapsesOf(id, onMain = false) {
   const all = facts(), { fighters } = pool(all), newest = new Map();
-  for (const e of all) if (e.fighter === id && !(onMain && (e.tree || e.changed || e.reads))) {
+  for (const e of all) if (e.fighter === id && !(onMain && (e.tree || e.changed || e.rules))) {
     const against = e.type === "lapses" ? e.opponents : e.type === "tried" ? (keptBouts(e) ?? []).filter((b) => b.lapses).map((b) => b.opponent) : [];
     for (const opponent of against) if (!(newest.get(opponent)?.at >= e.at)) newest.set(opponent, e);
   }
@@ -764,12 +764,12 @@ function lapsesOf(id, onMain = false) {
   return Object.fromEntries([...newest].map(([opponent, e]) => {
     if (!rows.has(e)) rows.set(e, keptBouts(e) ?? []);
     const played = playedAgainst(rows.get(e), opponent, id), of = (one) => e.configurations?.[one] ?? (one === id ? e.configuration : undefined) ?? fighters.get(one), mine = of(id), theirs = of(opponent);
-    const own = e.type === "lapses" && !e.beside && !e.tree && !e.changed && !e.reads, base = e.beside ?? (own ? { fighter: id, code: e.code } : null);
+    const own = e.type === "lapses" && !e.beside && !e.tree && !e.changed && !e.rules, base = e.beside ?? (own ? { fighter: id, code: e.code } : null);
     const { plays } = base ? playsOf(base.fighter, e.opponents, e.starts, base.code) : { plays: [] }, kept = plays.filter(Boolean);
     const beside = !base || own && kept.length < DITHERS.length ? {} : { beside: { fighter: base.fighter, ...(e.code === base.code ? {} : { code: `not the baseline's: played on ${e.tree ?? "the main tree with changes"}, the plays on the main tree's ${base.code.slice(0, 9)}` }),
       ...(kept.length < DITHERS.length ? { waiting: `${kept.length} of its three plays kept` } : { rows: besidePlays(played, kept.map((one) => playedAgainst(keptBouts(one) ?? [], opponent, base.fighter))) }) } };
-    return [opponent, { at: e.at, commit: e.commit, ...(e.reads ? { reads: e.reads } : {}), ...beside, read: lapsesRead(played),
-      bouts: played.map((b) => ({ ...b, arena: new URL(boutSearch(b.left ? mine : theirs, b.left ? theirs : mine, b.gap, e.reads), GAME).href })) }];
+    return [opponent, { at: e.at, commit: e.commit, ...(e.rules ? { rules: e.rules } : {}), ...beside, read: lapsesRead(played),
+      bouts: played.map((b) => ({ ...b, arena: new URL(boutSearch(b.left ? mine : theirs, b.left ? theirs : mine, b.gap, e.rules), GAME).href })) }];
   }));
 }
 
@@ -899,8 +899,10 @@ function askLapses(body, fix) {
   const all = [body.fighter, ...Array.isArray(body.opponents) ? body.opponents : []].map(asConfiguration);
   if (all.length < 2 || all.includes(null)) return answered(400, { error: "{ by, fighter, opponents }: a fighter and those it meets, each a fighter of the record's id (GET /fighters) or a configuration { body, physique, attributes, loadout, skills, mind }" });
   if (body.starts !== undefined && !(Number.isInteger(body.starts) && body.starts >= 2)) return answered(400, { error: "starts: how many gaps its bouts start at, from both sides: a whole number, 2 or more" });
-  const { reads } = body;
-  if (reads !== undefined && (!BLOW_READINGS.includes(reads) || body.beside !== undefined)) return answered(400, { error: `reads: what its weapons' blows are read from, ${BLOW_READINGS.join(" or ")}, of a set read beside no other` });
+  const rules = body.rules && Object.fromEntries(Object.keys(BOUT_RULES).filter((rule) => rule in body.rules).map((rule) => [rule, body.rules[rule]]));
+  if (rules && (body.beside !== undefined || Object.keys(rules).length === 0 || Object.keys(body.rules).some((rule) => !BOUT_RULES[rule]?.includes(body.rules[rule])))) {
+    return answered(400, { error: `rules: of a set read beside no other, those not the Arena's own: ${Object.entries(BOUT_RULES).map(([rule, kinds]) => `${rule}, ${kinds.join(" or ")}`).join("; ")}` });
+  }
   const { tree, refused } = treeAsked(body.tree);
   if (refused) return answered(400, { error: refused });
   const base = body.beside === undefined ? null : asConfiguration(body.beside);
@@ -922,7 +924,7 @@ function askLapses(body, fix) {
     entry.withdraw = run(() => readLapses(one, configurations), LAPSES, fix ? "fixes" : LAPSES, fix);
   };
   return { start: () => {
-    if (!base) { ask({ by: body.by, fighter, opponents, starts, ...(reads ? { reads } : {}), ...(tree ? { tree } : {}), since: now() }); return answered(202, { reading, then: `GET /lapses/${fighter}` }); }
+    if (!base) { ask({ by: body.by, fighter, opponents, starts, ...(rules ? { rules } : {}), ...(tree ? { tree } : {}), since: now() }); return answered(202, { reading, then: `GET /lapses/${fighter}` }); }
     // Its baseline's plays on the main tree's code as it stands, those not kept or coming played first; the set itself, unless it is the first of them.
     const id = fighterId(base), code = played.worktreeKey(), { plays, coming } = playsOf(id, opponents, starts, code);
     const missing = DITHERS.filter((dither, k) => !plays[k] && !coming.includes(dither)), count = missing.length * opponents.length * gapsOf(starts).length * 2;

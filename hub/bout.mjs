@@ -17,7 +17,7 @@ export const GAPS = [3, 3.2, 3.4, 3.6, 3.8, 4, 4.2, 4.4, 4.6, 4.8, 5];
 export const gapsOf = (starts = null) => !starts ? GAPS
   : Array.from({ length: starts }, (_, k) => Math.round((GAPS[0] + (GAPS.at(-1) - GAPS[0]) * k / Math.max(1, starts - 1)) * 1000) / 1000);
 
-/** The bout's `{ world, duel, dispose }`, its weapons' blows read as `reads` says where given (`boutSearch`). */
-export function builtBout(a, b, gap, reads) {
-  return buildBout(recipeOf(boutSearch(a, b, gap, reads), "open"), { engine: BOUT_ENGINE });
+/** The bout's `{ world, duel, dispose }`, its rules the Arena's but for `rules` (`boutSearch`). */
+export function builtBout(a, b, gap, rules) {
+  return buildBout(recipeOf(boutSearch(a, b, gap, rules), "open"), { engine: BOUT_ENGINE });
 }
