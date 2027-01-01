@@ -42,15 +42,16 @@ const SWING = { slant: 0, pitch: 0, centre: 3, hand: 2, reach: 3, blade: 2, lift
 
 /** Whether `settings` are an arc's, whole: its times over nothing, and every number of its swing, its spans and its poses finite. */
 function validArc(settings: Partial<Arc>): settings is Arc {
-  const { swing, spans, wind, end, arm, draw, posed, slants, tilts, rounds, sway, follow = 0 } = settings;
+  const { swing, spans, wind, end, arm, draw, posed, slants, tilts, rounds, turns, sway, follow = 0 } = settings;
   if (!swing || !spans || !wind || !end || !arm || draw === undefined || posed === undefined
-    || !slants || !tilts || !rounds || sway === undefined) return false;
+    || !slants || !tilts || !rounds || !turns || sway === undefined) return false;
   const listed = (list: unknown, count: number): boolean =>
     Array.isArray(list) && list.length === count && list.every(Number.isFinite);
   return TIMES.every((key) => Number.isFinite(settings[key]) && settings[key]! > 0) && Number.isFinite(follow) && follow >= 0
     && Number.isFinite(draw) && draw > 0 && Number.isFinite(posed) && posed > 0
     && Number.isFinite(sway) && sway >= 0
     && [slants, tilts, rounds].every((list) => Array.isArray(list) && list.length > 0 && list.every(Number.isFinite))
+    && listed(turns, 2) && turns[0] <= 0 && turns[1] >= 0
     && slants.every((slant, i) => i === 0 || slant > slants[i - 1]!) && slants.includes(swing.slant)
     && [wind, end, arm].every((pose) => Object.values(pose).every(Number.isFinite))
     && Object.keys(wind).sort().join() === Object.keys(end).sort().join()
@@ -72,6 +73,7 @@ const mirroredArc = (arc: Arc): Arc => {
   const [x, y, z] = swing.centre;
   return { ...arc, swing: { ...swing, slant: Math.PI - swing.slant, centre: [-x, y, z] },
     slants: arc.slants.map((slant) => Math.PI - slant).reverse(), rounds: arc.rounds.map((round) => -round),
+    turns: [-arc.turns[1], -arc.turns[0]],
     wind: mirrorPosture(arc.wind), end: mirrorPosture(arc.end), arm: mirrorPosture(arc.arm) };
 };
 
@@ -81,7 +83,8 @@ const validSwordCut = (settings: Partial<SwordCut>): settings is SwordCut => ofA
 /** **A cut's settings** (`StrikeSettings`), of either kind. */
 const CUT_SETTINGS: StrikeSettings<SwordCut> = deepFreeze({
   keys: [
-    ...POSES, ...TIMES, "lead", "holds", "follow", "room", "swing", "spans", "arm", "draw", "posed", "slants", "tilts", "rounds", "sway",
+    ...POSES, ...TIMES, "lead", "holds", "follow", "room", "swing", "spans", "arm", "draw", "posed", "slants", "tilts", "rounds", "turns",
+    "sway",
   ],
   validPart: (settings: Partial<SwordCut>) => ofArc(settings) ? validArc(settings) : validCutPart(settings),
   valid: validSwordCut,

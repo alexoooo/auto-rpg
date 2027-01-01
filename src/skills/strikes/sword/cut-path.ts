@@ -1,4 +1,3 @@
-import { pointsInto } from "../../../combat/points.ts";
 import type { BodyView } from "../../../control/body.ts";
 import { specChainTo } from "../../../control/kinematics.ts";
 import { scalarPathToRef } from "../../../control/point-path.ts";
@@ -7,9 +6,9 @@ import { carriedFrame, rigidPoints } from "../../../core/bodies/build/rigid.ts";
 import { opposite } from "../../../core/bodies/mirror.ts";
 import { bodyPoint, carriedAt, segmentOf, type BodySpec, type ItemShape } from "../../../core/bodies/spec/body.ts";
 import type { Pose } from "../../../core/bodies/spec/pose.ts";
-import { add, dot, normalize, scale, sub } from "../../../core/bodies/spec/vec.ts";
+import { add, cross, dot, normalize, scale, sub } from "../../../core/bodies/spec/vec.ts";
 import type { BodySense } from "../../../core/bodies/senses.ts";
-import { atan2, cos, hypot, sin } from "../../../core/math/real.ts";
+import { acos, atan2, cos, hypot, sin } from "../../../core/math/real.ts";
 import type { Vec3 } from "../../../core/quantity.ts";
 import type { Readiness, TargetRef, Window } from "../../framework/action.ts";
 import { regionSegments, sensedActionTarget } from "../../framework/action-aim.ts";
@@ -96,13 +95,24 @@ export interface SwingChoice {
   readonly worth: number;
 }
 
-/** Where the frame of a body stands that a cut's path goes with, the way it faces, and how it goes over the ground (x, z), m/s. */
+/**
+ * Where the frame of a body stands that a cut's path goes with, the way it faces, how it goes over the ground (x, z), m/s, and the way
+ * its own up points where it leans.
+ */
 export interface Footing {
   readonly x: number;
   readonly y: number;
   readonly z: number;
   readonly face: number;
   readonly going: readonly [number, number];
+  readonly up?: Vec3;
+}
+
+/** `way` of a body that stands upright, turned as the body leans, its own up pointing along `up`. */
+function leant(way: Vec3, [x, y, z]: Vec3): Vec3 {
+  const axis: Vec3 = [z, 0, -x];
+  const across = cross(axis, way);
+  return add(add(way, across), scale(cross(axis, across), 1 / (1 + y)));
 }
 
 /** The corners of an item's shape that stand furthest along `way`: an edge's line, a guard's end. None but a hull has corners. */
@@ -169,21 +179,24 @@ export interface KnownSwing extends Pick<Cut, "windSeconds" | "cutSeconds" | "re
 }
 
 /** **A known swing about a body where it stands**: where it goes, and whether what it meets there is cut. */
-export function swingOf({ path, faces, alignment, cutSeconds }: KnownSwing) {
+export function swingOf({ path, faces, cutSeconds }: KnownSwing) {
   return {
     /** Where its points go, thrown by a body that stands `from` there now, `since` s after its foe was seen, wound up at `after`. */
     goes(from: Footing, since: number, after: number): readonly SweepSample[] {
       return swungFrom({ path, height: from.y, after }, from.x, from.z, from.face).map(({ time, points: at }) => {
         const gone = time - since;
-        return { time, points: at.map(([x, y, z]): Vec3 => [x + from.going[0] * gone, y, z + from.going[1] * gone]) };
+        const on: Vec3 = [from.going[0] * gone, 0, from.going[1] * gone];
+        const hips: Vec3 = [from.x, from.y, from.z];
+        return { time, points: at.map((point) => add(from.up ? add(hips, leant(sub(point, hips), from.up)) : point, on)) };
       });
     },
-    /** Whether `met` is cut, its body facing `face`: met by the edge, the edge facing it as the rules ask. */
-    cuts(met: Crossing, after: number, face: number): boolean {
-      if (met.point >= POINTS || met.closing <= 0) return false;
+    /** How squarely the edge meets `met`, its body standing as it does, rad off square; null, something else of the sword meets it. */
+    offSquare(met: Crossing, after: number, { face, up }: Pick<Footing, "face" | "up">): number | null {
+      if (met.point >= POINTS || met.closing <= 0) return null;
       const [x, y, z] = faces[Math.round((met.time - after) / cutSeconds * INTERVALS)]!;
       const turned: Vec3 = [x * cos(face) + z * sin(face), y, z * cos(face) - x * sin(face)];
-      return pointsInto(turned, scale(met.normal, -1), alignment);
+      const into = dot(normalize(up ? leant(turned, up) : turned), scale(met.normal, -1));
+      return acos(Math.max(-1, Math.min(1, into)));
     },
   };
 }
@@ -204,7 +217,8 @@ export function cutForecast(spec: BodySpec, swing: KnownSwing): CutPath {
   const seconds = swing.windSeconds + cutSeconds + swing.recover;
   const clear = trunksClear(spec);
 
-  const { goes, cuts } = swingOf(swing);
+  const { goes, offSquare } = swingOf(swing);
+  const limit = acos(swing.alignment);
   /** What the cut first meets of `foe`, its body standing `from` there now, `since` s after the foe was seen, and wound up at `after`. */
   const meets = (foe: BodySense, from: Footing, since: number, after: number): Crossing | null =>
     firstCrossing(foe, goes(from, since, after));
@@ -222,7 +236,7 @@ export function cutForecast(spec: BodySpec, swing: KnownSwing): CutPath {
       const after = since + winds(view.angles);
       const window: Window = { at: nearest.at, on: foe.id, along, across, facing, speed: pace };
       const struck = (met: Crossing | null, at: number): Crossing | null =>
-        met && region.includes(met.segment) && cuts(met, after, at) ? met : null;
+        met && region.includes(met.segment) && (offSquare(met, after, { face: at }) ?? Infinity) <= limit ? met : null;
       const from: Footing = { x: position.x, y: position.y, z: position.z, face, going: [velocity.x, velocity.z] };
       const here = struck(meets(foe, from, since, after), face);
       const forecast = (hit: Crossing | null): Window => hit
