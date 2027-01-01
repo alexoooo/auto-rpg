@@ -43,6 +43,7 @@ export interface Swing {
  * **An arc's settings**: its `swing`; the trunk's angles wound up and at its end (`wind`, `end`) by channel, rad; when the trunk, the
  * hand and the blade each go (`spans`); the arm's angles its solve is begun from (`arm`), rad; how long it is drawn on to its end from
  * where a body stopped it (`draw`), s; how near its top each freedom is as it turns there from its wind into its swing (`posed`), rad;
+ * the time it closes on its path in as it cuts (`tight`), s: drawn on or wound up, it is as loose as any cut (`Cut.pathSeconds`);
  * the swings it picks among: the slants of its plane (`slants`, its own among them), how far it is tipped up about its
  * shoulder (`tilts`) and how far to the side of its foe it goes (`rounds`), rad, turned no further than `turns`; how fast it goes
  * over from one to another as its foe moves (`sway`), m/s at the blade, none at 0; and the times and pace of a cut (`Cut`).
@@ -64,6 +65,7 @@ export interface Arc {
   readonly cutSeconds: number;
   readonly recover: number;
   readonly pathSeconds: number;
+  readonly tight: number;
   readonly pace: number;
   readonly follow?: number;
 }
@@ -319,7 +321,7 @@ export function arcCut(spec: BodySpec, hand: Side, arc: Arc): HandCut {
         const [from, rate] = began[channel]!;
         scalarPathToRef(from - top[channel]!, rate, 0, time, (setsOff + ends) / 2, short);
         return [channel, {
-          angle: angle + short[0], rate: (c - a) / (2 * NEARBY) + short[1], seconds: arc.pathSeconds, firm: true,
+          angle: angle + short[0], rate: (c - a) / (2 * NEARBY) + short[1], seconds: arc.tight, firm: true,
           acceleration: (c - 2 * angle + a) / (NEARBY * NEARBY) + short[2],
         }];
       }));

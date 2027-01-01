@@ -72,6 +72,7 @@
      "cutSeconds": 0.48,
      "recover": 0.3,
      "pathSeconds": 0.07,
+    "tight": 0.04,
      "pace": 1.5,
      "draw": 0.25,
      "posed": 0.25,
