@@ -110,23 +110,19 @@ export function drawBody(built: DrawnBody, scene: Scene, tint: Color3): BodyShap
   material.diffuseColor = tint;
   material.specularColor = new Color3(SHEEN, SHEEN, SHEEN);
   const meshes: Mesh[] = [];
-  /** `segment`'s regions as its rigid body has them now. */
-  const regionsOf = (segment: DrawnSegment): Mesh[] => segment.rigid.owners.flatMap((owner, k) => {
-    if (owner.kind !== "region") return [];
-    const region = shapeMesh(`${segment.node.name}.contact.${owner.region.name}`, segment.frame, segment.rigid.shapes[k]!, scene);
-    region.parent = segment.node;
-    region.material = material;
-    return [region];
-  });
-  const changing: { segment: DrawnSegment; mesh: Mesh; regions: Mesh[]; rigid: DrawnSegment["rigid"] }[] = [];
+  const changing: { segment: DrawnSegment; parts: { mesh: Mesh; k: number }[]; rigid: DrawnSegment["rigid"] }[] = [];
   for (const segment of built.segments.values()) {
     // Its own shape and regions as they are now, a hand's in its pose and a foot's with its toes; what it holds is `held`'s.
-    const mesh = shapeMesh(`${segment.node.name}.view`, segment.frame, segment.rigid.shapes[0]!, scene);
-    mesh.parent = segment.node;
-    mesh.material = material;
-    const regions = regionsOf(segment);
-    meshes.push(mesh, ...regions);
-    if (segment.configuration || segment.toes) changing.push({ segment, mesh, regions, rigid: segment.rigid });
+    const parts = segment.rigid.owners.flatMap((owner, k) => {
+      if (owner.kind !== "segment" && owner.kind !== "region") return [];
+      const name = owner.kind === "segment" ? "view" : `contact.${owner.region.name}`;
+      const mesh = shapeMesh(`${segment.node.name}.${name}`, segment.frame, segment.rigid.shapes[k]!, scene);
+      mesh.parent = segment.node;
+      mesh.material = material;
+      return [{ mesh, k }];
+    });
+    meshes.push(...parts.map(({ mesh }) => mesh));
+    if (segment.configuration || segment.toes) changing.push({ segment, parts, rigid: segment.rigid });
   }
   const held = drawHeld(built, `${built.spec.model}.view.held`, scene, (name, substance) => {
     const plain = new StandardMaterial(name, scene);
@@ -139,24 +135,19 @@ export function drawBody(built: DrawnBody, scene: Scene, tint: Color3): BodyShap
     for (const item of changing) {
       // Hands and toes can move while their tactical geometry is hidden. Read their current
       // shape when shown again, before that frame draws.
-      if (!item.mesh.isEnabled() && !item.regions.some(region => region.isEnabled())) continue;
-      const rigid = item.segment.rigid;
+      if (!item.parts.some(({ mesh }) => mesh.isEnabled())) continue;
+      const { rigid, frame } = item.segment;
       if (rigid === item.rigid) continue;
       item.rigid = rigid;
-      const replacement = shapeMesh(`${item.mesh.name}.geometry`, item.segment.frame, item.rigid.shapes[0]!, scene);
-      replacement.geometry!.applyToMesh(item.mesh);
-      item.mesh.position.copyFrom(replacement.position);
-      // Only a capsule is turned in its segment's coordinates; a box, sphere or hull is not.
-      item.mesh.rotationQuaternion = replacement.rotationQuaternion ? replacement.rotationQuaternion.clone() : Quaternion.Identity();
-      replacement.dispose(false, false);
-      // The regions drawn again, in `meshes` in place of the last, shown as the segment's own shape is.
-      for (const region of item.regions) {
-        meshes.splice(meshes.indexOf(region), 1);
-        region.dispose(false, false);
+      // Each mesh stays and takes the new shape, so that whoever hides or fades the body still has all of it.
+      for (const { mesh, k } of item.parts) {
+        const replacement = shapeMesh(`${mesh.name}.geometry`, frame, rigid.shapes[k]!, scene);
+        replacement.geometry!.applyToMesh(mesh);
+        mesh.position.copyFrom(replacement.position);
+        // Only a capsule is turned in its segment's coordinates; a box, sphere or hull is not.
+        mesh.rotationQuaternion = replacement.rotationQuaternion ? replacement.rotationQuaternion.clone() : Quaternion.Identity();
+        replacement.dispose(false, false);
       }
-      item.regions = regionsOf(item.segment);
-      for (const region of item.regions) region.setEnabled(item.mesh.isEnabled(false));
-      meshes.push(...item.regions);
     }
   });
   return {
