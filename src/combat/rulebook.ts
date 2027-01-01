@@ -123,7 +123,7 @@ const MECHANISM_PRICE: Readonly<Record<Priced, Quantity<number>>> = Object.freez
 const KNUCKLE_INJURY = sourced(3.0, "kN", "carpanen-2019", "abstract, the metacarpophalangeal joints' axial force at 50 % risk");
 
 const RULES: Omit<Rulebook, "mode"> = Object.freeze({
-  reads: "pushed",
+  reads: "traced",
   life: Object.freeze({
     vital: sourced(2, "1", "life", "a blow on a vital part takes twice its damage from life"),
     trunk: sourced(1, "1", "life", "a blow on the trunk takes its damage from life"),
