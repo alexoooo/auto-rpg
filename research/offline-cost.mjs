@@ -2,7 +2,7 @@
  * **What a game played with nobody watching costs**, as the hub plays its fights and its drills: every mind on the world's own thread,
  * as fast as it goes. It says where a step's time goes, and what each lane loses as others play beside it.
  *
- *   node research/offline-cost.mjs [--cases hands,sword,punch,low-swing,walk,kip-up] [--lanes 6] [--runs 3] [--seconds 20] [--trials 6] [--cores 555]
+ *   node research/offline-cost.mjs [--cases hands,sword,punch,low-swing,walk,kip-up] [--lanes 6] [--runs 3] [--seconds 20] [--trials 6] [--cores 555] [--within treeSearch,readiness]
  *
  * A case is a fight of two Warriors alike, `hands` or `sword` (the sword in the right hand), for `--seconds` of it or to its verdict; or
  * the empty-handed Warrior's drill of a skill by its name in the table, `--trials` of its training trials, evenly spread over them.
@@ -13,6 +13,9 @@
  *
  * `--cores` is the mask of hardware threads the process keeps to, in hex, so that a lane alone and the lanes together run on cores alike:
  * 555 is one thread of each of a laptop's six performance cores. Without it the system puts them where it likes.
+ *
+ * `--within` names functions to look inside: for each, the calls under it as a tree, each with its share of the whole case, and the lines
+ * whose own work takes most, whatever called them.
  *
  * Wall time on the machine it runs on: read it on a quiet one.
  */
@@ -76,7 +79,7 @@ async function timed(play) {
 }
 
 /** One playing under the profiler: the share of it in each part, and of each function with what it calls. */
-async function profiled(play) {
+async function profiled(play, within = []) {
   const session = new Session();
   session.connect();
   try {
@@ -85,7 +88,7 @@ async function profiled(play) {
     await session.post("Profiler.start");
     await play();
     const { profile } = await session.post("Profiler.stop");
-    return sharesOf(profile);
+    return { ...sharesOf(profile), inside: within.map((name) => insideOf(profile, name)) };
   } finally { session.disconnect(); }
 }
 
@@ -121,14 +124,57 @@ function sharesOf(profile) {
   return { parts: shares(Object.entries(parts)), functions: shares([...within]).filter(([name]) => /src\//.test(name)).slice(0, 45) };
 }
 
-/** A lane: it plays what it is asked, `{ name, runs, profile }`, and answers with what it read. */
+/** The least share of a case a call or a line is printed at, in `insideOf`. */
+const SHOWN = .004;
+
+/** What `profile` has under the function `name`, at its outermost call: its calls as lines of a tree, and the lines of code dearest in themselves. */
+function insideOf(profile, name) {
+  const byId = new Map(profile.nodes.map((node) => [node.id, node])), own = new Map(), children = (node) => (node.children ?? []).map((id) => byId.get(id));
+  let total = 0;
+  profile.samples.forEach((id, i) => {
+    own.set(id, (own.get(id) ?? 0) + profile.timeDeltas[i]);
+    total += profile.timeDeltas[i];
+  });
+  const labelOf = ({ functionName, url, lineNumber }) => `${functionName || "(anonymous)"} ${url.replace(/^.*\//, "")}:${lineNumber + 1}`, lines = new Map();
+  /** `nodes`, all of one function called from one place, merged. */
+  const merged = (nodes) => {
+    const made = { label: labelOf(nodes[0].callFrame), self: 0, all: 0, calls: [] }, by = new Map();
+    for (const node of nodes) {
+      const time = own.get(node.id) ?? 0, ticks = (node.positionTicks ?? []).reduce((sum, { ticks }) => sum + ticks, 0);
+      made.self += time;
+      for (const { line, ticks: some } of node.positionTicks ?? []) {
+        const at = `${node.callFrame.functionName || "(anonymous)"} ${node.callFrame.url.replace(/^.*\//, "")}:${line}`;
+        lines.set(at, (lines.get(at) ?? 0) + time * some / ticks);
+      }
+      for (const child of children(node)) by.set(labelOf(child.callFrame), [...by.get(labelOf(child.callFrame)) ?? [], child]);
+    }
+    made.calls = [...by.values()].map(merged).sort((a, b) => b.all - a.all);
+    made.all = made.self + made.calls.reduce((sum, { all }) => sum + all, 0);
+    return made;
+  };
+  const outermost = (node) => node.callFrame.functionName === name ? [node] : children(node).flatMap(outermost);
+  const found = outermost(byId.get(profile.nodes[0].id));
+  if (!found.length) return { name, tree: ["  never called"], lines: [] };
+  const percent = (time) => `${(100 * time / total).toFixed(1).padStart(5)}%`, tree = [];
+  const write = ({ label, self, all, calls }, depth) => {
+    if (all / total < SHOWN) return;
+    tree.push(`  ${percent(all)} ${percent(self)} ${"  ".repeat(depth)}${label}`);
+    for (const call of calls) write(call, depth + 1);
+  };
+  const byFunction = Map.groupBy(found, ({ callFrame }) => labelOf(callFrame));
+  for (const nodes of byFunction.values()) write(merged(nodes), 0);
+  const dear = [...lines].filter(([, time]) => time / total >= SHOWN).sort((a, b) => b[1] - a[1]).slice(0, 40);
+  return { name, tree, lines: dear.map(([at, time]) => `  ${percent(time)}  ${at}`) };
+}
+
+/** A lane: it plays what it is asked, `{ name, runs, profile, within }`, and answers with what it read. */
 async function lane() {
   const caseOf = await casesOf(workerData), made = new Map();
-  parentPort.on("message", async ({ name, runs, profile }) => {
+  parentPort.on("message", async ({ name, runs, profile, within }) => {
     if (!made.has(name)) made.set(name, caseOf(name));
     const play = made.get(name), playings = [];
     for (let k = 0; k < runs; k++) playings.push(await timed(play));
-    parentPort.postMessage({ playings, ...profile ? { shares: await profiled(play) } : {} });
+    parentPort.postMessage({ playings, ...profile ? { shares: await profiled(play, within) } : {} });
   });
   parentPort.postMessage("ready");
 }
@@ -145,6 +191,7 @@ async function read() {
   const { values } = parseArgs({ options: {
     cases: { type: "string", default: "hands,sword,punch,low-swing,walk,kip-up" }, lanes: { type: "string", default: "6" },
     runs: { type: "string", default: "3" }, seconds: { type: "string", default: "20" }, trials: { type: "string", default: "6" }, cores: { type: "string" },
+    within: { type: "string" },
   } });
   const lanes = Number(values.lanes), runs = Number(values.runs), names = values.cases.split(",");
   if (!(Number.isInteger(lanes) && lanes >= 1 && Number.isInteger(runs) && runs >= 1)) throw new Error("--lanes and --runs are whole numbers from 1");
@@ -170,13 +217,16 @@ async function read() {
   for (const name of names) {
     const [first] = workers, alone = (await ask(first, { name, runs })).playings;
     const beside = lanes > 1 ? (await together({ name, runs })).map(({ playings }) => least(playings.map(({ cpu }) => cpu))) : null;
-    const { shares } = await ask(first, { name, runs: 0, profile: true });
+    const { shares } = await ask(first, { name, runs: 0, profile: true, within: values.within?.split(",") });
     const step = least(alone.map(({ cpu }) => cpu));
     console.log(`\n${name}: ${alone[0].steps} steps; alone ${step.toFixed(3)} (${alone.map(({ cpu }) => cpu.toFixed(3)).join(", ")}; wall ${least(alone.map(({ wall }) => wall)).toFixed(3)})`
       + (beside ? `; ${lanes} at once ${mean(beside).toFixed(3)} (${(mean(beside) / step).toFixed(2)} times)` : ""));
     for (const [part, share] of shares.parts) console.log(`  ${(100 * share).toFixed(1).padStart(5)}%  ${(share * step).toFixed(3)} ms  ${part}`);
     console.log("  by function, with what it calls:");
     for (const [one, share] of shares.functions) console.log(`  ${(100 * share).toFixed(1).padStart(5)}%  ${one}`);
+    for (const { name: inside, tree, lines } of shares.inside) {
+      console.log([`  within ${inside}, each call with what it calls and by itself:`, ...tree, `  within ${inside}, by line:`, ...lines].join("\n"));
+    }
   }
   await Promise.all(workers.map((worker) => worker.terminate()));
 }
