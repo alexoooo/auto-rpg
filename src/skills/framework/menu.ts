@@ -67,6 +67,23 @@ export const covers = (offered: Region | null, asked: Region | null): boolean =>
 export const kitOffers = (kit: readonly KitEntry[], skill: string, limb: string, region: Region): boolean =>
   kit.some((entry) => entry.kind === skill && entry.limbs.includes(limb) && entry.regions.some((one) => covers(one, region)));
 
+/**
+ * **The choices a reader of the menu asks for**: of this skill, with this limb, at this foe, at a
+ * region that takes an order at this one (`covers`), each where it is given. A menu asked so is the
+ * whole menu with every other choice left out, and only what is asked for is read of the body.
+ */
+export interface MenuAsk {
+  readonly skill?: string;
+  readonly limb?: string;
+  readonly foe?: string;
+  readonly region?: Region;
+}
+
+/** Whether the choice of `skill` with `limb` at `foe`'s `region` is one `asked` asks for. */
+const asksFor = (asked: MenuAsk, skill: string, limb: string, foe: string | null, region: Region | null): boolean =>
+  (asked.skill === undefined || skill === asked.skill) && (asked.limb === undefined || limb === asked.limb)
+  && (asked.foe === undefined || foe === asked.foe) && (asked.region === undefined || covers(region, asked.region));
+
 /** The kit `actions` make with `executors`: each action with its executor's kind and variation, its limbs and its regions. */
 export function kitOf(
   executors: readonly Pick<ExecutorBinding, "name" | "kind" | "variation">[],
@@ -87,11 +104,11 @@ export function kitOf(
  * with that limb and target (once: of two actions by one skill, the first's), its readiness as
  * `readiness` reads it from `around`, and its spot as `spot` finds it (none held) on the side `going`,
  * the walk under way, goes to: a reader that wants a place to stay its choice holds it, and its walk
- * there keeps the side.
+ * there keeps the side. Given `asked`, only the choices it asks for (`MenuAsk`).
  */
 export function menuOf(kit: readonly KitEntry[], view: BodyView, around: ActionAround,
   readiness: (view: BodyView, action: string, effector: string, target: TargetRef, around: ActionAround) => Readiness, spot: SpotFinder,
-  going: MovementRequest | null): readonly MenuEntry[] {
+  going: MovementRequest | null, asked: MenuAsk = {}): readonly MenuEntry[] {
   const foes = view.senses.others.filter((other) => !other.out && other.side !== view.senses.side);
   const entries: MenuEntry[] = [];
   const listed = (skill: string, limb: string, foe: string | null, region: Region | null): boolean =>
@@ -99,13 +116,13 @@ export function menuOf(kit: readonly KitEntry[], view: BodyView, around: ActionA
       && JSON.stringify(entry.region) === JSON.stringify(region));
   for (const { action, kind: skill, limbs, regions } of kit) for (const limb of limbs) {
     if (regions.length === 0) {
-      if (!listed(skill, limb, null, null)) {
+      if (asksFor(asked, skill, limb, null, null) && !listed(skill, limb, null, null)) {
         entries.push({ skill, limb, foe: null, region: null, readiness: readiness(view, action, limb, SELF, around) });
       }
       continue;
     }
     for (const foe of foes) for (const region of regions) {
-      if (listed(skill, limb, foe.id, region)) continue;
+      if (!asksFor(asked, skill, limb, foe.id, region) || listed(skill, limb, foe.id, region)) continue;
       const ready = readiness(view, action, limb, { kind: "body", body: foe.id, region }, around);
       const place = ready.kind === "position" || ready.kind === "ready" && ready.window
         ? spot(view, ready.window!, around.heading, going)

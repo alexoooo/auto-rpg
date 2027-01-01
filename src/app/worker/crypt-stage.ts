@@ -256,7 +256,7 @@ export async function cryptStage(
       return !fighter || !reader ? [] : [{
         id,
         hud: reader.read(run.clock),
-        ...menu ? { menu: fighter.minded.report?.menu ?? null } : {},
+        ...menu ? { menu: fighter.minded.report?.menu() ?? null } : {},
         ...mind ? { inspected: inspectedOf(fighter) } : {},
       }];
     });

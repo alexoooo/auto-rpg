@@ -56,7 +56,7 @@ export class Asked {
     };
     this.actions = {
       get kit() { return actions.kit; },
-      menu: () => actions.menu(),
+      menu: (asked) => actions.menu(asked),
       readiness: (view, action, effector, target, around) => actions.readiness(view, action, effector, target, around, under()),
       needs: (action, effector) => actions.needs(action, effector),
       get around() { return actions.around; },

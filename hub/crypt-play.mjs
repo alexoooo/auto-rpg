@@ -223,7 +223,7 @@ export function kickWalks() {
     const by = at && spot ? Math.hypot(at.x - spot.x, at.z - spot.z) : 0;
     const kick = name.match(/foot\.\w+/)[0];
     if (!asked || time >= asked.at + SAID || by > MOVED)
-      asked = { at: time, said: report.menu?.find(e => e.skill === "low-kick" && e.limb === kick && e.foe === focus)?.readiness };
+      asked = { at: time, said: report.menu({ skill: "low-kick", limb: kick })?.find(e => e.foe === focus)?.readiness };
     const { said } = asked;
     const foe = view.senses.others.find(o => o.id === focus);
     // What a held spot is dropped for (`besideLying`): its age, how far the kick's target and the foe have gone since, else the feet.
@@ -415,7 +415,7 @@ export function observation(fighter, time, target) {
     at: seconds(time), down: fighter.body.down, focus: current?.focus, chosen: current?.phase,
     navigation: report.navigation?.status, actions: report.actions?.map(a => a.action),
     offers: current?.offers?.filter(o => o.kind === "walk" || o.kind === "strike").map(o => o.name),
-    strikes: report.menu?.filter(e => e.foe === (target ?? current?.focus)).map(e => [e.skill, e.limb, e.readiness.kind]),
+    strikes: report.menu()?.filter(e => e.foe === (target ?? current?.focus)).map(e => [e.skill, e.limb, e.readiness.kind]),
     refused: report.navigation?.status === "unreachable"
       ? refused(fighter.minded.state.mind.skills.navigation, fighter.body.commanded.view) : undefined,
     crowded: !fighter.body.down && current?.kind === "hold" ? crowded(fighter.body.commanded.view, target ?? current?.focus,

@@ -1,7 +1,7 @@
 import type { Clearance } from "./navigation.ts";
 import type { GaitLimits } from "./locomotion-part.ts";
 import type { GaitName } from "./skill.ts";
-import type { KitEntry, MenuEntry } from "./menu.ts";
+import type { KitEntry, MenuAsk, MenuEntry } from "./menu.ts";
 import type { BodyCommand, BodyView } from "../../control/body.ts";
 import type { WalkEnvelope } from "../../control/balance/walk-envelope.ts";
 import type { Intent } from "./intent.ts";
@@ -65,9 +65,10 @@ export interface SkillsActions {
   readonly kit: readonly KitEntry[];
   /**
    * Its choices as the last step left the body (`menuOf`), from balance with no walk; reading it
-   * changes nothing of the skills: its aims keep nothing they find (`keepingNothing`).
+   * changes nothing of the skills: its aims keep nothing they find (`keepingNothing`). Given
+   * `asked`, only the choices it asks for.
    */
-  menu(): readonly MenuEntry[];
+  menu(asked?: MenuAsk): readonly MenuEntry[];
   /**
    * Whether `action` can begin with `effector` on `target`, the skills beside it as `around` says and the actions of `beside` under
    * way (those that are, unless given); like the menu, asking changes nothing of the skills.

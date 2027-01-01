@@ -23,15 +23,13 @@ export const sensedAs = (duel: Duel, side: Side): SensedBody => ({
 /** `side`'s body as a script reads it. */
 function bodyOf(duel: Duel, side: Side): ScriptBody {
   const { report } = duel.duelists[side].minded;
-  // The menu is built at its first read and kept for the step's other readers.
-  let menu: ScriptBody["menu"] | undefined;
   return {
     at: standsAt(duel, side),
     heading: report?.heading ?? null,
     kit: report?.kit ?? null,
     get actions() { return report?.actions ?? null; },
     get ended() { return report?.ended ?? null; },
-    get menu() { return menu === undefined ? menu = report?.menu ?? null : menu; },
+    menu: (asked) => report?.menu(asked) ?? null,
   };
 }
 
