@@ -89,7 +89,7 @@ export interface SwingAim {
   readonly round: number;
 }
 
-/** A swing chosen, and what it would do (`worth`), J: none at 0. */
+/** A swing chosen, and what it would do (`worth`), none at 0. */
 export interface SwingChoice {
   readonly aim: SwingAim;
   readonly worth: number;

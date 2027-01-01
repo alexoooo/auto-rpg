@@ -1,5 +1,7 @@
 import { segmentMass } from "../../../combat/blow-life.ts";
 import { impactEnergy } from "../../../combat/impact.ts";
+import { lifeFactor } from "../../../combat/pool.ts";
+import type { Rulebook } from "../../../combat/rulebook.ts";
 import type { BodySense } from "../../../core/bodies/senses.ts";
 import { CONTACT_FRICTION } from "../../../core/constants.ts";
 import { acos, atan2, cos, hypot, sin } from "../../../core/math/real.ts";
@@ -27,16 +29,16 @@ const LATE = .035;
 /** How far off its plan the edge may be turned as it meets something, rad. */
 const OFF = .35;
 
-/** How much nearer or further than it was seen a foe may be as the blade comes, m: more than the blade's point is long. */
-const STRAY = .04;
+/** How much nearer or further than it was seen a foe may be as the blade comes, m: what a walk slowing or a push makes of it. */
+const STRAY = .1;
 
 /** How far off its place a body may stand, m, and off the way it faces there, rad. */
 const NEAR = .06;
 const FACING = .3;
 
-/** What a swing would do: how good it is, and what it cuts, where its edge puts most energy in. */
+/** What a swing would do: how good it is, and what it cuts, where its edge does most. */
 interface Work {
-  /** The energy its edge puts in, J. */
+  /** The energy its edge puts in, J, each part's as many times over as a blow there costs its body life (`lifeFactor`). */
   readonly worth: number;
   readonly hit: Crossing | null;
 }
@@ -73,15 +75,15 @@ function goesOn({ going: [x, y, z], normal, closing }: Crossing, mass: number, s
 }
 
 /**
- * **What a swing does to all it goes through**, by the energy its edge puts into it, whatever part that is: each part it crosses
- * takes its blow's (`impactEnergy`), and leaves the blade as much slower as the two masses say, whether the edge met it or
- * something blunt did (`goesOn`). Behind each point of the blade is the mass `behind` it, kg: little at its end, so most of what a
- * swing does it does to what it meets first. It is best where its edge does the most: it stands there, and from where it stands it is
- * thrown as is best, in the plane of any of `swings`, as far out, tipped as far up and as far to the side as is best. What part of the
- * foe that is, it never asks.
+ * **What a swing does to all it goes through**, by the life its edge takes: each part it crosses takes its blow's energy
+ * (`impactEnergy`), which costs the body what `rules` say of a blow there (`lifeFactor`), and leaves the blade as much slower as the
+ * two masses say, whether the edge met it or something blunt did (`goesOn`). Behind each point of the blade is the mass `behind` it,
+ * kg: little at its end, so most of what a swing does it does to what it meets first. It is best where its edge does the most: it
+ * stands there, and from where it stands it is thrown as is best, in the plane of any of `swings`, as far out, tipped as far up and as
+ * far to the side as is best. What part of the foe that is, it never asks.
  */
 export function arcForecast(
-  swings: readonly PlaneSwing[], own: SwingAim,
+  rules: Rulebook, swings: readonly PlaneSwing[], own: SwingAim,
   { outs, tilts, rounds, turns, behind }: {
     readonly outs: readonly number[]; readonly tilts: readonly number[]; readonly rounds: readonly number[];
     readonly turns: readonly [least: number, most: number]; readonly behind: readonly number[];
@@ -112,25 +114,27 @@ export function arcForecast(
     const face = from.face + aim.round;
     const there = { ...from, x: from.x + aim.out * sin(face), z: from.z + aim.out * cos(face), face };
     let kept = 1;
-    let energy = 0;
+    let worth = 0;
     let most = 0;
     let hit: Crossing | null = null;
     for (const met of crossings(foe, goes(there, since, runs).filter(({ time }) => time >= since))) {
       const struck = segmentMass(foe.spec, met.segment);
       const mass = behind[met.point]!;
       const off = region.includes(met.segment) ? offSquare(met, runs, there) : null;
-      const put = off === null ? 0 : likely(off) * impactEnergy(mass, struck, met.closing * kept);
-      energy += put;
+      const cost = lifeFactor(rules, foe.spec, met.segment);
+      const put = off === null ? 0 : likely(off) * impactEnergy(mass, struck, met.closing * kept) * cost;
+      worth += put;
       if (put > most) [most, hit] = [put, met];
       kept *= goesOn(met, mass, struck);
     }
-    return { worth: energy, hit };
+    return { worth, hit };
   };
-  /** What it does however the foe comes, as much nearer as further: the less of the two. */
-  const surely = (foe: BodySense, region: readonly string[], from: Footing, since: number, after: number, aim: SwingAim): Work => {
+  /** What it does on the whole, the foe as likely to come nearer than foreseen as further: halfway between the two. */
+  const onTheWhole = (foe: BodySense, region: readonly string[], from: Footing, since: number, after: number, aim: SwingAim): Work => {
     const [near, far] = [STRAY, -STRAY].map((off) => workOn(foe, region,
       { ...from, x: from.x + off * sin(from.face), z: from.z + off * cos(from.face) }, since, after, aim)) as [Work, Work];
-    return near.worth < far.worth ? near : far;
+    const most = near.worth > far.worth ? near : far;
+    return { hit: most.hit, worth: (near.worth + far.worth) / 2 };
   };
   /** The best of its swings by `works`, from `start` on: one of its ways at a time, and its depth again once another way has it cut. */
   const best = (works: (aim: SwingAim) => Work, was: SwingAim, toward: number, swung: boolean): Work & { readonly aim: SwingAim } => {
@@ -169,14 +173,21 @@ export function arcForecast(
   /** When the wind to the plane of `slant` is done from where the body of `view` has it. */
   const woundAt = (view: CutAsk["view"], since: number, slant: number): number => since + inPlane(slant).swing.winds(view.angles);
 
-  /** The best place to stand along the line to the middle of `foe`, the furthest first, facing so that the blade is over it halfway. */
+  /**
+   * The best place to stand along the line to the middle of `foe`, the furthest first, facing so that the blade is over it halfway. He
+   * leans there as he does now: a place is better for where it is, not for how still he would stand there.
+   */
   const bestStand = (view: CutAsk["view"], foe: BodySense, region: readonly string[], since: number, at: SwingAim) => {
     const { root: { position: { y } }, legs: { centre } } = view;
+    const { up } = standing(view, foe);
     const line = atan2(foe.centre.x - centre.x, foe.centre.z - centre.z);
+    const placed = (off: number): Footing =>
+      ({ x: foe.centre.x - off * sin(line), y, z: foe.centre.z - off * cos(line), face: line - aside, going: [0, 0], up });
+    const thrown = (off: number, aim: SwingAim): Work =>
+      workOn(foe, region, placed(off), since, woundAt(view, since, aim.slant), aim);
     const standAs = (aim: SwingAim) => ready(Array.from({ length: STANDS }, (_, i) => {
       const off = furthest - (furthest - nearest) * i / (STANDS - 1);
-      const from: Footing = { x: foe.centre.x - off * sin(line), y, z: foe.centre.z - off * cos(line), face: line - aside, going: [0, 0] };
-      return { off, aim, ...workOn(foe, region, from, since, woundAt(view, since, aim.slant), aim) };
+      return { off, aim, ...thrown(off, aim) };
     })).reduce((a, b) => b.worth > a.worth ? b : a);
     let stand = standAs({ ...at, out: 0, round: 0 });
     // A foe its own swing goes over, one lying or getting up, another may not.
@@ -184,7 +195,8 @@ export function arcForecast(
       const one = standAs({ ...own, tilt });
       if (one.worth > stand.worth) stand = one;
     }
-    return stand;
+    const whole = (aim: SwingAim): Work => onTheWhole(foe, region, placed(stand.off), since, woundAt(view, since, aim.slant), aim);
+    return { off: stand.off, ...best(whole, stand.aim, 0, false) };
   };
 
   return {
@@ -196,11 +208,9 @@ export function arcForecast(
       const [region, from] = [regionSegments(foe.spec, target.region), standing(view, foe)];
       const stand = bestStand(view, foe, region, since, start);
       const going = halting(from, view, foe, stand.off);
-      const { aim, worth } = best((one) => surely(foe, region, going, since,
+      const { aim, worth } = best((one) => onTheWhole(foe, region, going, since,
         swung === null ? woundAt(view, since, one.slant) : since - swung, one), start, towardFoe(from, foe), swung !== null);
-      // Until it is thrown, one that would do little beside what he could do from his best place is as good as none: he waits for better.
-      const thrown = swung !== null || worth >= THROWN * stand.worth;
-      return { aim, worth: thrown ? worth : 0 };
+      return { aim, worth };
     },
     readiness({ view, target }) {
       const foe = sensedActionTarget(view, target);
@@ -211,7 +221,7 @@ export function arcForecast(
       const since = Math.max(0, view.time - (foe.time ?? view.time));
       const stand = bestStand(view, foe, region, since, own);
       const standingHere = halting(standing(view, foe), view, foe, stand.off);
-      const here = best((aim) => surely(foe, region, standingHere, since, woundAt(view, since, aim.slant), aim), own,
+      const here = best((aim) => onTheWhole(foe, region, standingHere, since, woundAt(view, since, aim.slant), aim), own,
         towardFoe(standingHere, foe), false);
       if (stand.worth === 0 && here.worth === 0) return { kind: "beyond", reason: "its path cuts nothing there" };
       const thrown = here.worth > 0 && here.worth >= THROWN * stand.worth;
