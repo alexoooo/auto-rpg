@@ -243,11 +243,11 @@ export function dressBody(built: DrawnBody, { skin, container, scene, clothing, 
   const meshes = nodes.filter((node): node is Mesh => node instanceof Mesh && node.getTotalVertices() > 0);
   // Each bone's segment, by the bone's node: a finger's is its hand's; a bone no row carries stays with the body.
   const carriers = new Map(rows.map((row) => [row.node, row.finger ? `hand.${row.finger.hand}` : row.segment!.spec.name]));
-  const parting = meshes.filter((mesh) => mesh.skeleton).map((mesh) => ({ mesh, part: skinApart(mesh, built,
-    mesh.skeleton!.bones.reduce<(string | null)[]>((by, bone) => {
-      by[bone.getIndex()] = carriers.get(bone.getTransformNode() as TransformNode) ?? null;
-      return by;
-    }, [])) }));
+  const skinned = meshes.filter((mesh) => mesh.skeleton);
+  const parted = skinApart(skinned, built, skinned[0]!.skeleton!.bones.reduce<(string | null)[]>((by, bone) => {
+    by[bone.getIndex()] = carriers.get(bone.getTransformNode() as TransformNode) ?? null;
+    return by;
+  }, []));
   for (const mesh of meshes) {
     dye(mesh, tintOf(clothing, nameOf(mesh).split("__")[0]!));
     mesh.isPickable = false;
@@ -261,7 +261,7 @@ export function dressBody(built: DrawnBody, { skin, container, scene, clothing, 
   const curled = new Quaternion();
   const update = () => {
     if (!meshes.some(mesh => mesh.isEnabled() && mesh.isVisible)) return;
-    for (const { mesh, part } of parting) if (mesh.isEnabled()) part();
+    parted.update();
     achieved.clear();
     const shut = { left: holding.left ? 1 : closure("left"), right: holding.right ? 1 : closure("right") };
     for (const row of rows) {
@@ -286,13 +286,15 @@ export function dressBody(built: DrawnBody, { skin, container, scene, clothing, 
   };
   update();
   const observer = scene.onBeforeRenderObservable.add(update);
+  const drawn = [...meshes, parted.flesh];
   return {
-    meshes,
+    meshes: drawn,
     setEnabled(enabled) {
-      for (const mesh of meshes) mesh.setEnabled(enabled);
+      for (const mesh of drawn) mesh.setEnabled(enabled);
     },
     dispose() {
       scene.onBeforeRenderObservable.remove(observer);
+      parted.flesh.dispose();
       instance.dispose();
     },
   };

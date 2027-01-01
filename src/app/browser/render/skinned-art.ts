@@ -163,12 +163,12 @@ export function dressSkinnedArt(built: DrawnBody, art: SkinnedArt, scene: Scene)
   });
   mesh.skeleton = skeleton;
   mesh.numBoneInfluencers = 4;
-  const part = skinApart(mesh, built, art.bones);
+  const parted = skinApart([mesh], built, art.bones);
 
   const segmentPose = new Matrix();
   const update = () => {
     if (!mesh.isEnabled() || !mesh.isVisible) return;
-    part();
+    parted.update();
     for (const { bone, segment, onSegment } of rows) {
       const node = segment.node;
       Matrix.ComposeToRef(Vector3.OneReadOnly, node.rotationQuaternion!, node.position, segmentPose);
@@ -179,11 +179,12 @@ export function dressSkinnedArt(built: DrawnBody, art: SkinnedArt, scene: Scene)
   update();
   const observer = scene.onBeforeRenderObservable.add(update);
   return {
-    meshes: [mesh],
-    setEnabled(enabled) { mesh.setEnabled(enabled); },
+    meshes: [mesh, parted.flesh],
+    setEnabled(enabled) { for (const drawn of [mesh, parted.flesh]) drawn.setEnabled(enabled); },
     dispose() {
       scene.onBeforeRenderObservable.remove(observer);
       mesh.dispose(false, false);
+      parted.flesh.dispose();
       skeleton.dispose();
       for (const map of [surface.albedoTexture, surface.bumpTexture, surface.metallicTexture]) map?.dispose();
       surface.dispose();
