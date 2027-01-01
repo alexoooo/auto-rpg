@@ -140,7 +140,8 @@ There is no such environment now: [the last](../approaches/minds.md#choosing-wit
 each of `settings` (`{ name, variation?, tuning? }`, the variation as `skill/variation`) from the same starts of `seed`, half standing and half walking in, and sets each against
 the first, start by start. He throws only where the strike says it is ready, so starts are drawn until each has `throws` that the first threw from too. `foe` is `struck`, a Warrior standing, or `none`: he is seen and nothing meets him, so
 only the motion is read. The log, under `.tmp/throws/`, says how far the hips and the chest turn, how high the hand winds, how fast
-and how square the edge goes, who fell, and what the blade met and took. Beside it are each throw's figures (`.json`) and strips of
+and how square the edge goes, who fell, and what the blade met and took, and of its hard touches
+how many its edge faced squarely and how many of those were read as a cut. Beside it are each throw's figures (`.json`) and strips of
 the first standing and the first walking throw, from the side and from ahead. A motion being worked out, a variation
 that has not landed or a `tuning` over one that has, is thrown only with its skill task open and its look judged, yes or no.
 
