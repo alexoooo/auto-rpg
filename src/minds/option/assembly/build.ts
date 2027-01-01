@@ -50,7 +50,7 @@ export function buildOptionMind(host: BodyHost, plan: OptionMindPlan): MindSurfa
       // Its skills on that body: its ways up off the ground, its aims, then those its parts make.
       const ground = groundSkills(body, clock, motorAndGuardOf(parts, spec, config.tuning?.parts), named.techniques);
       const aims = configuredAims(parts, spec, skillParts.actions, host.rules);
-      const skills = makeSkills(body, clock, parts, skillParts, aims, ground);
+      const skills = makeSkills(body, clock, parts, skillParts, aims, host.rules, ground);
 
       // Its Options, its reader and its chooser, each made with what the plan predicts by.
       const walk = walker(spec, predictors.walkStart, predictors.walkArrivalTime, predictors.round);

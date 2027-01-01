@@ -6,7 +6,7 @@ import type { Pose } from "../../core/bodies/spec/pose.ts";
 import type { ActionConfig } from "../config.ts";
 import type { KeysOf, Part, PartConfig } from "../../parts/parts.ts";
 import type { Aimed } from "./action-aim.ts";
-import type { Mechanism } from "../../combat/rulebook.ts";
+import type { Mechanism, Rulebook } from "../../combat/rulebook.ts";
 
 /** **What an executor's maker is handed** beside its config and its actions. */
 export interface ExecutorMaking {
@@ -16,6 +16,8 @@ export interface ExecutorMaking {
   readonly guard: Pose;
   /** Where an action's effector aims at its target this step, by the action's aim (`AimPart`); null where it has none. */
   readonly aim: ActionAimer;
+  /** What its fight prices a blow by. */
+  readonly rules: Rulebook;
 }
 
 /** Where `effector` aims at `target` for `action` this step (`Aimed`), or null. */

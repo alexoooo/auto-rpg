@@ -120,9 +120,9 @@ const SWORD_PART = carriedStrikePart({
   settings: CUT_SETTINGS,
   fits: [],
   executor(making) {
-    const { spec } = making.body.built;
+    const { rules, body: { built: { spec } } } = making;
     return cutExecutor(making, "sword slash", (hand, settings) =>
-      ofArc(settings) ? arcCut(spec, hand, settings as Arc) : poseCut(spec, hand, settings));
+      ofArc(settings) ? arcCut(spec, hand, settings as Arc, rules) : poseCut(spec, hand, settings));
   },
 });
 

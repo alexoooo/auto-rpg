@@ -7,6 +7,7 @@ import type { Ended } from "../framework/action.ts";
 import type { ActionBinding, ExecutorBinding } from "../framework/action-instances.ts";
 import type { Clock } from "../../core/world/clock.ts";
 import type { SkillParts } from "../config.ts";
+import type { Rulebook } from "../../combat/rulebook.ts";
 import { configuredExecutors } from "./action-config.ts";
 import type { PartLookup } from "../../parts/lookup.ts";
 import type { PartConfig } from "../../parts/parts.ts";
@@ -35,7 +36,7 @@ const NO_MORE: MoreSkills = Object.freeze({ executors: Object.freeze([]), action
 
 /**
  * The skills `config` names, each part the one `parts` finds, a mind's own included, and `more`
- * beside them; action aims are `aims` (the body's one, `configuredAims`) and read these skills'
+ * beside them, in a fight played by `rules`; action aims are `aims` (the body's one, `configuredAims`) and read these skills'
  * ledger of actions ended.
  */
 export function makeSkills(
@@ -44,6 +45,7 @@ export function makeSkills(
   parts: PartLookup,
   config: SkillParts,
   aims: Aims,
+  rules: Rulebook,
   more: MoreSkills = NO_MORE,
 ): Skills {
   const guard = guardRepertoire(parts, made.built, config.guards);
@@ -62,7 +64,7 @@ export function makeSkills(
     spot: windowSpotFinder(clearance),
     aims,
     executors: [
-      ...configuredExecutors(parts, made, clock, guard.posture, config.executors, config.actions, ledger, aims),
+      ...configuredExecutors(parts, made, clock, guard.posture, config.executors, config.actions, ledger, aims, rules),
       ...more.executors,
     ],
     actions: [...config.actions, ...more.actions],

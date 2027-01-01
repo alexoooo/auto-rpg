@@ -3,6 +3,7 @@ import type { FreedomPath } from "../../../control/motor.ts";
 import { scalarPathToRef } from "../../../control/point-path.ts";
 import { pairedSegment, type Side } from "../../../core/bodies/bilateral.ts";
 import { strikingMass } from "../../../combat/blow-life.ts";
+import type { Rulebook } from "../../../combat/rulebook.ts";
 import { carriedFrame, rigidOf, rigidPoints } from "../../../core/bodies/build/rigid.ts";
 import { channelName } from "../../../core/bodies/muscle/driver.ts";
 import { bodyPoint, carriedAt, frameOf, localDirection, segmentOf, type BodySpec } from "../../../core/bodies/spec/body.ts";
@@ -157,9 +158,9 @@ const NEARBY = 1 / 240;
  * **`arc` as the arm of `hand` goes through it.** The trunk's angles are the settings' own. The arm's are solved for where the hand
  * and the blade are to be (`solveReach`) in the frame of the hips, which carry the arc with them. Each solve is drawn toward the
  * arc's angles as worked out once from its start, so it keeps to one way of bending the arm. The edge that
- * leads is the one the arm can lead with.
+ * leads is the one the arm can lead with. It picks its swing by what `rules` say a blow costs.
  */
-export function arcCut(spec: BodySpec, hand: Side, arc: Arc): HandCut {
+export function arcCut(spec: BodySpec, hand: Side, arc: Arc, rules: Rulebook): HandCut {
   const segment = pairedSegment("hand", hand);
   const chain = specChainTo(spec, segment);
   const channels = chain.map((joint) => joint.dofs.map((_, k) => channelName(joint, k)));
@@ -306,7 +307,7 @@ export function arcCut(spec: BodySpec, hand: Side, arc: Arc): HandCut {
       winds: (angles: Readonly<Record<string, number>>) => windTime(top, arc.windSeconds, angles, arc.posed),
     } };
   });
-  const { readiness, choose } = arcForecast(swings, own, { ...arc, behind });
+  const { readiness, choose } = arcForecast(rules, swings, own, { ...arc, behind });
   return {
     readiness,
     picks: {

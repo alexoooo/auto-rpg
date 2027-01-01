@@ -34,7 +34,7 @@ export function configuredAims(parts: PartLookup, spec: BodySpec, actions: reado
 /**
  * **The executors `executors` made on `body`**, each carrying out its actions of `actions`, each
  * action aimed by its own aim, `aims`' (the body's one, `configuredAims`), reading the body's
- * `ledger`.
+ * `ledger`, in a fight played by `rules`.
  */
 export function configuredExecutors(
   parts: PartLookup,
@@ -45,11 +45,13 @@ export function configuredExecutors(
   actions: readonly ActionConfig[],
   ledger: () => readonly Ended[],
   aims: Aims,
+  rules: Rulebook,
 ): readonly ExecutorBinding[] {
   const making = {
     body,
     clock,
     guard,
+    rules,
     aim: (view: BodyView, target: TargetRef, action: string, effector: string, strikable?: Strikable) =>
       aims.of.get(action)?.(view, target, effector, ledger(), strikable) ?? null,
   };

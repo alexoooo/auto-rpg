@@ -5,7 +5,7 @@
  * (`StrikeSettings`) and its executor; what a strike is, its type of item, what it meets the target with,
  * the bodies and items with a record and its data. Its part is a strike's (`strikeSkill`).
  */
-import type { Mechanism } from "../../../combat/rulebook.ts";
+import type { Mechanism, Rulebook } from "../../../combat/rulebook.ts";
 import { carriedIn } from "../../../core/bodies/items/carried.ts";
 import { pairedSegment, SIDES, type Side } from "../../../core/bodies/bilateral.ts";
 import { placeOf, type Place } from "../../../core/bodies/front.ts";
@@ -58,6 +58,7 @@ const recordsOf = <S>(key: RecordsKey<S>): CarriedStrikeRecords<S> => dataOf(key
 export interface CarriedStrikeMaking<S> {
   readonly body: Body;
   readonly guard: Pose;
+  readonly rules: Rulebook;
   readonly actions: readonly string[];
   readonly resolve: TargetResolver;
   readonly hands: Hands<CarriedHand<S>>;
@@ -123,7 +124,7 @@ export function carriedStrikePart<K extends string, S>(strike: CarriedStrike<K, 
     const holdingIt = `${spec.model} with a ${carriedAt(spec, pairedSegment("hand", hand))!.item.name}`;
     return one.tuned[spec.model]![carriedIn(spec, hand) ?? ""] ? `${holdingIt} in the ${placeOf(spec, hand)} hand` : holdingIt;
   };
-  const making = (one: CarriedVariation<S>): StrikeMaker<K, S> => ({ body, guard, aim }, config, actions) => {
+  const making = (one: CarriedVariation<S>): StrikeMaker<K, S> => ({ body, guard, rules, aim }, config, actions) => {
     const spec = body.built.spec;
     const records = recordsOf<S>(one.data)[spec.model];
     const hands: Partial<Record<Side, CarriedHand<S>>> = {};
@@ -134,7 +135,7 @@ export function carriedStrikePart<K extends string, S>(strike: CarriedStrike<K, 
       hands[hand] = { settings: handed(tunedSettings(record, config), hand, settings.mirrored), face: faceIn(spec, hand)!,
         ...(network ? { policy: recoveryNetwork(network) } : {}) };
     }
-    return strike.executor({ body, guard, actions: actions.map((action) => action.name), resolve: aimedPoint(aim), hands,
+    return strike.executor({ body, guard, rules, actions: actions.map((action) => action.name), resolve: aimedPoint(aim), hands,
       ...(one.layout ? { layout: one.layout } : {}) });
   };
   const variations = Object.values(strike.variations);
