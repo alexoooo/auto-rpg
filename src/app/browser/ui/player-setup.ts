@@ -494,15 +494,14 @@ export class PlayerSetup {
     const config: PackageConfig = { kind: PACKAGE, file, settings: {} };
     this.loading = file;
     this.offer();
-    try { await loadPackages(config); } catch (error) {
-      this.warn(error instanceof Error ? error.message : String(error));
-      return;
-    }
-    // Another may have been picked while it loaded.
-    if (this.loading !== file) return;
-    this.loading = null;
-    this.control = PACKAGE;
-    this.showSettings(config);
+    try {
+      await loadPackages(config);
+      // Another may have been picked while it loaded.
+      if (this.loading !== file) return;
+      this.loading = null;
+      this.control = PACKAGE;
+      this.showSettings(config);
+    } catch (error) { this.warn(error instanceof Error ? error.message : String(error)); }
   }
 
   /** A file is chosen: the AI in it is added, and picked. */

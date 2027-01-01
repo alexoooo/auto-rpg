@@ -115,10 +115,13 @@ const fighterShown = (fighter) => names[fighter] === undefined ? fighter
   : el("details", {}, el("summary", { textContent: fighter }), names[fighter]);
 const timeText = (at) => new Date(at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
+/** What `c` is said to hold of the game's skills: nothing, where its AI is from a file, which does not show its own. */
+const skillsText = (c) => c.mind.kind === "package" ? "" : `${c.skills.length} skills`;
+
 /** A configuration in one line, its skills counted: body, the physique and attributes set, loadout, mind (a preset's id, or the kind of a mind of its own). */
 const configurationText = (c) => {
   const set = (values) => Object.entries(values).map(([key, value]) => `${key} ${value}`);
-  return [c.body, ...set(c.physique), ...set(c.attributes), c.loadout.join(", "), `${c.skills.length} skills`, typeof c.mind === "string" ? c.mind : `its own ${c.mind.kind} mind`].join(" · ");
+  return [c.body, ...set(c.physique), ...set(c.attributes), c.loadout.join(", "), ...skillsText(c) ? [skillsText(c)] : [], typeof c.mind === "string" ? c.mind : `its own ${c.mind.kind} mind`].join(" · ");
 };
 
 /** Which machine a skill task is on: this hub's, or another's, whose state here is as of the last pull and which this hub never acts on. */
@@ -577,7 +580,7 @@ const fighters = (results, elo, below, near) => {
   if (rows.length === 0) return el("div", {}, note("No fighter is that near the frontier."), folded);
   const shown = table(["Latest", "Fighter", "Skills", "Rating", "Below the frontier", "Rounds", "Won · drawn · lost"], rows.map((r) => {
     const c = r.data.configuration, f = r.data.fighter;
-    return [timeText(r.at), fighterShown(f), el("details", {}, el("summary", { textContent: `${c.skills.length} skills` }), c.skills.join(", ")),
+    return [timeText(r.at), fighterShown(f), skillsText(c) ? el("details", {}, el("summary", { textContent: skillsText(c) }), c.skills.join(", ")) : "",
       elo.has(f) ? String(elo.get(f)) : "", below[f] === undefined ? "compute not read" : below[f] === 0 ? "on it" : String(below[f]),
       String(rounds.get(f) ?? 0), totals.has(f) ? boutsOf(f, totals.get(f)) : ""];
   }));

@@ -31,7 +31,7 @@ import { characterNamed, isBodyModel, modelCharacter } from "../src/core/bodies/
 import { randomStream, seedOf } from "../src/core/math/random.ts";
 import { bodyHolding, boutRefusal, mindOf, namedMind } from "../src/app/hub/facts.ts";
 import { computeOf, developing, fittedPool, frontierOf, groundsOf, ofEra, PANEL_SIZE, panelOf, passive, pool, ratingsOf, unlanded } from "../src/app/hub/ratings.ts";
-import { inFocus } from "./focus.mjs";
+import { drawable } from "./focus.mjs";
 import { partsOf, partValuesOf } from "../src/app/hub/parts.ts";
 import { CHOOSERS } from "../src/app/registration/option-choosers.ts";
 import { FEW_TERMS_PART } from "../src/minds/option/choosers/objectives.ts";
@@ -284,7 +284,7 @@ export function frontierSearch({ file, facts, plays, now = () => new Date().toIS
   const save = () => { mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, JSON.stringify(state, null, 1)); };
   /** The fighters it proposes from: the frontier's of its body and loadout; asked `from` one, that one and those it found on the frontier. */
   function bases(all) {
-    const front = frontierOf(all).filter((e) => sameHolding(e.configuration, state)), { from = null } = state;
+    const front = frontierOf(all).filter((e) => sameHolding(e.configuration, state) && drawable(e.configuration)), { from = null } = state;
     const found = new Set(state.tried.filter((one) => one.joined).map((one) => one.fighter));
     const held = from === null ? front : [{ fighter: from, configuration: pool(all).fighters.get(from) }, ...front.filter((e) => e.fighter !== from && found.has(e.fighter))];
     return held.sort((a, b) => a.fighter.localeCompare(b.fighter));
@@ -295,7 +295,7 @@ export function frontierSearch({ file, facts, plays, now = () => new Date().toIS
   function next() {
     const all = facts(), front = bases(all);
     // Played again once the era holds a whole panel it has not met: before that, a second play is a no-op, and it is proposed from.
-    const again = front.find((e) => !state.confirmed.includes(e.fighter) && freshPanel(all, e.fighter, state.seed + 1 >>> 0, inFocus).length >= PANEL_SIZE);
+    const again = front.find((e) => !state.confirmed.includes(e.fighter) && freshPanel(all, e.fighter, state.seed + 1 >>> 0, drawable).length >= PANEL_SIZE);
     if (again) return { kind: "again", fighter: again.fighter, configuration: again.configuration, change: "played again against a fresh panel" };
     if (played() >= state.proposals) return { end: `its budget: ${state.proposals} proposals played` };
     const entries = ofEra(all).filter((e) => e.type === "tried");
@@ -327,7 +327,7 @@ export function frontierSearch({ file, facts, plays, now = () => new Date().toIS
 
   /** Play `step` through the ratings workflow and log what it read: its rating, compute and place on the frontier. */
   async function play(step) {
-    const began = Date.now(), opponents = step.kind === "again" ? freshPanel(facts(), step.fighter, state.seed + 1 >>> 0, inFocus) : null;
+    const began = Date.now(), opponents = step.kind === "again" ? freshPanel(facts(), step.fighter, state.seed + 1 >>> 0, drawable) : null;
     const entry = { at: now(), kind: step.kind, fighter: step.fighter, from: step.from ?? null, change: step.change };
     if (opponents && !opponents.length) {
       state.tried.push({ ...entry, read: "nothing played: it has met every fighter of the era" });

@@ -251,7 +251,7 @@ import { Trainings } from "./trainings.mjs";
 import { fixWorkflow, standing } from "./fix.mjs";
 import { scheduler } from "./schedule.mjs";
 import { freshPanel, frontierSearch, SEARCH_FILE } from "./search.mjs";
-import { inFocus, outside } from "./focus.mjs";
+import { drawable, inFocus, outside } from "./focus.mjs";
 
 const PORT = Number(process.env.AUTO_RPG_HUB_PORT ?? 5190);
 if (!Number.isInteger(PORT) || PORT <= 0) throw new Error(`AUTO_RPG_HUB_PORT is a port, not ${process.env.AUTO_RPG_HUB_PORT}`);
@@ -416,8 +416,8 @@ async function measureBaselines() {
  * era; each with its configuration.
  */
 function opponentsOf(configuration) {
-  const id = fighterId(configuration), { fighters } = pool(facts()), front = frontierOf(facts(), () => "").filter((e) => inFocus(e.configuration));
-  const panel = front.length ? panelOf(front, id, PANEL_SIZE, 0, guessedRating(facts(), id, configuration), groundsOf(facts())) : [...pool(ofEra(facts())).fighters].filter(([f, c]) => f !== id && inFocus(c)).map(([f]) => f);
+  const id = fighterId(configuration), { fighters } = pool(facts()), front = frontierOf(facts(), () => "").filter((e) => drawable(e.configuration));
+  const panel = front.length ? panelOf(front, id, PANEL_SIZE, 0, guessedRating(facts(), id, configuration), groundsOf(facts())) : [...pool(ofEra(facts())).fighters].filter(([f, c]) => f !== id && drawable(c)).map(([f]) => f);
   return panel.map((o) => ({ id: o, configuration: fighters.get(o) }));
 }
 
@@ -462,7 +462,7 @@ async function tryFighter({ configuration, by, commit: proposedAt, opponents: na
  */
 async function play() {
   const { configuration, opponents } = task.proposal, id = fighterId(configuration);
-  const fresh = opponents || !ratingsOf(facts()).has(id) ? [] : freshPanel(facts(), id, 0, inFocus);
+  const fresh = opponents || !ratingsOf(facts()).has(id) ? [] : freshPanel(facts(), id, 0, drawable);
   const tried = await tryFighter(fresh.length ? { ...task.proposal, opponents: fresh } : task.proposal);
   Object.assign(task, { step: "propose", holder: null, proposal: null });
   if (tried.games && !tried.same && tried.compute === undefined) await measure(tried.fighter, configuration);
@@ -854,7 +854,7 @@ function askCrypt({ by, set, mind, skills, party, loadout, changes, places, swin
   const beside = of !== null && kindIn(join(ROOT, ".tmp/rootbound"), of) === "kicks";
   if (moments && (SETS.includes(set) || places || swings || (beside ? !Array.isArray(changes) : changes)))
     return answered(400, { error: "moments: of listed seeds and no other recording; kicks kept are played with each change alone beside none, any other with no change" });
-  const refused = cryptRefusal({ skills, party, loadout });
+  const refused = cryptRefusal({ skills, party, loadout }) ?? (mind ? sealedRefusal({ ...WARRIOR, mind }) : null);
   if (refused) return answered(400, { error: refused });
   if (fix && (moments || !changes)) return answered(400, { error: "changes: a fix is checked with it on and off, in a set and of no moments" });
   if (changes) {
@@ -910,6 +910,7 @@ function askLapses(body, fix) {
   if (tuned) return answered(400, { error: `fighter: ${tuned}; a setting of a skill is played as a variation its \`skills\` name` });
   const lacking = fileRefusal(base ? [...all, base] : all);
   if (lacking) return answered(400, { error: lacking });
+  if (fix && sealedRefusal(all[0])) return answered(400, { error: `fighter: a fix is a setting of its Mind, and ${sealedRefusal(all[0])}` });
   if (fix && (!base || fighterId(base) === fighterId(all[0]))) return answered(400, { error: "beside: a fix is checked beside the fighter without it" });
   const early = orderRefusal(facts(), base ? [...all, base] : all, { kind: fix ? "fights" : "bouts", root: tree ?? ROOT });
   if (early) return answered(409, { error: early });
@@ -991,11 +992,19 @@ const bodyOf = async (request) => {
   const asked = JSON.parse(text || "{}"), other = outside(asked, pool(facts()).fighters);
   if (other) throw new Unfocused(other);
   await loadPackages(asked);
+  await loadKnown();
   return asked;
 };
 
-// The AIs from files of the fighters it has played, so that each is judged as any other is.
-await loadPackages([...everPlayed().values()]);
+/**
+ * Load the AIs from files of the fighters the record and its fixes name, since a request names them by id: one added since is found. One
+ * that cannot be read is said and passed over, as if it were not here: it is no reason to play nothing else.
+ */
+async function loadKnown() {
+  const known = [...everPlayed().values()].filter(sealedRefusal), checks = facts().filter((e) => e.type === "fix");
+  await Promise.all([...known, ...checks].map((one) => loadPackages(one).catch((error) => console.error(error.message))));
+}
+await loadKnown();
 
 createServer(async (request, response) => {
   try {
@@ -1255,6 +1264,8 @@ createServer(async (request, response) => {
       if (logged.running("predictors")) return send(response, 409, { error: "a predictors run plays now: GET /predictors" });
       const fighters = like === undefined ? pool(facts()).fighters : everPlayed(), group = JSON.stringify([body, loadout]);
       if (like !== undefined && !fighters.has(like)) return send(response, 400, { error: `like: the hub knows no fighter ${like}` });
+      const shut = sealed([fighters.get(like)]);
+      if (shut) return send(response, 400, { error: `like: ${shut}` });
       const strikers = like && [...fighters].filter(([, one]) => strikesAsSet(one) === strikesAsSet(fighters.get(like))).map(([id]) => id);
       const names = (await matchupsWhere((_, protocol) => protocol === "hub")).filter((one) => recordGroup(fighters, one.ids) === group && (!strikers || one.ids.some((id) => strikers.includes(id)))).map((one) => one.name);
       if (!names.length) return send(response, 409, { error: `the record holds no rated bouts of ${body} with ${loadout.join(" and ")}: the hub records them unless AUTO_RPG_HUB_TRACE=0` });
@@ -1387,6 +1398,8 @@ createServer(async (request, response) => {
         return drawn({ trial, along, from, to, every, ...(scale === undefined ? {} : { scale }) });
       }
       const { gap, about = "both", from, to, every = 0.25, scale } = body, left = asConfiguration(body.left), right = asConfiguration(body.right);
+      const lacking = fileRefusal([left, right].filter(Boolean));
+      if (lacking) return send(response, 400, { error: lacking });
       if (!left || !right || ![gap, from, to, every].every(Number.isFinite) || scale !== undefined && !(Number.isFinite(scale) && scale > 0)) return send(response, 400, { error: "{ by, left, right, gap, about, from, to, every, scale }: two fighters, each a fighter of the record's id or a configuration, the bout's gap, m, the seconds drawn, and px a metre where closer than a whole body" });
       const asked = { left, right, gap, about, from, to, every, ...(scale === undefined ? {} : { scale }) };
       return drawn(asked);
@@ -1450,13 +1463,13 @@ createServer(async (request, response) => {
       if (task.holder?.by !== body.by) return send(response, 409, { error: "take it first" });
       const given = body.data?.configuration, wrong = !given ? ["configuration"] : configurationFaults(given), named = body.data?.opponents;
       if (wrong.length) return send(response, 400, { error: `data.configuration needs ${wrong.join(", ")}` });
-      const c = asRecorded(given), lacking = fileRefusal([c]);
-      if (lacking) return send(response, 400, { error: `data.configuration: ${lacking}` });
+      const c = asRecorded(given), { fighters } = pool(facts());
       const early = orderRefusal(facts(), [c], { kind: "bouts", root: ROOT });
       if (early) return send(response, 409, { error: early });
-      const { fighters } = pool(facts());
       if (named !== undefined && !(Array.isArray(named) && named.length > 0 && named.every((id) => fighters.has(id))))
         return send(response, 400, { error: "data.opponents, where given: the ids of fighters of the pool (GET /ratings) it plays in place of the frontier's panel" });
+      const lacking = fileRefusal([c, ...(named ?? []).map((id) => fighters.get(id))]);
+      if (lacking) return send(response, 400, { error: lacking });
       Object.assign(task, { step: "play", holder: { by: "hub", since: now() },
         proposal: { configuration: { ...c, mind: namedMind(c.mind) }, by: body.by, commit: String(body.commit ?? ""), ...named ? { opponents: named } : {} } });
       run(play);

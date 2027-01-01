@@ -6,6 +6,7 @@
  * it is asked, so a change of it needs no restart.
  */
 import { readFileSync } from "node:fs";
+import { lacksFile } from "../src/app/hub/facts.ts";
 import { isBodyModel } from "../src/core/bodies/models.ts";
 
 const FILE = new URL("./focus.json", import.meta.url);
@@ -14,6 +15,9 @@ export const readFocus = () => JSON.parse(readFileSync(FILE, "utf8"));
 /** Whether the work is on `fighter`, `{ body, loadout }`; one with no loadout named is told by its body alone. */
 export const inFocus = ({ body, loadout }, { fighters } = readFocus()) => !fighters.length
   || fighters.some((one) => one.body === body && (loadout === undefined || one.loadout.join() === loadout.join()));
+
+/** Whether the hub may draw the fighter of configuration `c` as an opponent: the work is on it, and its AI's file, where it plays one, is here. */
+export const drawable = (c) => inFocus(c) && !lacksFile(c);
 
 /**
  * What the fighters worked on hold on `body`, by its name, an empty hand only where both are; null where the work is on everyone. A

@@ -1,5 +1,5 @@
 import type { PackageSetting, PackageSettings } from "../../../minds/package/format.ts";
-import { heldSettings, mayHold } from "../../../minds/package/settings.ts";
+import { heldSettings, mayHold, settingIn } from "../../../minds/package/settings.ts";
 import { editorInput } from "./editor-inputs.ts";
 import { buttonInput, selectInput } from "./inputs.ts";
 
@@ -72,7 +72,7 @@ export function aiSettings(change: (settings: PackageSettings) => void): AISetti
         row.className = "skill-field";
         title.className = "skill-name";
         title.textContent = setting.name;
-        row.append(title, inputOf(setting, held[setting.id] ?? setting.start, (value) =>
+        row.append(title, inputOf(setting, settingIn(setting, held), (value) =>
           change(heldSettings(offered, mayHold(setting, value) ? { ...held, [setting.id]: value } : held))));
         group.append(row);
       }

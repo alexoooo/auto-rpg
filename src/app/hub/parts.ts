@@ -15,7 +15,7 @@ import type { BodyModel } from "../../core/bodies/models.ts";
 import type { Loadout } from "../../core/bodies/items/carried.ts";
 import { linearWork, solveLinearTo } from "../../core/math/flat.ts";
 import { defaultMind } from "../catalog.ts";
-import { canonicalText, mindOf, type Configuration, type HubEvent } from "./facts.ts";
+import { canonicalText, mindOf, sealedRefusal, type Configuration, type HubEvent } from "./facts.ts";
 import { changedSettings, computeOf, fittedPool, leavesOf, optionsApart } from "./ratings.ts";
 
 /** Elo a unit of log-odds. */
@@ -154,10 +154,11 @@ function fitCost(
 /**
  * **Each part's worth and cost, fitted to the record's fitted fighters and their bouts**
  * (`fittedPool`), the parts no two fighters differ in left out (no bout tells them), the largest
- * worth first.
+ * worth first. A fighter whose parts nobody sees (`sealedRefusal`) is left out: it would read as one that lacks each of them.
  */
 export function partValuesOf(events: readonly HubEvent[]): PartValue[] {
-  const { fighters, games } = fittedPool(events);
+  const { fighters: fitted, games } = fittedPool(events);
+  const fighters = new Map([...fitted].filter(([, c]) => !sealedRefusal(c)));
   const held = new Map<string, string[]>([...fighters].map(([id, c]) => [id, partsOf(c)]));
   const count = new Map<string, number>();
   for (const parts of held.values()) {
