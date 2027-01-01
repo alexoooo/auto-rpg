@@ -6,7 +6,7 @@ import type { ProfileReading } from "../../../../skills/framework/profile/readin
 import { given, notPriced, weakest, type Read, type Source } from "../../../../skills/framework/profile/source.ts";
 import type { Guesses, Placing } from "../../contract/predictors.ts";
 import type { Pressure, Seen, Situation, Span } from "../../contract/situation.ts";
-import { pressureCurve, type PairPressure } from "./pressure-model.ts";
+import { pressureCurve, type PairPressure, type PressureCurve } from "./pressure-model.ts";
 import { RETHINK } from "../../contract/chooser.ts";
 import { standIn } from "../by-hand.ts";
 import { defaultStrikeLimbs } from "../../../../skills/perception/default-strike-limbs.ts";
@@ -95,17 +95,21 @@ const PRESSURE_HASH = handSet({
   value: { start: 0x811c9dc5, prime: 0x01000193, fold: 16 },
 });
 
+/** What a pressure takes from one start: as bouts measured it by each seconds after, or its strikes' rate there, life a second. */
+type Takes = PressureCurve | number;
+
 /**
  * **One search's scratch of a pressure's exact starts** (`ProfilePressure.cached`): each start
- * kept (its range and the two parts of its velocity), the rate found there, and when it was last
- * asked for (`ages`, by `clock`; 0, never). `values` and `words` are one start's numbers and
- * their bits, which it is hashed by.
+ * kept (its range, the two parts of its velocity, and whether the focus does as now there, 1, or as
+ * any, 0), what it takes from there, and when it was last asked for (`ages`, by `clock`; 0, never).
+ * `values` and `words` are one start's numbers and their bits, which it is hashed by.
  */
 interface Starts {
   readonly ranges: Float64Array;
   readonly forward: Float64Array;
   readonly across: Float64Array;
-  readonly rates: Float64Array;
+  readonly nows: Float64Array;
+  readonly takes: Takes[];
   readonly ages: Float64Array;
   readonly values: Float64Array;
   readonly words: Uint32Array;
@@ -115,12 +119,13 @@ interface Starts {
 /** An empty scratch (`Starts`). */
 function startsOf(): Starts {
   const size = PRESSURE_CACHE.buckets * PRESSURE_CACHE.ways;
-  const values = Float64Array.of(0, 0, 0);
+  const values = Float64Array.of(0, 0, 0, 0);
   return {
     ranges: new Float64Array(size),
     forward: new Float64Array(size),
     across: new Float64Array(size),
-    rates: new Float64Array(size),
+    nows: new Float64Array(size),
+    takes: new Array<Takes>(size).fill(0),
     ages: new Float64Array(size),
     values,
     words: new Uint32Array(values.buffer),
@@ -148,7 +153,7 @@ export class ProfilePressure implements Pressure {
   readonly peak: number;
   readonly reads: readonly Read[];
   private readonly fields: PressureFields;
-  // A cache: one search's exact starts and the rate read at each. Null where it keeps none.
+  // A cache: one search's exact starts and what it takes from each. Null where it keeps none.
   private readonly starts: Starts | null;
 
   readonly source: Source;
@@ -167,13 +172,12 @@ export class ProfilePressure implements Pressure {
    * (`measured`) from `from` to `from + seconds` s after a moment, the focus doing as now where
    * `now` is the body's own and as any where it is a state an Option leaves (`Situation.grace`),
    * later than what it does now; else, or where they measured none of these bodies, its strikes' rate there
-   * for the span's seconds (`rateAt`).
+   * for the span's seconds (`takesAt`).
    */
   dealt(now: Situation, { apart, velocity, seconds, from }: Span): number {
     const range = now.apart + apart - now.range;
-    const measured = this.fields.measured;
-    const curve = measured ? pressureCurve(measured.pair, now.grace === undefined ? measured.doing : null, range, velocity) : null;
-    return curve ? curve(from + seconds) - curve(from) : this.rateAt(range, velocity) * seconds;
+    const takes = this.takesAt(range, velocity, now.grace === undefined);
+    return typeof takes === "number" ? takes * seconds : takes(from + seconds) - takes(from);
   }
 
   /** Its strikes' farthest range at its phase (`ProfileReading.reach`), as the range at `now` places it; 0 with no strikes. */
@@ -206,47 +210,52 @@ export class ProfilePressure implements Pressure {
   cached(): ProfilePressure { return new ProfilePressure(this.fields, startsOf()); }
 
   /**
-   * The most life a second its strikes deal at this start. Where it keeps a search's scratch
-   * (`Starts`) an exact start asked before is answered from it; a bucket evicts its least recently
-   * used start, and a miss reads the profiles (`read`).
+   * What it takes from this start, the focus doing as now or as any (`asNow`). Where it keeps a
+   * search's scratch (`Starts`) an exact start asked before is answered from it; a bucket evicts its
+   * least recently used start, and a miss reads what was measured (`read`).
    */
-  private rateAt(range: number, velocity: readonly [number, number]): number {
+  private takesAt(range: number, velocity: readonly [number, number], asNow: boolean): Takes {
     const starts = this.starts;
     const x = velocity[0];
     const z = velocity[1];
-    if (!starts || !Number.isFinite(range) || !Number.isFinite(x) || !Number.isFinite(z)) return this.read(range, velocity);
-    const { ranges, forward, across, rates, ages, values, words } = starts;
+    if (!starts || !Number.isFinite(range) || !Number.isFinite(x) || !Number.isFinite(z)) return this.read(range, velocity, asNow);
+    const { ranges, forward, across, nows, takes, ages, values, words } = starts;
+    const as = Number(asNow);
     const { buckets, ways } = PRESSURE_CACHE;
     values[0] = range;
     values[1] = x;
     values[2] = z;
+    values[3] = as;
     let hash = PRESSURE_HASH.start;
     for (let i = 0; i < words.length; i++) hash = Math.imul(hash ^ words[i]!, PRESSURE_HASH.prime);
     // Fold high bits into the bucket: nearby floating point values often share their low bits.
     const from = ((hash ^ hash >>> PRESSURE_HASH.fold) & (buckets - 1)) * ways;
     let oldest = from;
     for (let i = from; i < from + ways; i++) {
-      if (ages[i]! > 0 && Object.is(ranges[i], range) && Object.is(forward[i], x) && Object.is(across[i], z)) {
+      if (ages[i]! > 0 && nows[i] === as && Object.is(ranges[i], range) && Object.is(forward[i], x) && Object.is(across[i], z)) {
         ages[i] = ++starts.clock;
-        return rates[i]!;
+        return takes[i]!;
       }
       if (ages[i]! < ages[oldest]!) oldest = i;
     }
-    const rate = this.read(range, velocity);
+    const found = this.read(range, velocity, asNow);
     ranges[oldest] = range;
     forward[oldest] = x;
     across[oldest] = z;
-    rates[oldest] = rate;
+    nows[oldest] = as;
+    takes[oldest] = found;
     ages[oldest] = ++starts.clock;
-    return rate;
+    return found;
   }
 
   /**
-   * The most of its strikes at this start, each what its profile expects there a second
-   * (`ProfileReading.rate`) short of its reach: the reach is where the body is out of it.
+   * What bouts measured from this start (`pressureCurve`); else the most of its strikes there, each what
+   * its profile expects a second (`ProfileReading.rate`) short of its reach: the reach is where the body is out of it.
    */
-  private read(range: number, velocity: readonly [number, number]): number {
-    const { model, phase, carriages, struck } = this.fields;
+  private read(range: number, velocity: readonly [number, number], asNow: boolean): Takes {
+    const { model, phase, carriages, struck, measured } = this.fields;
+    const curve = measured ? pressureCurve(measured.pair, asNow ? measured.doing : null, range, velocity) : null;
+    if (curve) return curve;
     let rate = 0;
     for (const reading of model) {
       if (!within(range, reading.reach(phase))) continue;

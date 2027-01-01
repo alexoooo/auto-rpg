@@ -106,7 +106,7 @@ export function pressureFeatures(
 }
 
 /** The life a struck body loses by `seconds` s after a moment (`PressureModel`), rising from none. */
-type PressureCurve = (seconds: number) => number;
+export type PressureCurve = (seconds: number) => number;
 
 /** How many places a range is rounded to where it keys a curve already made: a hundred a metre. */
 const CURVE_GRAIN = handSet({
