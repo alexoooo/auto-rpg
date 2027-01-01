@@ -126,6 +126,8 @@ export function arcForecast(
       worth += put;
       if (put > most) [most, hit] = [put, met];
       kept *= goesOn(met, mass, struck);
+      // A hand or a guard is hooked by what it runs into, where an edge slides on over it: that ends the swing.
+      if (met.point >= POINTS && met.point < behind.length - 1) break;
     }
     return { worth, hit };
   };
