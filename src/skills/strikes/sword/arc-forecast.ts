@@ -33,6 +33,9 @@ const LATE = .035;
 /** How far off its plan the edge may be turned as it meets something, rad. */
 const OFF = .35;
 
+/** How much nearer or further than it was seen a foe may be as the blade comes, m: more than the blade's point is long. */
+const STRAY = .04;
+
 /** How far off its place a body may stand, m, and off the way it faces there, rad. */
 const NEAR = .06;
 const FACING = .3;
@@ -130,6 +133,12 @@ export function arcForecast(
     }
     return { worth: energy, hit };
   };
+  /** What it does as surely as can be known, the foe as much nearer as further: where its edge only just reaches, its point may meet first. */
+  const surely = (foe: BodySense, region: readonly string[], from: Footing, since: number, after: number, aim: SwingAim): Work => {
+    const [near, far] = [STRAY, -STRAY].map((off) => workOn(foe, region,
+      { ...from, x: from.x + off * sin(from.face), z: from.z + off * cos(from.face) }, since, after, aim)) as [Work, Work];
+    return { worth: (near.worth + far.worth) / 2, hit: near.worth >= far.worth ? near.hit : far.hit };
+  };
   /** The best of its swings by `works`, from `start` on: one of its ways at a time, and its depth again once another way has it cut. */
   const best = (works: (aim: SwingAim) => Work, was: SwingAim, toward: number, swung: boolean): Work & { readonly aim: SwingAim } => {
     const start = swung ? was : { ...was, round: toward };
@@ -167,7 +176,7 @@ export function arcForecast(
       if (!foe || target.kind !== "body") return { aim: start, worth: 0 };
       const since = Math.max(0, view.time - (foe.time ?? view.time));
       const [region, from] = [regionSegments(foe.spec, target.region), standing(view, foe)];
-      const { aim, worth } = best((one) => workOn(foe, region, from, since,
+      const { aim, worth } = best((one) => surely(foe, region, from, since,
         swung === null ? woundAt(view, since, one.slant) : since - swung, one), start, towardFoe(from, foe), swung !== null);
       return { aim, worth };
     },
@@ -179,7 +188,7 @@ export function arcForecast(
       const region = regionSegments(foe.spec, target.region);
       const since = Math.max(0, view.time - (foe.time ?? view.time));
       const standingHere = standing(view, foe);
-      const here = best((aim) => workOn(foe, region, standingHere, since, woundAt(view, since, aim.slant), aim), own,
+      const here = best((aim) => surely(foe, region, standingHere, since, woundAt(view, since, aim.slant), aim), own,
         towardFoe(standingHere, foe), false);
       // Along the line to the foe's middle, the furthest first, facing so that the blade is over it halfway.
       const line = atan2(foe.centre.x - centre.x, foe.centre.z - centre.z);
