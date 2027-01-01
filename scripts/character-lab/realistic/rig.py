@@ -45,6 +45,26 @@ def prepare(rig):
     group.add([vertex.index],entry.weight/total,'REPLACE')
   if 'rigidBone' in o:del o['rigidBone']
 
+# Where along the forearm, elbow 0 to wrist 1, the skin follows its bone, each twist helper and the hand alone. The last two are
+# as far before the joint as past it: the hand is bent from the forearm there, and skin that follows it sooner bends like a hose.
+FOREARM_KNOTS=[.12,.45,.92,1.08]
+
+def spread_forearm(o,rig):
+ """Shares the weights `o` has on a forearm and its hand out along them (`FOREARM_KNOTS`). Run again, it gives the same."""
+ knots=FOREARM_KNOTS
+ for side in ['l','r']:
+  names=['lowerarm_'+side,f'forearm_twist_1_{side}',f'forearm_twist_2_{side}','hand_'+side]
+  groups=[o.vertex_groups.get(name) or o.vertex_groups.new(name=name) for name in names]
+  elbow=rig.data.bones[names[0]].head_local;wrist=rig.data.bones[names[-1]].head_local;axis=wrist-elbow;length=axis.length;axis.normalize()
+  for vertex in o.data.vertices:
+   total=sum(g.weight for g in vertex.groups if g.group in [group.index for group in groups])
+   if total<.001:continue
+   t=min(knots[-1],(vertex.co-elbow).dot(axis)/length)
+   if t<knots[0]:continue
+   j=next((j for j in range(3) if t<=knots[j+1]),2);f=(t-knots[j])/(knots[j+1]-knots[j])
+   for g in groups:g.remove([vertex.index])
+   groups[j].add([vertex.index],total*(1-f),'REPLACE');groups[j+1].add([vertex.index],total*f,'REPLACE')
+
 def spread(o,rig):
  """Shares the weights `o` has on an upper arm and a forearm out over their twist helpers, four bones to a corner."""
  for side in ['l','r']:
@@ -62,20 +82,7 @@ def spread(o,rig):
    pair=(swing,twist) if t<.5 else (twist,original);f=t*2 if t<.5 else (t-.5)*2
    pair[0].add([vertex.index],total*(1-f),'REPLACE');pair[1].add([vertex.index],total*f,'REPLACE')
   if o.get('rigidBone')=='upperarm_'+side:o['rigidBone']='upperarm_swing_'+side
- if not o.get('rigidBone'):
-  for side in ['l','r']:
-   names=['lowerarm_'+side,f'forearm_twist_1_{side}',f'forearm_twist_2_{side}','hand_'+side]
-   groups=[o.vertex_groups.get(name) or o.vertex_groups.new(name=name) for name in names]
-   elbow=rig.data.bones[names[0]].head_local;wrist=rig.data.bones[names[-1]].head_local;axis=wrist-elbow;length=axis.length;axis.normalize()
-   for vertex in o.data.vertices:
-    total=sum(g.weight for g in vertex.groups if g.group in [groups[0].index,groups[-1].index])
-    if total<.001:continue
-    t=(vertex.co-elbow).dot(axis)/length
-    if t<.12:continue
-    t=max(0,min(1,t));knots=[.12,.45,.78,1]
-    j=next((j for j in range(3) if t<=knots[j+1]),2);f=(t-knots[j])/(knots[j+1]-knots[j])
-    for g in groups:g.remove([vertex.index])
-    groups[j].add([vertex.index],total*(1-f),'REPLACE');groups[j+1].add([vertex.index],total*f,'REPLACE')
+ if not o.get('rigidBone'):spread_forearm(o,rig)
  for v in o.data.vertices:
   weights=sorted([(g.group,g.weight) for g in v.groups if g.weight>1e-6],key=lambda pair:pair[1],reverse=True)
   if len(weights)<=4:continue

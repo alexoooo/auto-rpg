@@ -54,6 +54,12 @@ export function restBones(glb, side) {
   return out;
 }
 
+/**
+ * How far along the forearm a measured hand begins, elbow 0 to wrist 1. It is a place and not a bone's weight, so that how the
+ * skin is shared between the forearm and the hand, which is a matter of how it bends, moves no measurement.
+ */
+const HAND_FROM = 0.89;
+
 /** Each skin's vertices and triangles that are of a `side`'s hand, and every vertex's part (a joint's index, -1 elsewhere): read once a skin. */
 const HANDS = new WeakMap();
 function handOf(glb, side) {
@@ -63,10 +69,21 @@ function handOf(glb, side) {
   const handPart = new RegExp(`^(hand|(thumb|index|middle|ring|pinky)_0[123])_${side}$`);
   const names = glb.joints.map((j) => glb.nodes[j].name);
   const count = glb.positions.length / 3, part = new Int32Array(count).fill(-1), own = [], triangles = [];
+  const forearm = new Set([`lowerarm_${side}`, `forearm_twist_1_${side}`, `forearm_twist_2_${side}`, `hand_${side}`].map((name) => names.indexOf(name)));
+  const headOf = (name) => Matrix.FromArray(Array.from(glb.ibm.subarray(names.indexOf(name) * 16, names.indexOf(name) * 16 + 16))).invert().getTranslation();
+  const elbow = headOf(`lowerarm_${side}`), line = headOf(`hand_${side}`).subtract(elbow), hand = names.indexOf(`hand_${side}`);
   for (let i = 0; i < count; i++) {
-    let best = -1, bestW = 0;
-    for (let c = 0; c < 4; c++) { const w = glb.weights[i * 4 + c]; if (w > bestW) { bestW = w; best = glb.jointsOf[i * 4 + c]; } }
-    if (handPart.test(names[best])) { part[i] = best; own.push(i); }
+    let best = -1, bestW = 0, armW = 0;
+    for (let c = 0; c < 4; c++) {
+      const w = glb.weights[i * 4 + c], joint = glb.jointsOf[i * 4 + c];
+      if (forearm.has(joint)) armW += w;
+      else if (w > bestW) { bestW = w; best = joint; }
+    }
+    if (armW > bestW) {
+      const along = Vector3.FromArray(glb.positions, i * 3).subtract(elbow);
+      best = Vector3.Dot(along, line) / line.lengthSquared() > HAND_FROM ? hand : -1;
+    }
+    if (best >= 0 && handPart.test(names[best])) { part[i] = best; own.push(i); }
   }
   for (let f = 0; f < glb.indices.length; f += 3) {
     const [a, b, c] = glb.indices.subarray(f, f + 3);

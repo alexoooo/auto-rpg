@@ -112,6 +112,7 @@ The build's helpers, beside it:
 - `motion.py`: equipment placed relative to the anatomy, fitted finger poses, and the
   walk-and-attack timeline. Equipped poses refuse unreachable wrist targets while authoring.
 - `rig.py`: shoulder and forearm twist spread across helper joints, skin influences normalized.
+  The skin passes from the forearm to the hand within about 2 cm either side of the wrist (`FOREARM_KNOTS`), so that it bends there.
   Shoulder plates follow the upper arm's swing without its full axial twist.
 - `grip_fit.py`: finger flexion fitted against a handle using the weighted skin itself.
 - `phases.py`: one timeline for the bow's poses, string flex, fingers and the arrow's release;
