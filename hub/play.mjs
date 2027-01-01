@@ -7,6 +7,7 @@
  * or, asked for a count of `starts`, at that many gaps spread evenly over them (`gapsOf`, `hub/bout.mjs`: a reading asked at more bouts than the league plays, a skill's mirror),
  * each moved by `dither` m where one is given (one play of several of the same code, `DITHERS`, `hub/lapses.mjs`: a replay of the same code
  * is the same bouts, so a play is one draw; each bout is still the Arena's from its link, which keeps the gap it started at, and the game ships nothing changed),
+ * its weapons' blows read as `reads` says where given (`Rulebook.reads`),
  * on every lane (`defaultLanes`), but those the game refuses on this code, named with why
  * (`skipped: { <opponent id>: "<why>" }`), as a fighter recorded on a Mind preset since renamed; given none, `{ compute, turns, ms, noop }`, its **compute**: the CPU time
  * a thread spent stepping bouts of the fighter against itself, one from each of `MIRROR_GAPS` after the first, a second of the
@@ -69,8 +70,8 @@ const CHECKED = 9;
  * `traced` (on a worker that traces), its decisions as the fight record keeps them (`row`,
  * `traceDecisions`): its place `index`, its sides named `names`.
  */
-async function bout({ a, b, gap, timed = false, traced = null }) {
-  const { world, duel, dispose } = await builtBout(a, b, gap);
+async function bout({ a, b, gap, reads, timed = false, traced = null }) {
+  const { world, duel, dispose } = await builtBout(a, b, gap, reads);
   try {
     const tracer = traced && traceDecisions(traced);
     tracer?.watch(duel);
@@ -118,7 +119,7 @@ if (!isMainThread) {
 } else {
   const chunks = [];
   for await (const chunk of process.stdin) chunks.push(chunk);
-  const { fighter, opponents, starts = null, dither = 0, trace = null, kept = null } = JSON.parse(Buffer.concat(chunks).toString("utf8")), gaps = gapsOf(starts).map((gap) => gap + dither);
+  const { fighter, opponents, starts = null, dither = 0, reads, trace = null, kept = null } = JSON.parse(Buffer.concat(chunks).toString("utf8")), gaps = gapsOf(starts).map((gap) => gap + dither);
   const refused = boutRefusal(fighter);
   if (refused) {
     console.log(JSON.stringify({ refused }));
@@ -137,7 +138,7 @@ if (!isMainThread) {
     const jobs = played.flatMap((o) => gaps.flatMap((gap) => [{ o, left: true, gap }, { o, left: false, gap }]));
     const bouts = [], record = trace && await tracedRecord(trace.explore ?? 0);
     const play = (some) => workerJobs(some, { lanes: defaultLanes(), create: (signal) => simulationWorker(new URL(import.meta.url), { signal, workerData: { trace: !!trace } }),
-      message: (job, id) => ({ id, gap: job.gap, a: job.left ? fighter : job.o.configuration, b: job.left ? job.o.configuration : fighter,
+      message: (job, id) => ({ id, gap: job.gap, ...(reads ? { reads } : {}), a: job.left ? fighter : job.o.configuration, b: job.left ? job.o.configuration : fighter,
         ...(trace ? { traced: { index: jobs.indexOf(job), explore: trace.explore ?? 0, names: job.left ? [trace.fighter, job.o.id] : [job.o.id, trace.fighter] } } : {}) }),
       result: ({ result, error }, job) => {
         if (error) throw new Error(error);
