@@ -1,4 +1,5 @@
-import { pointAtToRef, reachWork, solveReach, specChainTo } from "../../../control/kinematics.ts";
+import { pointAtToRef, specChainTo } from "../../../control/kinematics.ts";
+import { solveReach } from "../../../control/reach.ts";
 import type { FreedomPath } from "../../../control/motor.ts";
 import { scalarPathToRef } from "../../../control/point-path.ts";
 import { pairedSegment, type Side } from "../../../core/bodies/bilateral.ts";
@@ -171,7 +172,6 @@ export function arcCut(spec: BodySpec, hand: Side, arc: Arc): HandCut {
   // Where the item's own line goes through the palm.
   const palm = rigidPoints(spec, segmentOf(spec, segment)!).get("palm")!.value;
   const grip = add(pommel, scale(points, dot(sub(palm, pommel), points)));
-  const work = reachWork(channels.flat().length);
   const turn = new Quaternion();
   const trunkAt = (time: number): Pose => {
     const gone = through(time, arc.spans.trunk);
@@ -183,7 +183,7 @@ export function arcCut(spec: BodySpec, hand: Side, arc: Arc): HandCut {
       : [{ joint: j, k, min: dof.spec.min.value + INSIDE, max: dof.spec.max.value - INSIDE, preferred: drawn[j]![k]! }]));
     // Something in its way may have left the arm's path outside its range: it is solved from within it.
     for (const { joint, k, min, max } of free) angles[joint]![k] = Math.max(min, Math.min(max, angles[joint]![k]!));
-    return solveReach(chain, angles, free, [{ point: grip, target: held.grip }], undefined, work,
+    return solveReach(chain, angles, free, [{ point: grip, target: held.grip }], undefined,
       { target: turnTaking(points, faces, held.blade, held.edge, turn), lever: LEVER });
   };
   const steps = Math.round(arc.cutSeconds / NEARBY);

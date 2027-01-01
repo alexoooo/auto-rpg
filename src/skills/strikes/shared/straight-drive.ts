@@ -5,7 +5,8 @@ import { supportHeight } from "../../../control/support-reference.ts";
 import { Vector3 } from "../../../core/math/vector.ts";
 import type { Body, BodyView } from "../../../control/body.ts";
 import { bodyEffectors, copyFreedoms, type Freedom } from "../../../control/effectors.ts";
-import { intoFrameToRef, pointAtToRef, reachWork, solveReach, type ReachWork } from "../../../control/kinematics.ts";
+import { intoFrameToRef, pointAtToRef } from "../../../control/kinematics.ts";
+import { solveReach } from "../../../control/reach.ts";
 import type { EffectorGoal, MusclePush } from "../../../control/motor.ts";
 import type { Pose } from "../../../core/bodies/spec/pose.ts";
 import { atan2, cos, hypot, sin } from "../../../core/math/real.ts";
@@ -199,7 +200,6 @@ interface Limb {
   readonly chain: readonly ReadJoint[];
   /** The arm's freedoms (`solveReach`), each drawn toward the contact pose's preferred angle. */
   readonly free: Freedom[];
-  readonly work: ReachWork;
   /** The striking point, body frame, reference pose, and its name. */
   readonly point: Vec3;
   readonly aim: string;
@@ -437,7 +437,7 @@ function limbOf(built: Body["built"], hand: Side, settings: StraightDrive, face:
   for (const f of effector.free) angles[f.joint]![f.k] = 0;
   const arm = hypot(at.x - shoulder[0], at.y - shoulder[1], at.z - shoulder[2]);
   const trunkNames = trunkChain.map((joint) => joint.dofs.map((_, k) => channelName(joint, k)));
-  return { chain, free: copyFreedoms(effector.free), work: reachWork(effector.free.length), point, aim, behind, trunk, shoulder, arm,
+  return { chain, free: copyFreedoms(effector.free), point, aim, behind, trunk, shoulder, arm,
     goals, turns, elbow, angles, trunkChain, trunkNames, trunkAngles };
 }
 
@@ -759,7 +759,7 @@ export class StraightTechnique {
     const back = FACE_LEVER / apart;
     solveReach(chain, angles, free, limb.behind
       ? [{ point: limb.point, target: [tx, ty, tz] }, { point: limb.behind, target: [tx - dx * back, ty - dy * back, tz - dz * back] }]
-      : [{ point: limb.point, target: [tx, ty, tz] }], undefined, limb.work);
+      : [{ point: limb.point, target: [tx, ty, tz] }]);
   }
 
   /** Where a carried face's striking point is, world, as `view` has it. */

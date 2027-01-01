@@ -3,7 +3,8 @@ import { supportHeight } from "../../../control/support-reference.ts";
 import { Quaternion, Vector3 } from "../../../core/math/vector.ts";
 import type { Body, BodyView } from "../../../control/body.ts";
 import { footStatesOf, readSupport, soleRefusal, withinSupport, type FootState } from "../../../control/support.ts";
-import { intoFrameToRef, reachWork, solveReach } from "../../../control/kinematics.ts";
+import { intoFrameToRef } from "../../../control/kinematics.ts";
+import { solveReach } from "../../../control/reach.ts";
 import { bodyEffectors, copyFreedoms } from "../../../control/effectors.ts";
 import { channelName } from "../../../core/bodies/muscle/driver.ts";
 import { betweenFeet, supportReadiness, plantedSupport } from "../shared/support-readiness.ts";
@@ -289,7 +290,7 @@ export function lowKickExecutor(
   const legOf = (side: Side) => {
     const effector = bodyEffectors(body.built).find((one) => one.segment.spec.name === `foot.${side}`)!;
     const moved = effector.free.filter((f) => /flexion$|abduction$/.test(f.name));
-    return { chain: effector.chain, free: copyFreedoms(moved), work: reachWork(moved.length), point: effector.points.get("strike")!,
+    return { chain: effector.chain, free: copyFreedoms(moved), point: effector.points.get("strike")!,
       angles: effector.chain.map((joint) => joint.dofs.map(() => 0)), hip: effector.chain[0]!.spec.centre.value };
   };
   const legs = { left: legOf("left"), right: legOf("right") };
@@ -298,7 +299,7 @@ export function lowKickExecutor(
   /** Drive through the predicted crossing with the knee straight. */
   const solveThrough = (view: BodyView, side: Side, at: Vec3, through: number): void => {
     const leg = legs[side];
-    const { chain, angles, hip, free, work } = leg;
+    const { chain, angles, hip, free } = leg;
     chain.forEach((joint, j) => joint.dofs.forEach((_, k) => { angles[j]![k] = view.angles[channelName(joint, k)] ?? 0; }));
     // The hip, in the root's frame, in the world.
     hipAt.set(hip[0], hip[1], hip[2]).applyRotationQuaternionToRef(view.root.rotation, hipAt).addInPlace(view.root.position);
@@ -308,7 +309,7 @@ export function lowKickExecutor(
     const out = level + through;
     intoFrameToRef(view.root, [hipAt.x + dx / level * out, at[1], hipAt.z + dz / level * out], target);
     for (const f of free) f.preferred = /^knee/.test(f.name) ? f.min : angles[f.joint]![f.k]!;
-    solveReach(chain, angles, free, [{ point: leg.point, target: [target.x, target.y, target.z] }], undefined, work);
+    solveReach(chain, angles, free, [{ point: leg.point, target: [target.x, target.y, target.z] }]);
   };
   const sampled: [number, number, number] = [0, 0, 0];
   /**

@@ -21,6 +21,8 @@ it lives, [the traps](../traps.md) what has bitten in Rapier, Babylon, a browser
   physics, the clock and its hooks.
 - **Rapier is vendored** (`vendor/rapier`), its wasm loaded once a realm through `rapierModule`: two `init`s
   make two instances whose worlds cross. Everything runs the game's `DEFAULT_ENGINE`.
+- **The reach solver is Rust** (`src/control/native/reach.rs`), its WebAssembly kept built beside it: a change of
+  the Rust is built with `npm run native`, and both are committed. Nothing else needs Rust.
 - **A body's level** comes from where the bodies are, never from the machine.
 - **Neither solver conditioning (`SOLVER`) nor an assist (`Assist`) is anatomy**: both are named so and kept
   out of the body's numbers. A skill is read unassisted.

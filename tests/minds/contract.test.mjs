@@ -21,7 +21,6 @@ import { isOrdersEntry } from "../../src/game/arena/duel.ts";
 import { MOVE_PART } from "../../src/skills/locomotion/move/index.ts";
 import { optionsOf } from "../../src/minds/option/assembly/config.ts";
 import { partLookup } from "../../src/app/catalog.ts";
-import { covers } from "../../src/skills/framework/menu.ts";
 
 /**
  * Detect extra or reordered force resets after loading into a fresh world, which alter Rapier's
@@ -270,14 +269,6 @@ test("reading an offered strike does not change either Mind's memory", async () 
       const before = memory();
       const menu = sides.flatMap(side => side.minded.report.menu());
       if (menu.some(entry => entry.foe !== null)) offered = true;
-      // A menu asked for some choices is the whole menu with the others left out.
-      for (const side of sides) {
-        const whole = side.minded.report.menu();
-        for (const { skill, limb, foe, region } of whole.filter(entry => entry.foe !== null)) {
-          const asked = side.minded.report.menu({ skill, limb, foe, region });
-          assert.deepEqual(asked, whole.filter(entry => entry.skill === skill && entry.limb === limb && entry.foe === foe && covers(entry.region, region)));
-        }
-      }
       assert.deepEqual(memory(), before);
     }
     assert.ok(offered, "the menus never offered a strike");

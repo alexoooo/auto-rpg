@@ -1,6 +1,6 @@
 /**
  * **The reach's bed**: the solves a bout asked of a hand's reach, each solved again alone by the
- * tree's `solveReach` (`src/control/kinematics.ts`). In a bout a change of the solve is
+ * tree's `solveReach` (`src/control/reach.ts`). In a bout a change of the solve is
  * another bout; on the bed two solves answer the same questions.
  *
  * The questions are `research/reach-solves.bin`: every solve of one arena bout, the
@@ -25,7 +25,8 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Vector3 } from "../src/core/math/vector.ts";
-import { chainTo, pointAtToRef, solveReach } from "../src/control/kinematics.ts";
+import { chainTo, pointAtToRef } from "../src/control/kinematics.ts";
+import { solveReach } from "../src/control/reach.ts";
 import { modelSpec } from "../src/core/bodies/models.ts";
 import { coreStand } from "../tests/harness/core-stand.mjs";
 import { readData } from "../scripts/data-file.mjs";

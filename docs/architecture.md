@@ -120,9 +120,10 @@ driven points, a balance goal) into muscle commands.
   the queue of decisions waiting the command's delay. They are independent of skills and of whatever
   decides. The order of their calls in a step is written once, in `CommandingMind`.
 - **The motor** is a part of role `motor` (`MOTORS`); the game's is the whole-body solve (`motor.ts`,
-  `solve.ts`): the bearing solve and the servo in one weighted least-squares problem. A body on paws has
-  the paw support (`src/control/quadruped/paw-motor.ts`). A motor is given a step's whole command at once
-  (`MotorCommand`) and says which goals it carries (`carries`); whoever gives the command refuses a goal it
+  `solve.ts`): the bearing solve and the servo in one weighted least-squares problem. The angles that put a
+  hand or a foot at a place are the reach solver's (`reach.ts`), written in Rust (`native/reach.rs`). A
+  body on paws has the paw support (`src/control/quadruped/paw-motor.ts`). A motor is given a step's whole
+  command at once (`MotorCommand`) and says which goals it carries (`carries`); whoever gives the command refuses a goal it
   does not. Each says once a step who drives each freedom (`FreedomDrives`, `drives.ts`).
 - **Effector goals** (`EffectorGoal`, `effector-tracker.ts`): named points of an effector follow
   minimum-jerk paths to places in the root's frame, a point's (`PointGoal`) or a line's (`LineGoal`);
