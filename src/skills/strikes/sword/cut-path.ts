@@ -106,6 +106,8 @@ export interface Footing {
   readonly face: number;
   readonly going: readonly [number, number];
   readonly up?: Vec3;
+  /** The part of `going` that is his own walk, m/s, where he slows evenly to rest, and how long he takes to, s; absent, he keeps on. */
+  readonly halts?: { readonly walk: readonly [number, number]; readonly seconds: number };
 }
 
 /** `way` of a body that stands upright, turned as the body leans, its own up pointing along `up`. */
@@ -178,6 +180,10 @@ export interface KnownSwing extends Pick<Cut, "windSeconds" | "cutSeconds" | "re
   winds(angles: Readonly<Record<string, number>>): number;
 }
 
+/** How much longer one who slows evenly to rest in `seconds` would have gone on for the way he goes in `time`, s. */
+const slowed = (time: number, seconds: number): number =>
+  time <= 0 ? 0 : time < seconds ? time * time / (2 * seconds) : time - seconds / 2;
+
 /** **A known swing about a body where it stands**: where it goes, and whether what it meets there is cut. */
 export function swingOf({ path, faces, cutSeconds }: KnownSwing) {
   return {
@@ -185,7 +191,9 @@ export function swingOf({ path, faces, cutSeconds }: KnownSwing) {
     goes(from: Footing, since: number, after: number): readonly SweepSample[] {
       return swungFrom({ path, height: from.y, after }, from.x, from.z, from.face).map(({ time, points: at }) => {
         const gone = time - since;
-        const on: Vec3 = [from.going[0] * gone, 0, from.going[1] * gone];
+        const short = from.halts ? slowed(gone, from.halts.seconds) : 0;
+        const [x, z] = from.halts?.walk ?? [0, 0];
+        const on: Vec3 = [from.going[0] * gone - x * short, 0, from.going[1] * gone - z * short];
         const hips: Vec3 = [from.x, from.y, from.z];
         return { time, points: at.map((point) => add(from.up ? add(hips, leant(sub(point, hips), from.up)) : point, on)) };
       });

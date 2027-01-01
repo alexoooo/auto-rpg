@@ -159,6 +159,13 @@ export function arcForecast(
     x: position.x, y: position.y, z: position.z, face, going: [velocity.x - foe.velocity.x, velocity.z - foe.velocity.z],
     up: Vector3.Up().applyRotationQuaternionToRef(rotation, new Vector3()).asArray(),
   });
+  /** `from` with the walk of the body of `view` come to rest `off` from `foe`, where it is on its way there. */
+  const halting = (from: Footing, { legs: { velocity } }: CutAsk["view"], { centre }: BodySense, off: number): Footing => {
+    const [x, z] = [centre.x - from.x, centre.z - from.z];
+    const apart = hypot(x, z);
+    const seconds = 2 * (apart - off) * apart / (from.going[0] * x + from.going[1] * z);
+    return seconds > 0 && Number.isFinite(seconds) ? { ...from, halts: { walk: [velocity.x, velocity.z], seconds } } : from;
+  };
   /** When the wind to the plane of `slant` is done from where the body of `view` has it. */
   const woundAt = (view: CutAsk["view"], since: number, slant: number): number => since + inPlane(slant).swing.winds(view.angles);
 
@@ -187,10 +194,12 @@ export function arcForecast(
       if (!foe || target.kind !== "body") return { aim: start, worth: 0 };
       const since = Math.max(0, view.time - (foe.time ?? view.time));
       const [region, from] = [regionSegments(foe.spec, target.region), standing(view, foe)];
-      const { aim, worth } = best((one) => surely(foe, region, from, since,
+      const stand = bestStand(view, foe, region, since, start);
+      const going = halting(from, view, foe, stand.off);
+      const { aim, worth } = best((one) => surely(foe, region, going, since,
         swung === null ? woundAt(view, since, one.slant) : since - swung, one), start, towardFoe(from, foe), swung !== null);
       // Until it is thrown, one that would do little beside what he could do from his best place is as good as none: he waits for better.
-      const thrown = swung !== null || worth >= THROWN * bestStand(view, foe, region, since, aim).worth;
+      const thrown = swung !== null || worth >= THROWN * stand.worth;
       return { aim, worth: thrown ? worth : 0 };
     },
     readiness({ view, target }) {
@@ -200,10 +209,10 @@ export function arcForecast(
       const { position } = view.root;
       const region = regionSegments(foe.spec, target.region);
       const since = Math.max(0, view.time - (foe.time ?? view.time));
-      const standingHere = standing(view, foe);
+      const stand = bestStand(view, foe, region, since, own);
+      const standingHere = halting(standing(view, foe), view, foe, stand.off);
       const here = best((aim) => surely(foe, region, standingHere, since, woundAt(view, since, aim.slant), aim), own,
         towardFoe(standingHere, foe), false);
-      const stand = bestStand(view, foe, region, since, here.aim);
       if (stand.worth === 0 && here.worth === 0) return { kind: "beyond", reason: "its path cuts nothing there" };
       const thrown = here.worth > 0 && here.worth >= THROWN * stand.worth;
       const [ahead, across] = [stand.off * cos(aside), stand.off * sin(aside)];
