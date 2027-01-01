@@ -13,7 +13,7 @@ import type { Loadout } from "../../core/bodies/items/carried.ts";
 import { randomStream, seedOf } from "../../core/math/random.ts";
 import { defaultMind, MINDS, partLookup, skillsFor } from "../catalog.ts";
 import {
-  bodyHolding, boutRefusal, canonicalText, COMPUTE_METHOD, mindOf, variationsOf, warmTurns,
+  bodyHolding, boutRefusal, canonicalText, COMPUTE_METHOD, mindOf, sealedRefusal, variationsOf, warmTurns,
   type Configuration, type HubEvent, type Limp, type Tried,
 } from "./facts.ts";
 
@@ -520,7 +520,8 @@ export const PANEL_SIZE = 6;
 
 /** Why `c` is not played whole, or null: it must play the Arena's bouts and be a subject the bank plays (`entrantOf`). */
 export function panelRefusal(c: Configuration): string | null {
-  return boutRefusal(c) ?? (variationsOf(c) ? null : "it holds a skill its body is not offered, so the bank cannot play it");
+  return boutRefusal(c) ?? sealedRefusal(c)
+    ?? (variationsOf(c) ? null : "it holds a skill its body is not offered, so the bank cannot play it");
 }
 
 /**

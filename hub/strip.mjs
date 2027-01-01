@@ -39,7 +39,9 @@ import { lifeTaken } from "../src/combat/blows.ts";
 import { bodyShape, drawBodies, stripPng } from "../research/look-image.mjs";
 import { toldWay } from "../research/drill-trials.mjs";
 import { builtBout } from "./bout.mjs";
+import { shown } from "./lapses.mjs";
 import { builtLone, loneTrial } from "./lone.mjs";
+import { loadPackages } from "../src/app/package/named.ts";
 
 /** The most panels a strip has: more are too small to read. */
 export const PANELS = 16;
@@ -75,8 +77,8 @@ const groundOf = one => {
     action: action?.action ?? null, stage: action?.stage ?? null };
 };
 
-/** What a strip's facts say of `one` in a panel. */
-const factsOf = (one) => ({ down: one.body.commanded.view.down, ...carriageOf(one), ground: groundOf(one), doing: one.minded?.report?.engagement?.phase ?? null, offers: offersOf(one) });
+/** What a strip's facts say of `one` in a panel; of a body whose Mind does not show its balance, whether it is down and what it says it is doing. */
+const factsOf = (one) => !one.body.commanded ? { down: one.body.down, doing: one.minded?.report?.phase ?? null } : ({ down: one.body.commanded.view.down, ...carriageOf(one), ground: groundOf(one), doing: one.minded?.report?.engagement?.phase ?? null, offers: offersOf(one) });
 
 /** A body in its colour, as a panel draws it. */
 const drawnOf = (built, colour) => ({ built, shape: bodyShape(built.spec), colour });
@@ -85,7 +87,7 @@ const drawnOf = (built, colour) => ({ built, shape: bodyShape(built.spec), colou
 async function boutScene({ left, right, gap, about }) {
   if (!["left", "right", "both"].includes(about)) throw new Error(`about: left, right or both, not ${about}`);
   const { world, duel, dispose } = await builtBout(left, right, gap);
-  const cast = SIDES.map((side) => duel.duelists[side]);
+  const cast = SIDES.map((side) => duel.duelists[side]), looks = cast.map((me) => ({ me }));
   let read = 0, wounds = [];
   return {
     shapes: cast.map((one, k) => drawnOf(one.built, COLOURS[k])),
@@ -99,12 +101,12 @@ async function boutScene({ left, right, gap, about }) {
       world.step();
       for (; read < duel.blows.length; read++) { const blow = duel.blows[read]; blow.sides.forEach((struck, k) => {
         const by = blow.sides[1 - k], s = cast.findIndex((one) => one.id === struck.fighter);
-        if (lifeTaken(struck) > 0) wounds.push({ time: +blow.time.toFixed(2), struck: SIDES[s], on: struck.segment, down: cast[s].body.commanded.view.down, by: by.item ?? by.segment,
-          doing: cast[1 - s].minded?.report?.engagement?.phase ?? null, life: r(lifeTaken(struck) / cast[s].pool.total), ...(blow.kind === "impact" ? { joules: +blow.energy.toFixed(1), closing: +blow.closing.toFixed(2) } : {}) });
+        if (lifeTaken(struck) > 0) wounds.push({ time: +blow.time.toFixed(2), struck: SIDES[s], on: struck.segment, down: shown(looks[s]).down, by: by.item ?? by.segment,
+          doing: cast[1 - s].minded?.report?.phase ?? null, life: r(lifeTaken(struck) / cast[s].pool.total), ...(blow.kind === "impact" ? { joules: +blow.energy.toFixed(1), closing: +blow.closing.toFixed(2) } : {}) });
       }); }
     },
     panel() {
-      const [a, b] = cast.map((one) => one.body.commanded.view.balance.centre), apart = Math.hypot(b.x - a.x, b.z - a.z);
+      const [a, b] = looks.map((one) => shown(one).centre), apart = Math.hypot(b.x - a.x, b.z - a.z);
       const blows = wounds;
       wounds = [];
       return {
@@ -141,6 +143,7 @@ const chunks = [];
 for await (const chunk of process.stdin) chunks.push(chunk);
 const asked = JSON.parse(Buffer.concat(chunks).toString("utf8")), { from, to, every, scale, out } = asked;
 if (scale !== undefined && !(scale > 0)) throw new Error(`scale: px a metre, more than 0, not ${scale}`);
+await loadPackages(asked);
 const count = Math.floor((to - from) / every + 1e-9) + 1;
 if (!(from >= 0 && to > from && every > 0) || count > PANELS) throw new Error(`a strip is from, to and every, s, of at most ${PANELS} panels: ${from}, ${to}, ${every} is ${count}`);
 

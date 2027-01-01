@@ -202,7 +202,7 @@ import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import "../tests/harness/preload-data.mjs";
 import { BLOW_READINGS } from "../src/combat/rulebook.ts";
-import { boutRefusal, boutSearch, COMPUTE_METHOD, entrantOf, mindOf, namedMind, tuningRefusal, variationsOf } from "../src/app/hub/facts.ts";
+import { asRecorded, boutRefusal, boutSearch, COMPUTE_METHOD, entrantOf, lacksFile, mindOf, namedMind, sealedRefusal, tuningRefusal, variationsOf } from "../src/app/hub/facts.ts";
 import * as ratings from "../src/app/hub/ratings.ts";
 import { partValuesOf } from "../src/app/hub/parts.ts";
 import { STRIKE_OUTCOMES } from "../src/minds/option/predictions/strike-outcome.ts";
@@ -213,6 +213,7 @@ import { gameCommit, hubTraces, matchupsWhere, pruneRecord } from "../research/m
 import { READING as PREDICTORS } from "./predictors.mjs";
 import { staleFits } from "./stale.mjs";
 import { refusedHereAlone, unread, VERSIONS, versionOf } from "./versions.mjs";
+import { loadPackages } from "../src/app/package/named.ts";
 import { fighterId } from "./fighter.mjs";
 import { FIGHT_BOUTS } from "./fights.mjs";
 import { repository } from "./code.mjs";
@@ -502,11 +503,11 @@ function recordGroup(fighters, ids) {
 /**
  * Prune the rows the hub's ratings recorded (`pruneRecord`): each body and loadout's to the record's
  * budget for one and the whole to its own, the matchups of a fighter no longer playable on this code (a deleted skill or Mind)
- * first, then the oldest. One on a data version this hub alone refuses is playable (`refusedHereAlone`). A matchup of two bodies or loadouts is a group of its own.
+ * first, then the oldest. One on a data version this hub alone refuses (`refusedHereAlone`), or whose AI's file this machine has not got (`lacksFile`), is playable. A matchup of two bodies or loadouts is a group of its own.
  */
 async function pruneTraced() {
   const { fighters } = pool(facts()), groupOf = (ids) => recordGroup(fighters, ids);
-  const unplayable = (c) => boutRefusal(c) !== null && !refusedHereAlone(mindOf(c)?.data, VERSION_DATA);
+  const unplayable = (c) => boutRefusal(c) !== null && !refusedHereAlone(mindOf(c)?.data, VERSION_DATA) && !lacksFile(c);
   const refused = new Map(), refusedNow = (id) => refused.get(id) ?? refused.set(id, unplayable(fighters.get(id))).get(id);
   const deleted = await pruneRecord({ protocol: "hub", groupOf, doomed: (ids) => ids.some(refusedNow) });
   if (deleted.length) console.log(`the record's rows of ${deleted.length} pairings deleted past their budget: ${deleted.join(", ")}`);
@@ -561,7 +562,12 @@ const CONFIGURATION = { body: ["string"], physique: ["object"], attributes: ["ob
 const configurationFaults = (c) => Object.entries(CONFIGURATION).filter(([k, types]) => !types.includes(typeof c[k]) || c[k] === null).map(([k]) => k);
 /** A fighter asked for by its id among `fighters` or given whole as its configuration: its configuration, null where it is neither. */
 const configurationIn = (fighters, one) => typeof one === "string" && fighters.has(one) ? fighters.get(one)
-  : one && typeof one === "object" && configurationFaults(one).length === 0 ? one : null;
+  : one && typeof one === "object" && configurationFaults(one).length === 0 ? asRecorded(one) : null;
+
+/** Why one of `configurations` that plays an AI from a file does not play here, its file missing or its body unfit; null where each does. */
+const fileRefusal = (configurations) => configurations.map((c) => sealedRefusal(c) && boutRefusal(c)).find(Boolean) ?? null;
+/** Why what reads or sets a Mind's parts does not take one of `configurations` (`sealedRefusal`), or null. */
+const sealed = (configurations) => configurations.map((c) => c && sealedRefusal(c)).find(Boolean) ?? null;
 
 /**
  * The hub's bouts and looks in their turn (`scheduler`): three skill jobs at once, a ratings job
@@ -808,7 +814,10 @@ const cryptRefusal = ({ skills, party, loadout = WARRIOR.loadout }) => {
   return skills && !variationsOf({ ...WARRIOR, loadout, skills }) ? "skills: one is not among those the Warrior is offered" : null;
 };
 /** Why the game does not take the Warrior `made`, whole or in part (`{ mind, skills, party }`), or null. */
-const warriorRefusal = (made) => cryptRefusal(made) ?? (made.mind ? boutRefusal({ ...WARRIOR, loadout: made.loadout ?? WARRIOR.loadout, mind: made.mind, skills: made.skills ?? characterNamed(modelCharacter(WARRIOR.body)).skills }) : null);
+const warriorRefusal = (made) => {
+  const c = made.mind && { ...WARRIOR, loadout: made.loadout ?? WARRIOR.loadout, mind: made.mind, skills: made.skills ?? characterNamed(modelCharacter(WARRIOR.body)).skills };
+  return cryptRefusal(made) ?? (c ? sealedRefusal(c) ?? boutRefusal(c) : null);
+};
 /** The rows the main checkout keeps of `evaluation`, by key. */
 const keptRows = (evaluation) => rowStore(evaluation).rows;
 /** The measuring command's arguments for the measure `asked`. */
@@ -899,6 +908,8 @@ function askLapses(body, fix) {
   // Refused as it is asked: its bouts would refuse it only once its turn came, and nothing but this server's own output said so.
   const mind = mindOf(all[0]), tuned = mind && tuningRefusal(mind);
   if (tuned) return answered(400, { error: `fighter: ${tuned}; a setting of a skill is played as a variation its \`skills\` name` });
+  const lacking = fileRefusal(base ? [...all, base] : all);
+  if (lacking) return answered(400, { error: lacking });
   if (fix && (!base || fighterId(base) === fighterId(all[0]))) return answered(400, { error: "beside: a fix is checked beside the fighter without it" });
   const early = orderRefusal(facts(), base ? [...all, base] : all, { kind: fix ? "fights" : "bouts", root: tree ?? ROOT });
   if (early) return answered(409, { error: early });
@@ -979,8 +990,12 @@ const bodyOf = async (request) => {
   for await (const chunk of request) text += chunk;
   const asked = JSON.parse(text || "{}"), other = outside(asked, pool(facts()).fighters);
   if (other) throw new Unfocused(other);
+  await loadPackages(asked);
   return asked;
 };
+
+// The AIs from files of the fighters it has played, so that each is judged as any other is.
+await loadPackages([...everPlayed().values()]);
 
 createServer(async (request, response) => {
   try {
@@ -1264,6 +1279,8 @@ createServer(async (request, response) => {
         || forks !== undefined && forks !== true && !(Number.isSafeInteger(forks) && forks > 0)
         || only !== undefined && !(forks && typeof only === "string" && /^[a-z][a-z/. -]*$/.test(only)))
         return send(response, 400, { error: `{ by, entrants, fits, write, again, alone, forks, only, on, nudges, rival, bouts, hours }: one or two entrants (mind/body/left,right, any +skill/variation after), fits of ${FITS.join(", ")}, forks true or a whole number of states, only (with forks) what the names of the Options forced begin with, on (with forks a number, and then entrants may be fighters' ids) the seconds every fork is played on to, 10 at most, under nudges nudges, rival (with on) a fighter, its id or its configuration, whose Mind is asked at each state too, only the states where the two take different Options forked, those two, bouts (with forks) how many of the matchup's bouts from each side its bank plays, all unless given, hours up to ${BUDGET_HOURS}` });
+      const shut = sealed([...entrants.map((one) => fighters.get(one)), beside]);
+      if (shut) return send(response, 400, { error: shut });
       const early = orderRefusal(facts(), [...entrants.map((one) => fighters.get(one) ?? namedHolding(one)), ...(beside ? [beside] : [])], { kind: "fights", root: ROOT });
       if (early) return send(response, 409, { error: early });
       const asked = { by: body.by, entrants, ...(fits ? { fits } : {}), write: body.write === true, again: body.again === true, alone: body.alone === true, ...(forks ? { forks } : {}), ...(only ? { only } : {}), ...(on ? { on, nudges } : {}), ...(beside ? { rival: fighterId(beside) } : {}), ...(bouts ? { bouts } : {}) };
@@ -1281,6 +1298,8 @@ createServer(async (request, response) => {
       const data = new URL(request.url, `http://localhost:${PORT}`).searchParams.get("data") ?? Object.keys(VERSION_DATA).findLast((key) => key.startsWith("state-value@"))?.split("@")[1];
       const args = ["hub/said.mjs", id, "--data", data];
       if (!everPlayed().has(id)) return send(response, 404, { error: `the hub knows no fighter ${id}` });
+      const shut = sealed([everPlayed().get(id)]);
+      if (shut) return send(response, 400, { error: shut });
       if (!Object.hasOwn(VERSION_DATA, `state-value@${data}`)) return send(response, 400, { error: "options?data=<version>: a data version that holds a state value" });
       const { exit, out, err } = await ran(args, () => spawn(process.execPath, args, { cwd: ROOT, stdio: ["ignore", "pipe", "pipe"] }));
       return exit === 0 ? send(response, 200, { data, options: JSON.parse(out) }) : send(response, 500, { error: errorLine({ err, exit }) });
@@ -1297,6 +1316,8 @@ createServer(async (request, response) => {
         if (body.starts !== undefined && !(Number.isInteger(body.starts) && body.starts >= 2)) return send(response, 400, { error: "starts: how many gaps its bouts start at, from both sides: a whole number, 2 or more" });
         if (!Array.isArray(kinds) || !kinds.length || !kinds.every((kind) => kind in KINDS)) return send(response, 400, { error: `kinds: the kinds of row its moments are kept before, of ${Object.keys(KINDS).join(", ")}` });
         // Refused as it is asked, as a set of bouts is (`/lapses`).
+        const shut = sealed(all);
+        if (shut) return send(response, 400, { error: `fighter: ${shut}` });
         const tuned = all.map((c) => tuningRefusal(mindOf(c))).find(Boolean);
         if (tuned) return send(response, 400, { error: `fighter: ${tuned}; a setting of a skill is played as a variation its \`skills\` name` });
         const early = orderRefusal(facts(), all, { kind: "fights", root: ROOT });
@@ -1311,6 +1332,8 @@ createServer(async (request, response) => {
       const configuration = body.fighter === undefined ? kept.configurations[kept.fighter] : asConfiguration(body.fighter);
       if (!configuration || bodyKey(configuration) !== bodyKey(kept.configurations[kept.fighter]))
         return send(response, 400, { error: "fighter: of the record's id or a configuration, of the same body, physique, attributes, loadout and front foot as the fighter its moments were kept of" });
+      const shut = sealed([configuration]);
+      if (shut) return send(response, 400, { error: `fighter: ${shut}` });
       const tuned = tuningRefusal(mindOf(configuration));
       if (tuned) return send(response, 400, { error: `fighter: ${tuned}; a setting of a skill is played as a variation its \`skills\` name` });
       if (body.draws !== undefined && !(Number.isInteger(body.draws) && body.draws >= 2 && body.draws <= 8)) return send(response, 400, { error: "draws: a null, each moment played that many times nudged (2 to 8), on the code that kept them" });
@@ -1340,7 +1363,7 @@ createServer(async (request, response) => {
       const body = await bodyOf(request), names = rowNames(new URL("..", import.meta.url)), ids = Array.isArray(body.fighters) ? body.fighters : [];
       const kept = ids.map((one) => typeof one === "string" ? Object.values(lapsesOf(one, true)).flatMap(({ bouts }) => bouts) : []);
       if (!ids.length || kept.some((bouts) => !bouts.length)) return send(response, 400, { error: "{ fighters, rows, where, any, within }: fighters by id, each with bouts that keep their lapses played on the main tree's code, whose newest are read" });
-      const fault = sizeFaults(names, body);
+      const fault = sealed(ids.map((id) => everPlayed().get(id))) ?? sizeFaults(names, body);
       if (fault) return send(response, 400, { error: fault });
       return send(response, 200, Object.fromEntries(ids.map((id, k) => [id, sized(kept[k], names, body)])));
     }
@@ -1425,8 +1448,10 @@ createServer(async (request, response) => {
     }
     if (action === "result") {
       if (task.holder?.by !== body.by) return send(response, 409, { error: "take it first" });
-      const c = body.data?.configuration, wrong = !c ? ["configuration"] : configurationFaults(c), named = body.data?.opponents;
+      const given = body.data?.configuration, wrong = !given ? ["configuration"] : configurationFaults(given), named = body.data?.opponents;
       if (wrong.length) return send(response, 400, { error: `data.configuration needs ${wrong.join(", ")}` });
+      const c = asRecorded(given), lacking = fileRefusal([c]);
+      if (lacking) return send(response, 400, { error: `data.configuration: ${lacking}` });
       const early = orderRefusal(facts(), [c], { kind: "bouts", root: ROOT });
       if (early) return send(response, 409, { error: early });
       const { fighters } = pool(facts());

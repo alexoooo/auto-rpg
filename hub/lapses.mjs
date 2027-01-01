@@ -90,14 +90,16 @@
  * before: no fall of its.
  */
 import { SIDES } from "../src/game/arena/duel.ts";
+import { isPackage } from "../src/minds/package/controller.ts";
 import { lifeTaken } from "../src/combat/blows.ts";
-import { Vector3 } from "../src/core/math/vector.ts";
+import { Quaternion, Vector3 } from "../src/core/math/vector.ts";
 import { centreOfToRef, massCentreToRef, massOf } from "../src/core/bodies/read-motion.ts";
 import { rootSegment } from "../src/core/bodies/read-body.ts";
 import { uprightness } from "../src/control/ground.ts";
 import { nearestSurface } from "../src/skills/perception/targets.ts";
 import { ownCarriage } from "../src/skills/perception/carriage-numbers.ts";
 import { feetOf } from "../src/control/support.ts";
+import { rootFrameToRef } from "../src/control/kinematics.ts";
 import { CONE, feetBrief, feetOver, FeetReader, MOVING, OVER, STUB } from "../src/evaluation/feet.ts";
 import { standingOf } from "../src/evaluation/standing-goal.ts";
 
@@ -199,20 +201,22 @@ const stoodAt = (one, time) => one.stood.findLast(([at]) => at <= time + 1e-9)?.
 /**
  * What `one`'s body shows of itself: its view, or, for a body whose Mind never looks (a bare Mind,
  * whose bouts against a panel's fighter failed at the first step for want of one), the same read
- * from its physics: its centre of mass, whether it is down and its root's turn, with no balance.
+ * from its physics: its centre of mass, whether it is down by the fight's own rule and its root's turn, with no balance.
  */
-function shown(one) {
+export function shown(one) {
   // The view is the commanded body's (`PhysicalBody.commanded`), none where no Mind commands it.
   const view = one.me.body.commanded?.view;
   if (view) return { centre: view.balance.centre, down: view.down, rotation: view.root.rotation, balance: view.balance };
   const built = one.me.built, parts = [...built.segments.values()];
-  one.read ??= { parts, mass: massOf(parts), root: rootSegment(built), upright: uprightness(built), centre: new Vector3(), work: new Vector3() };
+  one.read ??= { parts, mass: massOf(parts), root: rootSegment(built), upright: uprightness(built), centre: new Vector3(), work: new Vector3(), frame: { position: new Vector3(), rotation: new Quaternion() } };
   massCentreToRef(one.read.parts, one.read.mass, one.read.centre, one.read.work);
-  return { centre: one.read.centre, down: one.read.upright.fallen(), rotation: one.read.root.pose.rotation, balance: null };
+  return { centre: one.read.centre, down: one.read.upright.fallen(), rotation: rootFrameToRef(one.read.root, one.read.frame).rotation, balance: null };
 }
 
 export function watchLapses(duel) {
-  const sides = SIDES.map((side) => ({ me: duel.duelists[side], down: null, doing: null, falls: [], lay: [], wounds: [0, 0, 0, 0], strikes: [0, 0, 0, 0], striking: false, strikePhases: new Map(), firstTouch: 0, ends: [], stood: [], beside: {}, sequence: -1, hurts: [], changed: [], picks: [0, 0], trail: [], went: [0, 0, 0, 0], back: null, backs: [], closing: [], at: null, toward: 0, tall: null, upright: null, sinks: [], sink: null, stance: {}, touches: [], feet: new FeetReader() }));
+  // An AI from a file shows neither its strikes nor its balance (`told`), and may not say what it is doing (`said`): what is not
+  // shown is left out, never read as none.
+  const sides = SIDES.map((side) => ({ me: duel.duelists[side], told: !isPackage(duel.duelists[side].mind), said: !isPackage(duel.duelists[side].mind), down: null, doing: null, falls: [], lay: [], wounds: [0, 0, 0, 0], strikes: [0, 0, 0, 0], striking: false, strikePhases: new Map(), firstTouch: 0, ends: [], stood: [], beside: {}, sequence: -1, hurts: [], changed: [], picks: [0, 0], trail: [], went: [0, 0, 0, 0], back: null, backs: [], closing: [], at: null, toward: 0, tall: null, upright: null, sinks: [], sink: null, stance: {}, touches: [], feet: new FeetReader() }));
   let read = 0, last = duel.clock;
   /** The stretch `one` was going backward in ends at `now`: kept where it was long enough. */
   const ended = (one, now) => {
@@ -254,7 +258,7 @@ export function watchLapses(duel) {
         const spell = one.down ? one.lay.at(-1) : null;
         if (spell && spell[2] === null && blows[read].sides.some((s) => s.fighter === one.me.id && s.damage > 0)) spell[2] = round(blows[read].time - spell[0]);
         const blow = blows[read], mine = blow.sides.find((s) => s.fighter === one.me.id), theirs = blow.sides.find((s) => s !== mine);
-        if (mine) one.touches.push([round(blow.time), blow.kind, mine.segment, theirs?.segment ?? null, fine(lifeTaken(mine) / one.me.pool.total), one.striking, sides[1 - k].striking, round(blow.kind === "impact" ? blow.energy : Math.hypot(...blow.impulse))]);
+        if (mine) one.touches.push([round(blow.time), blow.kind, mine.segment, theirs?.segment ?? null, fine(lifeTaken(mine) / one.me.pool.total), one.told ? one.striking : null, sides[1 - k].told ? sides[1 - k].striking : null, round(blow.kind === "impact" ? blow.energy : Math.hypot(...blow.impulse))]);
         for (const s of blows[read].sides) if (s.fighter === one.me.id && lifeTaken(s) > 0) { const at = one.down ? 2 : 0, life = lifeTaken(s) / one.me.pool.total, foe = sides[1 - k]; one.wounds[at]++; one.wounds[at + 1] += life; one.hurts.push([blows[read].time, life]); if (foe.striking) foe.strikes[one.down ? 3 : 2] += life; }
       }
       // How a hand stood as its strike first met the foe: the view is read as the step begins, before its touches.
@@ -295,11 +299,12 @@ export function watchLapses(duel) {
         else if (down && one.down === null) one.lay.push([round(now), null, null]);
         else if (down && !one.down) {
           const touched = blows.some((blow) => blow.time >= now - BEFORE && blow.sides.some((s) => s.fighter === one.me.id));
-          one.falls.push([round(now), touched, one.doing, round(apart), one.changed.filter((at) => at >= now - LATELY).length, sinceOf(one.tall, now), sinceOf(one.upright, now)]);
+          one.falls.push([round(now), touched, one.doing, round(apart), one.said ? one.changed.filter((at) => at >= now - LATELY).length : null, sinceOf(one.tall, now), sinceOf(one.upright, now)]);
           one.lay.push([round(now), null, null]);
         } else if (!down && one.down) one.lay.at(-1)[1] = round(now);
         if (!down) {
-          const engagement = one.me.minded?.report?.engagement, doing = engagement?.phase ?? null, striking = engagement?.kind === "strike";
+          const report = one.me.minded?.report, doing = report?.phase ?? null, striking = report?.engagement?.kind === "strike";
+          if (doing !== null) one.said = true;
           if (striking && (!one.striking || doing !== one.doing)) one.strikes[sides[1 - k].down ? 1 : 0]++;
           one.striking = striking;
           if (one.down) one.changed.length = 0;
@@ -348,7 +353,10 @@ export function watchLapses(duel) {
     ends: (k) => sides[k].ends,
     read() {
       for (const one of sides) if (one.back) ended(one, duel.clock);
-      return sides.map(({ falls, lay, wounds, strikes, strikePhases, ends, beside, picks, went, backs, sinks, stance, touches, closing, feet }) => ({ falls, lay: lay.map(([from, to, hit]) => [from, to ?? round(duel.clock), hit]), wounds: wounds.map(fine), strikes: strikes.map(fine), strikePhases: [...strikePhases.values()], ends, beside: Object.fromEntries(Object.entries(beside).map(([did, seconds]) => [did, round(seconds)])), picks: picks.map(round), went: went.map(round), backs, sinks, stance: Object.fromEntries(Object.entries(stance).map(([bin, seconds]) => [bin, round(seconds)])), touches, closing, ...feet.read() }));
+      return sides.map(({ told, said, falls, lay, wounds, strikes, strikePhases, ends, beside, picks, went, backs, sinks, stance, touches, closing, feet }) => ({ falls, lay: lay.map(([from, to, hit]) => [from, to ?? round(duel.clock), hit]), wounds: wounds.map(fine),
+        ...told ? { strikes: strikes.map(fine), strikePhases: [...strikePhases.values()], ends, beside: Object.fromEntries(Object.entries(beside).map(([did, seconds]) => [did, round(seconds)])),
+          sinks, stance: Object.fromEntries(Object.entries(stance).map(([bin, seconds]) => [bin, round(seconds)])), ...feet.read() } : {},
+        ...said ? { picks: picks.map(round) } : {}, went: went.map(round), backs, touches, closing }));
     },
   };
 }
@@ -423,14 +431,16 @@ export function lapsesRead(bouts) {
   const kept = bouts.filter((bout) => bout.lapses), median = (v) => v.length ? [...v].sort((a, b) => a - b)[Math.floor(v.length / 2)] : null;
   const of = (k) => {
     const own = kept.map((bout) => bout.lapses[k]), foe = kept.map((bout) => bout.lapses[1 - k]), doing = {};
-    for (const { falls } of own) for (const [, touched, did] of falls) if (!touched) doing[did ?? "none"] = (doing[did ?? "none"] ?? 0) + 1;
+    for (const { falls, picks } of own) if (picks) for (const [, touched, did] of falls) if (!touched) doing[did ?? "none"] = (doing[did ?? "none"] ?? 0) + 1;
     const spells = foe.flatMap(({ lay }) => lay);
+    // What a side showed in no bout is left out: its strikes and its feet (`told`), and what it was doing (`said`).
+    const told = !own.length || own.some(({ strikes }) => strikes), said = !own.length || own.some(({ picks }) => picks);
     return {
-      falls: meanOf(own.map(({ falls }) => falls.length)), untouched: meanOf(own.map(({ falls }) => falls.filter(([, touched]) => !touched).length)), doing,
-      picksBefore: meanOf(own.flatMap(({ falls }) => falls.filter(([, touched, , , picks]) => !touched && picks !== undefined).map(([, , , , picks]) => picks))),
-      picks: meanOf(own.filter(({ picks }) => picks && picks[1] > 0).map(({ picks }) => picks[0] / picks[1])),
+      falls: meanOf(own.map(({ falls }) => falls.length)), untouched: meanOf(own.map(({ falls }) => falls.filter(([, touched]) => !touched).length)),
+      ...said ? { doing, picksBefore: meanOf(own.flatMap(({ falls }) => falls.filter(([, touched, , , picks]) => !touched && picks != null).map(([, , , , picks]) => picks))),
+      picks: meanOf(own.filter(({ picks }) => picks && picks[1] > 0).map(({ picks }) => picks[0] / picks[1])) } : {},
       dealt: Object.fromEntries(["standing", "standingLife", "lying", "lyingLife"].map((name, at) => [name, meanOf(foe.filter(({ wounds }) => wounds).map(({ wounds }) => wounds[at]))])),
-      strikes: Object.fromEntries(["standing", "lying", "standingLife", "lyingLife"].map((name, at) => [name, meanOf(own.filter(({ strikes }) => strikes).map(({ strikes }) => strikes[at]))])),
+      ...told ? { strikes: Object.fromEntries(["standing", "lying", "standingLife", "lyingLife"].map((name, at) => [name, meanOf(own.filter(({ strikes }) => strikes).map(({ strikes }) => strikes[at]))])),
       ends: Object.fromEntries([["standing", false], ["lying", true]].map(([name, lying]) => {
         const by = {};
         for (const { ends } of own) for (const [, action, , how, committed, life, was] of ends ?? []) if (was === lying) {
@@ -439,14 +449,14 @@ export function lapsesRead(bouts) {
         }
         return [name, by];
       })),
-      beside: Object.fromEntries([...new Set(own.flatMap(({ beside }) => Object.keys(beside ?? {})))].sort().map((did) => [did, meanOf(own.filter(({ beside }) => beside).map(({ beside }) => beside[did] ?? 0))])),
+      beside: Object.fromEntries([...new Set(own.flatMap(({ beside }) => Object.keys(beside ?? {})))].sort().map((did) => [did, meanOf(own.filter(({ beside }) => beside).map(({ beside }) => beside[did] ?? 0))])) } : {},
       foeLay: { spells: spells.length, hit: spells.filter(([, , hit]) => hit !== null).length,
         seconds: meanOf(foe.map(({ lay }) => lay.reduce((sum, [from, to]) => sum + to - from, 0))),
         unhit: meanOf(foe.map(({ lay }) => lay.reduce((sum, [from, to, hit]) => sum + (hit ?? to - from), 0))),
         first: median(spells.filter(([, , hit]) => hit !== null).map(([, , hit]) => hit)) },
       went: Object.fromEntries(["forward", "sideways", "backward", "backToFoe"].map((name, at) => [name, meanOf(own.map(({ went }) => went[at]))])),
       backs: meanOf(own.map(({ backs }) => backs.length)), backsToFoe: own.reduce((sum, { backs }) => sum + backs.filter(([, , behind]) => behind).length, 0),
-      ...landingsOf(own.filter(({ landings }) => landings)),
+      ...told ? landingsOf(own.filter(({ landings }) => landings)) : {},
     };
   };
   return { bouts: kept.length, seconds: meanOf(kept.map((bout) => bout.time)), mine: of(0), theirs: of(1) };
@@ -460,12 +470,12 @@ export function lapsesRead(bouts) {
  */
 export const DITHERS = [0, 1e-5, -1e-5];
 
-/** What a set is read beside its baseline's plays by, a bout (its side's lapses first). */
+/** What a set is read beside its baseline's plays by, a bout (its side's lapses first); null where its side does not show it. */
 const BESIDE = {
   score: ({ outcome }) => outcome === "won" ? 1 : outcome === "lost" ? 0 : 0.5,
   falls: ({ lapses }) => lapses[0].falls.length,
   untouched: ({ lapses }) => lapses[0].falls.filter(([, touched]) => !touched).length,
-  ownStubs: ({ lapses }) => (lapses[0].landings?.[1] ?? []).filter(([, , slid, , , aim]) => slid > STUB && aim !== null).length,
+  ownStubs: ({ lapses }) => lapses[0].landings?.[1].filter(([, , slid, , , aim]) => slid > STUB && aim !== null).length ?? null,
   foeFalls: ({ lapses }) => lapses[1].falls.length,
 };
 /** A bout's place in a reading, whatever its play's dither: its opponent, side and gap to the millimetre. */
@@ -476,11 +486,11 @@ const placeOf = ({ opponent, left, gap }) => `${opponent} ${left} ${Math.round(g
  * reading, each its side's lapses first, against the same opponents at the same gaps), each row of
  * `BESIDE`: the set's mean a bout, the plays' each, their mean and spread (the standard deviation of
  * three: rough itself), how many of it the set lies from that mean (`spreads`: one play's spread is
- * the error of one draw), and the set less each play paired bout by bout (`paired`).
+ * the error of one draw), and the set less each play paired bout by bout (`paired`). A row a bout of either does not show is left out.
  */
 export function besidePlays(set, plays) {
   const mean = (v) => v.reduce((a, x) => a + x, 0) / v.length, r = (x) => Math.round(x * 1000) / 1000;
-  return Object.fromEntries(Object.entries(BESIDE).map(([row, of]) => {
+  return Object.fromEntries(Object.entries(BESIDE).filter(([, of]) => [set, ...plays].flat().every((bout) => of(bout) !== null)).map(([row, of]) => {
     const each = plays.map((bouts) => mean(bouts.map(of))), m = mean(each);
     const spread = Math.sqrt(each.reduce((a, x) => a + (x - m) ** 2, 0) / (each.length - 1)), mine = mean(set.map(of));
     const paired = plays.map((bouts) => {

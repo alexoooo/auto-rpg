@@ -51,6 +51,8 @@ import type { Loadout } from "../../core/bodies/items/carried.ts";
 import { defaultMind, FIGHT_ENTRY, GAME, isKind, MINDS, modelRefusal, partLookup, partOf, skillsFor } from "../catalog.ts";
 import type { MindConfig } from "../../minds/catalog/config.ts";
 import { isOptionMind, optionsOf } from "../../minds/option/assembly/config.ts";
+import { isPackage, packageOf, packageSettings, type PackageConfig } from "../../minds/package/controller.ts";
+import { heldSettings } from "../../minds/package/settings.ts";
 import { renamedMind } from "../../minds/catalog/renamed.ts";
 import type { BlowReading } from "../../combat/rulebook.ts";
 import { createFighterLinks, fighterSearch } from "../../game/fighter-link.ts";
@@ -93,6 +95,35 @@ export function namedMind(mind: string | MindConfig): string | MindConfig {
   if (typeof mind === "string") return mind;
   const text = canonicalText(mind);
   return Object.keys(MINDS).find((id) => canonicalText(MINDS[id]!.config) === text) ?? mind;
+}
+
+/** The AI from a file that `c` plays; null where its Mind is the game's own. */
+function packageIn(c: Configuration): PackageConfig | null {
+  const mind = mindOf(c);
+  return mind && isPackage(mind) ? mind : null;
+}
+
+/** Whether `c` plays an AI from a file that this machine has not got, which is no fault of the fighter's. */
+export function lacksFile(c: Configuration): boolean {
+  const mind = packageIn(c);
+  return mind !== null && packageOf(mind.file) === null;
+}
+
+/**
+ * Why nothing that reads what a Mind decides, or sets its parts, takes `c`, or null: an AI from a file shows neither.
+ */
+export const sealedRefusal = (c: Configuration): string | null =>
+  packageIn(c) && "an AI from a file does not show what it decides, or its parts";
+
+/**
+ * **`c` as it is recorded**: one playing an AI from a file holds no skills of the game's, and of its settings only those the AI
+ * offers and it changes, so that one fighter has one name. Any other is as it was.
+ */
+export function asRecorded(c: Configuration): Configuration {
+  const mind = packageIn(c);
+  if (!mind) return c;
+  const held: PackageConfig = { ...mind, settings: heldSettings(packageSettings(bodyHolding(c), mind), mind.settings ?? {}) };
+  return { ...c, skills: [], mind: held };
 }
 
 /** Whether `value` is a configuration (`Configuration`): a body, its skills and a mind. */
@@ -197,7 +228,10 @@ export interface Bout {
   readonly lapses?: readonly [Lapses, Lapses];
 }
 
-/** **One side's lapses in a bout** (`watchLapses`, `hub/lapses.mjs`), times in seconds of the bout. */
+/**
+ * **One side's lapses in a bout** (`watchLapses`, `hub/lapses.mjs`), times in seconds of the bout. Of a side playing an AI from a
+ * file, its strikes, its balance and its feet are left out, and what it was doing where it does not say.
+ */
 interface Lapses {
   /**
    * Each time it went down: when; whether a touch of the other body came in the second before; what
@@ -279,7 +313,8 @@ interface Lapses {
    * impact's energy, J, or the load's impulse, N s (none in a bout read before it was kept).
    */
   readonly touches?: readonly (readonly [
-    time: number, kind: string, segment: string, other: string | null, life: number, striking: boolean, foeStriking: boolean, push: number,
+    time: number, kind: string, segment: string, other: string | null, life: number, striking: boolean | null, foeStriking: boolean | null,
+    push: number,
   ])[];
   /**
    * Every `CLOSING` seconds of the bout's first `OPENING` (`hub/lapses.mjs`): how far apart the
@@ -299,7 +334,7 @@ interface Lapses {
 
 /** A fall in a bout (`Lapses.falls`). */
 type Fall = readonly [
-  time: number, touched: boolean, doing: string | null, apart: number, picks?: number,
+  time: number, touched: boolean, doing: string | null, apart: number, picks?: number | null,
   lastTall?: number | null, lastUpright?: number | null,
 ];
 
@@ -529,11 +564,11 @@ export function variationsOf(c: Configuration): string[] | null {
  * their reading name (`research/minds/entrants.mjs`): one on a preset by its name
  * (`mind/body/left,right`, each `+skill/variation` its character holds, `variedSubjects`); one
  * with a mind or attributes of its own whole, `id` the mind's part of its name. Null for a physique
- * or a front foot set, which no subject says, or an unavailable choice.
+ * or a front foot set, which no subject says, an unavailable choice, or an AI from a file (`sealedRefusal`).
  */
 export function entrantOf(c: Configuration, id: string): string | Subject | null {
   const variations = variationsOf(c);
-  if (Object.keys(c.physique).length || c.front !== undefined || !variations) return null;
+  if (Object.keys(c.physique).length || c.front !== undefined || !variations || sealedRefusal(c)) return null;
   const at = `${c.body}/${c.loadout.join(",")}`;
   if (typeof c.mind === "string" && !Object.keys(c.attributes).length) {
     return `${c.mind}/${at}${variations.map((name) => `+${name}`).join("")}`;

@@ -63,6 +63,16 @@ first push between the two with both down, then each ascent from that save. `{ b
 strips: true }` sets the tangle up by sweeping both fighters' legs instead (`opponent` names another
 body). `GET /tasks/<id>/entangled` gives the latest.
 
+## A saved AI as a fighter
+
+An AI from a file (`src/minds/package/`) fights like any other. Its configuration's `mind` is `{ kind: "package", file, settings }`, `file`
+the name of one in `assets/ai/` without its ending, with `skills: []`. It is a fighter, an opponent or a `beside` of `POST /lapses`, a side of `POST /strips`
+and a fighter proposed for a rating. A file that is not here is refused before anything is recorded.
+
+It does not show what it decides, its balance or its feet. Of its side a set of bouts reads who won, the life, the falls, the blows, the way it went and
+what it says it is doing; its strikes, its stance and its landings are left out, never counted as none. What reads those or sets a Mind's parts
+refuses it: moments, drills, forks, measures, sizes, the Crypt and a skill's panel.
+
 ## An installed strike's falls
 
 1. On clean main, `POST /lapses` with the holder, the opponent and `starts`.
