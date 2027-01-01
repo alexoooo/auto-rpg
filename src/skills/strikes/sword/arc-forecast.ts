@@ -169,6 +169,24 @@ export function arcForecast(
   /** When the wind to the plane of `slant` is done from where the body of `view` has it. */
   const woundAt = (view: CutAsk["view"], since: number, slant: number): number => since + inPlane(slant).swing.winds(view.angles);
 
+  /** The best place to stand along the line to the middle of `foe`, the furthest first, facing so that the blade is over it halfway. */
+  const bestStand = (view: CutAsk["view"], foe: BodySense, region: readonly string[], since: number, at: SwingAim) => {
+    const { root: { position: { y } }, legs: { centre } } = view;
+    const line = atan2(foe.centre.x - centre.x, foe.centre.z - centre.z);
+    const standAs = (aim: SwingAim) => ready(Array.from({ length: STANDS }, (_, i) => {
+      const off = furthest - (furthest - nearest) * i / (STANDS - 1);
+      const from: Footing = { x: foe.centre.x - off * sin(line), y, z: foe.centre.z - off * cos(line), face: line - aside, going: [0, 0] };
+      return { off, aim, ...workOn(foe, region, from, since, woundAt(view, since, aim.slant), aim) };
+    })).reduce((a, b) => b.worth > a.worth ? b : a);
+    let stand = standAs({ ...at, out: 0, round: 0 });
+    // A foe its own swing goes over, one lying or getting up, another may not.
+    for (const tilt of stand.worth > 0 ? [] : tilts) {
+      const one = standAs({ ...own, tilt });
+      if (one.worth > stand.worth) stand = one;
+    }
+    return stand;
+  };
+
   return {
     choose({ view, target }, was, swung) {
       const foe = sensedActionTarget(view, target);
@@ -178,32 +196,21 @@ export function arcForecast(
       const [region, from] = [regionSegments(foe.spec, target.region), standing(view, foe)];
       const { aim, worth } = best((one) => surely(foe, region, from, since,
         swung === null ? woundAt(view, since, one.slant) : since - swung, one), start, towardFoe(from, foe), swung !== null);
-      return { aim, worth };
+      // Until it is thrown, one that would do little beside what he could do from his best place is as good as none: he waits for better.
+      const thrown = swung !== null || worth >= THROWN * bestStand(view, foe, region, since, aim).worth;
+      return { aim, worth: thrown ? worth : 0 };
     },
     readiness({ view, target }) {
       const foe = sensedActionTarget(view, target);
       if (!foe || target.kind !== "body") return { kind: "blocked", reason: "no sensed opponent" };
-      const { centre, velocity } = view.legs;
+      const { velocity } = view.legs;
       const { position } = view.root;
       const region = regionSegments(foe.spec, target.region);
       const since = Math.max(0, view.time - (foe.time ?? view.time));
       const standingHere = standing(view, foe);
       const here = best((aim) => surely(foe, region, standingHere, since, woundAt(view, since, aim.slant), aim), own,
         towardFoe(standingHere, foe), false);
-      // Along the line to the foe's middle, the furthest first, facing so that the blade is over it halfway.
-      const line = atan2(foe.centre.x - centre.x, foe.centre.z - centre.z);
-      const standAs = (aim: SwingAim) => ready(Array.from({ length: STANDS }, (_, i) => {
-        const off = furthest - (furthest - nearest) * i / (STANDS - 1);
-        const from: Footing = { x: foe.centre.x - off * sin(line), y: position.y, z: foe.centre.z - off * cos(line), face: line - aside,
-          going: [0, 0] };
-        return { off, aim, ...workOn(foe, region, from, since, woundAt(view, since, aim.slant), aim) };
-      })).reduce((a, b) => b.worth > a.worth ? b : a);
-      let stand = standAs({ ...here.aim, out: 0, round: 0 });
-      // A foe its own swing goes over, one lying or getting up, another may not.
-      for (const tilt of stand.worth > 0 ? [] : tilts) {
-        const one = standAs({ ...own, tilt });
-        if (one.worth > stand.worth) stand = one;
-      }
+      const stand = bestStand(view, foe, region, since, here.aim);
       if (stand.worth === 0 && here.worth === 0) return { kind: "beyond", reason: "its path cuts nothing there" };
       const thrown = here.worth > 0 && here.worth >= THROWN * stand.worth;
       const [ahead, across] = [stand.off * cos(aside), stand.off * sin(aside)];
