@@ -28,7 +28,7 @@ import { CONTEXT } from "../../../src/app/node/context.ts";
 import { createDrillOpponents } from "../../../src/evaluation/drill-opponents.ts";
 import { draws } from "../../../src/evaluation/stats.ts";
 import { cellOf, drillTrials, playTrial, subjectOf, withTuning } from "../../drill-trials.mjs";
-import { bodyShape, drawBodies, stripPng } from "../../look-image.mjs";
+import { bodyShape, drawBodies, heldSweep, stripPng } from "../../look-image.mjs";
 import { workerJobPool } from "../../worker-jobs.mjs";
 
 /** How far off the foe a throw starts, m, still and walking in, and how far across, by the drill's own rungs; and how fast he walks in, m/s. */
@@ -149,7 +149,7 @@ function bladeOf(duel, hand, { began, ended }, rows) {
 /** One job: a throw played, `show` of it kept as a trace and frames where asked. */
 async function play({ asked, setting, start, show }) {
   const { trial, value } = trialOf(asked, setting, start), hand = trial.condition.hand, rows = [], frames = [];
-  let read = null, shapes = null, nextAt = 0, duel = null, cone = null;
+  let read = null, shapes = null, sweep = null, nextAt = 0, duel = null, cone = null;
   const played = await playTrial(trial, value, {
     recipe: changedBy(asked, setting),
     prepare(built) {
@@ -161,13 +161,15 @@ async function play({ asked, setting, start, show }) {
       const me = built.duel.duelists.left, time = built.world.time;
       read ??= reader(me.built, hand);
       rows.push({ time, ...read(), ...(show ? { angles: { ...me.body.commanded.view.angles } } : {}) });
-      if (!show || time < nextAt) return;
-      nextAt = time + EVERY;
+      if (!show) return;
       const cast = asked.foe === "none" ? [me] : [me, built.duel.duelists.right], { x, z } = me.body.commanded.view.balance.centre;
       shapes ??= cast.map((one, k) => ({ built: one.built, shape: bodyShape(one.built.spec), colour: k === 0 ? [60, 110, 210] : [205, 70, 60] }));
+      (sweep ??= heldSweep(shapes)).step(time);
+      if (time < nextAt) return;
+      nextAt = time + EVERY;
       // He faces +x with his right toward -z: seen from there he goes to the left, and from ahead his right is on the left.
-      const side = hand === "right" ? -1 : 1;
-      frames.push({ time, side: drawBodies(shapes, { origin: [x, z], heading: [side, 0] }), front: drawBodies(shapes, { origin: [x, z], heading: [0, -1] }) });
+      const side = hand === "right" ? -1 : 1, swept = sweep.now();
+      frames.push({ time, side: drawBodies(shapes, { origin: [x, z], heading: [side, 0], swept }), front: drawBodies(shapes, { origin: [x, z], heading: [0, -1], swept }) });
     },
   });
   const { reading } = played, times = { began: reading.began, committed: reading.committed, released: reading.released, ended: reading.ended };

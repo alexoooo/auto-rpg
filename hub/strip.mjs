@@ -13,7 +13,8 @@
  * It is drawn along the line from one body to the other as the first panel stood, so the two are
  * side by side in it and one walking round the other is seen to pass in front or behind; each
  * body's left foot green and its right orange, a mark standing up from each toe, and the ground
- * marked along the line and across it, so a foot sliding shows beside one planted. It writes
+ * marked along the line and across it, so a foot sliding shows beside one planted; what a hand holds with the path it
+ * went over, green where its edge went first and grey where it went flat or has none (`heldSweep`). It writes
  * `strip.png` and `strip.json`: each panel's time, how far apart the two bodies' centres were, and
  * each side's being down, its speed over the ground (m/s), the way its pelvis faced (rad, as a
  * heading is counted), which of its feet the ground bore (`FootReading.touching`), how it carried
@@ -36,7 +37,7 @@ import { join } from "node:path";
 import { SIDES } from "../src/game/arena/duel.ts";
 import { CONTEXT } from "../src/app/node/context.ts";
 import { lifeTaken } from "../src/combat/blows.ts";
-import { bodyShape, drawBodies, stripPng } from "../research/look-image.mjs";
+import { bodyShape, drawBodies, heldSweep, stripPng } from "../research/look-image.mjs";
 import { toldWay } from "../research/drill-trials.mjs";
 import { builtBout } from "./bout.mjs";
 import { shown } from "./lapses.mjs";
@@ -149,13 +150,16 @@ if (!(from >= 0 && to > from && every > 0) || count > PANELS) throw new Error(`a
 
 const scene = asked.trial ? await loneScene(asked) : await boutScene(asked);
 try {
-  const panels = [], frames = [];
+  const panels = [], frames = [], sweep = heldSweep(scene.shapes);
   let heading = null;
   for (let k = 0; k < count && !scene.over(); k++) {
-    while (!scene.over() && scene.clock() < from + k * every) scene.step();
+    while (!scene.over() && scene.clock() < from + k * every) {
+      scene.step();
+      sweep.step(scene.clock());
+    }
     const { along, origin, told, facts } = scene.panel();
     heading ??= along;
-    panels.push(drawBodies(scene.shapes, { origin, heading, told }));
+    panels.push(drawBodies(scene.shapes, { origin, heading, told, swept: sweep.now() }));
     frames.push({ time: +scene.clock().toFixed(2), ...facts });
   }
   mkdirSync(out, { recursive: true });

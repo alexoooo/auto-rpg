@@ -7,7 +7,7 @@
  * strip of frames of a few of them, the first of each way a trial came out among them (or those its
  * cell names, `Cell.lookStrips`, in turn by the values it names, and where it names a stride, one
  * stride of each, `strideStrip`, and where it names spans, a strip through each, `spanStrip`; beside one that went down, a strip of its fall, `fallStrip`), drawn from
- * the side at each change of the skill's stage and every 0.1 s while it acts (`look-image.mjs`): the
+ * the side at each change of the skill's stage and every 0.1 s while it acts, with the path of what its hands hold (`look-image.mjs`): the
  * actor and its foe in a bout, the riser alone on a fall; a trial never in its window, where the
  * skill never acts, drawn whole, its approach. Such trials are counted by the first term of their
  * window they missed as they ended (`outside`: `near`, `far`, `aside`, `facing`, `fast`; the
@@ -37,7 +37,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { cellOf, drillTrials, endsOf, offered, playTrial, subjectOf, toldToTravel, toldWay, trialPool, withTuning } from "./drill-trials.mjs";
-import { bodyShape, drawBodies, stripPng } from "./look-image.mjs";
+import { bodyShape, drawBodies, heldSweep, stripPng } from "./look-image.mjs";
 import { belowNormal, defaultLanes } from "../scripts/lanes.mjs";
 import { hasActor, holdsNetwork, lookCode, lookDir } from "./look-gate.mjs";
 import { stockGaits } from "../src/skills/locomotion/move/gaits.ts";
@@ -120,11 +120,12 @@ const castOf = (built) => built.duel ? [built.duel.duelists.left, built.duel.due
  */
 async function strip(trial, value, names, hz, whole) {
   const frames = [];
-  let seen = "", first = null, ended = null, nextAt = 0, shapes = null, view = null;
+  let seen = "", first = null, ended = null, nextAt = 0, shapes = null, sweep = null, view = null;
   await playTrial(trial, value, { hz,
     watch: (built) => {
       const cast = castOf(built), me = cast[0], time = built.world.time;
       shapes ??= cast.map((one) => ({ built: one.built, shape: bodyShape(one.built.spec) }));
+      (sweep ??= heldSweep(shapes)).step(time);
       // A gait is no action: it acts the whole trial. Its stage says whether it is down, or on its feet
       // told to travel or told to stand, so a looker knows which frames are its travel (the hub's `showsOf`).
       const actions = me.minded.skills?.report.actions ?? [], own = whole ? { id: "whole", action: names[1], stage: me.body.commanded.view.down ? "down" : toldToTravel(built) ? "travelling" : "told to stand" } : actions.find((a) => names.includes(a.action));
@@ -136,7 +137,7 @@ async function strip(trial, value, names, hz, whole) {
         // A gait carries its body off: its frames follow it, across the facing it set off on.
         if (whole) { const c = me.body.commanded.view.balance.centre; view = { origin: [c.x, c.z], heading: view.heading }; }
         frames.push({ time: +time.toFixed(3), stage: acts || (me.body.commanded.view.down ? "down" : "standing"), key: changed || after,
-          drawn: drawBodies(shapes.map((s, k) => ({ ...s, colour: k === 0 ? [60, 110, 210] : [205, 70, 60] })), { ...view, told: toldWay(built) }) });
+          drawn: drawBodies(shapes.map((s, k) => ({ ...s, colour: k === 0 ? [60, 110, 210] : [205, 70, 60] })), { ...view, told: toldWay(built), swept: sweep.now() }) });
         nextAt = time + EVERY;
       }
       seen = acts;
@@ -183,19 +184,20 @@ async function spanStrip(trial, value, hz, action, { from, seconds, after = 0 })
  */
 async function fallStrip(trial, value, hz) {
   const frames = [];
-  let shapes = null, heading = null, stood = false, nextAt = 0, fell = false;
+  let shapes = null, sweep = null, heading = null, stood = false, nextAt = 0, fell = false;
   await playTrial(trial, value, { hz,
     watch: (built) => {
       const cast = castOf(built), me = cast[0], time = built.world.time, { down, balance: { centre: c } } = me.body.commanded.view;
       stood ||= !down;
-      if (fell || !stood || time < nextAt) return;
       shapes ??= cast.map((one) => ({ built: one.built, shape: bodyShape(one.built.spec) }));
+      (sweep ??= heldSweep(shapes)).step(time);
+      if (fell || !stood || time < nextAt) return;
       heading ??= facing(me);
       nextAt = time + EVERY;
       fell = down;
       const actions = me.minded.skills?.report.actions ?? [];
       frames.push({ time: +time.toFixed(3), stage: down ? "down" : actions.map((a) => `${a.action}:${a.stage ?? a.phase}`).join(" ") || "standing",
-        drawn: drawBodies(shapes.map((s, k) => ({ ...s, colour: k === 0 ? [60, 110, 210] : [205, 70, 60] })), { origin: [c.x, c.z], heading, told: toldWay(built) }) });
+        drawn: drawBodies(shapes.map((s, k) => ({ ...s, colour: k === 0 ? [60, 110, 210] : [205, 70, 60] })), { origin: [c.x, c.z], heading, told: toldWay(built), swept: sweep.now() }) });
       if (frames.length > PANELS) frames.shift();
     },
   });

@@ -28,6 +28,11 @@ const TICK = 0.1, GRID = 0.5, TOE = 0.04;
 const TRUNK_RADIUS = 0.12;
 /** What a hand holds is drawn in its own colour, a flat side of it, a blade's, as a line at this radius, m. */
 const HELD = [225, 185, 0], BLADE_RADIUS = 0.014;
+/**
+ * What a held item swept (`heldSweep`): over how long before a panel it is drawn, s; how far its far end goes between two lines of it, m; how
+ * thick its end's path and the item's own line are drawn, m; and its colour with an edge leading, and with none.
+ */
+const SWEEP = Object.freeze({ seconds: 0.2, every: 0.04, path: 0.012, line: 0.005, leads: [0, 170, 80], else: [150, 145, 155] });
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -42,18 +47,20 @@ const farthest = (points) => points.flatMap((a, k) => points.slice(k + 1).map((b
 /** What a body holds (`CarriedSpec`), as capsules of the segment that holds it, at rest in the body frame: a hull along its length. */
 function heldShape({ segment, item, origin, along, across }) {
   const o = origin.value, x = across.value, y = along.value, z = cross(x, y), at = (p) => o.map((c, k) => c + p[0] * x[k] + p[1] * y[k] + p[2] * z[k]);
-  return { name: segment, capsules: [...item.shapes, ...(item.contacts ?? []).map((contact) => contact.shape)].map((shape) => {
-    const { a, b, r } = shape.kind === "capsule" ? { a: shape.from.value, b: shape.to.value, r: shape.radius.value }
-      : { ...farthest(shape.points.map((p) => p.value)), r: BLADE_RADIUS };
-    return { a: at(a), b: at(b), r, colour: HELD };
-  }) };
+  const lines = [...item.shapes, ...(item.contacts ?? []).map((contact) => contact.shape)].map((shape) =>
+    shape.kind === "capsule" ? { a: shape.from.value, b: shape.to.value, r: shape.radius.value } : { ...farthest(shape.points.map((p) => p.value)), r: BLADE_RADIUS });
+  const ends = lines.flatMap(({ a, b }) => [a, b]).sort((p, q) => p[1] - q[1]);
+  const edges = (item.contacts ?? []).flatMap(({ surface }) => surface.directed?.mechanism === "edge"
+    ? [{ to: at(surface.directed.direction.value), within: surface.directed.alignment.value }] : []);
+  return { name: segment, capsules: lines.map(({ a, b, r }) => ({ a: at(a), b: at(b), r, colour: HELD })),
+    held: { origin: o, near: at(ends[0]), far: at(ends.at(-1)), edges } };
 }
 
 /**
  * **A body's drawing**: each segment's capsules, as rest points in the body frame and a radius: a
  * capsule's own, a hull's (the trunk) from its proximal to its distal end, a box's (a foot) along
  * its longest side; each foot it stands on in its own colour (`FEET`, by its side), a mark
- * standing up from its toe end, so which way it points shows; and what its hands hold.
+ * standing up from its toe end, so which way it points shows; and what its hands hold, with its ends and its edges (`held`, `heldSweep`).
  */
 export function bodyShape(spec) {
   const feet = new Map((spec.ends ?? []).filter((end) => end.kind === "foot").map((end) => [end.segment, end.name.endsWith("left") ? FEET.left : FEET.right]));
@@ -80,6 +87,34 @@ function placed(segment, p) {
   return [t.x + l[0] + 2 * (q.w * c1[0] + c2[0]), t.y + l[1] + 2 * (q.w * c1[1] + c2[1]), t.z + l[2] + 2 * (q.w * c1[2] + c2[2])];
 }
 
+/**
+ * **What the items `bodies` hold have swept**: `step(time)` after each step of their world; `now()` is the path each item's far end went over
+ * the last `SWEEP.seconds` s, and the item's line along it, as world capsules for `drawBodies`. It is drawn in `SWEEP.leads` where the item went
+ * edge first, within what the rules ask of an edge that cuts (`directed.alignment`), and in `SWEEP.else` where it went flat or has none.
+ */
+export function heldSweep(bodies) {
+  const items = bodies.flatMap(({ built, shape }) => shape.filter((part) => part.held).map(({ name, held }) => ({ segment: built.segments.get(name), held, last: null })));
+  let swept = [];
+  return {
+    step(time) {
+      for (const item of items) {
+        const { segment, held } = item, [origin, near, far] = [held.origin, held.near, held.far].map((p) => placed(segment, p));
+        item.last ??= far;
+        const went = sub(far, item.last), along = sub(far, near), long = dot(along, along);
+        if (dot(went, went) < SWEEP.every * SWEEP.every) continue;
+        // Across its own length: an item drawn along itself cuts nothing.
+        const over = sub(went, along.map((x) => x * dot(went, along) / long)), fast = Math.sqrt(dot(over, over));
+        const leads = held.edges.some(({ to, within }) => dot(over, sub(placed(segment, to), origin)) > within * fast);
+        const colour = leads ? SWEEP.leads : SWEEP.else;
+        swept.push({ time, capsules: [{ a: item.last, b: far, r: SWEEP.path, colour }, { a: near, b: far, r: SWEEP.line, colour }] });
+        item.last = far;
+      }
+      swept = swept.filter((one) => one.time > time - SWEEP.seconds);
+    },
+    now: () => swept.flatMap((one) => one.capsules),
+  };
+}
+
 /** The ground's marks within `reach` m of `origin` (world (x, z)): a grid along `heading` and across it, every `GRID` m, marked each `TICK` along. */
 function ground(origin, heading, across, reach = 3) {
   const on = (way) => origin[0] * way[0] + origin[1] * way[1];
@@ -99,15 +134,16 @@ function arrow(told, heading, across) {
 /**
  * **One panel's bodies**: each of `bodies` (`{ built, shape, colour }`, colour an RGB triple, a capsule's own where its shape gives one) as
  * it stands now, its capsules in the panel's axes: along `heading` (a unit (x, z)) from `origin`
- * (world (x, z)), up, and across it; on the marked ground, with an arrow the way `told` (a unit (x, z)), where told one.
+ * (world (x, z)), up, and across it; on the marked ground, with an arrow the way `told` (a unit (x, z)), where told one, and what
+ * they hold having `swept` (`heldSweep`).
  */
-export function drawBodies(bodies, { origin, heading, told = null }) {
+export function drawBodies(bodies, { origin, heading, told = null, swept = [] }) {
   const across = [heading[1], -heading[0]];
-  return [...ground(origin, heading, across), ...(told ? arrow(told, heading, across) : []), ...bodies.flatMap(({ built, shape, colour }) => shape.flatMap(({ name, capsules }) => capsules.map(({ a, b, r, colour: own }) => {
-    const segment = built.segments.get(name), pa = placed(segment, a), pb = placed(segment, b);
-    const plane = (p) => [(p[0] - origin[0]) * heading[0] + (p[2] - origin[1]) * heading[1], p[1], (p[0] - origin[0]) * across[0] + (p[2] - origin[1]) * across[1]];
-    return { a: plane(pa), b: plane(pb), r, colour: own ?? colour };
-  })))];
+  const plane = (p) => [(p[0] - origin[0]) * heading[0] + (p[2] - origin[1]) * heading[1], p[1], (p[0] - origin[0]) * across[0] + (p[2] - origin[1]) * across[1]];
+  const standing = bodies.flatMap(({ built, shape, colour }) => shape.flatMap(({ name, capsules }) => capsules.map(({ a, b, r, colour: own }) =>
+    ({ a: placed(built.segments.get(name), a), b: placed(built.segments.get(name), b), r, colour: own ?? colour }))));
+  return [...ground(origin, heading, across), ...(told ? arrow(told, heading, across) : []),
+    ...[...swept, ...standing].map(({ a, b, r, colour }) => ({ a: plane(a), b: plane(b), r, colour }))];
 }
 
 /**
