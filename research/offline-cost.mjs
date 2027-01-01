@@ -26,9 +26,12 @@ import { isMainThread, parentPort, Worker, workerData } from "node:worker_thread
 
 const HZ = 120;
 
-/** What each part of the game is, by the files its code is in: a moment is told to the innermost part it is in. */
+/**
+ * What each part of the game is, by the files its code is in: a moment is told to the innermost part it is in, WebAssembly to
+ * the code that calls it.
+ */
 const PARTS = [
-  ["the solver", /rapier|^wasm:|core\/physics/], ["blows", /src\/combat\//], ["senses and mirrors", /core\/world\/senses|minds\/seat\//],
+  ["the solver", /rapier|core\/physics/], ["blows", /src\/combat\//], ["senses and mirrors", /core\/world\/senses|minds\/seat\//],
   ["the body's dynamics", /bodies\/build\/(dynamics|joint-state)/], ["muscles", /core\/bodies\/muscle/], ["motor control", /src\/control\//],
   ["skills", /src\/skills\//], ["the mind beside its search", /src\/minds\//], ["reading the trial", /src\/evaluation\/|research\//],
 ];
