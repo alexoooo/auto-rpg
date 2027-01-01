@@ -4,7 +4,8 @@
  *
  *   node research/offline-cost.mjs [--cases hands,sword,punch,low-swing,walk,kip-up] [--lanes 6] [--runs 3] [--seconds 20] [--trials 6] [--cores 555] [--within treeSearch,readiness]
  *
- * A case is a fight of two Warriors alike, `hands` or `sword` (the sword in the right hand), for `--seconds` of it or to its verdict; or
+ * A case is a fight of two Warriors alike, `hands` or `sword` (the sword in the right hand), for `--seconds` of it or to its verdict; the
+ * same of any fighter against itself, by the path of a `.json` file that holds its configuration as the hub takes one; or
  * the empty-handed Warrior's drill of a skill by its name in the table, `--trials` of its training trials, evenly spread over them.
  *
  * `--lanes` worker threads are made, and each plays every case once unread, as that warms the compiler. Then the first lane plays each
@@ -20,11 +21,14 @@
  * Wall time on the machine it runs on: read it on a quiet one.
  */
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { Session } from "node:inspector/promises";
 import { parseArgs } from "node:util";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
 
 const HZ = 120;
+/** How far apart two of a fighter read from a file start, m. */
+const GAP = 4;
 
 /**
  * What each part of the game is, by the files its code is in: a moment is told to the innermost part it is in, WebAssembly to
@@ -49,9 +53,9 @@ async function casesOf({ seconds, trials }) {
   const { buildBout } = await import("../src/app/node/evaluation.ts");
   const { recipeOf } = await import("../src/app/node/setup.ts");
   const { cellOf, drillTrials, playTrial, subjectOf } = await import("./drill-trials.mjs");
-  const fight = (loadout) => {
-    const sides = ["left", "right"].map((side) => `${side}.character=warrior&${side}.loadout=${loadout}`).join("&");
-    const recipe = { ...recipeOf(`?${sides}`, "open"), capSeconds: seconds };
+  const { boutSearch } = await import("../src/app/hub/facts.ts");
+  const fight = (search) => {
+    const recipe = { ...recipeOf(search, "open"), capSeconds: seconds };
     return async () => {
       const { world, duel, dispose } = await buildBout(recipe, { engine: BOUT_ENGINE });
       try {
@@ -69,8 +73,10 @@ async function casesOf({ seconds, trials }) {
       return steps;
     };
   };
+  const warriors = (loadout) => `?${["left", "right"].map((side) => `${side}.character=warrior&${side}.loadout=${loadout}`).join("&")}`;
+  const alike = (file) => { const fighter = JSON.parse(readFileSync(file, "utf8")); return boutSearch(fighter, fighter, GAP); };
   const fights = { hands: "empty,empty", sword: "empty,sword" };
-  return (name) => name in fights ? fight(fights[name]) : drill(name);
+  return (name) => name in fights ? fight(warriors(fights[name])) : name.endsWith(".json") ? fight(alike(name)) : drill(name);
 }
 
 /** One playing: its steps, and the processor time and wall time of each, ms. */
