@@ -535,7 +535,7 @@ function paceBeside(view: BodyView, to: GroundPoint, near: number): number {
     // How much of the way there is toward that body.
     const toward = ((to.x - x) * dx + (to.z - z) * dz) / (way * distance);
     if (!(toward > 0)) continue;
-    const gap = sensedNearest(lying, ownShapesOf(lying.spec), x, z, dx / distance, dz / distance) - LYING.footRadius;
+    const gap = sensedNearest(view, lying, ownShapesOf(lying.spec), x, z, dx / distance, dz / distance) - LYING.footRadius;
     most = Math.min(most, Math.max(near, gap) / LYING.lead / toward);
   }
   return most;

@@ -1,4 +1,4 @@
-import type { BodyView } from "../../../control/body.ts";
+import type { BodyView, StepReading } from "../../../control/body.ts";
 import { windowMiss } from "../../intent/action-window.ts";
 import { hypot, sin, cos } from "../../../core/math/real.ts";
 import type { Readiness } from "../../framework/action.ts";
@@ -62,8 +62,26 @@ export interface Clearance {
   counts(foe: BodySpec): readonly OwnSegment[];
 }
 
-/** Every segment of either body kept clear: the striker's limbs as they stand (`bodyAhead`), and all of the foe's. */
-export const bodiesClear = (spec: BodySpec): Clearance => ({ ahead: bodyAhead(spec), counts: ownShapesOf });
+/**
+ * Every segment of either body kept clear: the striker's limbs as they stand (`bodyAhead`), and all of
+ * the foe's. How far the striker stands out is kept while its reading stands (`StepReading`) and it
+ * faces the same way: a strike tries every part of a foe so.
+ */
+export function bodiesClear(spec: BodySpec): Clearance {
+  const aheadOf = bodyAhead(spec);
+  const last = { reading: null as StepReading | null, stamp: -1, ax: NaN, az: NaN, ahead: 0 };
+  return { counts: ownShapesOf, ahead: (view, ax, az) => {
+    const { reading } = view;
+    if (last.reading !== reading || last.stamp !== reading.stamp || last.ax !== ax || last.az !== az) {
+      last.ahead = aheadOf(view, ax, az);
+      last.reading = reading;
+      last.stamp = reading.stamp;
+      last.ax = ax;
+      last.az = az;
+    }
+    return last.ahead;
+  } };
+}
 
 /** The foe's segments but its guards (`marks.guards`), found once a spec. */
 const GUARDLESS = new WeakMap<BodySpec, readonly OwnSegment[]>();
@@ -100,7 +118,7 @@ export function clearAhead(
   if (!foe) return 0;
   const ax = sin(heading);
   const az = cos(heading);
-  return clear.ahead(view, ax, az) - sensedNearest(foe, clear.counts(foe.spec), at[0], at[2], ax, az);
+  return clear.ahead(view, ax, az) - sensedNearest(view, foe, clear.counts(foe.spec), at[0], at[2], ax, az);
 }
 
 /**

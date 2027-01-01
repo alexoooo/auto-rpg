@@ -144,12 +144,73 @@ function boundsOf(shape: WorldShape): SolidSense {
 }
 
 /**
+ * **The points of a sensed body that can be its nearest along a ground direction** (`frontOf`): of the
+ * colliders of `segments`, those within `LEVEL` of the nearest along (`ax`, `az`), each where it is on the
+ * ground, m, and its collider's radius.
+ */
+interface Front {
+  readonly segments: readonly OwnSegment[];
+  readonly ax: number;
+  readonly az: number;
+  readonly x: readonly number[];
+  readonly z: readonly number[];
+  readonly radius: readonly number[];
+}
+
+/**
+ * How near the nearest a point is kept in a `Front`, m: far above what rounding moves a distance by from one
+ * place to another, so the nearest from any place is among those kept.
+ */
+const LEVEL = 1e-6;
+
+/** The fronts found of one body since its viewer's reading last moved (`StepReading`), and the reading they are of. */
+interface Fronts {
+  stamp: number;
+  time: number | undefined;
+  found: Front[];
+}
+
+/** Each viewer's fronts of each body it senses: a strike tries every part of a foe from one way of facing. A cache. */
+const FRONTS = new WeakMap<StepReading, WeakMap<BodySense, Fronts>>();
+
+/**
  * **How far ahead of (`x`, `z`) along the ground direction (`ax`, `az`) `foe`'s body comes nearest**,
- * m, as sensed: the least reach along it of the own colliders of `segments`, some of its spec's
+ * m, as `view` senses it: the least reach along it of the own colliders of `segments`, some of its spec's
  * (`ownShapesOf`), a hand's as posed, what it holds left out. Negative where the body stands out
  * behind the point toward the direction's start.
  */
-export function sensedNearest(foe: BodySense, segments: readonly OwnSegment[], x: number, z: number, ax: number, az: number): number {
+export function sensedNearest(view: Pick<BodyView, "reading">, foe: BodySense, segments: readonly OwnSegment[],
+  x: number, z: number, ax: number, az: number): number {
+  const front = frontAt(view.reading, foe, segments, ax, az);
+  let nearest = Infinity;
+  for (let n = 0; n < front.x.length; n++) {
+    nearest = Math.min(nearest, (front.x[n]! - x) * ax + (front.z[n]! - z) * az - front.radius[n]!);
+  }
+  return nearest;
+}
+
+/** `foe`'s front along (`ax`, `az`), found once while `reading` and the time `foe` is shown at stand. */
+function frontAt(reading: StepReading, foe: BodySense, segments: readonly OwnSegment[], ax: number, az: number): Front {
+  let bodies = FRONTS.get(reading);
+  if (!bodies) FRONTS.set(reading, bodies = new WeakMap());
+  let fronts = bodies.get(foe);
+  if (!fronts) bodies.set(foe, fronts = { stamp: -1, time: undefined, found: [] });
+  if (fronts.stamp !== reading.stamp || fronts.time !== foe.time) {
+    fronts.stamp = reading.stamp;
+    fronts.time = foe.time;
+    fronts.found = [];
+  }
+  for (const front of fronts.found) if (front.ax === ax && front.az === az && front.segments === segments) return front;
+  const front = frontOf(foe, segments, ax, az);
+  fronts.found.push(front);
+  return front;
+}
+
+/** The front of `foe`'s `segments` along (`ax`, `az`), from where each of its colliders' points is. */
+function frontOf(foe: BodySense, segments: readonly OwnSegment[], ax: number, az: number): Front {
+  const xs: number[] = [];
+  const zs: number[] = [];
+  const radii: number[] = [];
   let nearest = Infinity;
   for (let k = 0; k < segments.length; k++) {
     const segment = segments[k]!;
@@ -170,11 +231,18 @@ export function sensedNearest(foe: BodySense, segments: readonly OwnSegment[], x
         const tz = 2 * (q.x * vy - q.y * vx);
         const wx = vx + q.w * tx + (q.y * tz - q.z * ty);
         const wz = vz + q.w * tz + (q.x * ty - q.y * tx);
-        nearest = Math.min(nearest, (p.x + wx - x) * ax + (p.z + wz - z) * az - shape.radius);
+        const at = (p.x + wx) * ax + (p.z + wz) * az - shape.radius;
+        if (at > nearest + LEVEL) continue;
+        nearest = Math.min(nearest, at);
+        xs.push(p.x + wx);
+        zs.push(p.z + wz);
+        radii.push(shape.radius);
       }
     }
   }
-  return nearest;
+  // A point kept before a nearer one was met may be far behind it.
+  const level = xs.flatMap((_, n) => xs[n]! * ax + zs[n]! * az - radii[n]! <= nearest + LEVEL ? [n] : []);
+  return { segments, ax, az, x: level.map((n) => xs[n]!), z: level.map((n) => zs[n]!), radius: level.map((n) => radii[n]!) };
 }
 
 /** A segment's own colliders (`localsOf`), what it holds left out, its first a hand's by its pose. */

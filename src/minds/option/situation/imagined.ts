@@ -87,15 +87,17 @@ function predictionsAtCarriage(predictions: Predictions, own: NonNullable<Leaves
   return made;
 }
 
-/** What an imagined situation holds of a percept it reads as its parent does. */
+/** What an imagined situation holds of a percept it reads as the situation it was imagined from does. */
 const AS_BEFORE = Symbol("as before");
 type AsBefore = typeof AS_BEFORE;
 
 /**
- * **A situation read through another** (`parent`): its own sight, predictions and grace, each
- * percept it holds another value of (`situationAfter`), and every other percept as its parent reads it.
- * A percept it holds is not asked of the situation now, so it is not counted for a chooser
- * (`Cues`); one its parent reads is.
+ * **A situation imagined from another**: its own sight, predictions and grace, each percept it holds
+ * another value of (`situationAfter`), and every other percept as the other reads it. One imagined
+ * from an imagined situation takes what that one holds as it is made, and reads the rest of the
+ * situation the first was imagined from (`sensed`), so a percept is never looked for through a chain
+ * of them. A percept it holds is not asked of the situation now, so it is not counted for a chooser
+ * (`Cues`); one read of `sensed` is.
  */
 class ImaginedSituation implements Situation {
   readonly sight: Sight;
@@ -104,7 +106,7 @@ class ImaginedSituation implements Situation {
   readonly cues: Cues;
   grace: number | undefined;
   struck: string | null | undefined;
-  private readonly parent: Situation;
+  private readonly sensed: Situation;
   private downThere: Percepts["down"] | AsBefore = AS_BEFORE;
   private postureThere: Percepts["posture"] | AsBefore = AS_BEFORE;
   private groundThere: Percepts["ground"] | AsBefore = AS_BEFORE;
@@ -127,7 +129,25 @@ class ImaginedSituation implements Situation {
     this.cues = parent.cues;
     this.grace = parent.grace;
     this.struck = parent.struck;
-    this.parent = parent;
+    if (!(parent instanceof ImaginedSituation)) {
+      this.sensed = parent;
+      return;
+    }
+    this.sensed = parent.sensed;
+    this.downThere = parent.downThere;
+    this.postureThere = parent.postureThere;
+    this.groundThere = parent.groundThere;
+    this.whereThere = parent.whereThere;
+    this.focusThere = parent.focusThere;
+    this.apartThere = parent.apartThere;
+    this.incomingThere = parent.incomingThere;
+    this.rangeThere = parent.rangeThere;
+    this.aroundThere = parent.aroundThere;
+    this.facingThere = parent.facingThere;
+    this.strideThere = parent.strideThere;
+    this.velocityThere = parent.velocityThere;
+    this.phaseThere = parent.phaseThere;
+    this.carriagesThere = parent.carriagesThere;
   }
 
   /** `at` read with `predictions` in place of its own: every percept, its sight and its grace `at`'s. */
@@ -179,34 +199,34 @@ class ImaginedSituation implements Situation {
     return there;
   }
 
-  get down(): Percepts["down"] { return this.downThere === AS_BEFORE ? this.parent.down : this.downThere; }
-  get posture(): Percepts["posture"] { return this.postureThere === AS_BEFORE ? this.parent.posture : this.postureThere; }
-  get rising(): Percepts["rising"] { return this.parent.rising; }
-  get ground(): Percepts["ground"] { return this.groundThere === AS_BEFORE ? this.parent.ground : this.groundThere; }
-  get tumbled(): Percepts["tumbled"] { return this.parent.tumbled; }
-  get where(): Percepts["where"] { return this.whereThere === AS_BEFORE ? this.parent.where : this.whereThere; }
-  get reached(): Percepts["reached"] { return this.parent.reached; }
-  get orders(): Percepts["orders"] { return this.parent.orders; }
-  get focus(): Percepts["focus"] { return this.focusThere === AS_BEFORE ? this.parent.focus : this.focusThere; }
-  get apart(): Percepts["apart"] { return this.apartThere === AS_BEFORE ? this.parent.apart : this.apartThere; }
-  get incoming(): Percepts["incoming"] { return this.incomingThere === AS_BEFORE ? this.parent.incoming : this.incomingThere; }
-  get ward(): Percepts["ward"] { return this.parent.ward; }
-  get range(): Percepts["range"] { return this.rangeThere === AS_BEFORE ? this.parent.range : this.rangeThere; }
-  get around(): Percepts["around"] { return this.aroundThere === AS_BEFORE ? this.parent.around : this.aroundThere; }
-  get facing(): Percepts["facing"] { return this.facingThere === AS_BEFORE ? this.parent.facing : this.facingThere; }
-  get reaction(): Percepts["reaction"] { return this.parent.reaction; }
-  get lead(): Percepts["lead"] { return this.parent.lead; }
-  get lateness(): Percepts["lateness"] { return this.parent.lateness; }
-  get stride(): Percepts["stride"] { return this.strideThere === AS_BEFORE ? this.parent.stride : this.strideThere; }
-  get bearing(): Percepts["bearing"] { return this.parent.bearing; }
-  get velocity(): Percepts["velocity"] { return this.velocityThere === AS_BEFORE ? this.parent.velocity : this.velocityThere; }
-  get legsUnmet(): Percepts["legsUnmet"] { return this.parent.legsUnmet; }
-  get motorUnmet(): Percepts["motorUnmet"] { return this.parent.motorUnmet; }
-  get phase(): Percepts["phase"] { return this.phaseThere === AS_BEFORE ? this.parent.phase : this.phaseThere; }
-  get foePosture(): Percepts["foePosture"] { return this.parent.foePosture; }
-  get carriages(): Percepts["carriages"] { return this.carriagesThere === AS_BEFORE ? this.parent.carriages : this.carriagesThere; }
-  get foeShape(): Percepts["foeShape"] { return this.parent.foeShape; }
-  get contact(): Percepts["contact"] { return this.parent.contact; }
+  get down(): Percepts["down"] { return this.downThere === AS_BEFORE ? this.sensed.down : this.downThere; }
+  get posture(): Percepts["posture"] { return this.postureThere === AS_BEFORE ? this.sensed.posture : this.postureThere; }
+  get rising(): Percepts["rising"] { return this.sensed.rising; }
+  get ground(): Percepts["ground"] { return this.groundThere === AS_BEFORE ? this.sensed.ground : this.groundThere; }
+  get tumbled(): Percepts["tumbled"] { return this.sensed.tumbled; }
+  get where(): Percepts["where"] { return this.whereThere === AS_BEFORE ? this.sensed.where : this.whereThere; }
+  get reached(): Percepts["reached"] { return this.sensed.reached; }
+  get orders(): Percepts["orders"] { return this.sensed.orders; }
+  get focus(): Percepts["focus"] { return this.focusThere === AS_BEFORE ? this.sensed.focus : this.focusThere; }
+  get apart(): Percepts["apart"] { return this.apartThere === AS_BEFORE ? this.sensed.apart : this.apartThere; }
+  get incoming(): Percepts["incoming"] { return this.incomingThere === AS_BEFORE ? this.sensed.incoming : this.incomingThere; }
+  get ward(): Percepts["ward"] { return this.sensed.ward; }
+  get range(): Percepts["range"] { return this.rangeThere === AS_BEFORE ? this.sensed.range : this.rangeThere; }
+  get around(): Percepts["around"] { return this.aroundThere === AS_BEFORE ? this.sensed.around : this.aroundThere; }
+  get facing(): Percepts["facing"] { return this.facingThere === AS_BEFORE ? this.sensed.facing : this.facingThere; }
+  get reaction(): Percepts["reaction"] { return this.sensed.reaction; }
+  get lead(): Percepts["lead"] { return this.sensed.lead; }
+  get lateness(): Percepts["lateness"] { return this.sensed.lateness; }
+  get stride(): Percepts["stride"] { return this.strideThere === AS_BEFORE ? this.sensed.stride : this.strideThere; }
+  get bearing(): Percepts["bearing"] { return this.sensed.bearing; }
+  get velocity(): Percepts["velocity"] { return this.velocityThere === AS_BEFORE ? this.sensed.velocity : this.velocityThere; }
+  get legsUnmet(): Percepts["legsUnmet"] { return this.sensed.legsUnmet; }
+  get motorUnmet(): Percepts["motorUnmet"] { return this.sensed.motorUnmet; }
+  get phase(): Percepts["phase"] { return this.phaseThere === AS_BEFORE ? this.sensed.phase : this.phaseThere; }
+  get foePosture(): Percepts["foePosture"] { return this.sensed.foePosture; }
+  get carriages(): Percepts["carriages"] { return this.carriagesThere === AS_BEFORE ? this.sensed.carriages : this.carriagesThere; }
+  get foeShape(): Percepts["foeShape"] { return this.sensed.foeShape; }
+  get contact(): Percepts["contact"] { return this.sensed.contact; }
 }
 
 /**
