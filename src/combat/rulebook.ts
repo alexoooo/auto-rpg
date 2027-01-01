@@ -29,8 +29,17 @@ const PRICED: readonly Priced[] = Object.freeze(["blunt", "edge", "axe"]);
 /** The groups a body's segments are in (`WoundSpec`): vital, a limb, or the trunk. */
 type PartGroup = "vital" | "trunk" | "limb";
 
+/**
+ * **Which shapes a blow with a carried item is read from**: the ones the solver pushed on hardest (`pushed`), or the ones that met
+ * first on the way there (`traced`, `TouchWatch.firstMet`). What the blow's energy is, is the same.
+ */
+export const BLOW_READINGS = Object.freeze(["pushed", "traced"] as const);
+export type BlowReading = typeof BLOW_READINGS[number];
+
 export interface Rulebook {
   readonly mode: Mode;
+  /** Which shapes a blow with a carried item is read from. */
+  readonly reads: BlowReading;
   /** **What a blow costs the body's life**, by the struck part's group: the life it takes over its damage (`src/combat/pool.ts`). */
   readonly life: Readonly<Record<PartGroup, Quantity<number>>>;
   /**
@@ -114,6 +123,7 @@ const MECHANISM_PRICE: Readonly<Record<Priced, Quantity<number>>> = Object.freez
 const KNUCKLE_INJURY = sourced(3.0, "kN", "carpanen-2019", "abstract, the metacarpophalangeal joints' axial force at 50 % risk");
 
 const RULES: Omit<Rulebook, "mode"> = Object.freeze({
+  reads: "pushed",
   life: Object.freeze({
     vital: sourced(2, "1", "life", "a blow on a vital part takes twice its damage from life"),
     trunk: sourced(1, "1", "life", "a blow on the trunk takes its damage from life"),

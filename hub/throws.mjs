@@ -8,8 +8,8 @@
 import { BUDGET_HOURS, developedRefusal, orderRefusal } from "./recipe.mjs";
 
 const SCRIPT = "research/skills/strikes/throws.mjs";
-/** Whom a throw is at: the drill's Warrior, or nobody, the Warrior standing where he is seen and met by nothing. */
-const FOES = Object.freeze(["struck", "none"]);
+/** Whom a throw is at: a Warrior who stands, goes round him or walks in on him, or nobody, one standing where he is seen and met by nothing. */
+const FOES = Object.freeze({ struck: "at a Warrior", round: "at a Warrior going round him", press: "at a Warrior walking in on him", none: "in the air" });
 /** The most throws of a setting, and the most settings. */
 const MOST = Object.freeze({ throws: 400, settings: 8 });
 const NAME = /^[a-z0-9-]+$/, VARIATION = /^[a-z][a-z-]*\/[a-z][a-z-]*$/;
@@ -19,7 +19,7 @@ const SHAPE = "{ by, body, loadout: [left, right], skill, foe, throws, seed, set
 /** Why `asked` is not a call of the route, or null. */
 function fault({ body, loadout, skill, foe, throws, seed, settings }) {
   if (typeof body !== "string" || typeof skill !== "string" || !Array.isArray(loadout) || loadout.length !== 2) return `${SHAPE}: skill, the table's name for the strike`;
-  if (!FOES.includes(foe)) return `foe: ${FOES.join(" or ")}`;
+  if (!Object.hasOwn(FOES, foe)) return `foe: ${Object.keys(FOES).join(" or ")}`;
   if (!Number.isInteger(throws) || throws < 2 || throws > MOST.throws || throws % 2) return `throws: an even number, ${MOST.throws} at the most`;
   if (!Number.isInteger(seed)) return "seed: a whole number, the starts'";
   if (!Array.isArray(settings) || !settings.length || settings.length > MOST.settings) return `settings: 1 to ${MOST.settings} of them, the first the one the others are set against`;
@@ -44,7 +44,7 @@ export function askThrows(runs, asked, events) {
     const since = checkout.refusal();
     if (since) return log.say(`not played: ${since}`);
     const out = log.file.replace(/\.log$/, "");
-    log.say(`${skill} on ${body} holding ${loadout.join(" and ")}, ${throws} throws of each ${foe === "none" ? "in the air" : "at a Warrior"}, starts of seed ${seed}, at ${checkout.commit()}`);
+    log.say(`${skill} on ${body} holding ${loadout.join(" and ")}, ${throws} throws of each ${FOES[foe]}, starts of seed ${seed}, at ${checkout.commit()}`);
     await log.play([SCRIPT, JSON.stringify({ body, loadout: loadout.join(), skill, foe, throws, seed, settings, out })], checkout.path);
   });
   return { status: 202, body: { playing: started, then: "GET /throws" } };

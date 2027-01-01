@@ -1,7 +1,7 @@
-import { Vector3 } from "../core/math/vector.ts";
+import { Quaternion, Vector3 } from "../core/math/vector.ts";
 import type { BuiltBody, BuiltSegment } from "../core/bodies/build/build-body.ts";
 import { blowChange, contactGive, contactMass, type ContactMass, type Hold } from "../core/bodies/build/contact-mass.ts";
-import type { ContactPair, SegmentBody } from "../core/physics/engine.ts";
+import type { ContactPair, SegmentBody, ShapesMet, Way } from "../core/physics/engine.ts";
 import { impactEnergy } from "./impact.ts";
 import type { Vec3 } from "../core/quantity.ts";
 import type { World } from "../core/world/world.ts";
@@ -65,6 +65,13 @@ export interface TouchWatch<B> {
    * body holds (`holds`) holds for the contact's time; without it, every joint is free.
    */
   priced(touch: Touch<B>, stiffness?: number): { readonly ofKg: number; readonly onKg: number; readonly energy: number };
+  /**
+   * **The shapes of `touch`'s two that met first** on their way into it (`PhysicsWorld.firstMet`), each going as the step before left
+   * it: over that step, or, where they had not met by its end, over the next. Null where they had met already, and of something
+   * fixed. A step moves a blade farther than it is wide, so the shapes the solver pushed on may not be those that met. Good only
+   * while the touch is being heard.
+   */
+  firstMet(touch: Touch<B>): ShapesMet | null;
   dispose(): void;
 }
 
@@ -103,8 +110,8 @@ interface Owned<B> extends Part<B> {
 interface TouchState {
   /** The touches under way as the last step left them, by their two keys: one under way lands nothing. */
   touching: Set<string>;
-  /** Each segment's velocities and centre as the last step left them, in the segments' order. */
-  readonly last: { readonly velocity: Vector3; readonly spin: Vector3; readonly centre: Vector3 }[];
+  /** Each segment's velocities, centre and turn as the last step left them, in the segments' order. */
+  readonly last: { readonly velocity: Vector3; readonly spin: Vector3; readonly centre: Vector3; readonly turn: Quaternion }[];
 }
 
 /** Read the new touches of `bodies` in `world`; `heard` is told each as it lands, in the step it lands. */
@@ -127,7 +134,7 @@ export function watchTouches<B extends { readonly built: BuiltBody }>(
       const local = new Vector3(...[x, y, z].map((a) => d[0]! * a[0] + d[1]! * a[1] + d[2]! * a[2]) as [number, number, number]);
       const owned = { key: state.last.length, body, segment, masses, local };
       owners.set(segment.body, owned);
-      state.last.push({ velocity: new Vector3(), spin: new Vector3(), centre: new Vector3() });
+      state.last.push({ velocity: new Vector3(), spin: new Vector3(), centre: new Vector3(), turn: new Quaternion() });
       remember(owned);
     }
   };
@@ -135,6 +142,7 @@ export function watchTouches<B extends { readonly built: BuiltBody }>(
     const last = state.last[key]!;
     segment.body.linearVelocityToRef(last.velocity);
     segment.body.angularVelocityToRef(last.spin);
+    last.turn.copyFrom(segment.pose.rotation);
     local.applyRotationQuaternionToRef(segment.pose.rotation, last.centre).addInPlace(segment.pose.position);
   };
   /** A body that joins may give one watched already something to read. */
@@ -157,6 +165,12 @@ export function watchTouches<B extends { readonly built: BuiltBody }>(
       posed.add(owned.masses);
     }
     return owned.masses.along(owned.segment, point, normal);
+  };
+  /** The way of `owned`'s segment as the last step left it. */
+  const wayOf = ({ key, segment, local }: Owned<B>): Way => {
+    const { velocity, spin, centre, turn } = state.last[key]!;
+    return { body: segment.body, rotation: turn, centre, velocity, spin,
+      position: centre.subtract(local.applyRotationQuaternionToRef(turn, new Vector3())) };
   };
   const yieldAt = (owned: Owned<B>, point: Vec3, direction: Vec3, holds: readonly Hold[], most: number) => {
     if (!posed.has(owned.masses)) {
@@ -233,6 +247,14 @@ export function watchTouches<B extends { readonly built: BuiltBody }>(
         return { ofKg: give.aKg, onKg: give.bKg, energy: impactEnergy(give.aKg, give.bKg, touch.closing) };
       }
       return { ofKg, onKg, energy: impactEnergy(ofKg, onKg, touch.closing) };
+    },
+    firstMet(touch) {
+      const of = owners.get(touch.of.segment.body);
+      const on = touch.on && owners.get(touch.on.segment.body);
+      if (!telling || !of || on === undefined) throw new Error("a touch is traced by the watch that read it, as it is heard");
+      if (on === null) return null;
+      const [mine, theirs] = [wayOf(of), wayOf(on)];
+      return world.physics.firstMet(mine, theirs, -world.dt, 0) ?? world.physics.firstMet(mine, theirs, 0, world.dt);
     },
     dispose: () => hook.dispose(),
   };

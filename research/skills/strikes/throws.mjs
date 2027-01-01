@@ -2,17 +2,19 @@
  * **A carried strike's throws read one by one** (the hub's `POST /throws`, `hub/throws.mjs`): each of `settings`, ways of throwing one
  * strike, thrown from the same starts, half of them standing and half walking in (`GAPS`), and each set against the
  * first, throw by throw. A strike is thrown only where it says it is ready, so starts are drawn, the same for all, until every setting has `throws` throws
- * from starts the first threw from too, or `MOST` times as many starts are played: what is read of a setting is its throws, and beside them how often it threw. With `foe` "struck", at the drill's own Warrior; with "none", in the air: the drill's Warrior stands where the
+ * from starts the first threw from too, or `MOST` times as many starts are played: what is read of a setting is its throws, and beside them how often it threw. With `foe` "struck", at the drill's own Warrior, who stands; with "round" or "press", at one who goes round him or walks in on him (`DRILL_OPPONENTS`); with "none", in the air: the drill's Warrior stands where the
  * mind reads him, and nothing meets him (`SegmentBody.setPassable`), so what is read is the body's motion alone.
  *
  *   node research/skills/strikes/throws.mjs '<JSON: { body, loadout, skill, foe, throws, seed, settings, out }>'
  *
- * `settings`: `{ name, variation?, tuning? }`, his own variation unless another is named (`sword/over`), `tuning` set over its record. `out` is what
+ * `settings`: `{ name, variation?, tuning?, rules? }`, his own variation unless another is named (`sword/over`), `tuning` set over its record. `out` is what
  * the files it writes are called: `<out>.json`, every throw with what it read, and for each setting's first standing and first
  * walking throw a trace of it and two strips, `<out>-<setting>-<standing|walking>-<side|front>.png`, seen from the side of the hand
  * that strikes and from ahead.
  *
- * Where a throw's life came from is told by what met it (`by`), and beside it what the hand's own touches took.
+ * Where a throw's life came from is told by what met it (`by`), and beside it what the hand's own touches took. Each of the blade's touches says
+ * too how far off square to what it met its leading edge faced and went, as the step before left it (`faced`, `went`, degrees): one within
+ * the cone that was read as anything but an edge was met by another of the blade's surfaces, the blade being in past its edge by the step it was seen.
  */
 import { writeFileSync } from "node:fs";
 import { isMainThread, parentPort } from "node:worker_threads";
@@ -22,6 +24,8 @@ import { rigidPoints } from "../../../src/core/bodies/build/rigid.ts";
 import { carriedAt } from "../../../src/core/bodies/spec/body.ts";
 import { headingOf, motionAtToRef, pointOfToRef } from "../../../src/core/bodies/read-motion.ts";
 import { Vector3 } from "../../../src/core/math/vector.ts";
+import { CONTEXT } from "../../../src/app/node/context.ts";
+import { createDrillOpponents } from "../../../src/evaluation/drill-opponents.ts";
 import { draws } from "../../../src/evaluation/stats.ts";
 import { cellOf, drillTrials, playTrial, subjectOf, withTuning } from "../../drill-trials.mjs";
 import { bodyShape, drawBodies, stripPng } from "../../look-image.mjs";
@@ -34,6 +38,8 @@ const ACROSS = Object.freeze([0, 0.2]), WALKS = Object.freeze([0.6, 1.4]);
 const MOST = 8;
 /** How often a strip's frames are drawn, s; the most it has; how long it shows before the action and after it, s. */
 const EVERY = 0.05, PANELS = 16, BEFORE = 0.05, AFTER = 0.3;
+/** How hard a touch is that is no graze, J. */
+const HARD = 7;
 const degrees = (radians) => radians * 180 / Math.PI;
 const round = (value, digits = 3) => value === null || !Number.isFinite(value) ? null : +value.toFixed(digits);
 
@@ -45,6 +51,14 @@ function starting(seed) {
     const from = k++ % 2 === 0 ? "standing" : "walking", gap = within(GAPS[from]), across = within(ACROSS), speed = within(WALKS);
     return { from, gap, across, ...(from === "walking" ? { speed } : {}) };
   });
+}
+
+/** What a throw's bout has in place of its drill's: the setting's `rules`, and the mind and the script of a `foe` who moves. */
+function changedBy({ foe }, { rules }) {
+  const moving = foe === "struck" || foe === "none" ? null : createDrillOpponents(CONTEXT).opponentOf(`drill-${foe}`);
+  if (moving === undefined) throw new Error(`no drill opponent is called drill-${foe}`);
+  return ({ minds, scripts }) => ({ ...(rules ? { rules } : {}),
+    ...(moving ? { minds: { ...minds, right: moving.mind }, scripts: { ...scripts, right: moving.script } } : {}) });
 }
 
 /** One throw of `setting` from `start`: a still trial of the drill's there, walked in to where he starts walking, and its subject's value so set. */
@@ -85,7 +99,7 @@ function reader(built, hand) {
     faced ??= headingOf(pelvis);
     const off = (point) => { const d = point.subtract(shoulder); return [d.x * Math.cos(faced) - d.z * Math.sin(faced), d.y, d.x * Math.sin(faced) + d.z * Math.cos(faced)]; };
     return { pelvis: headingOf(pelvis), chest: headingOf(chest), lean: degrees(Math.acos(Math.min(1, trunk.y))), over: fist.y - shoulder.y,
-      fist: off(fist), tip: off(tip), speed, edge: speed > 0 ? degrees(Math.acos(Math.min(1, Math.abs(Vector3.Dot(across, facing)) / speed))) : 0 };
+      fist: off(fist), tip: off(tip), speed, leads: facing.scale(Vector3.Dot(across, facing) < 0 ? -1 : 1), goes: across, edge: speed > 0 ? degrees(Math.acos(Math.min(1, Math.abs(Vector3.Dot(across, facing)) / speed))) : 0 };
   };
 }
 
@@ -110,8 +124,11 @@ function motionOf(rows, { began, committed, released, ended }) {
     offMost: Math.max(...half.map((row) => row.edge)), offMean: half.reduce((sum, row) => sum + row.edge, 0) / half.length, lean: Math.max(...cut.map((row) => row.lean)) };
 }
 
-/** What the hand's throw did to the foe, by what met it: each of its item's touches, and its life. */
-function bladeOf(duel, hand, { began, ended }) {
+/** How far `way` points off the way `into`, degrees. */
+const offOf = (way, into) => way.length() > 0 ? degrees(Math.acos(Math.max(-1, Math.min(1, Vector3.Dot(way, into) / way.length())))) : null;
+
+/** What the hand's throw did to the foe, by what met it: each of its item's touches, its leading edge as `rows` had it a step before, and its life. */
+function bladeOf(duel, hand, { began, ended }, rows) {
   const by = {}, met = [];
   let life = 0, other = 0;
   for (const blow of duel.blows) {
@@ -123,7 +140,8 @@ function bladeOf(duel, hand, { began, ended }) {
     const how = mine.region?.startsWith("edge") ? his.mechanism ?? "edge, blunt" : his.mechanism ?? mine.region ?? "grip";
     life += took;
     by[how] = (by[how] ?? 0) + took;
-    met.push({ time: round(blow.time), on: his.segment, item: his.item, by: mine.region ?? "grip", how, closing: round(blow.closing ?? null, 2), energy: round(blow.energy ?? null, 1), life: round(took) });
+    const before = rows.findLast(({ time }) => time < blow.time - 1e-9), into = new Vector3(...blow.normal).scaleInPlace(blow.sides[0] === mine ? 1 : -1);
+    met.push({ time: round(blow.time), faced: round(before ? offOf(before.leads, into) : null, 0), went: round(before ? offOf(before.goes, into) : null, 0), on: his.segment, item: his.item, by: mine.region ?? "grip", how, closing: round(blow.closing ?? null, 2), energy: round(blow.energy ?? null, 1), life: round(took) });
   }
   return { life, other, by, met };
 }
@@ -133,6 +151,7 @@ async function play({ asked, setting, start, show }) {
   const { trial, value } = trialOf(asked, setting, start), hand = trial.condition.hand, rows = [], frames = [];
   let read = null, shapes = null, nextAt = 0, duel = null, cone = null;
   const played = await playTrial(trial, value, {
+    recipe: changedBy(asked, setting),
     prepare(built) {
       duel = built.duel;
       cone = coneOf(duel.duelists.left.built.spec, hand);
@@ -152,7 +171,7 @@ async function play({ asked, setting, start, show }) {
     },
   });
   const { reading } = played, times = { began: reading.began, committed: reading.committed, released: reading.released, ended: reading.ended };
-  const motion = motionOf(rows, times), blade = bladeOf(duel, hand, times), swung = motion !== null;
+  const motion = motionOf(rows, times), blade = bladeOf(duel, hand, times, rows), swung = motion !== null;
   const span = times.began === null ? null : [times.began - BEFORE, (times.ended ?? rows.at(-1).time) + AFTER];
   const shown = show && span ? { trace: between(rows, ...span), frames: between(frames, ...span) } : null;
   return { start, cone, outcome: played.outcome, reason: reading.reason, times, thrown: swung, going: reading.asked?.speed ?? null, motion, life: blade.life, other: blade.other, by: blade.by, met: blade.met,
@@ -165,6 +184,15 @@ function within(values, digits = 2) {
   if (!values.length) return "none";
   const middle = mean(values), error = values.length > 1 ? 1.96 * Math.sqrt(values.reduce((sum, value) => sum + (value - middle) ** 2, 0) / (values.length - 1) / values.length) : NaN;
   return `${middle.toFixed(digits)} ± ${error.toFixed(digits)}`;
+}
+
+/** The hard touches of `each` throw's blade that its edge faced within `cone`, and those it did not: how many were read as an edge's cut, and with how much. */
+function squareness(each, cone) {
+  const hard = each.flatMap(({ met }) => met.filter(({ energy, faced }) => energy >= HARD && faced !== null)), told = (of, name) => {
+    const cut = of.filter(({ how }) => how === "edge"), sum = (these) => these.reduce((total, { energy }) => total + energy, 0).toFixed(0);
+    return `${name} ${of.length}, ${sum(of)} J, read as a cut ${cut.length}, ${sum(cut)} J`;
+  };
+  return `${told(hard.filter(({ faced }) => faced <= cone), "square")}; ${told(hard.filter(({ faced }) => faced > cone), "not square")}`;
 }
 
 /** What is said of a setting's `plays`, beside the first's, `base`, from the same starts. */
@@ -188,6 +216,7 @@ function say(name, plays, base) {
   const hows = [...new Set(each.flatMap((one) => Object.keys(one.by)))], met = Object.groupBy(each.filter((one) => one.met.length), ({ met: [on] }) => `${on.on}${on.item ? ` (${on.item})` : ""} by ${on.how}`);
   lines.push(`  life a throw, hp: blade ${within(each.map((one) => one.life))}, his other touches ${within(each.map((one) => one.other))}; foe felled ${count((one) => one.felled)}; own life lost ${within(each.map((one) => one.taken))}`,
     `  the blade's touches: ${hows.map((how) => `${how} in ${each.filter((one) => how in one.by).length} throws, ${(each.reduce((sum, one) => sum + (one.by[how] ?? 0), 0) / each.length).toFixed(2)} hp a throw`).join("; ") || "none"}`,
+    `  hard touches (${HARD} J and over), by whether the leading edge faced what it met within ${cone.toFixed(0)}: ${squareness(each, cone)}`,
     `  first met: ${Object.entries(met).sort((a, b) => b[1].length - a[1].length).map(([on, them]) => `${on} ${them.length}`).join(", ") || "nothing"}`);
   for (const from of Object.keys(GAPS)) {
     const these = each.filter((one) => one.start.from === from);

@@ -267,6 +267,19 @@ export interface ContactManifold {
   readonly impulse: number;
 }
 
+/** **A body's way**: where it is, world, and how it goes from there, its centre of mass straight and its turning steady. */
+export interface Way {
+  readonly body: SegmentBody;
+  readonly position: Vector3;
+  readonly rotation: Quaternion;
+  readonly centre: Vector3;
+  readonly velocity: Vector3;
+  readonly spin: Vector3;
+}
+
+/** **Two bodies' shapes that meet**: which of each, in `addBody`'s order, and the unit normal, world, from the first into the second. */
+export type ShapesMet = Pick<ContactPair, "mine" | "theirs" | "normal">;
+
 /** **What a body is added with beyond its shapes and its mass** (`PhysicsWorld.addBody`). */
 export interface BodyOptions {
   /** Each shape's own contact material, in the shapes' order. */
@@ -317,6 +330,11 @@ export interface PhysicsWorld {
   tellContacts(body: SegmentBody, sink: ContactSink): void;
   /** `body`'s manifolds, as `contactManifoldsOf` reads them unfiltered, told to `sink` number by number. */
   tellManifolds(body: SegmentBody, sink: ContactSink): void;
+  /**
+   * Which shapes of two bodies meet first as each goes its way, `from` to `to` s from where it is told from: null where they overlap
+   * at `from` already, or never do. It moves nothing, and asks nothing of where the bodies are now.
+   */
+  firstMet(a: Way, b: Way, from: number, to: number): ShapesMet | null;
   /** One solver step of `dt`, then every body's pose written from its body. */
   step(dt: number): void;
   /**

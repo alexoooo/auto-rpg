@@ -2,30 +2,34 @@
  "man": {
   "sword": {
    "back": {
-    "made": "A starting point, its look not judged. Its shape was searched for outside the hub, by a script's own score, over the arm's joints: an arc from over the shoulder to the other hip that the arm goes through inside its ranges and that asks little of the ground.",
+    "made": "An arc from over the shoulder to the other hip, begun from a shape searched for outside the hub and changed by hand since: the arm goes through it inside its ranges, and its muscles can keep to it until the blade is at its fastest.",
     "settings": {
      "swing": {
-      "slant": 0.6981,
-      "pitch": 0.1311,
+      "slant": 1.05,
+      "pitch": 0.5,
       "centre": [
        0.1419,
        1.2008,
        0.1676
       ],
       "hand": [
-       -1.5113,
-       1.5249
+       -1.9,
+       1.55
       ],
       "reach": [
-       0.5198,
-       0.4091,
-       0.3919
+       0.5,
+       0.38,
+       0.34
       ],
       "blade": [
        -1.2339,
-       -0.4313
+       -0.2
       ],
-      "lift": 0.1234
+      "lift": [
+       0.1234,
+       0.3
+      ],
+      "roll": 1.2
      },
      "wind": {
       "lumbar flexion": 0,
@@ -33,28 +37,28 @@
       "thoracic flexion": 0,
       "thoracic lateral flexion right": 0,
       "lumbar rotation right": 0.06,
-      "thoracic rotation right": 0.2834
+      "thoracic rotation right": 0.4
      },
      "end": {
       "lumbar flexion": 0,
       "lumbar lateral flexion right": 0,
       "thoracic flexion": 0,
       "thoracic lateral flexion right": 0,
-      "lumbar rotation right": -0.05,
-      "thoracic rotation right": -0.2959
+      "lumbar rotation right": -0.08,
+      "thoracic rotation right": -0.25
      },
      "spans": {
       "trunk": [
        0,
-       0.3555
+       0.4
       ],
       "hand": [
-       0.0349,
-       0.3762
+       0.06,
+       0.48
       ],
       "blade": [
-       0.0653,
-       0.3762
+       0.09,
+       0.48
       ]
      },
      "arm": {
@@ -64,15 +68,44 @@
       "wrist.right radial deviation": -0.4,
       "wrist.right pronation": -0.5
      },
-     "windSeconds": 0.35,
-     "cutSeconds": 0.3762,
+     "windSeconds": 0.4,
+     "cutSeconds": 0.48,
      "recover": 0.3,
      "pathSeconds": 0.07,
+    "tight": 0.04,
+    "turnSeconds": 0.2,
      "pace": 1.5,
-     "draw": {
-      "seconds": 0.4,
-      "back": 0.25
-     }
+     "draw": 0.4,
+     "posed": 0.5,
+     "slants": [
+      0.5,
+      0.8,
+      1.05,
+      1.2
+     ],
+     "outs": [
+      0.04,
+      0.02,
+      0,
+      -0.04,
+      -0.08
+     ],
+     "tilts": [
+      -0.4,
+      -0.2,
+      0,
+      0.2
+     ],
+     "rounds": [
+      -0.2,
+      0,
+      0.2
+     ],
+     "turns": [
+      -0.35,
+      0.25
+     ],
+     "sway": 1.5
     }
    }
   }

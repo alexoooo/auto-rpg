@@ -199,9 +199,10 @@ export function drawnFrom(world, nudge) {
  * state (`built.state`: its world, script, body, mind, senses; a strike's, its duel's), its time first (`rows`), and the
  * names that state holds (`keys`): what a gate or a goal did tick by tick, read by the hub's probe.
  *
- * With `nudge`, a draw of it: its actor's start moved that far, m (`drawnFrom`).
+ * With `nudge`, a draw of it: its actor's start moved that far, m (`drawnFrom`). With `recipe`, what its bout has in place
+ * of the drill's own, from that recipe (`DuelRecipe`): its rules, another foe.
  */
-export async function playTrial(trial, value, { hz, prepare, watch, shape, feet, trace, nudge } = {}) {
+export async function playTrial(trial, value, { hz, prepare, watch, shape, feet, trace, nudge, recipe } = {}) {
   let ended = null, shaped, ticks = 0;
   const footing = feet ? new FeetReader() : null;
   const traced = trace ? { paths: trace.paths, keys: null, rows: [] } : null;
@@ -219,7 +220,7 @@ export async function playTrial(trial, value, { hz, prepare, watch, shape, feet,
   const evaluation = EVALUATIONS[trial.drill], cases = evaluation.protocols[trial.protocol], subject = seatedOf(trial, value);
   const made = cases.world([value], trial.condition, cases.engine ?? DEFAULT_ENGINE, [subject]);
   if (isRefused(made)) throw new Error(`${trial.drill}/${trial.protocol} ${trial.name}: ${made.refused}`);
-  const world = nudge ? drawnFrom(made, nudge) : made;
+  const given = recipe ? { ...made, recipe: { ...made.recipe, ...recipe(made.recipe) } } : made, world = nudge ? drawnFrom(given, nudge) : given;
   const played = await playCase(world, cases.seconds, (built) => {
     prepare?.(built);
     return cases.read(built, trial.condition);

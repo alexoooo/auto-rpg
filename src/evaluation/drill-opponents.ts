@@ -92,6 +92,11 @@ export const createDrillOpponents = perContext((context: GameContext) => {
       mind: MOVES,
       script: beats([{ seconds: 1, move: { kind: "range", near: .5, far: .7 } }]),
     },
+    "drill-round": {
+      label: "Drill: go round its foe to one side",
+      mind: MOVES,
+      script: beats([{ seconds: 1, move: { kind: "range", near: .7, far: 1, side: 1 } }]),
+    },
   });
 
   /**

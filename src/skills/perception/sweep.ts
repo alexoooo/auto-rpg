@@ -1,8 +1,8 @@
 import type { BodySense } from "../../core/bodies/senses.ts";
-import { cos, sin } from "../../core/math/real.ts";
+import { cos, hypot, sin } from "../../core/math/real.ts";
 import type { Vec3 } from "../../core/quantity.ts";
 import type { Swing } from "../framework/action.ts";
-import { surfaceContains, surfaceEntry } from "./openings.ts";
+import { surfaceBound, surfaceContains, surfaceEntry } from "./openings.ts";
 
 /** The same points of a striking surface at each sample, in world coordinates, seconds from the observation. */
 export interface SweepSample {
@@ -40,6 +40,8 @@ export interface Crossing {
   readonly normal: Vec3;
   readonly time: number;
   readonly closing: number;
+  /** How the point that met it goes past it, m/s. */
+  readonly going: Vec3;
 }
 
 /**
@@ -66,7 +68,7 @@ function crossedBetween(foe: BodySense, segment: string, start: SweepSample, end
     const time = start.time + dt * ((at[0] - from[0]) * dx + (at[1] - from[1]) * dy + (at[2] - from[2]) * dz) / span;
     if (first && time >= first.time) continue;
     const closing = -(dx * normal[0] + dy * normal[1] + dz * normal[2]) / dt;
-    first = { segment, point: k, at: shift(at, time), normal, time, closing };
+    first = { segment, point: k, at: shift(at, time), normal, time, closing, going: [dx / dt, dy / dt, dz / dt] };
   }
   return first;
 }
@@ -94,12 +96,25 @@ export function firstCrossing(foe: BodySense, path: readonly SweepSample[], movi
   return null;
 }
 
+/** A ball round `points`: its middle, and how far out of it they go, m. */
+function around(points: readonly Vec3[]): { readonly at: Vec3; readonly out: number } {
+  const at = [0, 1, 2].map((k) => points.reduce((sum, point) => sum + point[k]!, 0) / points.length) as [number, number, number];
+  return { at, out: Math.max(...points.map(([x, y, z]) => hypot(x - at[0], y - at[1], z - at[2]))) };
+}
+
 /** **Every part of `foe`, as it lies, that a stroke goes through**, each where first met, in the order met; none begun inside one. */
 export function crossings(foe: BodySense, path: readonly SweepSample[]): readonly Crossing[] {
-  if (path.length < 2 || beginsInside(foe, path[0]!, false)) return [];
+  if (path.length < 2) return [];
+  const balls = path.slice(1).map((end, i) => around([...path[i]!.points, ...end.points]));
+  const near = [...foe.segments].map(([segment, { position }]) => {
+    const bound = surfaceBound(foe, segment);
+    return { segment, by: balls.map(({ at: [x, y, z], out }) => hypot(position.x - x, position.y - y, position.z - z) <= out + bound) };
+  }).filter(({ by }) => by.includes(true));
+  if (near.some(({ segment, by }) => by[0] && path[0]!.points.some((point) => surfaceContains(foe, segment, point)))) return [];
   const met: Crossing[] = [];
-  for (const segment of foe.segments.keys()) {
+  for (const { segment, by } of near) {
     for (let i = 1; i < path.length; i++) {
+      if (!by[i - 1]) continue;
       const crossed = crossedBetween(foe, segment, path[i - 1]!, path[i]!, false);
       if (!crossed) continue;
       met.push(crossed);

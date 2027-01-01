@@ -1,4 +1,3 @@
-import { pointsInto } from "../../../combat/points.ts";
 import type { BodyView } from "../../../control/body.ts";
 import { specChainTo } from "../../../control/kinematics.ts";
 import { scalarPathToRef } from "../../../control/point-path.ts";
@@ -7,9 +6,9 @@ import { carriedFrame, rigidPoints } from "../../../core/bodies/build/rigid.ts";
 import { opposite } from "../../../core/bodies/mirror.ts";
 import { bodyPoint, carriedAt, segmentOf, type BodySpec, type ItemShape } from "../../../core/bodies/spec/body.ts";
 import type { Pose } from "../../../core/bodies/spec/pose.ts";
-import { add, dot, normalize, scale, sub } from "../../../core/bodies/spec/vec.ts";
+import { add, cross, dot, normalize, scale, sub } from "../../../core/bodies/spec/vec.ts";
 import type { BodySense } from "../../../core/bodies/senses.ts";
-import { atan2, cos, hypot, sin } from "../../../core/math/real.ts";
+import { acos, atan2, cos, hypot, sin } from "../../../core/math/real.ts";
 import type { Vec3 } from "../../../core/quantity.ts";
 import type { Readiness, TargetRef, Window } from "../../framework/action.ts";
 import { regionSegments, sensedActionTarget } from "../../framework/action-aim.ts";
@@ -61,14 +60,14 @@ export const POINTS = 9;
 /** The one of them in the middle. */
 export const MIDDLE = (POINTS - 1) / 2;
 
-/** How long a wind of `seconds` to `wind` takes from `angles`, s: until its furthest freedom is near enough to swing (`POSED`). */
-export function windTime(wind: Pose, seconds: number, angles: Readonly<Record<string, number>>): number {
+/** How long a wind of `seconds` to `wind` takes from `angles`, s: until its furthest freedom is near enough to swing (`posed`, rad). */
+export function windTime(wind: Pose, seconds: number, angles: Readonly<Record<string, number>>, posed = POSED): number {
   const furthest = Math.max(...Object.entries(wind).map(([channel, goal]) => Math.abs((angles[channel] ?? 0) - goal)));
   const sampled: [number, number, number] = [0, 0, 0];
   for (let i = 0; i < INTERVALS; i++) {
     const time = seconds * i / INTERVALS;
     scalarPathToRef(furthest, 0, 0, time, seconds, sampled);
-    if (sampled[0] <= POSED) return time;
+    if (sampled[0] <= posed) return time;
   }
   return seconds;
 }
@@ -79,13 +78,43 @@ export interface CutAsk {
   readonly target: TargetRef;
 }
 
-/** Where the frame of a body stands that a cut's path goes with, the way it faces, and how it goes over the ground (x, z), m/s. */
+/**
+ * **Which of a cut's swings**: its plane's `slant`, rad, and by halfway how much further `out` than its own path it goes, m, how far it
+ * is tipped up about its shoulder (`tilt`), and how far to the side it is thrown (`round`, as a facing turns), rad.
+ */
+export interface SwingAim {
+  readonly slant: number;
+  readonly out: number;
+  readonly tilt: number;
+  readonly round: number;
+}
+
+/** A swing chosen, and what it would do (`worth`), J: none at 0. */
+export interface SwingChoice {
+  readonly aim: SwingAim;
+  readonly worth: number;
+}
+
+/**
+ * Where the frame of a body stands that a cut's path goes with, the way it faces, how it goes over the ground (x, z), m/s, and the way
+ * its own up points where it leans.
+ */
 export interface Footing {
   readonly x: number;
   readonly y: number;
   readonly z: number;
   readonly face: number;
   readonly going: readonly [number, number];
+  readonly up?: Vec3;
+  /** The part of `going` that is his own walk, m/s, where he slows evenly to rest, and how long he takes to, s; absent, he keeps on. */
+  readonly halts?: { readonly walk: readonly [number, number]; readonly seconds: number };
+}
+
+/** `way` of a body that stands upright, turned as the body leans, its own up pointing along `up`. */
+function leant(way: Vec3, [x, y, z]: Vec3): Vec3 {
+  const axis: Vec3 = [z, 0, -x];
+  const across = cross(axis, way);
+  return add(add(way, across), scale(cross(axis, across), 1 / (1 + y)));
 }
 
 /** The corners of an item's shape that stand furthest along `way`: an edge's line, a guard's end. None but a hull has corners. */
@@ -101,7 +130,7 @@ const middleOf = (points: readonly Vec3[]): Vec3 => scale(points.reduce(add), 1 
 /**
  * **What the hand and what it holds would meet a body with**, each a point in the body frame at the reference pose: points of
  * its edge from the hilt out, then what meets a body blunt before it: the hand, and any region of the item that
- * stands out past the edge. And the way the edge faces. The edge is read to `short` m
+ * stands out past the edge. And the way the edge faces, and where the item ends. The edge is read to `short` m
  * from its end.
  */
 export function bladeOf(spec: BodySpec, hand: Side, way: (at: Vec3, facing: Vec3) => number, short: number) {
@@ -126,6 +155,7 @@ export function bladeOf(spec: BodySpec, hand: Side, way: (at: Vec3, facing: Vec3
     edge: Array.from({ length: POINTS }, (_, i) =>
       place(add(edge.ends[0]!, scale(sub(edge.ends[1]!, edge.ends[0]!), i / (POINTS - 1))))),
     blunt: [knuckles, ...out.map(place)],
+    end: place(regions.map(({ shape }) => middleOf(leading(shape, [0, 1, 0]))).reduce((a, b) => b[1] > a[1] ? b : a)),
     faces: edge.faces,
     alignment: edge.alignment,
   };
@@ -150,22 +180,31 @@ export interface KnownSwing extends Pick<Cut, "windSeconds" | "cutSeconds" | "re
   winds(angles: Readonly<Record<string, number>>): number;
 }
 
+/** How much longer one who slows evenly to rest in `seconds` would have gone on for the way he goes in `time`, s. */
+const slowed = (time: number, seconds: number): number =>
+  time <= 0 ? 0 : time < seconds ? time * time / (2 * seconds) : time - seconds / 2;
+
 /** **A known swing about a body where it stands**: where it goes, and whether what it meets there is cut. */
-export function swingOf({ path, faces, alignment, cutSeconds }: KnownSwing) {
+export function swingOf({ path, faces, cutSeconds }: KnownSwing) {
   return {
     /** Where its points go, thrown by a body that stands `from` there now, `since` s after its foe was seen, wound up at `after`. */
     goes(from: Footing, since: number, after: number): readonly SweepSample[] {
       return swungFrom({ path, height: from.y, after }, from.x, from.z, from.face).map(({ time, points: at }) => {
         const gone = time - since;
-        return { time, points: at.map(([x, y, z]): Vec3 => [x + from.going[0] * gone, y, z + from.going[1] * gone]) };
+        const short = from.halts ? slowed(gone, from.halts.seconds) : 0;
+        const [x, z] = from.halts?.walk ?? [0, 0];
+        const on: Vec3 = [from.going[0] * gone - x * short, 0, from.going[1] * gone - z * short];
+        const hips: Vec3 = [from.x, from.y, from.z];
+        return { time, points: at.map((point) => add(from.up ? add(hips, leant(sub(point, hips), from.up)) : point, on)) };
       });
     },
-    /** Whether `met` is cut, its body facing `face`: met by the edge, the edge facing it as the rules ask. */
-    cuts(met: Crossing, after: number, face: number): boolean {
-      if (met.point >= POINTS || met.closing <= 0) return false;
+    /** How squarely the edge meets `met`, its body standing as it does, rad off square; null, something else of the sword meets it. */
+    offSquare(met: Crossing, after: number, { face, up }: Pick<Footing, "face" | "up">): number | null {
+      if (met.point >= POINTS || met.closing <= 0) return null;
       const [x, y, z] = faces[Math.round((met.time - after) / cutSeconds * INTERVALS)]!;
       const turned: Vec3 = [x * cos(face) + z * sin(face), y, z * cos(face) - x * sin(face)];
-      return pointsInto(turned, scale(met.normal, -1), alignment);
+      const into = dot(normalize(up ? leant(turned, up) : turned), scale(met.normal, -1));
+      return acos(Math.max(-1, Math.min(1, into)));
     },
   };
 }
@@ -186,7 +225,8 @@ export function cutForecast(spec: BodySpec, swing: KnownSwing): CutPath {
   const seconds = swing.windSeconds + cutSeconds + swing.recover;
   const clear = trunksClear(spec);
 
-  const { goes, cuts } = swingOf(swing);
+  const { goes, offSquare } = swingOf(swing);
+  const limit = acos(swing.alignment);
   /** What the cut first meets of `foe`, its body standing `from` there now, `since` s after the foe was seen, and wound up at `after`. */
   const meets = (foe: BodySense, from: Footing, since: number, after: number): Crossing | null =>
     firstCrossing(foe, goes(from, since, after));
@@ -204,7 +244,7 @@ export function cutForecast(spec: BodySpec, swing: KnownSwing): CutPath {
       const after = since + winds(view.angles);
       const window: Window = { at: nearest.at, on: foe.id, along, across, facing, speed: pace };
       const struck = (met: Crossing | null, at: number): Crossing | null =>
-        met && region.includes(met.segment) && cuts(met, after, at) ? met : null;
+        met && region.includes(met.segment) && (offSquare(met, after, { face: at }) ?? Infinity) <= limit ? met : null;
       const from: Footing = { x: position.x, y: position.y, z: position.z, face, going: [velocity.x, velocity.z] };
       const here = struck(meets(foe, from, since, after), face);
       const forecast = (hit: Crossing | null): Window => hit
@@ -253,7 +293,7 @@ export function poseCut(spec: BodySpec, hand: Side, cut: Cut): HandCut {
     ...cutForecast(spec, { ...cut, path, faces, alignment: blade.alignment, through,
       winds: (angles) => windTime(cut.wind, cut.windSeconds, angles) }),
     times: cut,
-    wound: cut.wind,
+    wound: () => cut.wind,
     // A freedom that sets off later goes on to where the wind asks it until it does, and from there.
     swung: (began, time) => Object.fromEntries(Object.entries(cut.end).map(([channel, goal]) => {
       const [begins, takes] = spanOf(cut, channel);
