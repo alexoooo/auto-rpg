@@ -133,7 +133,7 @@ export function arcForecast(
     }
     return { worth: energy, hit };
   };
-  /** What it does as surely as can be known, the foe as much nearer as further: where its edge only just reaches, its point may meet first. */
+  /** What it does as surely as can be known, the foe as much nearer as further: where its edge only just reaches, its point may meet. */
   const surely = (foe: BodySense, region: readonly string[], from: Footing, since: number, after: number, aim: SwingAim): Work => {
     const [near, far] = [STRAY, -STRAY].map((off) => workOn(foe, region,
       { ...from, x: from.x + off * sin(from.face), z: from.z + off * cos(from.face) }, since, after, aim)) as [Work, Work];
