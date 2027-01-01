@@ -256,6 +256,38 @@ export function arcCut(spec: BodySpec, hand: Side, arc: Arc): HandCut {
   const poseOf = (angles: readonly (readonly number[])[]): Pose =>
     Object.fromEntries(channels.flatMap((names, j) => names.map((name, k) => [name, angles[j]![k]!])));
   const wound = (slant: number): Pose => poseOf(nominal(0, slant));
+  /**
+   * Each freedom `since` seconds after the blade met something with them at `from`, on its way in `seconds` to where it is `time` into
+   * `aim`: back along the blade first, which what it met does not stop, then across; held to it as the swing is where `firm`.
+   */
+  const drawnTo = (from: Pose, since: number, seconds: number, time: number, aim: SwingAim, firm: boolean): Record<string, FreedomPath> => {
+    const bit = channels.map((names) => names.map((name) => from[name]!));
+    const last = nominal(time, aim.slant);
+    const at = (point: Vec3): Vec3 => pointAtToRef(chain, bit, point, new Vector3()).asArray();
+    const held = at(grip);
+    const lay = sub(at(add(grip, points)), held);
+    const led = sub(at(add(grip, faces)), held);
+    const goal = aimed(time, aim);
+    const way = sub(goal.grip, held);
+    const back = scale(lay, Math.min(0, dot(way, lay)));
+    const across = sub(way, back);
+    const [before, now, after] = [-NEARBY, 0, NEARBY].map((off) => {
+      const drawn = through(since + off, [0, seconds * DRAWS]);
+      const gone = through(since + off, [seconds * (1 - DRAWS), seconds]);
+      const place = add(held, add(scale(back, drawn), scale(across, gone)));
+      const blade = normalize(add(scale(lay, 1 - gone), scale(goal.blade, gone)));
+      const edge = add(scale(led, 1 - gone), scale(goal.edge, gone));
+      const near = bit.map((joint, j) => joint.map((angle, k) => between(angle, last[j]![k]!, gone)));
+      const angles = near.map((joint) => [...joint]);
+      solve(angles, near, { grip: place, blade, edge: normalize(sub(edge, scale(blade, dot(edge, blade)))) }, faces);
+      return poseOf(angles);
+    });
+    return Object.fromEntries(Object.entries(now!).map(([channel, angle]) => {
+      const [a, c] = [before![channel]!, after![channel]!];
+      return [channel, { angle, rate: (c - a) / (2 * NEARBY), acceleration: (c - 2 * angle + a) / (NEARBY * NEARBY),
+        seconds: arc.pathSeconds, firm }];
+    }));
+  };
   const own: SwingAim = { slant: arc.swing.slant, out: 0, tilt: 0, round: 0 };
   const swings = planes.map(({ slant }) => {
     const top = wound(slant);
@@ -291,35 +323,8 @@ export function arcCut(spec: BodySpec, hand: Side, arc: Arc): HandCut {
         const at = (point: Vec3): Vec3 => pointAtToRef(chain, now, point, new Vector3()).asArray();
         return dot(sub(at(add(grip, points)), at(grip)), aimed(time, aim ?? own).blade) < cos(BEHIND);
       },
-      goes(from, since, aim) {
-        const bit = channels.map((names) => names.map((name) => from[name]!));
-        const last = nominal(arc.cutSeconds, (aim ?? own).slant);
-        const at = (point: Vec3): Vec3 => pointAtToRef(chain, bit, point, new Vector3()).asArray();
-        const held = at(grip);
-        const lay = sub(at(add(grip, points)), held);
-        const led = sub(at(add(grip, faces)), held);
-        const goal = aimed(arc.cutSeconds, aim ?? own);
-        // Back along the blade first, which what it bit does not stop, then across.
-        const way = sub(goal.grip, held);
-        const back = scale(lay, Math.min(0, dot(way, lay)));
-        const across = sub(way, back);
-        const [before, now, after] = [-NEARBY, 0, NEARBY].map((off) => {
-          const drawn = through(since + off, [0, arc.draw * DRAWS]);
-          const gone = through(since + off, [arc.draw * (1 - DRAWS), arc.draw]);
-          const place = add(held, add(scale(back, drawn), scale(across, gone)));
-          const blade = normalize(add(scale(lay, 1 - gone), scale(goal.blade, gone)));
-          const edge = add(scale(led, 1 - gone), scale(goal.edge, gone));
-          const near = bit.map((joint, j) => joint.map((angle, k) => between(angle, last[j]![k]!, gone)));
-          const angles = near.map((joint) => [...joint]);
-          solve(angles, near, { grip: place, blade, edge: normalize(sub(edge, scale(blade, dot(edge, blade)))) }, faces);
-          return poseOf(angles);
-        });
-        return Object.fromEntries(Object.entries(now!).map(([channel, angle]) => {
-          const [a, c] = [before![channel]!, after![channel]!];
-          return [channel, { angle, rate: (c - a) / (2 * NEARBY), acceleration: (c - 2 * angle + a) / (NEARBY * NEARBY),
-            seconds: arc.pathSeconds, firm: true }];
-        }));
-      },
+      goes: (from, since, aim) => drawnTo(from, since, arc.draw, arc.cutSeconds, aim ?? own, true),
+      frees: (from, since, aim) => drawnTo(from, since, arc.windSeconds, 0, aim ?? own, false),
     },
     wound: (aim) => wound((aim ?? own).slant),
     winds: (channel) => channel in arc.wind ? arc.turnSeconds : arc.windSeconds,
