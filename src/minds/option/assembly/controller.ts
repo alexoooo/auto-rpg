@@ -78,12 +78,14 @@ export function optionController(assembly: OptionAssembly) {
         preset: CONSIDERS,
         holds: COUNT,
       }),
+      optionalChoice<OptionMindConfig, "arms">("arms", "Brings his arms into place", "Straight there", () =>
+        [["round", "Round his own body, where what he holds would catch on it"]]),
       optionalChoice<OptionMindConfig, "data">("data", "Data", "In place", () =>
         Object.entries(DATA_VERSIONS).map(([version, keys]) => [version, `${version}: ${keys.join(", ")} refitted`])),
     ],
     keys: {
       kind: true, chooser: true, options: true, predictions: true, rate: true, rethink: true, delay: true, considers: true,
-      data: true, tuning: true,
+      arms: true, data: true, tuning: true,
     },
     dataVersion: (config) => config.data ?? null,
     tuning: ["parts"],

@@ -14,6 +14,7 @@ import { LEG_RESOURCE, type ActionAround, type ActionClaim } from "./action.ts";
 import { actionInstances, type ActionBinding, type ActionContact, type ExecutorBinding } from "./action-instances.ts";
 import { actionResources } from "./action-resources.ts";
 import type { GuardSkill } from "./guard.ts";
+import type { WayRound } from "./arm-way.ts";
 import type { Running, SkillsActions } from "./skills.ts";
 import type { VariedConfig } from "./variations.ts";
 import type { NavigationSight, Navigator } from "./navigation.ts";
@@ -44,6 +45,8 @@ interface MadeSkills {
    */
   readonly gaits?: ReturnType<NonNullable<LocomotionPart["gaits"]>>;
   readonly guard: GuardSkill;
+  /** The arms that go to where they are posed round the body they are on (`wayRound`), whoever poses them; the rest go straight there. */
+  readonly ways: readonly WayRound[];
   /**
    * What turns the mind's movement requests into walks and keeps a walk asked clear of what is
    * sensed (`navigatorOf`); none, a movement request is refused and a walk goes as asked.
@@ -147,6 +150,7 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
     legs: legs.state,
     navigation: navigation?.state ?? null,
     guard: guard.state ?? null,
+    ways: services.ways.map((way) => way.state),
     command: { posture: guarding, pushes: [], balance: null } as BodyCommand,
     /** Each slot's holder: an action's id, the defaults (`DEFAULT`) or none yet (`UNHELD`). */
     owners: new Float64Array(count).fill(UNHELD),
@@ -475,6 +479,20 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
     }
   };
   /**
+   * Each arm that goes round the body led there (`WayRound`), where its posture alone carries its hand. What turns the hand for where
+   * it is going waits until it is there.
+   */
+  const leadArms = (view: BodyView, draft: CommandDraft): void => {
+    for (const way of services.ways) {
+      const moved = draft.effectors[way.hand] || draft.points.some(({ segment }) => segment === way.hand)
+        || way.channels.some((channel) => draft.paths[channel]) || draft.pushes.some(({ channel }) => way.carrying.includes(channel));
+      if (moved) way.leave();
+      else if (way.lead(view, draft.posture)) {
+        draft.pushes.splice(0, Infinity, ...draft.pushes.filter(({ channel }) => !way.channels.includes(channel)));
+      }
+    }
+  };
+  /**
    * The step's command of what was laid. Balance that stands on a foot an effector goal also
    * drives is a defect: two controllers would own the foot.
    */
@@ -543,6 +561,7 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
       layGuard(view, intent, dt, draft);
       layLegs(view, intent, dt, draft);
       layClaims(draft);
+      leadArms(view, draft);
       const command = checkedCommand(draft);
       settleOwners();
       state.command = immutableCommand(command);

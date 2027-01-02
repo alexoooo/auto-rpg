@@ -21,6 +21,7 @@ export const standingSkills = (body: Body): Skills => skillSet(body, {
   clearance: stockClearance(body.built.spec),
   spot: windowSpotFinder(stockClearance(body.built.spec)),
   guard: guardSkill(body.built.spec),
+  ways: [],
   executors: [],
   actions: [],
 });
