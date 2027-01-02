@@ -62,7 +62,7 @@ export function makeSkills(
     planner: config.navigation,
     clearance,
     guard,
-    ways: config.arms === "round" ? waysRound(made.built) : [],
+    ways: waysRound(made.built),
     spot: windowSpotFinder(clearance),
     aims,
     executors: [

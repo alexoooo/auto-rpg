@@ -45,7 +45,7 @@ interface MadeSkills {
    */
   readonly gaits?: ReturnType<NonNullable<LocomotionPart["gaits"]>>;
   readonly guard: GuardSkill;
-  /** The arms that go to where they are posed round the body they are on (`wayRound`), whoever poses them; the rest go straight there. */
+  /** The arms that go round the body they are on where what they hold is caught on it (`wayRound`), whoever poses them. */
   readonly ways: readonly WayRound[];
   /**
    * What turns the mind's movement requests into walks and keeps a walk asked clear of what is

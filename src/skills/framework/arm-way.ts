@@ -1,11 +1,5 @@
 import type { BodyView } from "../../control/body.ts";
 
-/**
- * **How an arm goes to the angles it is posed at**: `straight`, each of its freedoms by itself; or `round` its own body, where the
- * straight way would take what it holds through it (`WayRound`).
- */
-export type ArmsWay = "straight" | "round";
-
 /** Where an arm is going, and round by where. */
 export interface RoundState {
   /** Its freedoms' angles where it is going, rad, in their order; null while nothing poses it. */

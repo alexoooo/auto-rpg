@@ -4,7 +4,6 @@ import type { ConfigFor, PartLookup } from "../../../parts/lookup.ts";
 
 import { FILLED, type Filled } from "../../../skills/assembly/filled.ts";
 import { partOffered } from "../../../parts/fields.ts";
-import type { ArmsWay } from "../../../skills/framework/arm-way.ts";
 
 /**
  * **An Option Mind's config**: the selected chooser, decision provider, options, and its two clocks.
@@ -31,8 +30,6 @@ export interface OptionMindConfig {
   readonly delay?: number;
   /** How many foes besides its focus it weighs switching to at each decision, the nearest (`CONSIDERS`): `CONSIDERS` unless given. */
   readonly considers?: number;
-  /** How an arm goes to the angles it is posed at, in his guard or to begin an attack: straight there unless given. */
-  readonly arms?: ArmsWay;
   /**
    * The data version it reads (`DATA_VERSIONS`, `src/minds/catalog/versioned.ts`): each asset the
    * version refits read as its refit, the rest in place; none, every asset in place.

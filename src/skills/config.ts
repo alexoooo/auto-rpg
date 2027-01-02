@@ -1,6 +1,5 @@
 import type { ConfigFor } from "../parts/lookup.ts";
 import type { Region } from "./framework/action.ts";
-import type { ArmsWay } from "./framework/arm-way.ts";
 
 /** **The legs' config**, by registered kind. */
 export interface LocomotionConfigs {}
@@ -55,8 +54,6 @@ export interface SkillParts {
   /** Null for a body that holds none: it goes nowhere by itself. */
   readonly navigation: ConfigFor<"navigation"> | null;
   readonly guards: readonly ConfigFor<"guard">[];
-  /** How an arm goes to the angles it is posed at. */
-  readonly arms: ArmsWay;
   readonly executors: readonly ExecutorEntry[];
   readonly actions: readonly ActionConfig[];
 }
