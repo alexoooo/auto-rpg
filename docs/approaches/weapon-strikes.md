@@ -114,6 +114,8 @@ costs, what the club swing at the head brings, and what the slash brings.
   takes (`b6cd736b6725`, `cbf35d637334`, at `251886026`). *Shown.*
 - **In place of today's, with all his other attacks, it wins more and he falls less than half as often**, the same starts (`ba2bbd9e9`): a score of .735 for
   .48 ± .08 against himself with today's, .085 falls a bout for .26; .74 for .66 ± .01 against the empty-handed Warrior, .13 falls for .34. *Shown.*
+- **In place of today's, it clears the Crypt more often and sooner**: 192 starts, half with each (`ba2bbd9e9`), 95 in 100: .979 won for .844
+  (+.135, .057 to .214), 78.8 s for 105.8 (-27.0, -38.1 to -15.9), .32 falls for .74 (-.42, -.61 to -.23). *Shown.*
 - **His other attacks cost him against empty hands**: 148 of 200 won with all of them, 165 with the slash alone (`188f05cc7`). Why he picks them there is not read. *Counted.*
 - **It looks like a slash, narrowly**: of 16 strips shuffled and unnamed, someone new to it said it goes where a foe rising, kneeling, lying or walking in is, its
   edge first. In about half the blade stops where it lands and rests on the foe, "a sword laid on someone", and a low swing at a foe too close is barely one. *Shown.*
