@@ -459,10 +459,13 @@ export const carriedAt = (spec: BodySpec, segment: string): CarriedSpec | undefi
 export const carriedBy = (spec: BodySpec, segment: string): readonly CarriedSpec[] =>
   (spec.held ?? []).filter((carried) => carried.segment === segment);
 
-/** Equipment retains its compound envelope in its declared holding configuration. */
+/**
+ * `segment`'s shape in `configuration`. One that holds an item keeps its own shape in its holding configuration, unless the
+ * item has a face (`ItemSpec.coverNormal`): the face lies before the closed hand, and an open hand's fingers would reach through it.
+ */
 export function configurationShapeAt(body: BodySpec, segment: SegmentSpec, configuration: ConfigurationName): ShapeSpec {
-  return configuration === segment.configurations?.holding?.configuration && carriedAt(body, segment.name) !== undefined
-    ? segment.shape : segment.configurations?.shapes[configuration] ?? segment.shape;
+  const carried = configuration === segment.configurations?.holding?.configuration ? carriedAt(body, segment.name) : undefined;
+  return carried && !carried.item.coverNormal ? segment.shape : segment.configurations?.shapes[configuration] ?? segment.shape;
 }
 
 /**

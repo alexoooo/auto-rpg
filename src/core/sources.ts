@@ -523,7 +523,7 @@ const SOURCES = Object.freeze(ownerQuoted({
   "core-grip": {
     kind: "tuned",
     for: "A hand holds a haft across its knuckles, little finger to index, the haft's surface at the palm; "
-      + "a real grip's slant across the palm is left out.",
+      + "a real grip's slant across the palm is left out. A shield's face is before the knuckles.",
   },
   "reference-pose-assumptions": {
     kind: "tuned",

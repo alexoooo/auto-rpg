@@ -1,6 +1,6 @@
 import { segmentFrame, type BodySpec, type CarriedSpec, type ItemSpec, type SegmentSpec, segmentOf } from "../spec/body.ts";
 import { derive, type Quantity, type Vec3 } from "../../quantity.ts";
-import { add, dot, scale, sub } from "../spec/vec.ts";
+import { add, cross, dot, scale, sub } from "../spec/vec.ts";
 import type { Side } from "../bilateral.ts";
 
 /**
@@ -9,8 +9,9 @@ import type { Side } from "../bilateral.ts";
  * side. Its axis passes the middle finger's knuckle on the palm's side, with the haft's surface at
  * the palm: the hand's half-thickness (its capsule's radius) from the knuckle. The grip ends (the
  * item's origin) where the little finger's knuckle lies along it. The item's x is the hand's own
- * length, wrist to fingers; or the other way, where that has an item's face (`ItemSpec.coverNormal`)
- * look off the back of the hand, as a shield is held in either. The hand's capsule is an open hand's, fingers out, so the haft runs
+ * length, wrist to fingers. An item with a face (`ItemSpec.coverNormal`) is turned about the haft so that
+ * the face looks that way instead, before the knuckles, where a punch goes: the wrist is near straight
+ * behind a shield held out. The hand's capsule is an open hand's, fingers out, so the haft runs
  * through its fingers as a closed hand's fingers run round a haft; the gripping pair must not
  * collide, whether simulated as one compound body or joined separate bodies.
  *
@@ -38,9 +39,8 @@ function handHolding(spec: BodySpec, side: Side, item: ItemSpec): CarriedSpec {
   );
   const fingers = derive("1", "the hand's length, wrist to fingers", [hand.proximal, hand.distal, hand.right],
     (proximal, distal, right) => segmentFrame(proximal, distal, right).y);
-  // With x along the fingers, z looks off the back of a left hand and out of the palm of a right one, so there a face is turned round.
-  const across = side === "right" && item.coverNormal
-    ? derive("1", "the hand's length, fingers to wrist", [fingers], (x) => scale(x, -1)) : fingers;
+  const across = item.coverNormal
+    ? derive("1", "square to the haft and to the hand's length, so that the face looks along it", [along, fingers], cross) : fingers;
   return { segment: name, item, origin, along, across };
 }
 

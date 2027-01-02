@@ -7,6 +7,9 @@ of 288 bouts when it was new (`fd8ec9d56`), and level without it on the search's
 **Works**
 
 - **The buckler ward** holds the face between the foe's weapon hand and the body, led through the sense delay.
+- **A buckler is held with its face before the knuckles.** Off the back of the hand, the arm held out at the foe bent the wrist 82 degrees
+  (the median of a bout), and now 27. The life it saves is the same within the drill's own noise: 24 trials, .36 HP lost for .35, and .69
+  and .72 with the old hold and a disc a gram heavier or lighter. The shares met above were read with the old hold. *Counted.*
 - **One guard, warding with a face where an item declares one.** Two Options under two names had the Mind take the cover
   and the buckler ward nothing, .845 HP lost a trial for .117 (`5baf9e257`). *Shown.*
 - **A body already moving away when the punch fires takes fewer**: 16% of punches at .5 m/s for 38 standing. The sway

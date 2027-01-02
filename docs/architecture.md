@@ -163,7 +163,7 @@ beneath, executors running discrete actions over them. What a mind holds is one 
   a lone weapon behind. One with the right foot ahead is the mirror image of the one everything was measured on, and what is stored is
   written and read for him with the sides swapped (`asMeasured`). What one hand does is stored for the right, and the left does its mirror
   (`handed`, `src/skills/strikes/shared/hands.ts`). A walk's limits are read for what each hand holds, the left's mirrored, and the slower
-  of the two holds. What an item is in one hand it is mirrored in the other, a shield's face off the back of either. A way up has no front
+  of the two holds. What an item is in one hand it is mirrored in the other, a shield's face before the knuckles of either. A way up has no front
   foot: it is measured lying on either side. A stop is measured with empty hands alone; a body holding anything reads the unmeasured one.
 - **An item is read as the nearest of its type** (`heldApart`): what was measured with a sword in the front hand is read for any sword held there,
   by its mass and its reach, and says from how far. A sword is never read as a club, nor a weapon as an empty hand. A strike's own training is
