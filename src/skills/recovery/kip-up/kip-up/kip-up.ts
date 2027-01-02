@@ -97,13 +97,13 @@ const REPLANT = bothSides({ ...TUCK, "wrist.@ flexion": .6, "shoulder.@ abductio
 const OVERHEAD = 2.3;
 /**
  * `posture` with the hands of `arms` kept apart. An arm raised ahead and overhead comes in over the head, its hand past the middle of the
- * body, so both arms raised so lie across each other, and what the hands hold catches there. Raised less far, turned out and opened, a hand
- * stays before its own shoulder.
+ * body, so both arms raised so lie across each other, and what the hands hold catches there. Raised less far and opened, a hand stays
+ * before its own shoulder. It is not turned out as well: he could not press himself up on arms turned out.
  */
 function handsApart(posture: Readonly<Record<string, number>>, arms: readonly Side[]): Readonly<Record<string, number>> {
   const raised = arms.filter((side) => (posture[`shoulder.${side} flexion`] ?? 0) > OVERHEAD);
   return Object.assign({ ...posture }, ...raised.map((side) => ({
-    [`shoulder.${side} flexion`]: OVERHEAD, [`shoulder.${side} abduction`]: 1.2, [`shoulder.${side} internal rotation`]: -1.2,
+    [`shoulder.${side} flexion`]: OVERHEAD, [`shoulder.${side} abduction`]: .8,
   })));
 }
 const SNAP = { within: .065, top: 10, activation: 1 };
