@@ -62,13 +62,17 @@
 :where(.game-hud) .hud-reel { display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: 280px; text-align: center; color: var(--ink); }
 :where(.game-hud) .hud-reel label, :where(.game-hud) .hud-reel button { pointer-events: auto; }
 :where(.game-hud) .hud-reel button { width: auto; margin-top: 0; padding: 6px 12px; }
-/* The bar, one line at every size of window: the pause, the clock, the settings' button and the step rate, whose panels float over the page (`floatingPanel`). */
-:where(.game-hud) .hud-tools { pointer-events: auto; display: flex; align-items: center; justify-content: center; }
+/* The bar: what it says and what it sets, on one line where there is room. Its panels float over the page (`floatingPanel`). */
+:where(.game-hud) .hud-tools { pointer-events: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; }
+:where(.game-hud) .hud-tools > div { display: flex; align-items: center; }
 :where(.game-hud) .hud-button { display: grid; place-items: center; width: 44px; height: 40px; margin: 0; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; pointer-events: auto; }
 :where(.game-hud) .hud-button svg { width: 22px; height: 22px; fill: currentColor; }
 :where(.game-hud) .hud-button:hover { background: none; }
 :where(.game-hud) .hud-button:hover, :where(.game-hud) .hud-button[aria-expanded="true"] { color: var(--hot); }
 :where(.game-hud) .hud-time { min-width: 6ch; padding: 0 6px; text-align: center; font-size: 14px; font-variant-numeric: tabular-nums; }
+/* The foes left stand by the clock, each of the two a reading of the game. */
+:where(.game-hud) .hud-foes { display: flex; align-items: center; gap: 4px; min-width: 42px; padding-right: 6px; font-size: 14px; font-variant-numeric: tabular-nums; }
+:where(.game-hud) .hud-foes svg { display: block; width: 20px; height: 20px; fill: currentColor; fill-rule: evenodd; }
 /* Of the frame meter the bar shows the step rate alone, its number over its unit; its panel has the rest. */
 :where(.game-hud) .hud-tools .frame-meter > button { display: grid; place-items: center; width: 48px; height: 40px; padding: 0; }
 :where(.game-hud) .hud-tools .frame-meter > button::before, :where(.game-hud) .hud-tools .frame-rate { display: none; }
@@ -162,6 +166,7 @@
   .game-hud { padding: 8px; gap: 6px; }
   .game-hud .hud-col { gap: 4px; }
   .game-hud .hud-middle { text-align: center; }
+  .game-hud .hud-tools { max-width: calc(100vw - 150px); }
   /* A side's parts each take a row, but its lists, which stand side by side. */
   .game-hud .hud-col[data-side] { flex-flow: row wrap; align-items: flex-start; align-content: flex-start; }
   .game-hud .hud-col[data-side="right"] { justify-content: flex-end; text-align: right; }

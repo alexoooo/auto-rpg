@@ -3,7 +3,7 @@ import { isSeedText, randomSeed, type DungeonSetup } from "./setup.ts";
 import { SCENARIOS, type DungeonScenario, type LevelChoices } from "./scenarios.ts";
 import { unhookConsole } from "../console-hook.ts";
 import { playerControls, type PlayerControls } from "../ui/player-controls.ts";
-import { control, ControlBar } from "../ui/control-mode.ts";
+import { control, ControlMenu } from "../ui/control-mode.ts";
 import { isRefused, type Refused } from "../../../core/refusal.ts";
 import type { SkeletonArt } from "../../../core/bodies/human/skeleton-art.ts";
 import { ContactShade } from "../render/contact-shade.ts";
@@ -190,8 +190,8 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     hoverPointer: { clientX: number; clientY: number } | null;
     /** The enemy a click would attack, outlined; null when there is none. */
     hovered: ViewActor | null;
-    /** The ways to lead, under the HUD's bar. */
-    readonly controlBar: ControlBar;
+    /** The ways to lead, in the HUD's bar. */
+    readonly controlMenu: ControlMenu;
     /** The HUD, its two columns, a party member's and an enemy's, and the body each shows, if any. */
     readonly hud: GameHud;
     readonly columns: Readonly<Record<ViewActor["side"], HudColumn>>;
@@ -226,13 +226,13 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       });
     const columns = { party: column("party", "left", "Party"), enemy: column("enemy", "right", "Enemy") };
     columns.party.element.append(partyList, need("party-orders"));
-    const controlBar = new ControlBar(context.signal);
-    controlBar.element.hidden = false;
+    const controlMenu = new ControlMenu(context.signal);
+    controlMenu.element.hidden = false;
     const hud = new GameHud(need("dungeon-hud"), {
       left: [columns.party.element],
       right: [columns.enemy.element],
       meter: meter.element,
-      control: controlBar.element,
+      control: controlMenu.element,
       settings: [...viewFields.map(control => control.element), settingsRow("Seed", seedLine)],
       strips: [need("pause-panel")],
       signal: context.signal,
@@ -277,7 +277,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       controls: null,
       hoverPointer: null,
       hovered: null,
-      controlBar,
+      controlMenu,
       hud,
       columns,
       shown: { party: null, enemy: null },
@@ -836,20 +836,20 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     run.present();
     page.lighting?.refreshFog(run.explored);
     page.hud.showClock(`${run.clock.toFixed(1)} s`);
-    page.hud.say(run.fault !== null ? `The run stopped: ${run.fault}`
-      : run.status === "playing" ? [goalText(run), run.notice].filter(Boolean).join(" · ") : "");
+    page.hud.showFoes(run.foesLeft, goalText(run));
+    page.hud.say(run.fault !== null ? `The run stopped: ${run.fault}` : run.status === "playing" ? run.notice : "");
     party.partyStatus();
     drawRoutes(page);
-    page.controlBar.show(run.leader.news.told || !control.terms.auto ? page.controls!.source : "auto");
+    page.controlMenu.show(page.controls!.source, run.leader.news.told);
     showBodies(page, run);
   }
 
-  /** What a battle asks of the party, and how many of the foes it knows of are down; nothing in an expedition. */
+  /** What the level asks of the party now. */
   function goalText(run: RunView): string {
-    if (!run.map.battle) return "";
-    const foes = run.enemies.filter(({ news }) => news.known).length;
-    const early = run.map.battle.leave === "any time" ? "Defeat all foes, or go to the gate" : "Defeat all foes";
-    return `${run.foesLeft ? early : "Door open"} · ${foes - run.foesLeft}/${foes}`;
+    const { battle } = run.map;
+    if (!battle) return "Find the way out.";
+    if (!run.foesLeft) return "The door is open: go through it.";
+    return battle.leave === "any time" ? "Defeat them all, or go to the gate." : "Defeat them all.";
   }
 
   /**

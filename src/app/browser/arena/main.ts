@@ -43,7 +43,7 @@ import { choice, following, when, type Control } from "../ui/controls.ts";
 import { frameMeter } from "../ui/frame-meter.ts";
 import { mindInspector } from "../ui/mind-inspector.ts";
 import { playerControls } from "../ui/player-controls.ts";
-import { control, ControlBar } from "../ui/control-mode.ts";
+import { ControlMenu } from "../ui/control-mode.ts";
 import type { ScreenContext } from "../ui/screen.ts";
 import { viewControls } from "../ui/view-controls.ts";
 import { readPlayback, type ArenaWorld, type Between, type WorldLink } from "../worker/client.ts";
@@ -179,7 +179,7 @@ class ArenaPage {
   private readonly measurement;
   private readonly hud: BoutHud;
   /** The ways to lead, under the bar. */
-  private readonly controlBar: ControlBar;
+  private readonly controlMenu: ControlMenu;
   /** The person's keys and pointer on the canvas. */
   private readonly player;
 
@@ -302,11 +302,11 @@ class ArenaPage {
     context.own(() => this.end());
 
     this.meter = frameMeter(this.engine, this.speed, context.signal);
-    this.controlBar = new ControlBar(context.signal);
+    this.controlMenu = new ControlMenu(context.signal);
     this.hud = new BoutHud(this.need("hud"), {
       settings: [...this.need("arena-settings").children] as HTMLElement[],
       meter: this.meter.element,
-      control: this.controlBar.element,
+      control: this.controlMenu.element,
       pauseMenu: this.need("pause-menu"),
       boutEnd: this.need("bout-end"),
     }, reel?.auto ?? false, {
@@ -716,7 +716,7 @@ class ArenaPage {
   private showControl(): void {
     const person = this.bout?.person ?? null;
     this.choiceBox.closest("label")!.hidden = person === null;
-    this.controlBar.element.hidden = this.player.stick.element.hidden = person === null;
+    this.controlMenu.element.hidden = this.player.stick.element.hidden = person === null;
     this.hud.showControl(person, (side) => this.matchupLabel(side));
   }
 
@@ -920,7 +920,7 @@ class ArenaPage {
     const own = bout.person ? news.sides[bout.person] : null;
     const route = own && !news.verdict ? [{ from: own.feet, points: own.route ?? [], forced: false, attacking: own.target !== null,
       goal: own.led?.going ? own.led.told ? "person" as const : "own" as const : null }] : [];
-    this.controlBar.show(own?.led?.told || !control.terms.auto ? this.player.source : "auto");
+    this.controlMenu.show(this.player.source, own?.led?.told ?? false);
     this.routes.update(route);
     this.showDraining(bout, news);
     const time = news.start + (news.verdict?.time ?? news.clock);
