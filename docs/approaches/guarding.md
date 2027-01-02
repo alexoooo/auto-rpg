@@ -6,6 +6,11 @@ of 288 bouts when it was new (`fd8ec9d56`), and level without it on the search's
 
 **Works**
 
+- **A blade caught behind his own back comes free by going round him**: posed in his guard or to begin a stab, his arm went straight there, and the
+  blade lay against his back and held it. Now, once the arm has come no nearer for .25 s and what it holds would go through him, it goes by the nearest
+  place that is clear both ways (`f7f353fd1`). One fight where it was held 1.8 s: free at once. Else it costs nothing that can be told (`adfc710f8`): .74 for
+  .725 ± .015 against empty hands, the Crypt .990 won for .969, 4.5 s later (-6.6 to 15.6), .48 falls for .45. Looking along every way from the first, caught or not, was
+  dropped: the Crypt some 10 s slower in two sets, neither sure alone. *Shown.*
 - **The buckler ward** holds the face between the foe's weapon hand and the body, led through the sense delay.
 - **A buckler is held with its face before the knuckles.** Off the back of the hand, the arm held out at the foe bent the wrist 82 degrees
   (the median of a bout), and now 27. The life it saves is the same within the drill's own noise: 24 trials, .36 HP lost for .35, and .69
@@ -28,6 +33,8 @@ of 288 bouts when it was new (`fd8ec9d56`), and level without it on the search's
 
 **Not yet tried**
 
+- **Why a wrist is wrenched nearly half a turn round**, in some 1 of 400 bouts with a sword, far past its range: it ended the bout in an error until
+  `1a6af3d93`. Not looked into.
 - **`back-step/retreat`**, a real step out: in its drill 0 of 21 are hit for 8 with the old one and 18 standing, but asked
   again and again it is caught between steps. In development, at rest, unread in fights.
 - **Turning with the foe through a back step**: he was seen left facing away from one who walked round him
