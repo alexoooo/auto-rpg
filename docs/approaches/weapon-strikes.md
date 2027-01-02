@@ -10,6 +10,10 @@ does, in about a third of its time; and the thrust's settings are of 3 November,
 shoulder: it does not track, its cut stops on the body, and its last look said no (`a591b7c73861`). It was taken on to fights all the same, which a skill may no longer be. **Nor does today's thrust look like one**: he leans away as his arm goes out
 ([its plan](../plans/2026-12-31-sword-stab.md)).
 
+**The slash in the works is `sword/arc`**, a setting and nobody's yet: it picks its plane, slant and place by what its edge would do to whatever is in
+the way, and goes on adjusting until the cut. Its last look said yes (`60d2a1d36411`). As his only attack, with no guard and no run, it won 72 of 100 bouts
+against the empty-handed Warrior with all his (`75dca0bcd`); it is to win 80.
+
 **A two-handed weapon** waits for an item that says it takes two hands, the second hand closed on its haft, a guard for it, and `both` as a third
 place for a record beside `front` and `back`. Three things alone were fitted from fights with a weapon in hand: what a foe with a club or a sword
 costs, what the club swing at the head brings, and what the slash brings.
@@ -93,6 +97,24 @@ costs, what the club swing at the head brings, and what the slash brings.
 - **The thrust leans him the wrong way**: in four watched in the game on 2026-12-31, one fight, his chest and head went back as the arm went out, the hand dropped to the hip, and in the first he stood about half a second with the sword held out. *Counted.*
 - **Its measured price is not shown to be better than the guess** (`0beba2e88`, 3,250 forks): the Crypt 3.3 s sooner, ± 7.7, but the
   hub's reading of a fight's next 6 s .016 ± .009 behind (standard error). He has the measured one. *Shown.*
+
+**What the arc's slash has shown**, a swing picked among many and foretold from his own body
+
+- **The arm is ready before the sword is**: the wind-up is the largest share of a swing, .38 s before .71 s of cut and way home, and asking for it in .25 or
+  .3 s made it no shorter: the muscles set it. *Counted.*
+- **Coming off a stop quicker looks wrong**: drawn back over .25 s instead of .4, each swing is .11 s shorter, but up close the blade went back the way it
+  came and a look said so (`0a97a4cef`). *Shown.*
+- **What the sword meets first decides the swing**: of 535 in fights, an arm or a hand came first in 51% and took about .11 of a life, the trunk or the head
+  in 37% and took about .20 (`75dca0bcd`). *Counted.*
+- **A foe walking in meets the guard first**: of the hard, square touches of throws at one, 49% were the guard's, for .51 hp where the edge took 2.38
+  (`fb160dec39c3`); at one going round him, 26% (`c05d1c9f54e3`). *Counted.*
+- **The blade reaches no further than a punch**: its tip gets 1.08 m from him, and he cuts best from .7 to .95. From 1.2 m a swing does nothing. *Counted.*
+- **Picking beats one fixed swing** on a foe walking in: the fixed one took .53 ± .09 hp less a throw, over every start (`fb160dec39c3`). *Shown.*
+- **What a swing does is judged at more than one place**: the foe is seldom just where foreseen, .07 m off (a standard deviation) as the cut begins and .13 m
+  as the wind-up does, in six fights. *Counted.*
+- **Foreseeing him upright again by the time it lands made it worse**: 8 of 32 landed for 17, its blows as hard but no longer cuts (`7f9b11a4e`). *Shown.*
+- **Dropping a wound-up sword for doing less than the best place would** lost fights, and a cut of .40 s bit no harder than one of .48. *Counted.*
+- **A foe lying flat is out of its reach**: the edge comes no lower than about .35 m. *Counted.*
 
 **Not yet tried**
 
