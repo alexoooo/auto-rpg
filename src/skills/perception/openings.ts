@@ -230,141 +230,43 @@ export function nearSurface(foe: BodySense, name: string, from: Vec3): Vec3 | nu
   return [scratch.x, scratch.y, scratch.z];
 }
 
-/** Immutable natural collider descriptions use the segment's common physical frame. */
-const ENTRY_SHAPES = new WeakMap<SegmentSpec, readonly SegmentSpec[]>();
-
-function entryShapes(segment: SegmentSpec): readonly SegmentSpec[] {
-  let shapes = ENTRY_SHAPES.get(segment);
-  if (!shapes) {
-    shapes = Object.freeze([segment, ...(segment.contacts ?? []).map(contact => Object.freeze({ ...segment, shape: contact.shape }))]);
-    ENTRY_SHAPES.set(segment, shapes);
-  }
-  return shapes;
+/** **A segment's own collider and its contact regions'**, in its frame, as plain numbers for the solver that sweeps a stroke past them. */
+export interface Solids {
+  readonly count: number;
+  /** The most their surface is from the frame's origin, m. */
+  readonly bound: number;
+  /** `SOLID` numbers each: how many planes a hull has, none a capsule; its bound, m; a capsule's two ends and its radius, m. */
+  readonly each: Float64Array;
+  /** Every hull's planes, one hull after another, four numbers each: its way out and how far along it. */
+  readonly planes: Float64Array;
 }
 
-/** A point on or inside any natural collider has no fresh exposed approach from there. */
-export function surfaceContains(foe: BodySense, name: string, at: Vec3): boolean {
+/** How many numbers one of `Solids.each` is. */
+export const SOLID = 9;
+
+const SOLIDS = new WeakMap<SegmentSpec, Solids>();
+
+function packedSolids(segment: SegmentSpec): Solids {
+  const found = SOLIDS.get(segment);
+  if (found) return found;
+  const shapes = [segment, ...(segment.contacts ?? []).map((contact) => ({ ...segment, shape: contact.shape }))];
+  const all = shapes.flatMap((shape) => capsule(shape) ?? polyhedron(shape) ?? []);
+  const solids = Object.freeze({
+    count: all.length,
+    bound: Math.max(0, ...all.map(({ bound }) => bound)),
+    each: Float64Array.from(all.flatMap((one) => "planes" in one
+      ? [one.planes.length, one.bound, 0, 0, 0, 0, 0, 0, 0] : [0, one.bound, ...one.a, ...one.b, one.radius])),
+    planes: Float64Array.from(all.flatMap((one) => "planes" in one
+      ? one.planes.flatMap(({ normal, offset }) => [...normal, offset]) : [])),
+  });
+  SOLIDS.set(segment, solids);
+  return solids;
+}
+
+/** What `foe`'s segment `name` is made of as it is held now; null where the body has none. */
+export function solidsOf(foe: BodySense, name: string): Solids | null {
   const segment = sensedSegment(foe, name);
-  const sensed = foe.segments.get(name);
-  return !!segment && !!sensed && entryShapes(segment).some(shape => shapeEntry(shape, sensed, at, at) === false);
-}
-
-/** How far from its own place a sensed segment's surface goes at the most, m. */
-export function surfaceBound(foe: BodySense, name: string): number {
-  const segment = sensedSegment(foe, name);
-  return segment ? Math.max(0, ...entryShapes(segment).map((shape) => capsule(shape)?.bound ?? polyhedron(shape)?.bound ?? 0)) : 0;
-}
-
-/** First exposed entry into a sensed segment's primary collider or natural contact regions. */
-export function surfaceEntry(foe: BodySense, name: string, from: Vec3, to: Vec3): { readonly at: Vec3; readonly normal: Vec3 } | null {
-  const segment = sensedSegment(foe, name);
-  const sensed = foe.segments.get(name);
-  if (!segment || !sensed) return null;
-  let best: { readonly at: Vec3; readonly normal: Vec3 } | null = null;
-  let distance = Infinity;
-  for (const shape of entryShapes(segment)) {
-    const hit = shapeEntry(shape, sensed, from, to);
-    if (hit === false) return null;
-    if (!hit) continue;
-    const dx = hit.at[0] - from[0];
-    const dy = hit.at[1] - from[1];
-    const dz = hit.at[2] - from[2];
-    const squared = dx * dx + dy * dy + dz * dz;
-    if (squared < distance) {
-      best = hit;
-      distance = squared;
-    }
-  }
-  return best;
-}
-
-/** An internal start has no exposed entry into the compound segment. */
-function shapeEntry(
-  segment: SegmentSpec,
-  sensed: { readonly position: Vector3; readonly rotation: Quaternion },
-  from: Vec3,
-  to: Vec3,
-): { readonly at: Vec3; readonly normal: Vec3 } | false | null {
-  const round = capsule(segment);
-  const poly = polyhedron(segment);
-  const bound = round?.bound ?? poly?.bound;
-  if (bound === undefined) return null;
-  const x = from[0] - sensed.position.x;
-  const y = from[1] - sensed.position.y;
-  const z = from[2] - sensed.position.z;
-  const dx = to[0] - from[0];
-  const dy = to[1] - from[1];
-  const dz = to[2] - from[2];
-  const reach = bound + Math.sqrt(dx * dx + dy * dy + dz * dz);
-  if (x * x + y * y + z * z > reach * reach) return null;
-  const scratch = new Vector3();
-  const inverse = Quaternion.Inverse(sensed.rotation);
-  const local = (p: Vec3): Vec3 => {
-    scratch.set(...p).subtractInPlace(sensed.position).applyRotationQuaternionToRef(inverse, scratch);
-    return [scratch.x, scratch.y, scratch.z];
-  };
-  const start = local(from);
-  const finish = local(to);
-  const direction = sub(finish, start);
-  let at: Vec3 | null = null;
-  let normal: Vec3 | null = null;
-  if (poly) {
-    if (poly.planes.every(plane => dot(plane.normal, start) <= plane.offset)) return false;
-    at = hullEntry(poly.planes, start, finish);
-    if (at) {
-      let nearest = -Infinity;
-      for (const plane of poly.planes) {
-        const distance = dot(plane.normal, at) - plane.offset;
-        if (distance > nearest) {
-          nearest = distance;
-          normal = plane.normal;
-        }
-      }
-    }
-  } else if (round) {
-    const axis = sub(round.b, round.a);
-    const squared = dot(axis, axis);
-    const offset = sub(start, round.a);
-    const projection = squared ? Math.max(0, Math.min(1, dot(offset, axis) / squared)) : 0;
-    const nearest = sub(offset, scale(axis, projection));
-    if (dot(nearest, nearest) <= round.radius * round.radius) return false;
-    let first = Infinity;
-    const roots = (a: number, b: number, c: number) => {
-      const determinant = b * b - 4 * a * c;
-      return a > 0 && determinant >= 0 ? [(-b - Math.sqrt(determinant)) / (2 * a), (-b + Math.sqrt(determinant)) / (2 * a)] : [];
-    };
-    const accept = (t: number, centre: Vec3) => {
-      if (!(t >= 0 && t <= 1 && t < first)) return;
-      const p = add(start, scale(direction, t));
-      const n = sub(p, centre);
-      if (!(dot(n, direction) < 0)) return;
-      first = t;
-      at = p;
-      normal = scale(n, 1 / length(n));
-    };
-    if (squared) {
-      const along = dot(offset, axis) / squared;
-      const speed = dot(direction, axis) / squared;
-      const radial = sub(offset, scale(axis, along));
-      const motion = sub(direction, scale(axis, speed));
-      for (const t of roots(dot(motion, motion), 2 * dot(radial, motion), dot(radial, radial) - round.radius * round.radius)) {
-        const position = along + t * speed;
-        if (position >= 0 && position <= 1) accept(t, add(round.a, scale(axis, position)));
-      }
-    }
-    for (const [end, side] of [[round.a, -1], [round.b, 1]] as const) {
-      const offset = sub(start, end);
-      for (const t of roots(dot(direction, direction), 2 * dot(offset, direction), dot(offset, offset) - round.radius * round.radius)) {
-        const position = dot(sub(add(start, scale(direction, t)), end), axis);
-        if (!squared || side * position >= 0) accept(t, end);
-      }
-    }
-  }
-  if (!at || !normal) return null;
-  scratch.set(...at).applyRotationQuaternionToRef(sensed.rotation, scratch).addInPlace(sensed.position);
-  const position: Vec3 = [scratch.x, scratch.y, scratch.z];
-  scratch.set(...normal).applyRotationQuaternionToRef(sensed.rotation, scratch);
-  return { at: position, normal: [scratch.x, scratch.y, scratch.z] };
+  return segment ? packedSolids(segment) : null;
 }
 
 function verticalSurface(foe: BodySense, name: string, from: Vec3 | undefined, sense: 1 | -1): Vec3 | null {
@@ -943,10 +845,7 @@ export function deriveSensed(spec: BodySpec): void {
       polyhedron(configured);
       capsule(configured);
       guardBound(configured);
-      for (const shape of entryShapes(configured)) {
-        polyhedron(shape);
-        capsule(shape);
-      }
+      packedSolids(configured);
     }
   }
   guardsOf(spec);

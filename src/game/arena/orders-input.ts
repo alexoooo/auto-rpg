@@ -1,6 +1,6 @@
 import type { Vec3 } from "../../core/quantity.ts";
 import type { Senses } from "../../core/bodies/senses.ts";
-import { surfaceEntry } from "../../skills/perception/openings.ts";
+import { surfaceEntry } from "../../skills/perception/sweep.ts";
 
 /**
  * Where a ray from `origin` along `direction` crosses the level plane at `height`, or null if it

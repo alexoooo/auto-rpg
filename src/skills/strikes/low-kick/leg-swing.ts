@@ -11,7 +11,7 @@ import type { ActionAround, Readiness, TargetRef } from "../../framework/action.
 import { regionSegments, sensedActionTarget } from "../../framework/action-aim.ts";
 import { firstCrossing, struckBy, swungFrom, type SweepSample } from "../../perception/sweep.ts";
 import { nearestSurface } from "../../perception/targets.ts";
-import { surfaceEntry } from "../../perception/openings.ts";
+import { surfaceEntry } from "../../perception/sweep.ts";
 import { strokePath } from "../shared/stroke-path.ts";
 import type { LowKickTuning } from "./kick.ts";
 

@@ -7,7 +7,7 @@ import type { Region } from "../../framework/action.ts";
 import { hypot } from "../../../core/math/real.ts";
 import { turnAboutToRef } from "../../../core/math/turn.ts";
 import type { BodySense } from "../../../core/bodies/senses.ts";
-import { surfaceContains, surfaceEntry } from "../../perception/openings.ts";
+import { surfaceContains, surfaceEntry } from "../../perception/sweep.ts";
 import type { Aim, AimAsking, AimPart } from "../../framework/aim-part.ts";
 import type { Vec3 } from "../../../core/quantity.ts";
 import { deepFreeze } from "../../../core/state.ts";
