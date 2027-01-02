@@ -88,6 +88,9 @@ export class GameAudio {
   /** The swings under way, by their key. */
   private swings = new Map<string, Swing>();
   private inbox = new CueInbox();
+  /** Whether its screen plays a world to be heard. */
+  private playing = false;
+  /** Whether it is heard: its screen plays, and the page shows. */
   private active = false;
   private disposed = false;
   private failed = false;
@@ -125,7 +128,7 @@ export class GameAudio {
     const signal = this.abort.signal;
     // Capture unlocks even when a HUD control stops the combat gesture later.
     for (const type of ["pointerdown", "keydown"]) window.addEventListener(type, () => { void this.unlock(); }, { capture: true, signal });
-    document.addEventListener("visibilitychange", () => { if (document.hidden) this.setActive(false); }, { signal });
+    document.addEventListener("visibilitychange", () => this.refreshActive(), { signal });
     window.addEventListener("pagehide", () => this.dispose(), { once: true, signal });
   }
   private refreshGain(): void {
@@ -180,8 +183,13 @@ export class GameAudio {
     this.refreshGain();
     console.warn("Game audio disabled:", error);
   }
-  setActive(active: boolean): void {
-    active = active && !document.hidden && !this.disposed;
+  /** Its screen plays a world to be heard, or stops. A hidden page is silent, and is heard again once it shows. */
+  setActive(playing: boolean): void {
+    this.playing = playing;
+    this.refreshActive();
+  }
+  private refreshActive(): void {
+    const active = this.playing && !document.hidden && !this.disposed;
     if (active === this.active) return;
     this.active = active;
     if (!active) this.reset();
