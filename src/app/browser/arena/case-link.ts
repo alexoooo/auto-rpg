@@ -77,7 +77,7 @@ export function caseSearch(recipe: DuelRecipe): string {
     const played = recordingKey(fighter.mind);
     const control = Object.keys(MINDS).find((id) => recordingKey(MINDS[id]!.config) === played)
       ?? defaultControl(recipe[side], fighter.loadout, fighter.character);
-    writeFighter(query, side, { ...fighter, skills: skills ?? undefined, front, control, haircut: undefined });
+    writeFighter(query, side, { ...fighter, skills: skills ?? undefined, front, control, garment: undefined });
   }
   return fighterSearch(query);
 }

@@ -20,7 +20,7 @@ import { buildBody, type BuiltBody } from "../../../core/bodies/build/build-body
 import { rootSegment } from "../../../core/bodies/read-body.ts";
 import { poseAngles } from "../../../control/kinematics.ts";
 import { guardPosture } from "../../../skills/guard/shared/guard.ts";
-import { LOOKS } from "../../../game/appearance/models.ts";
+import { lookFor, LOOKS } from "../../../game/appearance/models.ts";
 import { steadinessCeiling, steadinessPercent, rulebook } from "../../../combat/rulebook.ts";
 import { crippleLimb, cutOff } from "../../../combat/pool.ts";
 import { HUMAN_HASTE } from "../../../core/bodies/human/attributes.ts";
@@ -55,7 +55,6 @@ import { labHref, labMind } from "../setup.ts";
 import { mindInspector } from "../ui/mind-inspector.ts";
 import { dresserFor } from "../render/dress.ts";
 import { skinSlot, type SkinSlot } from "../render/skin-slot.ts";
-import { appearanceFor, type Appearance } from "../../../game/appearance/appearance.ts";
 import { balanceScenario } from "./balance-scenario.ts";
 import { groundScenario } from "./ground-scenario.ts";
 import { drawBody, drawCarried, type BodyShapes } from "../render/body-shapes.ts";
@@ -180,7 +179,7 @@ export async function bootLab(address: LabAddress & { readonly scenario: Scenari
     readonly view: BodyShapes;
     readonly carried: BodyShapes;
     readonly skin: SkinSlot;
-    appearance: Appearance | null;
+    appearance: string | null;
     readonly run: ScenarioRun;
     /** The body as drawn, following the simulated one (`followBody`): everything on the page hangs on it. */
     readonly puppet: Puppet;
@@ -260,17 +259,17 @@ export async function bootLab(address: LabAddress & { readonly scenario: Scenari
 
   /** Show the body under way as `to` says, and keep `to` in the address and in the way back to the menu. */
   function show(to: LabAddress): void {
-    to = { ...to, appearance: appearanceFor(to.model, to.appearance) };
+    to = { ...to, appearance: lookFor(to.model, to.appearance) };
     shown = to;
     context.replace(labHref(to, location.search));
     back.href = labHref({ ...to, scenario: null }, location.search);
     rig.choose(to.camera, to.projection);
     // Clothing is the skin's alone: it changes no body, so nothing is rebuilt.
-    current?.skin.wear(to.wears);
-    if (current && current.appearance !== to.appearance) {
+    if (current && current.appearance === to.appearance) current.skin.wear(to.wears);
+    else if (current) {
       const loaded = current;
       loaded.appearance = to.appearance;
-      skinReady = loaded.skin.replace(dresserFor(to.model, scene, { appearance: to.appearance }),
+      skinReady = loaded.skin.replace(dresserFor(to.appearance, scene),
         { clothing: to.wears, closure: hand => loaded.run.closure(hand) });
       void skinReady.catch(error => { if (!disposed) {
         loadError.hidden = false;

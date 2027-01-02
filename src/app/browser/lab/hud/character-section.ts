@@ -1,7 +1,6 @@
-import { appearancesFor, wearsClothing } from "../../../../game/appearance/appearance.ts";
-import { garmentsFor, SLOTS, wearing, wornIn, type Slot } from "../../../../game/appearance/garments.ts";
-import { modelCharacter } from "../../../../core/bodies/models.ts";
-import { LOOKS, wornBy } from "../../../../game/appearance/models.ts";
+import { garmentsFor, SLOTS, slotsFor, wearing, wornIn } from "../../../../game/appearance/garments.ts";
+import { characterNamed, modelCharacter } from "../../../../core/bodies/models.ts";
+import { artOf, looksOn, wornBy } from "../../../../game/appearance/models.ts";
 import { loadoutAttributes } from "../../../../game/lab/loadout.ts";
 import { attributeEditor } from "../../ui/attribute-editor.ts";
 import { LAB_HANDS, MODELS, labStaging } from "../../../../game/lab/scenarios.ts";
@@ -47,10 +46,11 @@ export function characterSection(page: LabPage): readonly Control[] {
   return [
     group("Body", [
       choice("Type", MODELS.map(({ id, name }) => ({ value: id, name })), () => page.shown.model,
-        (model) => page.load({ ...page.shown, model, appearance: "default", wears: wornBy(modelCharacter(model)) })),
-      when(() => appearancesFor(page.shown.model).length > 1,
-        following(() => page.shown.model, model => menu("Appearance", appearancesFor(model).map(row => ({ value: row.id, name: row.name })),
-          () => page.shown.appearance, appearance => page.show({ ...page.shown, appearance })))),
+        (model) => page.load({ ...page.shown, model, appearance: modelCharacter(model), wears: wornBy(modelCharacter(model)) })),
+      when(() => looksOn(page.shown.model).length > 1,
+        following(() => page.shown.model, model => menu("Appearance",
+          looksOn(model).map(name => ({ value: name, name: characterNamed(name).label })),
+          () => page.shown.appearance, appearance => page.show({ ...page.shown, appearance, wears: wornBy(appearance) })))),
       attributeControl,
       following(() => page.spec, spec => menu("Crippled", limbChoices(spec), () => page.shown.crippled,
         crippled => page.load({ ...page.shown, crippled }))),
@@ -61,12 +61,10 @@ export function characterSection(page: LabPage): readonly Control[] {
       ...LAB_HANDS.map((hand) =>
         choice(HANDS[hand], HOLDS, () => page.shown[hand], (one) => page.load({ ...page.shown, [hand]: one }))),
     ]),
-    when(() => wearsClothing(page.shown.model, page.shown.appearance),
-      following(() => page.shown.model, model => group("Clothes", (Object.keys(SLOTS) as Slot[]).flatMap((slot) => {
-        const garments = garmentsFor(LOOKS[model].art, slot);
-        return garments.length === 0 ? [] : [menu(SLOTS[slot], garments, () => wornIn(page.shown.wears, slot),
-          (garment) => page.show({ ...page.shown, wears: wearing(page.shown.wears, slot, garment) }))];
-      })))),
+    when(() => slotsFor(artOf(page.shown.appearance)).length > 0,
+      following(() => page.shown.appearance, appearance => group("Clothes", slotsFor(artOf(appearance)).map(slot =>
+        menu(SLOTS[slot], garmentsFor(artOf(appearance), slot), () => wornIn(page.shown.wears, slot),
+          garment => page.show({ ...page.shown, wears: wearing(page.shown.wears, slot, garment) })))))),
     group("Mind", [
       following(() => page.spec, spec => {
         const presets = labPresets(spec, page.shown.scenario, page.shown);

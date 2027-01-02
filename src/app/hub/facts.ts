@@ -524,7 +524,7 @@ export function boutSearch(left: Configuration, right: Configuration, gap: numbe
     const refused = typeof c.mind === "string" ? null : tuningRefusal(c.mind);
     if (refused) throw new Error(refused);
     writeFighter(query, side, {
-      character: modelCharacter(c.body as BodyModel), attributes: c.attributes, skills: c.skills, front: c.front, haircut: undefined,
+      character: modelCharacter(c.body as BodyModel), attributes: c.attributes, skills: c.skills, front: c.front, garment: undefined,
       loadout: { left: c.loadout[0], right: c.loadout[1] } as Loadout, ...typeof c.mind === "string"
         ? { control: c.mind, mind: null } : { control: null, mind: c.mind },
     });

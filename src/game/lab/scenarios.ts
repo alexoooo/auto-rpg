@@ -1,8 +1,7 @@
 import { readViewSettings, viewSearch, type ViewSettings } from "../appearance/view.ts";
-import { appearanceFor, type Appearance } from "../appearance/appearance.ts";
 import { playHref } from "../route.ts";
 import { clothingFault, type Clothing } from "../appearance/garments.ts";
-import { LOOKS, wornBy } from "../appearance/models.ts";
+import { artOf, lookFor, wornBy } from "../appearance/models.ts";
 import { HUMANOID_MODELS, modelCharacter, modelLabel, modelSpec, type BodyModel } from "../../core/bodies/models.ts";
 import { CARRIED, type Loadout } from "../../core/bodies/items/carried.ts";
 import type { GameContext } from "../context.ts";
@@ -124,7 +123,7 @@ export interface LabAddress extends LabLoadout, ViewSettings {
     readonly foe: 0 | 1 | 2 | 4;
     readonly gusts: boolean;
   };
-  readonly appearance: Appearance;
+  readonly appearance: string;
   /** The scenario to run; none is the menu. */
   readonly scenario: ScenarioId | null;
   /** The body's steadiness, per cent of its weight, in place of its character's (`AttributeSpec.steadiness`); null is the character's. */
@@ -248,7 +247,8 @@ export function createLabScenarios(context: GameContext) {
     const query = new URLSearchParams(search);
     const attributes = readAttributes(query, "body");
     const model = MODELS.find((m) => m.id === query.get("model"))?.id ?? MODELS[0].id;
-    const worn = wornBy(modelCharacter(model));
+    const appearance = lookFor(model, query.get("appearance"));
+    const worn = wornBy(appearance);
     const asked = query.get("wears")?.split(",");
     const bounded = (key: string, lo: number, hi: number, fallback: number): number => {
       const text = query.get(key);
@@ -272,10 +272,10 @@ export function createLabScenarios(context: GameContext) {
       scenario,
       model,
       attributes,
-      appearance: appearanceFor(model, query.get("appearance")),
+      appearance,
       right: CARRIED.find((h) => h === query.get("right")) ?? "empty",
       left: CARRIED.find((h) => h === query.get("left")) ?? "empty",
-      wears: asked && clothingFault(LOOKS[model].art, asked) === null ? asked : worn,
+      wears: asked && clothingFault(artOf(appearance), asked) === null ? asked : worn,
       steadiness: attributes.steadiness ?? null,
       haste: attributes.haste ?? null,
       crippled: modelSpec(model).wounds.limbs.find((limb) => limb.name === query.get("crippled"))?.name ?? null,
@@ -309,8 +309,8 @@ export function createLabScenarios(context: GameContext) {
     if (address.ground.gusts) query.set("groundGusts", "1");
     if (address.scenario) query.set("scenario", address.scenario);
     query.set("model", address.model);
-    const appearance = appearanceFor(address.model, address.appearance);
-    if (appearance !== "default") query.set("appearance", appearance);
+    const appearance = lookFor(address.model, address.appearance);
+    if (appearance !== modelCharacter(address.model)) query.set("appearance", appearance);
     query.set("right", address.right);
     query.set("left", address.left);
     if (address.wears.length > 0) query.set("wears", address.wears.join(","));

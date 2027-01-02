@@ -25,7 +25,7 @@ import { readArenaView } from "./view.ts";
 import { ARENA_SIDES } from "./sides.ts";
 import { endingText } from "../../../game/arena/end-rule.ts";
 import { isRefused } from "../../../core/refusal.ts";
-import { fighterBody, fighterModel } from "../../../game/fighter.ts";
+import { fighterBody } from "../../../game/fighter.ts";
 import { crowdFight } from "../game.ts";
 import { ARENA_SEATS as SIDES, bySeat, type ArenaSeat as Side } from "../../../game/arena/seat.ts";
 import { damageFlashes } from "../render/damage-flashes.ts";
@@ -67,14 +67,14 @@ export async function bootCrowd(context: ScreenContext): Promise<void> {
   const { scene, camera, shadows } = arena;
   context.own(() => scene.dispose());
   await arena.setLevel("open");
-  // A line's fighters may differ: each body has its own spec, and each model its dresser.
+  // A line's fighters may differ: each body has its own spec, and each character its dresser.
   const specs = bySeat((side) => recipe[side].map((fighter) => {
     const made = fighterBody(fighter);
     if (isRefused(made)) throw new Error(made.refused);
     return made.spec;
   }));
-  const models = [...new Set(SIDES.flatMap((side) => recipe[side].map(fighterModel)))];
-  const dressers = new Map(await Promise.all(models.map(async (model) => [model, await dresserFor(model, scene)] as const)));
+  const characters = [...new Set(SIDES.flatMap((side) => recipe[side].map(({ character }) => character)))];
+  const dressers = new Map(await Promise.all(characters.map(async (name) => [name, await dresserFor(name, scene)] as const)));
   const link = await opening;
   context.signal.throwIfAborted();
   const flashes = damageFlashes(scene, new Map(link.roster.map(({ id, card }) => [id, ARENA_SIDES[card.side].colour])));
@@ -88,7 +88,7 @@ export async function bootCrowd(context: ScreenContext): Promise<void> {
   });
   const bodies = link.roster.map(({ segments, card: { side, index } }, k) => {
     const drawn = new DrawnFighter({ scene, shade, bars: unitBars }, { spec: specs[side][index]!, segments, offset: link.offsets[k]!,
-      newest: link.newest, dress: dressers.get(fighterModel(recipe[side][index]!))!, wears: wornBy(recipe[side][index]!.character, k),
+      newest: link.newest, dress: dressers.get(recipe[side][index]!.character)!, wears: wornBy(recipe[side][index]!.character, k),
       colour: ARENA_SIDES[side].colour });
     for (const mesh of drawn.meshes) shadows.addShadowCaster(mesh);
     context.own(() => drawn.dispose());

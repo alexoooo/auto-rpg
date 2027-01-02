@@ -4,11 +4,11 @@ import type { Engine } from "@babylonjs/core/Engines/engine.js";
 import "@babylonjs/core/Culling/ray.js";
 import { HUMAN_HASTE, hasteText } from "../../../core/bodies/human/attributes.ts";
 import type { SkeletonArt } from "../../../core/bodies/human/skeleton-art.ts";
-import { CHARACTERS, characterNamed, type BodyModel } from "../../../core/bodies/models.ts";
+import { CHARACTERS, characterNamed } from "../../../core/bodies/models.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import type { Vec3 } from "../../../core/quantity.ts";
 import { isRefused } from "../../../core/refusal.ts";
-import { haircutFor, wornBy } from "../../../game/appearance/models.ts";
+import { wornBy } from "../../../game/appearance/models.ts";
 import { duelBody, duelFighters, duelSpec, entryRules, SIDES, type DuelRecipe } from "../../../game/arena/duel.ts";
 import { endingText, endRuleOf, GAME_ENDS } from "../../../game/arena/end-rule.ts";
 import type { Verdict } from "../../../game/arena/fight.ts";
@@ -16,7 +16,7 @@ import type { FighterReading } from "../../../game/arena/fighter-readout.ts";
 import type { BlowReading, CutReading } from "../../../combat/rulebook.ts";
 import { LEVELS, type ArenaLevel } from "../../../game/arena/levels.ts";
 import {
-  ARENA_START, matchupModels, namesBout, readCuts, readGap, readLevel, readMatchup, readReads, readYou, youSearch, type Matchup,
+  ARENA_START, namesBout, readCuts, readGap, readLevel, readMatchup, readReads, readYou, youSearch, type Matchup,
 } from "../../../game/arena/matchup.ts";
 import { bySeat } from "../../../game/arena/seat.ts";
 import type { ArenaSeat as Side } from "../../../game/arena/seat.ts";
@@ -37,7 +37,7 @@ import { pickingCoordinates } from "../render/picking.ts";
 import { drawnReady, warmScene } from "../render/ready.ts";
 import { loadSkeletonArt } from "../render/skeleton-skin.ts";
 import { controllerLabel, readFighters, recipeOf } from "../setup.ts";
-import { fighterSearch, pickCharacter, writeHaircut } from "../../../game/fighter-link.ts";
+import { fighterSearch, pickCharacter, writeGarment } from "../../../game/fighter-link.ts";
 import { cameraControls } from "../ui/camera-controls.ts";
 import { choice, following, when, type Control } from "../ui/controls.ts";
 import { frameMeter } from "../ui/frame-meter.ts";
@@ -204,8 +204,8 @@ class ArenaPage {
   /** Which of the page's two screens shows. */
   private screen: "setup" | "fight" = "setup";
 
-  /** Each model's dresser, loaded once: its skin, or its shapes if that does not load. Shapes are not kept: the next bout asks again. */
-  private readonly dressers = new Map<BodyModel, Promise<Dresser>>();
+  /** Each character's dresser, loaded once: its skin, or its shapes if that does not load, which the next bout asks for again. */
+  private readonly dressers = new Map<string, Promise<Dresser>>();
   private skeletonArt: Promise<SkeletonArt> | null = null;
 
   private bout: Bout | null = null;
@@ -404,9 +404,9 @@ class ArenaPage {
         base: {},
         leads: () => this.youPicker.value === side,
         warm: (keys) => this.world.warm(side, keys),
-        preview: (name, character, haircut) => {
+        preview: (name, character, garment) => {
           card.paint();
-          return draw(name, character, haircut).catch(this.previewFailed);
+          return draw(name, character, garment).catch(this.previewFailed);
         },
       });
     };
@@ -450,20 +450,20 @@ class ArenaPage {
     void this.levelView.prepare(this.level);
   }
 
-  private dresser(model: BodyModel): Promise<Dresser> {
-    let found = this.dressers.get(model);
+  private dresser(character: string): Promise<Dresser> {
+    let found = this.dressers.get(character);
     if (!found) {
-      found = dresserFor(model, this.arena.scene, {
+      found = dresserFor(character, this.arena.scene, {
         skeletonArt: () => this.skeletonArt ??= loadSkeletonArt().catch((error: unknown) => {
           this.skeletonArt = null;
           throw error;
         }),
         shapes: () => {
-          this.dressers.delete(model);
+          this.dressers.delete(character);
           this.artMissed();
         },
       });
-      this.dressers.set(model, found);
+      this.dressers.set(character, found);
     }
     return found;
   }
@@ -608,18 +608,17 @@ class ArenaPage {
   private async prepare(next: Matchup, given: Trial | null, restart: boolean, paint: () => Promise<void>): Promise<void> {
     const { context, sides } = this;
     const address = context.address;
-    const models = matchupModels(next);
-    for (const side of SIDES) sides[side].haircut = haircutFor(next[side], sides[side].haircut);
     this.matchup = next;
     if (given) {
-      const shown = new URLSearchParams(caseSearch(given.world.recipe));
-      for (const side of SIDES) writeHaircut(shown, side, next[side], sides[side].haircut);
-      context.replace(arenaViewSearch(fighterSearch(shown), this.view) + this.reelAt());
+      const query = new URLSearchParams(caseSearch(given.world.recipe));
+      for (const side of SIDES) writeGarment(query, side, next[side], sides[side].picked);
+      context.replace(arenaViewSearch(fighterSearch(query), this.view) + this.reelAt());
     } else context.replace(this.boutAddress(restart));
     // The bout: the trial's recipe, or the one the address and the pickers make.
     const recipe = given?.world.recipe ?? recipeOf(address.search, this.level);
+    const shown = bySeat((side) => duelBody(recipe, side).character);
     const [dressers] = await Promise.all([
-      Promise.all(SIDES.map(async (side) => [side, await this.dresser(models[side])] as const)),
+      Promise.all(SIDES.map(async (side) => [side, await this.dresser(shown[side])] as const)),
       this.levelView.prepare(recipe.level ?? "open"),
     ]);
     context.signal.throwIfAborted();
@@ -645,7 +644,7 @@ class ArenaPage {
     const bout: Bout = { link, recipe, specs, person, news: null, damage, inspected: { left: null, right: null } };
     this.bout = bout;
     this.listen(bout);
-    this.cast.draw(link, specs, new Map(dressers), bySeat((side) => wornBy(duelBody(recipe, side).character, 0, sides[side].haircut)));
+    this.cast.draw(link, specs, new Map(dressers), bySeat((side) => wornBy(shown[side], 0, sides[side].garment(shown[side]))));
     if (given) this.overlay = trialOverlay(this.arena.scene);
     this.rig.reset();
     this.applyView();

@@ -65,7 +65,10 @@
     "patched-trousers": { "label": "Moss patched trousers", "fits": ["man"], "slot": "legs", "tint": "#b6c4b0" },
     "slate-trousers": { "label": "Slate patched trousers", "cut": "patched-trousers", "tint": "#a7bbda" },
     "umber-trousers": { "label": "Brown patched trousers", "cut": "patched-trousers", "tint": "#c1ada2" },
-    "wrapped-boots": { "label": "Wrapped shoes", "fits": ["man"], "slot": "feet", "covers": ["feet"], "sounds": "boot" }
+    "wrapped-boots": { "label": "Wrapped shoes", "fits": ["man"], "slot": "feet", "covers": ["feet"], "sounds": "boot" },
+    "industrial": { "label": "Industrial", "fits": ["robot"], "slot": "design", "sounds": "armour" },
+    "steampunk": { "label": "Steampunk", "fits": ["robot"], "slot": "design", "sounds": "armour" },
+    "futuristic": { "label": "Futuristic", "fits": ["robot"], "slot": "design", "sounds": "armour" }
   },
   "characters": {
     "warrior": {
@@ -135,6 +138,30 @@
         "walk/square",
         "run/run",
         "balance/push",
+        "flatten/flatten",
+        "brace/brace",
+        "kip-up/kip-up",
+        "visibility-navigation/visibility-navigation"
+      ]
+    },
+    "robot": {
+      "model": "man", "label": "Robot", "foe": true, "art": "robot",
+      "wears": [["industrial", "steampunk", "futuristic"]],
+      "skills": [
+        "straight-punch/moving",
+        "straight-punch/head",
+        "sword-thrust/drive",
+        "sword/slash",
+        "club-swing/head",
+        "club-swing/trunk",
+        "low-kick/swing",
+        "cover-guard/cover-guard",
+        "lowered/lowered",
+        "move/move",
+        "walk/turning",
+        "run/jogging",
+        "back-step/back-step",
+        "balance/quickening",
         "flatten/flatten",
         "brace/brace",
         "kip-up/kip-up",

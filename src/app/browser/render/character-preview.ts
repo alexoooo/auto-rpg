@@ -11,7 +11,7 @@ import { DirectionalLight } from "@babylonjs/core/Lights/directionalLight.js";
 import { HDRCubeTexture } from "@babylonjs/core/Materials/Textures/hdrCubeTexture.js";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
-import { resolveCharacter, type BodyModel, type CharacterConfig } from "../../../core/bodies/models.ts";
+import { resolveCharacter, type CharacterConfig } from "../../../core/bodies/models.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import { Quaternion as JointRotation, Vector3 as JointPoint } from "../../../core/math/vector.ts";
 import { pointAtToRef, poseAngles, rotationAtToRef, specChainTo } from "../../../control/kinematics.ts";
@@ -19,7 +19,7 @@ import { puppetBody, type Puppet } from "./puppet.ts";
 import { handsOf } from "./strike-hands.ts";
 import { dresserFor } from "./dress.ts";
 import type { Clothing } from "../../../game/appearance/garments.ts";
-import { wornBy, type Haircut } from "../../../game/appearance/models.ts";
+import { wornBy, type PickedGarment } from "../../../game/appearance/models.ts";
 import { skinSlot, type SkinSlot } from "./skin-slot.ts";
 import { publicAssetUrl } from "../asset-url.ts";
 
@@ -65,8 +65,8 @@ function relaxPortrait(body: Puppet): void {
 
 /** A lineup of characters drawn on a canvas (`showHeroLineup`). */
 interface HeroLineup {
-  /** Draws `character` in the column `index`, in the haircut picked for it. */
-  setCharacter(index: number, character: CharacterConfig, haircut: Haircut): Promise<void>;
+  /** Draws `character` in the column `index`, in the garment picked for it. */
+  setCharacter(index: number, character: CharacterConfig, garment: PickedGarment): Promise<void>;
 }
 
 /** The game's skins on bodies drawn from their specs (`puppetBody`). Each column has its own camera, so resizing
@@ -74,7 +74,7 @@ interface HeroLineup {
  * Its lighting (a warm ivory key, a crimson rim), framing and plinth sizes are set by eye.
  * `shapes` is told when a character's skin did not load and it is drawn as its shapes (`dresserFor`). */
 async function showHeroLineup(canvas: HTMLCanvasElement,
-  characters: readonly CharacterConfig[], signal: AbortSignal, haircuts: readonly Haircut[],
+  characters: readonly CharacterConfig[], signal: AbortSignal, garments: readonly PickedGarment[],
   shapes?: (error: unknown) => void): Promise<HeroLineup> {
   signal.throwIfAborted();
   const engine = gameEngine(canvas, { alpha: true, preserveDrawingBuffer: true });
@@ -99,7 +99,7 @@ async function showHeroLineup(canvas: HTMLCanvasElement,
   const skins: SkinSlot[] = [];
   const cameras: FreeCamera[] = [];
   const framing: { halfHeight: number; halfWidth: number }[] = [];
-  const chosen: BodyModel[] = characters.map(({ model }) => model);
+  const chosen: string[] = [];
   const wears: Clothing[] = [];
   let ready = false;
   const draw = () => {
@@ -132,8 +132,7 @@ async function showHeroLineup(canvas: HTMLCanvasElement,
   signal.addEventListener("abort", dispose, { once: true });
   const dress = async (index: number) => {
     const revision = ++revisions[index];
-    const model = chosen[index];
-    await skins[index].replace(dresserFor(model, scene, shapes ? { shapes } : {}),
+    await skins[index].replace(dresserFor(chosen[index]!, scene, shapes ? { shapes } : {}),
       { clothing: wears[index]!, closure: handsOf(bodies[index]!.configurations.state).closure });
     if (!ready || signal.aborted || revision !== revisions[index]) return;
     try { await warmScene(scene, signal); } catch (error) {
@@ -143,15 +142,13 @@ async function showHeroLineup(canvas: HTMLCanvasElement,
     if (!signal.aborted && revision === revisions[index]) draw();
   };
   const characterKeys: string[] = [];
-  const setCharacter = async (index: number, character: CharacterConfig, haircut: Haircut) => {
+  const setCharacter = async (index: number, character: CharacterConfig, garment: PickedGarment) => {
     if (signal.aborted) return;
-    const { model } = character;
     const resolved = resolveCharacter(character);
     const key = JSON.stringify(resolved.config);
     if (!bodies[index] || characterKeys[index] !== key) {
       skins[index]?.dispose();
       bodies[index]?.dispose();
-      chosen[index] = model;
       characterKeys[index] = key;
       const body = bodies[index] = puppetBody(resolved.spec, scene);
       const { back, front } = depthOf(body.spec);
@@ -177,7 +174,8 @@ async function showHeroLineup(canvas: HTMLCanvasElement,
         for (const mesh of skin.meshes) mesh.layerMask = 1 << index;
       });
     }
-    wears[index] = wornBy(resolved.config.character, 0, haircut);
+    chosen[index] = resolved.config.character;
+    wears[index] = wornBy(chosen[index], 0, garment);
     await dress(index);
   };
   try {
@@ -198,7 +196,7 @@ async function showHeroLineup(canvas: HTMLCanvasElement,
       cameras.push(camera);
     });
     scene.activeCameras = cameras;
-    await Promise.all(characters.map((character, index) => setCharacter(index, character, haircuts[index])));
+    await Promise.all(characters.map((character, index) => setCharacter(index, character, garments[index])));
     signal.throwIfAborted();
     ready = true;
     await warmScene(scene, signal);
@@ -221,15 +219,15 @@ export function contenderPortrait(element: HTMLElement, signal: AbortSignal, sha
   let lineup: Promise<HeroLineup> | undefined;
   let request = 0;
   let last = "";
-  return async (name: string, character: CharacterConfig, haircut: Haircut) => {
-    const key = JSON.stringify([name, character, haircut]);
+  return async (name: string, character: CharacterConfig, garment: PickedGarment) => {
+    const key = JSON.stringify([name, character, garment]);
     if (last === key) return;
     last = key;
     const revision = ++request;
     element.classList.remove("rendered");
     try {
       if (!lineup) {
-        lineup = showHeroLineup(canvas, [character], signal, [haircut], shapes)
+        lineup = showHeroLineup(canvas, [character], signal, [garment], shapes)
           .catch(error => {
             lineup = undefined;
             throw error;
@@ -238,7 +236,7 @@ export function contenderPortrait(element: HTMLElement, signal: AbortSignal, sha
       } else {
         const view = await lineup;
         if (revision !== request || signal.aborted) return;
-        await view.setCharacter(0, character, haircut);
+        await view.setCharacter(0, character, garment);
       }
       if (revision === request) element.classList.add("rendered");
     } catch (error) {

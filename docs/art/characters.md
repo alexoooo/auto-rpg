@@ -52,10 +52,13 @@ without the colour, and the normals of the leather, at 512 pixels, so one pictur
 The Bandit's beard is strips of the hair's own picture, which thins out at its lower edge.
 
 **A haircut is a garment in the `hair` slot.** With none a head is shaved, as its skin is painted with stubble. The Arena and the
-Dungeon offer a character's haircuts where its clothes leave its hair bare (`haircutsFor`); a Bandit takes his from his lists. Each is one of
-MakeHuman's, fitted to both heads by `hair.py` beside the clothes' scripts, which is run as they are once `rebuild.ps1` has downloaded
+Dungeon offer a character's haircuts where its clothes leave its hair bare (`garmentPicks`), and draw one by chance unless one is picked; a
+Bandit takes his from his lists. Each is one of MakeHuman's, fitted to both heads by `hair.py` beside the clothes' scripts, which is run as they are once `rebuild.ps1` has downloaded
 the assets, and lifted wherever the scalp showed through it. Only the ponytail is fitted in `build.py`. A new one is an entry in
 `characters.json`, a line in `hair.py` and its cutout in `assets/art/catalog.json`, and costs about 200 kB, most of it its picture.
+
+**The Robot is a character on the man's body with an art of its own**, built in code (`src/app/browser/render/robot-skin.ts`) and not in Blender.
+Its designs are garments in the `design` slot, picked as a haircut is. A new one is its entry in `characters.json` and its row in `DESIGNS`.
 
 A body makes only the meshes it wears. The delivered model joins the meshes of one garment and one material, so each is one draw; the lossless
 export keeps them apart for the scripts that measure them.

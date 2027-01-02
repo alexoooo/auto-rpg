@@ -68,7 +68,7 @@ names a body for everything measured on it.
   ([clothes](art/characters.md#clothes)).
 - **A character** (`CharacterConfig`, `resolveCharacter`) is a body plus its skills: a list of each variation of a skill it has,
   `skill/variation`, several of one skill if it likes, each a skill of its own to its mind. It can have attributes, items,
-  a Mind and clothing (`wornBy`) of its own, each its body's where it says nothing, and one marked `foe` is offered as no hero of
+  a Mind, an art (`artOf`) and clothing (`wornBy`) of its own, each its body's where it says nothing, and one marked `foe` is offered as no hero of
   the Crypt. The characters are in the same file (`characters`); each body has its own. To add one: its entry there.
 - **An item is one definition** (`ItemSpec`): its shapes and mass, in a frame y along the grip or blade, x across, z out, and its
   `type` (`ItemType`: a club, a sword, a shield), stated and never worked out from its shape. `armedWith` and `withLoadout` arm a body.

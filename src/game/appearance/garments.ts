@@ -4,11 +4,11 @@ import { deepFreeze } from "../../core/state.ts";
 /** Where a garment is worn, from the head down, and what a page calls each place. A body has at most one garment in each. */
 export const SLOTS = Object.freeze({
   hair: "Hair", head: "Head", face: "Face", shirt: "Shirt", coat: "Coat", chest: "Chest", shoulder: "Shoulder",
-  wrists: "Wrists", belt: "Belt", legs: "Legs", feet: "Feet",
+  wrists: "Wrists", belt: "Belt", legs: "Legs", feet: "Feet", design: "Design",
 });
 export type Slot = keyof typeof SLOTS;
-/** What a dressed body always has on: the art holds no skin under them. */
-const ALWAYS = ["shirt", "legs"] as const satisfies readonly Slot[];
+/** What a body always has on where its art has any: the art holds no skin under them. */
+const ALWAYS = ["shirt", "legs", "design"] as const satisfies readonly Slot[];
 
 /** What a garment can hide, so that nothing shows through it: a part of the body's own art, or the hair it has on. */
 const REGIONS = ["hair", "forearm", "feet"] as const;
@@ -19,8 +19,9 @@ const SOUNDS = ["boot", "armour"] as const;
 type GarmentSound = (typeof SOUNDS)[number];
 
 /**
- * **A garment**: a group of meshes on a body's own skeleton, in the art of every body it `fits`, each mesh named
- * `<garment>__<part>`. It is seen and heard, and weighs nothing.
+ * **A garment**: a group of meshes on a body's own skeleton, in every art it `fits`, each mesh named
+ * `<garment>__<part>`; a robot's is the design it is built to (`DESIGNS`, `src/app/browser/render/robot-skin.ts`).
+ * It is seen and heard, and weighs nothing.
  */
 interface Garment {
   readonly label: string;
@@ -108,7 +109,7 @@ export function clothingFault(art: string, names: Clothing): string | null {
   const slots = names.map((name) => GARMENTS[name]!.slot);
   const twice = slots.find((slot, i) => slots.indexOf(slot) !== i);
   if (twice) return `two garments on one ${twice}`;
-  const missing = ALWAYS.find((slot) => !slots.includes(slot));
+  const missing = ALWAYS.find((slot) => !slots.includes(slot) && garmentsFor(art, slot).length > 0);
   return missing ? `nothing on its ${missing}` : null;
 }
 
@@ -119,6 +120,10 @@ export function garmentsFor(art: string, slot: Slot): readonly { readonly value:
   if (fitting.length === 0 || (ALWAYS as readonly Slot[]).includes(slot)) return fitting;
   return [{ value: null, name: slot === "hair" ? "Shaved" : "None" }, ...fitting];
 }
+
+/** The places a body drawn in `art` has garments for. */
+export const slotsFor = (art: string): readonly Slot[] =>
+  (Object.keys(SLOTS) as Slot[]).filter((slot) => garmentsFor(art, slot).length > 0);
 
 /** What `wears` has in `slot`. */
 export const wornIn = (wears: Clothing, slot: Slot): string | null => wears.find((name) => GARMENTS[name]!.slot === slot) ?? null;

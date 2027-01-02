@@ -2,13 +2,12 @@ import type { SkeletonArt } from "../../../core/bodies/human/skeleton-art.ts";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import type { DrawnBody } from "./drawn-body.ts";
-import type { BodyModel } from "../../../core/bodies/models.ts";
+import { characterNamed } from "../../../core/bodies/models.ts";
 import { drawBody } from "./body-shapes.ts";
 import { dressSkeleton, loadSkeletonArt } from "./skeleton-skin.ts";
 import { dressBody, loadSkin } from "./skin.ts";
 import { loadArtAssets } from "./art-assets.ts";
-import { appearanceFor, type Appearance } from "../../../game/appearance/appearance.ts";
-import { LOOKS, type ArtName } from "../../../game/appearance/models.ts";
+import { artOf, type ArtName } from "../../../game/appearance/models.ts";
 import type { HumanModel } from "../../../core/bodies/human/rig.ts";
 import { dressRobot } from "./robot-skin.ts";
 import type { SkinOptions, SkinView } from "./skin-view.ts";
@@ -31,18 +30,17 @@ const humanSkin = (skin: HumanModel): Art => (scene) => loadSkin(skin, scene)
 const skinned = (model: keyof typeof SKINNED_LOOKS): Art => (scene) => loadSkinnedArt(SKINNED_LOOKS[model])
   .then(art => (built: DrawnBody) => dressSkinnedArt(built, art, scene));
 
-/** **Every art**, by the name a body's entry gives (`BodyLook.art`). */
+/** **Every art**, by the name a body's entry or a character's gives (`artOf`). */
 const ARTS: Readonly<Record<ArtName, Art>> = Object.freeze({
   man: humanSkin("man"), woman: humanSkin("woman"),
   skeleton: (scene, options) => Promise.all([(options.skeletonArt ?? loadSkeletonArt)(), loadArtAssets()])
     .then(([pieces, art]) => (built: DrawnBody) => dressSkeleton(built, { pieces, art }, scene)),
   reptile: skinned("reptile"), rat: skinned("rat"),
+  robot: (scene) => Promise.resolve((built, options) => dressRobot(built, scene, options)),
 });
 
 /** What `dresserFor` is given. */
 interface DresserOptions {
-  /** The look asked for (`appearanceFor`). */
-  readonly appearance?: Appearance;
   /** Loads the skeleton's art. */
   readonly skeletonArt?: () => Promise<SkeletonArt>;
   /** Told when the skin did not load. */
@@ -50,27 +48,14 @@ interface DresserOptions {
 }
 
 /**
- * `model`'s dresser in `scene`: its own art (`ARTS`), or its
- * shapes in `SHAPES_TINT` if the skin does not load. `skeletonArt` is asked for only by the skeleton.
- * `shapes` is told when the skin did not load, so a page can say so and ask again later.
+ * The dresser of the character `name` in `scene`: its art (`ARTS`), or its body's shapes in `SHAPES_TINT` if the skin does not
+ * load. `skeletonArt` is asked for only by the skeleton. `shapes` is told when the skin did not load, so a page can say so and
+ * ask again later.
  */
-export function dresserFor(model: BodyModel, scene: Scene, options: DresserOptions = {}): Promise<Dresser> {
-  const appearance = appearanceFor(model, options.appearance);
-  let skin: Promise<Dresser>;
-  switch (appearance) {
-    case "default":
-      skin = ARTS[LOOKS[model].art](scene, options);
-      break;
-    case "industrial": case "steampunk": case "futuristic":
-      skin = Promise.resolve((built, instance) => dressRobot(built, scene, appearance, instance));
-      break;
-    default: {
-      const never: never = appearance;
-      throw new Error(`unknown appearance ${never}`);
-    }
-  }
-  return skin.catch((error: unknown) => {
-    console.warn(`${model} is drawn as its shapes: its skin did not load`, error);
+export function dresserFor(name: string, scene: Scene, options: DresserOptions = {}): Promise<Dresser> {
+  const { model } = characterNamed(name);
+  return ARTS[artOf(name)](scene, options).catch((error: unknown) => {
+    console.warn(`${name} is drawn as its shapes: its skin did not load`, error);
     options.shapes?.(error);
     return (built: DrawnBody): SkinView => {
       const shapes = drawBody(built, scene, SHAPES_TINT);
@@ -80,7 +65,7 @@ export function dresserFor(model: BodyModel, scene: Scene, options: DresserOptio
       };
     };
   }).then(dress => (built, instance) => {
-    if (built.spec.model !== model) throw new Error(`a ${model} dresser cannot dress ${built.spec.model}`);
+    if (built.spec.model !== model) throw new Error(`a dresser of ${name}, on ${model}, cannot dress ${built.spec.model}`);
     return dress(built, instance);
   });
 }

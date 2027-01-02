@@ -28,10 +28,9 @@ import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { movementRoutes, type MovementRoutes } from "../render/movement-routes.ts";
 import { Plane } from "@babylonjs/core/Maths/math.plane.js";
 import "@babylonjs/core/Culling/ray.js";
-import { characterNamed, type BodyModel } from "../../../core/bodies/models.ts";
+import { characterNamed } from "../../../core/bodies/models.ts";
 import { CONTEXT } from "../context.ts";
 import { rosterOn, type CryptRoster } from "./run-players.ts";
-import { fighterModel } from "../../../game/fighter.ts";
 import { GameHud, HudColumn, settingsRow } from "../ui/game-hud.ts";
 import { mindInspector } from "../ui/mind-inspector.ts";
 import { loadSkeletonArt } from "../render/skeleton-skin.ts";
@@ -387,7 +386,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     const level = make(seed, page.selectedChoices);
     if (isRefused(level)) return level;
     const { map: layout, plan: cryptPlan } = level;
-    const { fighters, haircuts } = rosterOn(layout, page.roster!);
+    const { fighters, garments } = rosterOn(layout, page.roster!);
     const prepared = prepareDungeonCharacters(CONTEXT, layout, fighters);
     if (isRefused(prepared)) return prepared;
     audio.reset();
@@ -415,9 +414,9 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     pitch = page.rig.pitch;
     azimuth = CAMERA_AZIMUTH;
     toward = cameraToward(azimuth);
-    const dressers = new Map<BodyModel, Dresser>();
-    await Promise.all([...new Set(prepared.participants.map(({ fighter }) => fighterModel(fighter)))].map(async (model) => {
-      dressers.set(model, await dresserFor(model, scene, { skeletonArt: () => page.skeletonArt }));
+    const dressers = new Map<string, Dresser>();
+    await Promise.all([...new Set(prepared.participants.map(({ fighter }) => fighter.character))].map(async (character) => {
+      dressers.set(character, await dresserFor(character, scene, { skeletonArt: () => page.skeletonArt }));
     }));
     stillShown();
     const shade = new ContactShade(scene);
@@ -452,7 +451,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
         visuals: { ...dungeonStone(scene, stone.floor, stone.wall, browserTextures(art)), masonry: crypt ? false : stone.masonry },
         prepared,
         shade,
-        dresser: ({ model }) => dressers.get(model)!, haircuts,
+        dresser: ({ character }) => dressers.get(character)!, garments,
         lead,
         built,
       });

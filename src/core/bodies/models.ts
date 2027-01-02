@@ -127,7 +127,7 @@ interface RegistryFile {
  * for: a misspelt one would be read by nobody. */
 const BODY_WORDS = ["anatomy", "hp", "steadiness", "character", "items", "mind", "art", "tint", "minds", "wears", "crypt"];
 const BODY_MAY = 3;
-const CHARACTER_WORDS = ["model", "label", "portrait", "skills", "attributes", "items", "mind", "front", "wears", "foe"];
+const CHARACTER_WORDS = ["model", "label", "portrait", "skills", "attributes", "items", "mind", "front", "art", "wears", "foe"];
 
 /** The first word of `entry` that is none of `words`, or null. */
 function strayWord(entry: object, words: readonly string[]): string | null {

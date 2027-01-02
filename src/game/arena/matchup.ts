@@ -1,4 +1,3 @@
-import { characterNamed, type BodyModel } from "../../core/bodies/models.ts";
 import { EMPTY_LOADOUT } from "../../core/bodies/items/carried.ts";
 import type { GameContext } from "../context.ts";
 import { characterLoadout } from "../model-loadouts.ts";
@@ -18,9 +17,6 @@ export function readLevel(search: string): ArenaLevel {
 
 /** Each side's character, by name (`CHARACTERS`). */
 export type Matchup = Readonly<Record<Side, string>>;
-
-/** The body each side's character is built on. */
-export const matchupModels = (matchup: Matchup): Readonly<Record<Side, BodyModel>> => bySeat((side) => characterNamed(matchup[side]).model);
 
 /** What a side is where its address says nothing: a Warrior with empty hands. One it names holds its character's own. */
 export const ARENA_START: FighterStart = Object.freeze({ character: "warrior",

@@ -1,9 +1,8 @@
 import { carriedAt } from "../../../core/bodies/spec/body.ts";
 /**
- * The Warrior's robot appearances, Industrial, Steampunk and Futuristic, built in code with no
- * external asset. They are cosmetic: the body, colliders,
- * joints, muscles, carried items and damage rules are the Warrior's, and a metal-looking plate gives
- * no metal contact, armour or sound.
+ * The Robot's designs, Industrial, Steampunk and Futuristic, built in code with no external asset. They
+ * are cosmetic: the body, colliders, joints, muscles, carried items and damage rules are the man's, and a
+ * metal-looking plate gives no metal contact or armour.
  *
  * Each piece is built in a core segment's local frame and parented to that segment's node, sized
  * from the built body (segment lengths, capsule radii, foot boxes, the trunk hull's bounds); no
@@ -21,25 +20,25 @@ import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import type { DrawnBody } from "./drawn-body.ts";
 import type { SkinOptions, SkinView } from "./skin-view.ts";
-import type { Appearance } from "../../../game/appearance/appearance.ts";
-
 import { createRobotPart, housing, handLandmarks, local, type Finish, type RobotDesign } from "./robot-geometry.ts";
 import { industrialRobot } from "./robot-industrial.ts";
 import { steampunkRobot } from "./robot-steampunk.ts";
 import { futuristicRobot } from "./robot-futuristic.ts";
 import type { Side } from "../../../core/bodies/bilateral.ts";
 
-type Robot = Exclude<Appearance, "default">;
-const DESIGNS: Readonly<Record<Robot, RobotDesign>> = {
+/** Each design, by the garment that is it. */
+const DESIGNS: Readonly<Record<string, RobotDesign>> = {
   industrial: industrialRobot,
   steampunk: steampunkRobot,
   futuristic: futuristicRobot,
 };
 
 /** Rigid shells ride the simulated segments; only cosmetic finger articulation needs a render callback. */
-export function dressRobot(built: DrawnBody, scene: Scene, appearance: Robot, options: SkinOptions): SkinView {
-  const design = DESIGNS[appearance];
-  const prefix = `${built.spec.model}.${appearance}.${scene.getUniqueId()}`;
+export function dressRobot(built: DrawnBody, scene: Scene, options: SkinOptions): SkinView {
+  const name = options.clothing.find((garment) => Object.hasOwn(DESIGNS, garment));
+  if (name === undefined) throw new Error(`no robot's design in ${options.clothing.join(", ")}`);
+  const design = DESIGNS[name]!;
+  const prefix = `${built.spec.model}.${name}.${scene.getUniqueId()}`;
   const materials = {} as Record<Finish, PBRMaterial>;
   for (const [finish, spec] of Object.entries(design.palette) as [Finish, NonNullable<RobotDesign["palette"][Finish]>][]) {
     const material = new PBRMaterial(`${prefix}.${finish}`, scene);

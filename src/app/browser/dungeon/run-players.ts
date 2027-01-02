@@ -1,7 +1,7 @@
 import { characterNamed, CHARACTERS } from "../../../core/bodies/models.ts";
 import type { Loadout } from "../../../core/bodies/items/carried.ts";
 import type { Refused } from "../../../core/refusal.ts";
-import type { Haircut } from "../../../game/appearance/models.ts";
+import type { PickedGarment } from "../../../game/appearance/models.ts";
 import { HERO_CHARACTERS } from "../../../game/dungeon/actors.ts";
 import type { DungeonMap } from "../../../game/dungeon/map.ts";
 import { HERO_ID, MOST_COMPANIONS, partyIds, runParticipants, spawnCharacter, type RunFighters } from "../../../game/dungeon/run.ts";
@@ -34,10 +34,10 @@ export function partyCharacter(query: URLSearchParams, id: string): string {
   return HERO_CHARACTERS.includes(named) ? named : HERO_CHARACTERS[0]!;
 }
 
-/** A fighter as the start panel made it, and its haircut beside it. */
+/** A fighter as the start panel made it, and the garment picked for it beside it. */
 interface Fielding {
   readonly fighter: Fighter;
-  readonly haircut: Haircut;
+  readonly garment: PickedGarment;
 }
 
 /** **What the start panel chose**, for every level it starts: its party, and the fighter each character that waits in a level is. */
@@ -46,14 +46,14 @@ export interface CryptRoster {
   readonly enemies: ReadonlyMap<string, Fielding>;
 }
 
-/** Whom `roster` fields on `map`, and each one's haircut by its id. */
+/** Whom `roster` fields on `map`, and each one's picked garment by its id. */
 export function rosterOn(
   map: DungeonMap, { party, enemies }: CryptRoster,
-): { fighters: RunFighters; haircuts: ReadonlyMap<string, Haircut> } {
+): { fighters: RunFighters; garments: ReadonlyMap<string, PickedGarment> } {
   const waiting = map.spawns.map((_, i) => enemies.get(spawnCharacter(map, i))!);
   const fighters = { party: party.map(({ fighter }) => fighter), enemies: waiting.map(({ fighter }) => fighter) };
   const fielded = [...party, ...waiting];
-  return { fighters, haircuts: new Map(runParticipants(fighters).map(({ id }, i) => [id, fielded[i]!.haircut])) };
+  return { fighters, garments: new Map(runParticipants(fighters).map(({ id }, i) => [id, fielded[i]!.garment])) };
 }
 
 interface Slot {
@@ -157,7 +157,7 @@ export class RunPlayers {
         return { refused: `${slot.button.textContent}: ${faults.join("; ")}` };
       }
     }
-    const fielding = ({ player }: Slot): Fielding => ({ fighter: player.fighter(), haircut: player.haircut });
+    const fielding = ({ player }: Slot): Fielding => ({ fighter: player.fighter(), garment: player.garment() });
     return { party: this.party.map(fielding), enemies: new Map([...this.enemies].map(([character, slot]) => [character, fielding(slot)])) };
   }
 

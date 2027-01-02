@@ -9,7 +9,7 @@ import { mindLinks, type LinkedMind } from "../minds/catalog/config-link.ts";
 import type { MindConfig } from "../minds/catalog/config.ts";
 import { presetFitsModel } from "../minds/catalog/controller.ts";
 import { isPackage, PACKAGE, packageOf } from "../minds/package/controller.ts";
-import { haircutFor, type Haircut } from "./appearance/models.ts";
+import { pickedFor, type PickedGarment } from "./appearance/models.ts";
 import { readAttributes, writeAttributes } from "./attribute-link.ts";
 import type { GameContext } from "./context.ts";
 import { fighterBody, type Fighter } from "./fighter.ts";
@@ -27,7 +27,8 @@ import { readSkills, writeSkills } from "./skill-link.ts";
  * - `<scope>.front` the foot it keeps ahead, `left` or `right`, where that is chosen and not by what it holds;
  * - `<scope>.control` the preset its Mind is, or was changed from, and `<scope>.mind` its Mind's whole tree where it was changed, or
  *   the file its AI is;
- * - `<scope>.hair` its haircut where it is not its character's own (`haircutFor`), which is no part of the fighter.
+ * - `<scope>.wears` the garment picked for it, its haircut or its design (`garmentPicks`), which is no part of the fighter; absent,
+ *   one drawn by chance.
  */
 
 /**
@@ -53,11 +54,11 @@ export function linkedLoadout(query: URLSearchParams, scope: string, start: Figh
   return readLoadout(query.get(`${scope}.loadout`) ?? "") ?? start.loadout(character, namesFighter(query, scope));
 }
 
-/** Writes the haircut picked for `scope`'s `character`, or none where it has its own. */
-export function writeHaircut(query: URLSearchParams, scope: string, character: string, haircut: Haircut): void {
-  const picked = haircutFor(character, haircut);
-  if (picked === undefined) query.delete(`${scope}.hair`);
-  else query.set(`${scope}.hair`, picked);
+/** Writes the `garment` picked for `scope`'s `character`, or none where it cannot wear it. */
+export function writeGarment(query: URLSearchParams, scope: string, character: string, garment: PickedGarment): void {
+  const picked = pickedFor(character, garment);
+  if (picked === undefined) query.delete(`${scope}.wears`);
+  else query.set(`${scope}.wears`, picked);
 }
 
 /**
@@ -66,7 +67,7 @@ export function writeHaircut(query: URLSearchParams, scope: string, character: s
  */
 export function pickCharacter(query: URLSearchParams, scope: string, character: string, start: FighterStart): void {
   const own = characterNamed(character).items === undefined ? linkedLoadout(query, scope, start) : characterLoadout(character);
-  for (const key of ["skills", "front", "control", "mind", "hair"]) query.delete(`${scope}.${key}`);
+  for (const key of ["skills", "front", "control", "mind", "wears"]) query.delete(`${scope}.${key}`);
   query.set(`${scope}.character`, character);
   query.set(`${scope}.loadout`, loadoutKey(own));
 }
@@ -87,7 +88,7 @@ export interface FighterChoices {
   /** The preset its Mind is, or was changed from; null for a Mind of no preset, read again as its body's default changed. */
   readonly control: Control | null;
   readonly mind: MindConfig;
-  readonly haircut: Haircut;
+  readonly garment: PickedGarment;
 }
 
 /** A fighter as an address carries it: the choices, its Mind's faults, and why an address's Mind could not be read, else null. */
@@ -160,7 +161,7 @@ export function createFighterLinks(context: Pick<GameContext, "catalog" | "defau
     const body = isRefused(admitted) ? bodyWith(controlCharacter(control)) : admitted;
     const read = parseMind(text, isRefused(body) ? modelHolding(model, EMPTY_LOADOUT) : body.spec, FIGHT_ENTRY);
     return {
-      character, attributes, skills, loadout, front, control, haircut: haircutFor(character, query.get(`${scope}.hair`)),
+      character, attributes, skills, loadout, front, control, garment: pickedFor(character, query.get(`${scope}.wears`)),
       mind: read?.config ?? MINDS[control]!.config,
       faults: isRefused(body) ? [body.refused] : read?.faults ?? [],
       unread: text !== null && read === null ? `The link's ${scope} mind is no mind this build has; its preset is shown.` : null,
@@ -174,7 +175,7 @@ export function createFighterLinks(context: Pick<GameContext, "catalog" | "defau
   function writeFighter(
     query: URLSearchParams, scope: string, choices: Omit<FighterChoices, "mind"> & { readonly mind: MindConfig | null },
   ): void {
-    const { character, attributes, skills, loadout, front, control, mind, haircut } = choices;
+    const { character, attributes, skills, loadout, front, control, mind, garment } = choices;
     query.set(`${scope}.character`, character);
     writeAttributes(query, scope, attributes);
     writeSkills(query, scope, skills);
@@ -188,7 +189,7 @@ export function createFighterLinks(context: Pick<GameContext, "catalog" | "defau
     const text = mind && writeMind(mind);
     if (text === null || preset !== null && text === writeMind(MINDS[preset]!.config)) query.delete(`${scope}.mind`);
     else query.set(`${scope}.mind`, text);
-    writeHaircut(query, scope, character, haircut);
+    writeGarment(query, scope, character, garment);
   }
 
   /** What a page calls the Mind of `choices`: its preset's name, custom where it differs from the preset, or an AI's by its file. */
