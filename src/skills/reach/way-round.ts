@@ -141,7 +141,8 @@ export function wayRound(built: ReadBody, hand: string): WayRound | null {
     carrying: free.filter(({ joint }) => joint < chain.length - 1).map(({ name }) => name),
     lead(view, posture) {
       const now = free.map(({ name }) => view.angles[name] ?? 0);
-      const home = free.map(({ name }) => posture[name] ?? 0);
+      // A freedom posed past its range goes as far as that.
+      const home = free.map(({ name, min, max }) => Math.max(min, Math.min(max, posture[name] ?? 0)));
       if (apart(now, home) <= THERE) {
         leave();
         return false;
