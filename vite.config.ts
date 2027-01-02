@@ -1,4 +1,4 @@
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig, type Plugin, type ViteDevServer } from "vite";
 import { currentBuildIdentity } from "./scripts/build-identity.mjs";
 import { dataAssets, dataInCode } from "./scripts/data-assets.mjs";
 
@@ -12,18 +12,19 @@ let current: string | null = null;
  * The build's identity in its module, as Node reads it (`currentBuildIdentity`): one value for the
  * page's bundle and the world worker's, read again once a file changes.
  */
-const identity = (): Plugin => ({ name: "recording-build-identity", enforce: "pre",
-  load(id) {
-    if (identityModules.includes(id.replaceAll("\\", "/"))) return `export const BUILD_IDENTITY = ${JSON.stringify(current ??= currentBuildIdentity())};\n`;
-  },
-  handleHotUpdate(context) {
-    current = null;
-    for (const module of context.server.moduleGraph.idToModuleMap.values()) if (module.file && identityModules.includes(module.file.replaceAll("\\", "/"))) context.server.moduleGraph.invalidateModule(module);
-    // A running world and its recordings belong to one build.
-    context.server.ws.send({ type: "full-reload" });
-    return [];
-  },
-});
+const identity = (): Plugin => {
+  let server: ViteDevServer | null = null;
+  return { name: "recording-build-identity", enforce: "pre",
+    configureServer(started) { server = started; },
+    load(id) {
+      if (identityModules.includes(id.replaceAll("\\", "/"))) return `export const BUILD_IDENTITY = ${JSON.stringify(current ??= currentBuildIdentity())};\n`;
+    },
+    watchChange() {
+      current = null;
+      for (const module of identityModules) server?.moduleGraph.onFileChange(module);
+    },
+  };
+};
 
 /**
  * Cross-origin isolation, so a fight's minds may share memory with their workers
@@ -41,6 +42,8 @@ export default defineConfig({
   // 5181 and leave the old server's stale build on the address you are reading.
   server: {
     port: 5180, strictPort: true, headers: ISOLATED,
+    // A change to a file never reloads an open page, which would end the fight on it: a refresh gets the new code.
+    hmr: false,
     // Research runs, toolchains and disposable work (`.tmp`, worktrees among it) are not browser
     // source. Watching them costs needless invalidations; on Windows an archive being extracted can
     // fail the watcher with EBUSY, and crawling `.tools` (toolchains, tens of thousands of files)

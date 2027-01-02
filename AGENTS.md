@@ -7,8 +7,7 @@
 
 ```powershell
 npm ci                    # the exact lockfile, never `install`
-npm run dev               # http://localhost:5180, reloaded at every change to a source file
-npm run play              # the same address, a copy of the game as it is now, which no change reloads
+npm run dev               # http://localhost:5180, the newest code at each refresh, never reloaded by itself
 npm run check             # type-check
 npm test                  # the gate
 npm run build             # type-check, then the bundle

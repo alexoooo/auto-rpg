@@ -75,7 +75,7 @@ and in the tools on the development machine. Read the section before work of its
 ## In a browser
 
 - **A hidden tab does not render**: check `document.visibilityState` and that `engine.frameId` moves.
-  After a hot reload, navigate.
+  An open page keeps the code it loaded: refresh it after a change.
 - **The browser tools can reach a browser on another computer**: use the one that loads this machine's
   preview server. Without it, or for a given screen size, drive this machine's Edge headless
   (`msedge.exe --headless=new --remote-debugging-port=<port>`, a `--user-data-dir` under `.tmp/`) over

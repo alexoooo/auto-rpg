@@ -498,7 +498,7 @@ async function buildAssets({ force = false } = {}) {
     await checkAssets(folder);
   }
   await mkdir(OUTPUT, { recursive: true });
-  // Only what differs is written: the development server reloads an open game for each file written here.
+  // Only what differs is written, as the development server watches this folder.
   await cp(folder, OUTPUT, { recursive: true, filter: async (from, to) =>
     statSync(from).isDirectory() || !existsSync(to) || !(await readFile(from)).equals(await readFile(to)) });
   const keep = new Set((await filesUnder(folder)).map(file => relative(folder, file)));
