@@ -109,7 +109,11 @@ costs, what the club swing at the head brings, and what the slash brings.
 - **A foe walking in meets the guard first**: of the hard, square touches of throws at one, 49% were the guard's, for .51 hp where the edge took 2.38
   (`fb160dec39c3`); at one going round him, 26% (`c05d1c9f54e3`). *Counted.*
 - **The blade reaches no further than a punch**: its tip gets 1.08 m from him, and he cuts best from .7 to .95. From 1.2 m a swing does nothing. *Counted.*
-- **Picking beats one fixed swing** on a foe walking in: the fixed one took .53 ± .09 hp less a throw, over every start (`fb160dec39c3`). *Shown.*
+- **Picking and following beat one fixed swing** on a foe walking in and on one going round him: from the same starts the edge landed in 197 of 234 throws for 166,
+  and in 140 of 181 for 74; over every start, thrown or not, the fixed one took .75 ± .11 and .92 ± .11 hp less. The edge does .82 and .89 of what the blade
+  takes (`b6cd736b6725`, `cbf35d637334`, at `251886026`). *Shown.*
+- **It looks like a slash, narrowly**: of 16 strips shuffled and unnamed, someone new to it said it goes where a foe rising, kneeling, lying or walking in is, its
+  edge first. In about half the blade stops where it lands and rests on the foe, "a sword laid on someone", and a low swing at a foe too close is barely one. *Shown.*
 - **What a swing does is judged at more than one place**: the foe is seldom just where foreseen, .07 m off (a standard deviation) as the cut begins and .13 m
   as the wind-up does, in six fights. *Counted.*
 - **Foreseeing him upright again by the time it lands made it worse**: 8 of 32 landed for 17, its blows as hard but no longer cuts (`7f9b11a4e`). *Shown.*
@@ -121,6 +125,7 @@ costs, what the club swing at the head brings, and what the slash brings.
 
 **Not yet tried**
 
+- **A cut that goes on through or draws along**, in place of a blade that rests where it landed: the first thing to better in its look.
 - **A faster swing at the head by fewer or quicker steps.**
 - **What makes him fall after a slash from over the shoulder that meets nothing**: the first thing to do for it, and what keeps it from him. His fights with it
   are the place to look, not throws in the air, where he never fell.
