@@ -129,11 +129,11 @@ def forearms(body,hands,rig):
  lit_as(o,edge+[(at,n) for at,n in whole if tuple(round(x,5) for x in at) not in met])
  return o
 
-def refit(dress):
- """Dresses the saved man again with `dress`, leaving the rest of him alone."""
+def refit(dress,kind='man'):
+ """Dresses the saved `kind` again with `dress`, leaving the rest of the body alone."""
  from pathlib import Path
  from source_images import unpack_images
- master=Path(__file__).resolve().parents[3]/'assets/character-lab/man.blend'
+ master=Path(__file__).resolve().parents[3]/f'assets/character-lab/{kind}.blend'
  bpy.ops.wm.open_mainfile(filepath=str(master))
  rig,=[o for o in bpy.data.objects if o.type=='ARMATURE']
  dress(rig)

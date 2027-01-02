@@ -1,6 +1,6 @@
 import type { Scene } from "@babylonjs/core/scene.js";
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
-import { LOOKS, wornBy } from "../../../game/appearance/models.ts";
+import { LOOKS, wornBy, type Haircut } from "../../../game/appearance/models.ts";
 import type { Command } from "../../../minds/command/commands.ts";
 import type { MindConfig } from "../../../minds/catalog/config.ts";
 import type { BodyModel } from "../../../core/bodies/models.ts";
@@ -128,18 +128,20 @@ export class RunView {
   private readonly built: (actor: ViewActor) => void;
   private readonly shade: ContactShade;
   private readonly dresser: (card: CryptCard) => Dresser;
+  private readonly haircuts: ReadonlyMap<string, Haircut>;
   private readonly flashes: DamageFlashes;
   private readonly faded = new FadedBodies();
   private readonly bars: LifeBars;
 
   /**
-   * The run `link` steps, on `map` drawn with `visuals`, its fighters as `prepared`, each dressed by its `dresser` with
-   * the page's `shade` under it, its lead `lead` as the run was started with it; `built` is given each body
+   * The run `link` steps, on `map` drawn with `visuals`, its fighters as `prepared`, each dressed by its `dresser` in the
+   * haircut picked for it with the page's `shade` under it, its lead `lead` as the run was started with it; `built` is given each body
    * as it is drawn.
    */
   constructor(scene: Scene, link: WorldLink<CryptCard>, options: {
     readonly map: DungeonMap; readonly visuals: DungeonSurfaces; readonly prepared: PreparedDungeonCharacters;
-    readonly shade: ContactShade; readonly dresser: (card: CryptCard) => Dresser; readonly lead: PlayerLead; readonly toward: Point;
+    readonly shade: ContactShade; readonly dresser: (card: CryptCard) => Dresser;
+    readonly haircuts: ReadonlyMap<string, Haircut>; readonly lead: PlayerLead; readonly toward: Point;
     readonly built: (actor: ViewActor) => void;
   }) {
     this.scene = scene;
@@ -148,6 +150,7 @@ export class RunView {
     this.built = options.built;
     this.shade = options.shade;
     this.dresser = options.dresser;
+    this.haircuts = options.haircuts;
     this.flashes = damageFlashes(scene, new Map(link.roster.map(({ id, card }) => [id, LOOKS[card.model].tint])));
     this.map = options.map;
     this.level = buildDungeonWorld(scene, this.map, options.visuals);
@@ -237,7 +240,8 @@ export class RunView {
       const { segments, card } = this.link.roster[k]!;
       actor.drawn = new DrawnFighter({ scene: this.scene, shade: this.shade, bars: this.bars }, {
         spec: actor.spec, segments, offset: actor.offset, newest: this.link.newest,
-        dress: this.dresser(card), wears: wornBy(card.character, k), colour: TEAM_COLOURS[actor.side], tint: LOOKS[actor.model].tint,
+        dress: this.dresser(card), wears: wornBy(card.character, k, this.haircuts.get(card.id)), colour: TEAM_COLOURS[actor.side],
+        tint: LOOKS[actor.model].tint,
         life: () => actor.alive && this.shown(actor) ? actor.vitality : 0,
       });
       actor.idle = idleOf(actor.drawn.puppet, k);

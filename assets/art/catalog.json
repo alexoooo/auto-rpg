@@ -14,7 +14,9 @@
     "man": {
       "source": "assets/character-lab/man.blend",
       "alphaCutoffs": {
-        "Human.short02": 0.5
+        "Human.short01": 0.5,
+        "Human.short02": 0.5,
+        "Human.short04": 0.5
       },
       "consumers": [
         "arena",
@@ -26,6 +28,12 @@
     },
     "woman": {
       "source": "assets/character-lab/woman.blend",
+      "alphaCutoffs": {
+        "Human.short01": 0.5,
+        "Human.short02": 0.5,
+        "Human.short03": 0.5,
+        "Human.short04": 0.5
+      },
       "consumers": [
         "arena",
         "dungeon",

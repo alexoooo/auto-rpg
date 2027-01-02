@@ -4,14 +4,14 @@
       "anatomy": "man", "hp": 6, "steadiness": 0, "character": "warrior",
       "items": "empty,sword", "mind": "option-walking", "minds": { "empty,empty": "option-tuned" },
       "art": "man", "tint": "#8c99a8",
-      "wears": ["jacket", "coat", "plate", "belt", "trousers", "boots"],
+      "wears": ["short-hair", "jacket", "coat", "plate", "belt", "trousers", "boots"],
       "crypt": { "hero": true, "radius": 0.35 }
     },
     "woman": {
       "anatomy": "woman", "hp": 4, "steadiness": 0, "character": "rogue",
       "items": "empty,sword", "mind": "option-standard",
       "art": "woman", "tint": "#809e8c",
-      "wears": ["jacket", "leather-armour", "belt", "trousers", "boots"],
+      "wears": ["ponytail", "jacket", "leather-armour", "belt", "trousers", "boots"],
       "crypt": { "hero": true, "radius": 0.35 }
     },
     "skeleton": {
@@ -32,6 +32,11 @@
     }
   },
   "garments": {
+    "short-hair": { "label": "Short", "fits": ["man", "woman"], "slot": "hair" },
+    "tousled-hair": { "label": "Tousled", "fits": ["man", "woman"], "slot": "hair" },
+    "slicked-hair": { "label": "Slicked back", "fits": ["man", "woman"], "slot": "hair" },
+    "swept-hair": { "label": "Swept fringe", "fits": ["woman"], "slot": "hair" },
+    "ponytail": { "label": "Ponytail", "fits": ["woman"], "slot": "hair" },
     "jacket": { "label": "Linen jacket", "fits": ["man", "woman"], "slot": "shirt", "covers": ["forearm"] },
     "coat": { "label": "Red coat", "fits": ["man"], "slot": "coat" },
     "plate": { "label": "Plate armour", "fits": ["man"], "slot": "chest", "sounds": "armour" },
@@ -89,7 +94,8 @@
     "bandit": {
       "model": "man", "label": "Bandit", "foe": true,
       "wears": [
-        ["ochre-headscarf", "hood", "slate-headscarf", "soot-hood", "headscarf"],
+        ["ochre-headscarf", "hood", null, "slate-headscarf", "soot-hood", null, "headscarf"],
+        ["short-hair", "slicked-hair", "tousled-hair", null, "tousled-hair"],
         ["short-beard", null],
         ["rolled-shirt", "slate-shirt", "rolled-shirt", "ochre-shirt"],
         ["ragged-cape", null, "ash-cape", "umber-cape", null],

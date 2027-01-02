@@ -26,7 +26,7 @@ import { Vector3, Matrix } from "@babylonjs/core/Maths/math.vector.js";
 import { movementRoutes, type MovementRoutes } from "../render/movement-routes.ts";
 import { Plane } from "@babylonjs/core/Maths/math.plane.js";
 import "@babylonjs/core/Culling/ray.js";
-import { characterNamed } from "../../../core/bodies/models.ts";
+import { characterNamed, type BodyModel } from "../../../core/bodies/models.ts";
 import { CONTEXT } from "../context.ts";
 import { rosterOn, type CryptRoster } from "./run-players.ts";
 import { fighterModel } from "../../../game/fighter.ts";
@@ -389,7 +389,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     const level = make(seed, page.selectedChoices);
     if (isRefused(level)) return level;
     const { map: layout, plan: cryptPlan } = level;
-    const { fighters, looks } = rosterOn(layout, page.roster!);
+    const { fighters, haircuts } = rosterOn(layout, page.roster!);
     const prepared = prepareDungeonCharacters(CONTEXT, layout, fighters);
     if (isRefused(prepared)) return prepared;
     audio.reset();
@@ -416,13 +416,9 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     pitch = page.rig.pitch;
     azimuth = CAMERA_AZIMUTH;
     toward = cameraToward(azimuth);
-    // Load each distinct skin once, even when two party members of one model dress differently.
-    const dressers = new Map<string, Dresser>();
-    const lookOf = (id: string) => `${fighterModel(prepared.participants.find((one) => one.id === id)!.fighter)}:${looks.get(id)!}`;
-    const wanted = new Map(prepared.participants.map(({ id, fighter }) =>
-      [lookOf(id), { model: fighterModel(fighter), appearance: looks.get(id)! }]));
-    await Promise.all([...wanted].map(async ([key, { model, appearance }]) => {
-      dressers.set(key, await dresserFor(model, scene, { appearance, skeletonArt: () => page.skeletonArt }));
+    const dressers = new Map<BodyModel, Dresser>();
+    await Promise.all([...new Set(prepared.participants.map(({ fighter }) => fighterModel(fighter)))].map(async (model) => {
+      dressers.set(model, await dresserFor(model, scene, { skeletonArt: () => page.skeletonArt }));
     }));
     stillShown();
     const shade = new ContactShade(scene);
@@ -457,7 +453,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
         visuals: { ...dungeonStone(scene, stone.floor, stone.wall, browserTextures(art)), masonry: crypt ? false : stone.masonry },
         prepared,
         shade,
-        dresser: ({ id }) => dressers.get(lookOf(id))!,
+        dresser: ({ model }) => dressers.get(model)!, haircuts,
         lead,
         toward,
         built,

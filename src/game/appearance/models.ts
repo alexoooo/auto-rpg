@@ -1,7 +1,7 @@
 import characters from "../../../assets/characters/characters.json" with { type: "json" };
 import { characterNamed, type BodyModel } from "../../core/bodies/models.ts";
 import { deepFreeze } from "../../core/state.ts";
-import { BARE, clothingFault, outfits, type Clothing } from "./garments.ts";
+import { BARE, clothingFault, covered, garmentsFor, outfits, wearing, wornIn, type Clothing } from "./garments.ts";
 
 /** The art a body can be drawn in, by the name its entry gives: each has its dresser (`src/app/browser/render/dress.ts`). */
 const ART_NAMES = ["man", "woman", "skeleton", "reptile", "rat"] as const;
@@ -42,11 +42,29 @@ const WORN: ReadonlyMap<string, readonly Clothing[]> = new Map(Object.entries(ch
   "wears" in character ? [[name, outfits(character.wears)
     .map((outfit) => fitted(`character ${name}`, LOOKS[characterNamed(name).model].art, outfit))]] : []));
 
+/** A haircut picked for a character: a garment worn as hair, or `SHAVED`; undefined for its own. */
+export type Haircut = string | undefined;
+const SHAVED = "none";
+
 /**
- * **What a character `name` wears**, seen and heard: its own clothing, else its body's. `number` is the body's among those it is
- * shown with, so that two of a kind can differ, and each looks the same every time.
+ * **What a character `name` wears**, seen and heard: its own clothing, else its body's, with the hair picked for it. `number` is
+ * the body's among those it is shown with, so that two of a kind can differ, and each looks the same every time.
  */
-export function wornBy(name: string, number = 0): Clothing {
+export function wornBy(name: string, number = 0, haircut?: Haircut): Clothing {
   const own = WORN.get(name);
-  return own ? own[number % own.length]! : LOOKS[characterNamed(name).model].wears ?? BARE;
+  const outfit = own ? own[number % own.length]! : LOOKS[characterNamed(name).model].wears ?? BARE;
+  return haircut === undefined ? outfit : wearing(outfit, "hair", haircut === SHAVED ? null : haircut);
 }
+
+/** The haircuts a person can pick for the character `name`: none for one without hair, or that covers it. */
+export function haircutsFor(name: string): readonly { readonly value: string; readonly name: string }[] {
+  if (covered(wornBy(name), "hair")) return [];
+  return garmentsFor(LOOKS[characterNamed(name).model].art, "hair").map((hair) => ({ value: hair.value ?? SHAVED, name: hair.name }));
+}
+
+/** The haircut the character `name` has unless another is picked. */
+export const ownHaircut = (name: string): string => wornIn(wornBy(name), "hair") ?? SHAVED;
+
+/** `value` as a haircut picked for the character `name`: undefined for its own, and for one it cannot have. */
+export const haircutFor = (name: string, value: string | null | undefined): Haircut =>
+  value === ownHaircut(name) ? undefined : haircutsFor(name).find((hair) => hair.value === value)?.value;

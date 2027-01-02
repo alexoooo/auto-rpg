@@ -3,14 +3,14 @@ import { deepFreeze } from "../../core/state.ts";
 
 /** Where a garment is worn, from the head down, and what a page calls each place. A body has at most one garment in each. */
 export const SLOTS = Object.freeze({
-  head: "Head", face: "Face", shirt: "Shirt", coat: "Coat", chest: "Chest", shoulder: "Shoulder",
+  hair: "Hair", head: "Head", face: "Face", shirt: "Shirt", coat: "Coat", chest: "Chest", shoulder: "Shoulder",
   wrists: "Wrists", belt: "Belt", legs: "Legs", feet: "Feet",
 });
 export type Slot = keyof typeof SLOTS;
 /** What a dressed body always has on: the art holds no skin under them. */
 const ALWAYS = ["shirt", "legs"] as const satisfies readonly Slot[];
 
-/** The parts of a body's own art that a garment can hide, so that nothing shows through it. */
+/** What a garment can hide, so that nothing shows through it: a part of the body's own art, or the hair it has on. */
 const REGIONS = ["hair", "forearm", "feet"] as const;
 type Region = (typeof REGIONS)[number];
 
@@ -112,11 +112,12 @@ export function clothingFault(art: string, names: Clothing): string | null {
   return missing ? `nothing on its ${missing}` : null;
 }
 
-/** What a body drawn in `art` can have in `slot`, null for nothing there. */
+/** What a body drawn in `art` can have in `slot`, null for nothing there, which on a head is the stubble of its skin. */
 export function garmentsFor(art: string, slot: Slot): readonly { readonly value: string | null; readonly name: string }[] {
   const fitting = Object.entries(GARMENTS).filter(([, garment]) => garment.slot === slot && garment.fits.includes(art))
     .map(([value, { label }]) => ({ value, name: label }));
-  return fitting.length === 0 || (ALWAYS as readonly Slot[]).includes(slot) ? fitting : [{ value: null, name: "None" }, ...fitting];
+  if (fitting.length === 0 || (ALWAYS as readonly Slot[]).includes(slot)) return fitting;
+  return [{ value: null, name: slot === "hair" ? "Shaved" : "None" }, ...fitting];
 }
 
 /** What `wears` has in `slot`. */
@@ -129,14 +130,20 @@ export const wearing = (wears: Clothing, slot: Slot, garment: string | null): Cl
 /** Whether anything in `wears` is heard as `sound`. */
 export const heardAs = (wears: Clothing, sound: GarmentSound): boolean => wears.some((name) => GARMENTS[name]!.sounds === sound);
 
+/** Whether anything in `wears` hides `region`. */
+export const covered = (wears: Clothing, region: Region): boolean => wears.some((name) => GARMENTS[name]!.covers.includes(region));
+
 /**
  * Whether a body in `wears` shows its art's meshes of `group`, the first part of their names: `base`, which is always
- * shown, a region while nothing covers it, or a garment it has on. A group that is none of these is not a body's.
+ * shown, a region while nothing covers it, or a garment it has on, hair only while nothing covers it. A group that is none of
+ * these is not a body's.
  */
 export function showsGroup(wears: Clothing, group: string): boolean {
-  if (group === "base" || wears.some((name) => GARMENTS[name]!.cut === group)) return true;
+  if (group === "base") return true;
+  const worn = wears.find((name) => GARMENTS[name]!.cut === group);
+  if (worn !== undefined) return GARMENTS[worn]!.slot !== "hair" || !covered(wears, "hair");
   const region = REGIONS.find((one) => one === group);
-  return region !== undefined && !wears.some((name) => GARMENTS[name]!.covers.includes(region));
+  return region !== undefined && !covered(wears, region);
 }
 
 /** What the colours of the meshes of `group` are multiplied by on a body in `wears`; null for as they are. */

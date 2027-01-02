@@ -23,7 +23,7 @@ of every body it fits, and its entry (`garments` in `assets/characters/character
 | `label` | what the Lab and the Character Lab call it |
 | `fits` | the art that has its meshes. The art build stops if a master has them and is not named, or is named and has none |
 | `slot` | where it is worn (`SLOTS`); a body has at most one garment in each |
-| `covers` | the parts of the body's own art hidden under it: `hair`, `forearm`, `feet` |
+| `covers` | what is hidden under it: the `hair` the body has on, or the `forearm` or `feet` of its own art |
 | `sounds` | `boot` or `armour`, or absent for one that makes no sound of its own |
 | `tint` | what its colours are multiplied by, or absent for as they are |
 
@@ -51,6 +51,12 @@ without the colour, and the normals of the leather, at 512 pixels, so one pictur
 
 The Bandit's beard is strips of the hair's own picture, which thins out at its lower edge.
 
+**A haircut is a garment in the `hair` slot.** With none a head is shaved, as its skin is painted with stubble. The Arena and the
+Dungeon offer a character's haircuts where its clothes leave its hair bare (`haircutsFor`); a Bandit takes his from his lists. Each is one of
+MakeHuman's, fitted to both heads by `hair.py` beside the clothes' scripts, which is run as they are once `rebuild.ps1` has downloaded
+the assets, and lifted wherever the scalp showed through it. Only the ponytail is fitted in `build.py`. A new one is an entry in
+`characters.json`, a line in `hair.py` and its cutout in `assets/art/catalog.json`, and costs about 200 kB, most of it its picture.
+
 A body makes only the meshes it wears. The delivered model joins the meshes of one garment and one material, so each is one draw; the lossless
 export keeps them apart for the scripts that measure them.
 
@@ -67,7 +73,7 @@ export keeps them apart for the scripts that measure them.
 | A fabric's light and dark, 512 pixels | about 65 kB |
 | A fabric's normals, 512 pixels | 240 to 320 kB, so only where the light and dark alone look flat |
 
-The Bandit's garments, beard and both fabrics are 1.2 MB of the man's 4.3. All of a body's garments are in its one file, worn or not. That is the simplest while those
+The Bandit's garments, beard and both fabrics are 1.2 MB of the man's 4.8. All of a body's garments are in its one file, worn or not. That is the simplest while those
 nobody on a screen wears are under 2 MB; past that, give each garment a file.
 
 ## Where each file comes from
@@ -103,7 +109,7 @@ and `assets/character-lab/MAKEHUMAN-CC0.txt`). The asset archive is
 [MakeHuman's system assets](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html),
 downloaded by the wrapper (`makehuman_system_assets_cc0.zip`, saved as `.tools/mpfb/assets.zip`) and checked against SHA256 `B542127A8E25547C7C29C19F2D1D2ADB9A664C80396ECD694095DBC8028A0107`. The
 models use the middle-aged Caucasian male and young Caucasian female skins, low-poly eyes,
-eyebrow001, eyelashes01, teeth_base, and the short02 and ponytail01 hair, all from that CC0 pack.
+eyebrow001, eyelashes01, teeth_base, and the short01 to short04 and ponytail01 hair, all from that CC0 pack.
 Original maps are shared outside the masters under `assets/art/textures/`; generated web maps
 are self-hosted. Nothing depends on `.tools` at runtime.
 

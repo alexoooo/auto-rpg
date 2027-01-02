@@ -6,7 +6,7 @@ import {
 import type { BodySpec, SkillChoices } from "../../../core/bodies/spec/body.ts";
 import type { StoredKey } from "../../../core/data/store.ts";
 import { isRefused } from "../../../core/refusal.ts";
-import { appearanceFor, appearancesFor, type Appearance } from "../../../game/appearance/appearance.ts";
+import { haircutFor, haircutsFor, ownHaircut, type Haircut } from "../../../game/appearance/models.ts";
 import { isSide, SIDES, type Side } from "../../../core/bodies/bilateral.ts";
 import { characterLoadout } from "../../../game/model-loadouts.ts";
 import { fighterBody, type Fighter, type FighterBody } from "../../../game/fighter.ts";
@@ -48,7 +48,7 @@ interface PlayerHost {
   /** Scenario attributes overriding the controller's defaults, before the player's overrides. */
   readonly base: AttributeOverrides;
   readonly warm: ((keys: readonly StoredKey[]) => void) | null;
-  readonly preview: ((name: string, character: CharacterConfig, appearance: Appearance) => Promise<void>) | null;
+  readonly preview: ((name: string, character: CharacterConfig, haircut: Haircut) => Promise<void>) | null;
   leads(): boolean;
 }
 
@@ -67,15 +67,15 @@ const ADD = "add";
 
 /** One player on either setup screen, from the pickers through the body and mind checks before play. */
 export class PlayerSetup {
-  /** The player's appearance, its attributes as last read from their panel, and its skills where its panel chose them. */
-  appearance: Appearance;
+  /** The haircut picked, the player's attributes as last read from their panel, and its skills where its panel chose them. */
+  haircut: Haircut;
   attributes: AttributeOverrides;
   private skills: SkillChoices | undefined;
 
   private readonly host: PlayerHost;
   private readonly panel: PlayerPanel;
-  private readonly appearanceField = field("");
-  private readonly appearancePicker = document.createElement("select");
+  private readonly hairField = field("Hair");
+  private readonly hairPicker = document.createElement("select");
   private readonly attributePanel;
   /** The controller's field and its picker. */
   private readonly controller = field("Controller");
@@ -121,18 +121,14 @@ export class PlayerSetup {
   constructor(panel: PlayerPanel, chosen: Omit<LinkedFighter, "character" | "faults" | "unread">, host: PlayerHost) {
     this.host = host;
     this.panel = panel;
-    this.appearance = chosen.appearance;
+    this.haircut = chosen.haircut;
     this.skills = chosen.skills;
     this.attributes = chosen.attributes;
     const { select, choices, picks, label } = panel;
 
-    const appearanceName = document.createElement("span");
-    appearanceName.className = "field-name";
-    appearanceName.textContent = "Appearance";
-    this.appearancePicker.setAttribute("aria-label", `${label} appearance`);
-    this.refreshAppearance();
-    this.appearanceField.append(appearanceName, this.appearancePicker);
-    picks.append(this.appearanceField);
+    this.hairPicker.setAttribute("aria-label", `${label.toLowerCase()} fighter's hair`);
+    this.hairField.append(this.hairPicker);
+    picks.append(this.hairField);
 
     this.attributePanel = attributeEditor({ model: this.model(), character: this.character, attributes: this.attributes }, {
       change: (draft, resolved) => {
@@ -194,7 +190,7 @@ export class PlayerSetup {
     });
     this.refresh();
     select.addEventListener("change", () => this.pickCharacter(select.value));
-    this.appearancePicker.addEventListener("change", () => this.appearancePicked());
+    this.hairPicker.addEventListener("change", () => this.haircutPicked());
     this.opened = true;
   }
 
@@ -232,8 +228,8 @@ export class PlayerSetup {
 
   /** Saves the explicit choices for `character`, which can be redrawn in the Arena, under `scope` (`writeFighter`). */
   write(query: URLSearchParams, scope: string, character = this.character): void {
-    const { attributes, skills, front, control, mind, appearance } = this;
-    writeFighter(query, scope, { character, attributes, skills, loadout: this.loadout(), front, control, mind, appearance });
+    const { attributes, skills, front, control, mind, haircut } = this;
+    writeFighter(query, scope, { character, attributes, skills, loadout: this.loadout(), front, control, mind, haircut });
   }
 
   /** The body the game builds for `character`: the chosen preset's attributes, the scenario's over them and the person's over both. */
@@ -280,11 +276,11 @@ export class PlayerSetup {
     if (this.attributePanel.read() !== null) void this.drawPreview();
   }
 
-  /** Draws the side's portrait: its character with its attributes, in its appearance. */
+  /** Draws the side's portrait: its character with its attributes, in its haircut. */
   drawPreview(): Promise<void> {
     if (!this.opened || !this.host.preview) return Promise.resolve();
     const character = this.characterConfig(this.character);
-    return this.host.preview(this.character, character, this.appearance);
+    return this.host.preview(this.character, character, this.haircut);
   }
 
   /**
@@ -307,11 +303,11 @@ export class PlayerSetup {
   }
 
   /**
-   * Lists the side's choices again for its character and what it holds: its appearances, its
+   * Lists the side's choices again for its character and what it holds: its haircuts, its
    * hands, its fighters and its mind's tree.
    */
   private refresh(): void {
-    this.refreshAppearance();
+    this.refreshHair();
     const model = this.model();
     const holds = modelHolds(model);
     this.equipment.hidden = !holds;
@@ -362,13 +358,12 @@ export class PlayerSetup {
     return picker;
   }
 
-  /** Lists the character's appearances, the side's shown; the field is hidden where there is one only. */
-  private refreshAppearance(): void {
-    const model = this.model();
-    const choices = appearancesFor(model);
-    this.appearancePicker.replaceChildren(...choices.map((row) => option(row.id, row.name)));
-    this.appearancePicker.value = appearanceFor(model, this.appearance);
-    this.appearanceField.hidden = choices.length < 2;
+  /** Lists the character's haircuts, the side's shown; the field is hidden for a character with none to pick. */
+  private refreshHair(): void {
+    const choices = haircutsFor(this.character);
+    this.hairPicker.replaceChildren(...choices.map((hair) => option(hair.value, hair.name)));
+    this.hairPicker.value = this.haircut ?? ownHaircut(this.character);
+    this.hairField.hidden = choices.length === 0;
   }
 
   /** The body the mind's tree and the skills' offers are shown for: the side's character holding what its hands hold. */
@@ -523,7 +518,7 @@ export class PlayerSetup {
    */
   pickCharacter(character: string): void {
     this.panel.select.value = character;
-    this.appearance = "default";
+    this.haircut = undefined;
     this.attributePanel.set({ model: this.model(), character: this.character, attributes: this.attributes });
     this.skills = undefined;
     this.frontPicker.value = "";
@@ -537,10 +532,10 @@ export class PlayerSetup {
     if (this.attributePanel.read() !== null) void this.drawPreview();
   }
 
-  /** Another appearance is picked: the portrait is drawn in it. */
-  private appearancePicked(): void {
-    this.appearance = appearanceFor(this.model(), this.appearancePicker.value);
-    this.appearancePicker.blur();
+  /** Another haircut is picked: the portrait is drawn in it. */
+  private haircutPicked(): void {
+    this.haircut = haircutFor(this.character, this.hairPicker.value);
+    this.hairPicker.blur();
     void this.drawPreview();
   }
 }

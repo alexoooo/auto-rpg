@@ -59,7 +59,7 @@ def body_and_rig(kind):
   if o.type!='MESH':continue
   evaluated=o.evaluated_get(deps);data=bpy.data.meshes.new_from_object(evaluated,preserve_all_data_layers=True,depsgraph=deps)
   o.modifiers.clear();o.data=data;o.modifiers.new('Deform','ARMATURE').object=rig
-  o.name=('hair__' if 'short02' in o.name or 'ponytail01' in o.name else 'base__')+('anatomy' if o==body else o.name.replace(' ','_'))
+  o.name='short-hair__hair' if 'short02' in o.name else 'ponytail__hair' if 'ponytail01' in o.name else 'base__'+('anatomy' if o==body else o.name.replace(' ','_'))
   for p in o.data.polygons:p.use_smooth=True
  h=max(v.co.z for v in body.data.vertices);factor=(1.73 if female else 1.88)/h
  for o in bpy.context.scene.objects:
@@ -152,6 +152,8 @@ def build(kind):
  tube('jacket__collar',collar,.014,cloth,rig,'neck_01',12)
  from motion import author_motion
  author_motion(rig,kind,(leather,steel,trim,blade,wood,string),mesh,tube)
+ import hair
+ hair.dress(rig,kind)
  if not female:
   import warrior,bandit
   warrior.dress(rig);bandit.dress(rig)

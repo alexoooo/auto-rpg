@@ -8,8 +8,7 @@ import { CHARACTERS, characterNamed, type BodyModel } from "../../../core/bodies
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import type { Vec3 } from "../../../core/quantity.ts";
 import { isRefused } from "../../../core/refusal.ts";
-import { appearanceFor, type Appearance } from "../../../game/appearance/appearance.ts";
-import { wornBy } from "../../../game/appearance/models.ts";
+import { haircutFor, wornBy } from "../../../game/appearance/models.ts";
 import { duelBody, duelFighters, duelSpec, entryRules, SIDES, type DuelRecipe } from "../../../game/arena/duel.ts";
 import { endingText, endRuleOf, GAME_ENDS } from "../../../game/arena/end-rule.ts";
 import type { Verdict } from "../../../game/arena/fight.ts";
@@ -38,7 +37,7 @@ import { pickingCoordinates } from "../render/picking.ts";
 import { drawnReady, warmScene } from "../render/ready.ts";
 import { loadSkeletonArt } from "../render/skeleton-skin.ts";
 import { controllerLabel, readFighters, recipeOf } from "../setup.ts";
-import { fighterSearch, pickCharacter, writeAppearance } from "../../../game/fighter-link.ts";
+import { fighterSearch, pickCharacter, writeHaircut } from "../../../game/fighter-link.ts";
 import { cameraControls } from "../ui/camera-controls.ts";
 import { choice, following, when, type Control } from "../ui/controls.ts";
 import { frameMeter } from "../ui/frame-meter.ts";
@@ -206,7 +205,7 @@ class ArenaPage {
   private screen: "setup" | "fight" = "setup";
 
   /** Each model's dresser, loaded once: its skin, or its shapes if that does not load. Shapes are not kept: the next bout asks again. */
-  private readonly dressers = new Map<string, Promise<Dresser>>();
+  private readonly dressers = new Map<BodyModel, Promise<Dresser>>();
   private skeletonArt: Promise<SkeletonArt> | null = null;
 
   private bout: Bout | null = null;
@@ -405,9 +404,9 @@ class ArenaPage {
         base: {},
         leads: () => this.youPicker.value === side,
         warm: (keys) => this.world.warm(side, keys),
-        preview: (name, character, appearance) => {
+        preview: (name, character, haircut) => {
           card.paint();
-          return draw(name, character, appearance).catch(this.previewFailed);
+          return draw(name, character, haircut).catch(this.previewFailed);
         },
       });
     };
@@ -451,22 +450,20 @@ class ArenaPage {
     void this.levelView.prepare(this.level);
   }
 
-  private dresser(model: BodyModel, appearance: Appearance): Promise<Dresser> {
-    const key = `${model}:${appearance}`;
-    let found = this.dressers.get(key);
+  private dresser(model: BodyModel): Promise<Dresser> {
+    let found = this.dressers.get(model);
     if (!found) {
       found = dresserFor(model, this.arena.scene, {
-        appearance,
         skeletonArt: () => this.skeletonArt ??= loadSkeletonArt().catch((error: unknown) => {
           this.skeletonArt = null;
           throw error;
         }),
         shapes: () => {
-          this.dressers.delete(key);
+          this.dressers.delete(model);
           this.artMissed();
         },
       });
-      this.dressers.set(key, found);
+      this.dressers.set(model, found);
     }
     return found;
   }
@@ -612,17 +609,17 @@ class ArenaPage {
     const { context, sides } = this;
     const address = context.address;
     const models = matchupModels(next);
-    for (const side of SIDES) sides[side].appearance = appearanceFor(models[side], sides[side].appearance);
+    for (const side of SIDES) sides[side].haircut = haircutFor(next[side], sides[side].haircut);
     this.matchup = next;
     if (given) {
       const shown = new URLSearchParams(caseSearch(given.world.recipe));
-      for (const side of SIDES) writeAppearance(shown, side, models[side], sides[side].appearance);
+      for (const side of SIDES) writeHaircut(shown, side, next[side], sides[side].haircut);
       context.replace(arenaViewSearch(fighterSearch(shown), this.view) + this.reelAt());
     } else context.replace(this.boutAddress(restart));
     // The bout: the trial's recipe, or the one the address and the pickers make.
     const recipe = given?.world.recipe ?? recipeOf(address.search, this.level);
     const [dressers] = await Promise.all([
-      Promise.all(SIDES.map(async (side) => [side, await this.dresser(models[side], sides[side].appearance)] as const)),
+      Promise.all(SIDES.map(async (side) => [side, await this.dresser(models[side])] as const)),
       this.levelView.prepare(recipe.level ?? "open"),
     ]);
     context.signal.throwIfAborted();
@@ -648,7 +645,7 @@ class ArenaPage {
     const bout: Bout = { link, recipe, specs, person, news: null, damage, inspected: { left: null, right: null } };
     this.bout = bout;
     this.listen(bout);
-    this.cast.draw(link, specs, new Map(dressers), bySeat((side) => wornBy(duelBody(recipe, side).character)));
+    this.cast.draw(link, specs, new Map(dressers), bySeat((side) => wornBy(duelBody(recipe, side).character, 0, sides[side].haircut)));
     if (given) this.overlay = trialOverlay(this.arena.scene);
     this.rig.reset();
     this.applyView();
