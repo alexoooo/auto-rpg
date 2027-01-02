@@ -36,6 +36,10 @@ Skeleton hold Knee spring (`kip-up`); each can select Rock up. Brace and Flatten
 
 **Does not work, and why**
 
+- **Hands kept apart by opening the arms wide and turning them out** (`handsApart`, `kip-up.ts`, a setting, off). An arm raised overhead comes in over the head,
+  so both lie across each other, and a buckler and a sword catch there: in two fights followed he was still down at 60 s, and was up in 3.7 and 9 s with it. But
+  such arms do not press him up. The empty-handed Warrior against the slash was down 18.2 s a bout for 4.4 and 44 bouts of 200 went to the clock for 3 of 100
+  (`7288f9dc5`, `776c3f0f5`), which the Warrior with a sword alone had not shown. Opened less and not turned out, it is still to be played. *Shown.*
 - **A faster rise does not come from shorter stages or more strength**: the stages wait on balance and the joints run
   well under their strength (`7f3ebcdb`, `1a4cfa67`, `317fbf13`). *Repeated.*
 - **By poses alone none rises**: only a bearing phase carrying the centre of mass over the feet does (`63b74deb`,

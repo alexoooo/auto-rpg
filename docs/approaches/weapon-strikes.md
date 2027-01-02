@@ -11,8 +11,8 @@ shoulder: it does not track, its cut stops on the body, and its last look said n
 ([its plan](../plans/2026-12-31-sword-stab.md)).
 
 **The slash in the works is `sword/arc`**, a setting and nobody's yet: it picks its plane, slant and place by what its edge would do to whatever is in
-the way, and goes on adjusting until the cut. Its last look said yes (`60d2a1d36411`). As his only attack, with no guard and no run, it won 72 of 100 bouts
-against the empty-handed Warrior with all his (`75dca0bcd`); it is to win 80.
+the way, and goes on adjusting until the cut. Its last look said yes (`60d2a1d36411`). As his only attack it won 168 of 200 bouts
+against the empty-handed Warrior with all his (`62117fb29`), and was to win 80 in 100. With no guard and no run it had won 72 of 100 (`75dca0bcd`).
 
 **A two-handed weapon** waits for an item that says it takes two hands, the second hand closed on its haft, a guard for it, and `both` as a third
 place for a record beside `front` and `back`. Three things alone were fitted from fights with a weapon in hand: what a foe with a club or a sword
@@ -115,6 +115,9 @@ costs, what the club swing at the head brings, and what the slash brings.
 - **Foreseeing him upright again by the time it lands made it worse**: 8 of 32 landed for 17, its blows as hard but no longer cuts (`7f9b11a4e`). *Shown.*
 - **Dropping a wound-up sword for doing less than the best place would** lost fights, and a cut of .40 s bit no harder than one of .48. *Counted.*
 - **A foe lying flat is out of its reach**: the edge comes no lower than about .35 m. *Counted.*
+- **He is hurt while his own sword is busy**: 57% of what he loses falls in his cut and the way home from it, 31% of the time, and 25% as he winds up, 19%
+  of it. In the bouts lost that were followed, a punch landed as the foe rushed in, .1 to .2 s before the blade did (`62117fb29`, 200 bouts). *Counted.*
+- **Limb cuts by depth tell little apart here**: 173 of 200 won for 168 by damage, the same starts (`62117fb29`). *Shown.*
 
 **Not yet tried**
 
