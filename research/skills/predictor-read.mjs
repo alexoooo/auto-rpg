@@ -13,10 +13,11 @@
  * standard error. One quantity (`--by`, the dealt unless named) is also said by limb, by whether
  * the Mind picked it, by range and by phase.
  */
-import { readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
+import { readData } from "../../scripts/data-file.mjs";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const { values: flags, positionals } = parseArgs({ allowPositionals: true, options: { skills: { type: "string" }, by: { type: "string", default: "dealt" },
@@ -96,7 +97,7 @@ function forks() {
   for (const [skill, table] of skills) {
     const out = board();
     boards.set(skill, out);
-    const rows = forkRowsOf(lines, skill, sideOf), placed = JSON.parse(readFileSync(join(ROOT, PREDICTOR_TABLES.find((one) => one.table === table).to), "utf8")).predictors;
+    const rows = forkRowsOf(lines, skill, sideOf), placed = readData(join(ROOT, PREDICTOR_TABLES.find((one) => one.table === table).to)).predictors;
     for (let fold = 0; fold < FOLDS; fold++) {
       const rest = rows.filter((row) => row.fold % FOLDS !== fold), picks = rest.filter((row) => row.picked);
       const readers = { "in place": predicted({ [table]: placed }), forked: predicted({ [table]: [fitRows(table, skill, rest).predictor] }), ...picks.length > 1 ? { picks: predicted({ [table]: [fitRows(table, skill, picks).predictor] }) } : {} };
