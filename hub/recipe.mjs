@@ -231,12 +231,14 @@ export const unmetRequirements = (s) => s.requirements.filter((one) => !metOf(s,
  * **What a skill being developed is played on, the cheapest first**: `needs`, what is recorded of its task `s` before a request
  * may play it so (`has`, given the facts and the checkout it is played from), and how that is asked for (`by`). A strike's throws are how
  * a motion is mended, so they wait on a verdict and not on a yes. Every play in fights, moments and prices among them, waits on the yes (`unseen`).
+ * Fights that waited on that yes are read by a probe of the code it was said of, and no measure (`readFights`, `hub/skill.mjs`): they count as read there.
  */
 const ORDER = Object.freeze({
   throws: { needs: "a verdict on its look", by: (id) => `GET /tasks/${id} says its next step`, has: (s) => s.verdicts.has(s.baseline?.look) },
   fights: { needs: "a yes on the look of its motion as it stands", by: (id) => `GET /tasks/${id} says its next step`, has: (s, events, root) => unseen(s, root) === null },
   bouts: { needs: "its moments of fights read", by: (id) => `its measure (GET /tasks/${id}), or POST /drills`,
-    has: (s, events) => s.facts.some((f) => f.type === "measured" && f.fights?.read > 0) || playedOf(events, s, "drilled") },
+    has: (s, events) => s.facts.some((f) => f.fights?.read > 0 && (f.type === "measured" || f.type === "probed" && f.code === s.baseline?.code))
+      || playedOf(events, s, "drilled") },
   crypt: { needs: "whole bouts read", by: (id) => `POST /tasks/${id}/run { by, run: "${MIRROR.run}" }, or POST /lapses`,
     has: (s, events) => s.facts.some((f) => f.type === "ran" && f.run === MIRROR.run && f.rated) || playedOf(events, s, "lapses") },
 });
