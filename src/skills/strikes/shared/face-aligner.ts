@@ -97,10 +97,12 @@ export function faceAligner(spec: BodySpec, hand: Side, face: StrikingFace) {
       J.fill(0);
       for (let k = 0; k < freedoms; k++) {
         const was = angles[wrist]![k]!;
-        angles[wrist]![k] = was + ALIGN_PROBE;
+        // The other way where it would reach a half turn, past which no angle is read (`rotationOfToRef`).
+        const probe = was + ALIGN_PROBE < Math.PI ? ALIGN_PROBE : -ALIGN_PROBE;
+        angles[wrist]![k] = was + probe;
         facingNow();
         angles[wrist]![k] = was;
-        for (let row = 0; row < 3; row++) J[row * 3 + k] = (facing[row]! - goal[row]! - base[row]!) / ALIGN_PROBE;
+        for (let row = 0; row < 3; row++) J[row * 3 + k] = (facing[row]! - goal[row]! - base[row]!) / probe;
       }
       // (J'J + damping) x = -J' r: the least turn that takes the facing onto the way.
       for (let i = 0; i < 3; i++) {
