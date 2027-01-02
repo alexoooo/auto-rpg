@@ -11,8 +11,8 @@ shoulder: it does not track, its cut stops on the body, and its last look said n
 ([its plan](../plans/2026-12-31-sword-stab.md)).
 
 **The slash in the works is `sword/arc`**, a setting and nobody's yet: it picks its plane, slant and place by what its edge would do to whatever is in
-the way, and goes on adjusting until the cut. Its last look said yes (`60d2a1d36411`). As his only attack it won 168 of 200 bouts
-against the empty-handed Warrior with all his (`62117fb29`), and was to win 80 in 100. With no guard and no run it had won 72 of 100 (`75dca0bcd`).
+the way, and goes on adjusting until the cut. Its last look said yes (`60d2a1d36411`). As his only attack it won 165 of 200 bouts
+against the empty-handed Warrior with all his (`188f05cc7`; 168 before a fallen one got up sooner, `62117fb29`), and was to win 80 in 100. With no guard and no run it had won 72 of 100 (`75dca0bcd`).
 
 **A two-handed weapon** waits for an item that says it takes two hands, the second hand closed on its haft, a guard for it, and `both` as a third
 place for a record beside `front` and `back`. Three things alone were fitted from fights with a weapon in hand: what a foe with a club or a sword
