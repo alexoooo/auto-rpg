@@ -33,7 +33,7 @@ import { damageFlashes } from "../render/damage-flashes.ts";
 import { dresserFor, type Dresser } from "../render/dress.ts";
 import { gameEngine, graphics } from "../render/graphics.ts";
 import { movementRoutes } from "../render/movement-routes.ts";
-import { pickingCoordinates } from "../render/picking.ts";
+import { floorUnder, pickingCoordinates } from "../render/picking.ts";
 import { drawnReady, warmScene } from "../render/ready.ts";
 import { loadSkeletonArt } from "../render/skeleton-skin.ts";
 import { controllerLabel, readFighters, recipeOf } from "../setup.ts";
@@ -43,6 +43,7 @@ import { choice, following, when, type Control } from "../ui/controls.ts";
 import { frameMeter } from "../ui/frame-meter.ts";
 import { mindInspector } from "../ui/mind-inspector.ts";
 import { playerControls } from "../ui/player-controls.ts";
+import { control, ControlBar } from "../ui/control-mode.ts";
 import type { ScreenContext } from "../ui/screen.ts";
 import { viewControls } from "../ui/view-controls.ts";
 import { readPlayback, type ArenaWorld, type Between, type WorldLink } from "../worker/client.ts";
@@ -74,9 +75,10 @@ import { arenaViewSearch, cameraFocuses, normalizeArenaView, readArenaView, type
  * body between the last two steps it holds, and shows what each step's news tells (`DuelNews`), so
  * it keeps its frame rate when the world cannot keep real time and the bout plays in slow motion.
  *
- * A person who takes a side leads it by their orders alone (`ledSide`), under no Commander: the
- * keys walk it, as the camera sees the ground. Clicking selects an opponent or floor destination;
- * holding the left button updates that order. The page turns the keys and pointer into world directions
+ * A person who takes a side leads it (`ledSide`) in the control mode they pick (`control-mode.ts`): the
+ * keys walk it, as the camera sees the ground. Clicking selects an opponent or floor destination, and
+ * holding the left button updates that order; where the person aims it, the pointer is its aim and a
+ * press strikes. The page turns the keys and pointer into world directions
  * and a ray (`orders-input.ts`, `PlayerLead`) before the worker reads them, so nothing of
  * the camera reaches a mind.
  *
@@ -176,6 +178,8 @@ class ArenaPage {
   private readonly meter;
   private readonly measurement;
   private readonly hud: BoutHud;
+  /** The ways to lead, under the bar. */
+  private readonly controlBar: ControlBar;
   /** The person's keys and pointer on the canvas. */
   private readonly player;
 
@@ -299,9 +303,11 @@ class ArenaPage {
     context.own(() => this.end());
 
     this.meter = frameMeter(this.engine, this.speed, context.signal);
+    this.controlBar = new ControlBar(context.signal);
     this.hud = new BoutHud(this.need("hud"), {
       settings: [...this.need("arena-settings").children] as HTMLElement[],
       meter: this.meter.element,
+      control: this.controlBar.element,
       pauseMenu: this.need("pause-menu"),
       boutEnd: this.need("bout-end"),
     }, reel?.auto ?? false, {
@@ -325,7 +331,9 @@ class ArenaPage {
         return { origin: vec(ray.origin), direction: vec(ray.direction), length: camera.maxZ };
       },
       order: (ray) => this.bout?.link.input({ kind: "point", ray }),
+      floor: (point) => floorUnder(scene, camera, point),
     });
+    this.hud.frame.element.append(this.player.stick.element);
     this.wireInput();
 
     this.measurement = new URLSearchParams(address.search).get("measure") === "1" ? arenaMeasurement(document.body) : null;
@@ -709,6 +717,7 @@ class ArenaPage {
   private showControl(): void {
     const person = this.bout?.person ?? null;
     this.choiceBox.closest("label")!.hidden = person === null;
+    this.controlBar.element.hidden = this.player.stick.element.hidden = person === null;
     this.hud.showControl(person, (side) => this.matchupLabel(side));
   }
 
@@ -910,7 +919,9 @@ class ArenaPage {
     const news = bout?.news;
     if (!bout || !news) return;
     const own = bout.person ? news.sides[bout.person] : null;
-    const route = own && !news.verdict ? [{ from: own.feet, points: own.route ?? [], forced: false, attacking: own.target !== null }] : [];
+    const route = own && !news.verdict ? [{ from: own.feet, points: own.route ?? [], forced: false, attacking: own.target !== null,
+      goal: own.led?.going ? own.led.told ? "person" as const : "own" as const : null }] : [];
+    this.controlBar.show(own?.led?.told || !control.terms.auto ? this.player.source : "auto");
     this.routes.update(route);
     this.showDraining(bout, news);
     const time = news.start + (news.verdict?.time ?? news.clock);

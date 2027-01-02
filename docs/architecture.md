@@ -318,19 +318,23 @@ once the Commander has an objective for that member.
   progress, the foes they see (`TeamView`) and the level (`TeamLevel`), and names each member's
   `Objective`: fight some foes, go to a place, hold one or follow a teammate. It is one interface with
   equal kinds, registered in `COMMANDERS`: Level-clearer, Mob, Watch, Independent and Led by you, whose
-  companions keep with the leader. A Watch's members notice only what is ahead of them or close by, and tell
-  their group (`MemberPost.group`). A destination must never track a foe to position a fighter
+  leader keeps near where its person left it and whose companions keep with the leader. A Watch's members
+  notice only what is ahead of them or close by, and tell their group (`MemberPost.group`). A destination must never track a foe to position a fighter
   for a blow.
 - [PlayerOrders](../src/minds/command/player-orders.ts) keeps what a person told each member:
   sent somewhere, set on a foe, held, turned or steered by the keys. It is no Commander and leads
   nobody. The person can name a skill, limb or aim. A hold lasts until cancelled or replaced.
+- A person's live input is a [PlayerLead](../src/minds/command/senses.ts): the keys, the point aimed at, and
+  whether the side goes on by itself where they tell it nothing (`auto`). A team a person may lead is given two
+  Commanders (`TeamLeaders`), and `auto` picks between them each step. The aim is laid over whatever orders the
+  member has, so each [control mode](../src/app/browser/ui/control-mode.ts) is only who walks and who aims.
 
 Only the team turns an objective into [orders](../src/minds/orders.ts). One to fight becomes
 exactly `{ foes: [ids], face: null }`: fight these and no other. Omitting `move` leaves footwork to the Mind, and a null move
 would ask it to stop. The Mind chooses which of them to fight, its skills, range, facing and timing, and its navigator
 finds a route. Each side of a Crypt run is a team. So is an Arena side a person leads
-([ledSide](../src/game/arena/led-side.ts)), which has no Commander and whose orders go on the
-bout's tape.
+([ledSide](../src/game/arena/led-side.ts)), whose Commander is Independent in Auto and Led by you
+otherwise, and whose orders go on the bout's tape.
 
 A drill's opponent and its subject are led by no Commander. Each is given its orders by a
 **script** ([OrderScript](../src/game/arena/order-script.ts)): Drill, Stand, Sway and Beats, in

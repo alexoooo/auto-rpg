@@ -1,4 +1,4 @@
-import type { PlayerLead } from "../../game/player-input.ts";
+import type { PlayerLead } from "../../minds/command/senses.ts";
 import { isRefused, type Refused } from "../../core/refusal.ts";
 import type { Command } from "../../minds/command/commands.ts";
 import type { CommanderConfig } from "../../minds/command/commander.ts";
@@ -88,6 +88,8 @@ export interface ActorNews {
   readonly target: string | null;
   readonly task: string;
   readonly forced: boolean;
+  readonly told: boolean;
+  readonly going: boolean;
   /** The route its mind walks, where it walks one. */
   readonly route: readonly GroundPoint[] | null;
 }
@@ -286,6 +288,8 @@ export async function cryptStage(
             target: actor.target?.id ?? null,
             task: report.task,
             forced: report.forced,
+            told: report.told,
+            going: report.going,
             route: actor.navigation?.route.map((point) => ({ x: point.x, z: point.z })) ?? null,
           };
         }),

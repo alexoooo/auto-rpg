@@ -1,5 +1,6 @@
 import type { EngineName } from "../../core/physics/engines.ts";
-import type { PlayerLead } from "../../game/player-input.ts";
+import type { PlayerLead } from "../../minds/command/senses.ts";
+import type { MemberReport } from "../../minds/command/team.ts";
 import type { GroundPoint } from "../../skills/framework/movement.ts";
 import type { Command, StrikeChoice } from "../../minds/command/commands.ts";
 import type { MenuEntry } from "../../skills/framework/menu.ts";
@@ -88,6 +89,8 @@ interface SideNews {
   readonly hud: Omit<FighterReading, "parts"> & { readonly parts?: FighterReading["parts"] };
   readonly feet: GroundPoint;
   readonly route: readonly GroundPoint[] | null;
+  /** What its team says of it, where a person leads it (`MemberReport`); else null. */
+  readonly led: Pick<MemberReport, "told" | "going"> | null;
   readonly target: string | null;
   /** Its mind's choices, where the page looks at them. */
   readonly menu?: readonly MenuEntry[] | null;
@@ -211,15 +214,10 @@ export async function duelStage(
       }
     };
 
-    /** The person's lead as the team reads it, from their input and the world as it stands. */
+    /** The team reads the person's lead as it stands. */
     const leading = () => {
-      if (!led || !state.person) return;
-      const input = state.lead;
-      if (!input) {
-        led.lead = null;
-        return;
-      }
-      led.lead = { keys: input.keys, walk: input.walk };
+      if (!led) return;
+      led.lead = state.lead;
     };
     /** Whether the person's side has a new choice to hold for. */
     const chose = (): boolean => {
@@ -244,6 +242,7 @@ export async function duelStage(
       return { phase, holder: fighter.body.holder, down: fighter.body.down, downFor: duel.state.recovery?.[side] ?? null,
         assisted: fighter.body.assist.on, hud,
         feet: { x: centre.x, z: centre.z }, route: report?.navigation?.route.map(point => ({ x: point.x, z: point.z })) ?? null,
+        led: led && side === state.person ? led.report() : null,
         target: report?.focus && namesFoe(duel.state.given[side], report.focus) ? report.focus : null,
         ...look.menu ? { menu: report?.menu() ?? null } : {},
         ...look.mind ? { inspected: inspection[side](inspectedOf(fighter)) } : {} };

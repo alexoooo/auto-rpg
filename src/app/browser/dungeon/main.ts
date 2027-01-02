@@ -3,6 +3,7 @@ import { isSeedText, randomSeed, type DungeonSetup } from "./setup.ts";
 import { SCENARIOS, type DungeonScenario, type LevelChoices } from "./scenarios.ts";
 import { unhookConsole } from "../console-hook.ts";
 import { playerControls, type PlayerControls } from "../ui/player-controls.ts";
+import { control, ControlBar } from "../ui/control-mode.ts";
 import { isRefused, type Refused } from "../../../core/refusal.ts";
 import type { SkeletonArt } from "../../../core/bodies/human/skeleton-art.ts";
 import { ContactShade } from "../render/contact-shade.ts";
@@ -23,10 +24,9 @@ import type { Engine } from "@babylonjs/core/Engines/engine.js";
 import { Scene } from "@babylonjs/core/scene.js";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
-import { Vector3, Matrix } from "@babylonjs/core/Maths/math.vector.js";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { movementRoutes, type MovementRoutes } from "../render/movement-routes.ts";
-import { Plane } from "@babylonjs/core/Maths/math.plane.js";
 import "@babylonjs/core/Culling/ray.js";
 import { characterNamed } from "../../../core/bodies/models.ts";
 import { CONTEXT } from "../context.ts";
@@ -49,7 +49,7 @@ import { cellKey } from "../../../game/dungeon/map.ts";
 import { CAMERA_AZIMUTH, CAMERA_PITCH, cameraToward } from "../../../game/dungeon/bearing.ts";
 import { orbitCamera, cameraSubject, type CameraSubject, type OrbitCamera } from "../render/orbit-camera.ts";
 import { VIEW_CAMERA } from "../render/camera-math.ts";
-import { pickingCoordinates } from "../render/picking.ts";
+import { floorUnder, pickingCoordinates } from "../render/picking.ts";
 import { DRESSING, dressingPlacements, torchPlacements, type TorchPlacement } from "../../../game/dungeon/dressing.ts";
 import { lightDungeon, CRYPT_LIGHT, GENERATED_LIGHT, type DungeonLighting } from "./lighting.ts";
 import { lookProbe, type LookProbe } from "./look-probe.ts";
@@ -96,7 +96,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
   const start = need<HTMLButtonElement>("start");
   const speed = new PlaybackSpeed();
   const partyList = need<HTMLOListElement>("party-list");
-  const { seedInput, writeLevel, partyCommander, enemyCommander, writeCommanders } = setup;
+  const { seedInput, writeLevel, enemyCommander, writeEnemies } = setup;
   // Every camera but Side: it stands level and close beside the hero, where a room's wall is in its way.
   const cameras = CAMERA_MODES.filter(mode => mode !== "side");
   let view = readViewSettings(location.search, { view: "world", camera: "isometric", projection: "orthographic" }, cameras);
@@ -190,6 +190,8 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     hoverPointer: { clientX: number; clientY: number } | null;
     /** The enemy a click would attack, outlined; null when there is none. */
     hovered: ViewActor | null;
+    /** The ways to lead, under the HUD's bar. */
+    readonly controlBar: ControlBar;
     /** The HUD, its two columns, a party member's and an enemy's, and the body each shows, if any. */
     readonly hud: GameHud;
     readonly columns: Readonly<Record<ViewActor["side"], HudColumn>>;
@@ -226,10 +228,13 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       });
     const columns = { party: column("party", "left", "Party"), enemy: column("enemy", "right", "Enemy") };
     columns.party.element.append(partyList, need("party-orders"));
+    const controlBar = new ControlBar(context.signal);
+    controlBar.element.hidden = false;
     const hud = new GameHud(need("dungeon-hud"), {
       left: [columns.party.element],
       right: [columns.enemy.element],
       meter: meter.element,
+      control: controlBar.element,
       settings: [...viewFields.map(control => control.element), settingsRow("Audio", sound), settingsRow("Seed", seedLine)],
       strips: [need("pause-panel")],
       signal: context.signal,
@@ -252,7 +257,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       stock: [],
       haul: null,
       next: null,
-      commanders: { party: { kind: "follow-leader" }, enemies: { kind: "mob" } },
+      commanders: { party: COMMANDERS.clearer.defaults, enemies: { kind: "mob" } },
       seed: 0,
       cryptPlan: null,
       scene: null,
@@ -274,6 +279,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       controls: null,
       hoverPointer: null,
       hovered: null,
+      controlBar,
       hud,
       columns,
       shown: { party: null, enemy: null },
@@ -292,7 +298,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     // A run that has ended is still heard: the blow that ended it, and the crypt after.
     page.audio.setActive(!value || run.status !== "playing");
     page.controls?.reset();
-    run.lead = { keys: null, walk: false };
+    run.lead = control.rest;
     need("pause-panel").hidden = !value;
     const ended = run.status !== "playing";
     need("run-end").hidden = !ended;
@@ -430,7 +436,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     await paint();
     stillShown();
     // The run's world steps in a worker (`cryptStage`), which hears it (`hearRun`) and says what it heard.
-    const lead = { keys: null, walk: false };
+    const lead = control.rest;
     const link = await openWorld<CryptCard>({
       kind: "crypt",
       start: {
@@ -616,13 +622,13 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       page.selectedScenario = setup.scenario;
       page.selectedChoices = setup.choices;
       page.commanders = {
-        party: kindOf(COMMANDERS, partyCommander.value)!.defaults,
+        party: COMMANDERS.clearer.defaults,
         enemies: kindOf(COMMANDERS, enemyCommander.value)!.defaults,
       };
       // The address keeps the scenario and the party's minds, so that a reload opens the same.
       const url = new URL(location.href);
       players.write(url.searchParams);
-      writeCommanders(url);
+      writeEnemies(url);
       url.searchParams.set("seed", seedInput.value);
       writeLevel(url);
       context.replace(url);
@@ -753,10 +759,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
   function pointerOn(page: DungeonPage, scene: Scene, camera: FreeCamera, event: { clientX: number; clientY: number }) {
     const { engine } = page;
     const { x, y } = pickingCoordinates(engine, event, canvas.getBoundingClientRect());
-    const ray = scene.createPickingRay(x, y, Matrix.Identity(), camera);
-    const t = ray.intersectsPlane(new Plane(0, 1, 0, 0));
-    const p = t !== null && t >= 0 ? ray.origin.add(ray.direction.scale(t)) : null;
-    return { x, y, ground: p ? { x: p.x, z: p.z } : null };
+    return { x, y, ground: floorUnder(scene, camera, event) };
   }
 
   /** The enemy a click at `event` would attack, and where it is on the ground. */
@@ -803,7 +806,11 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
         page.run?.command(command);
         party.partyStatus();
       },
+      floor: point => page.scene && page.camera ? floorUnder(page.scene, page.camera, point) : null,
     });
+    const { element } = page.controls.stick;
+    element.hidden = false;
+    page.hud.element.append(element);
     canvas.addEventListener("pointermove", event => {
       page.hoverPointer = { clientX: event.clientX, clientY: event.clientY };
     }, { signal });
@@ -819,6 +826,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
   function drawRoutes(page: DungeonPage): void {
     page.routes?.update(page.run?.party.filter(member => member.alive).map(member => ({
       forced: member.news.forced, attacking: member.news.target !== null, from: member.news.feet, points: member.news.route ?? [],
+      goal: member.news.going ? member.news.told ? "person" as const : "own" as const : null,
     })) ?? []);
   }
 
@@ -834,6 +842,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       : run.status === "playing" ? [goalText(run), run.notice].filter(Boolean).join(" · ") : "");
     party.partyStatus();
     drawRoutes(page);
+    page.controlBar.show(run.leader.news.told || !control.terms.auto ? page.controls!.source : "auto");
     showBodies(page, run);
   }
 
@@ -880,8 +889,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     if (said) column.condition.render(said.hud, run.clock);
     if (!open) return;
     column.bar.value = actor.vitality;
-    const led = side === "party" ? partyCommander.selectedOptions[0]!.textContent : "";
-    column.status.textContent = actor.alive ? [led, actor.news.task].filter(Boolean).join(" · ") : "Defeated";
+    column.status.textContent = actor.alive ? actor.news.task : "Defeated";
     column.choices.refresh(() => said?.menu ?? null, { picks: false, opens: false });
     column.refreshMind();
   }

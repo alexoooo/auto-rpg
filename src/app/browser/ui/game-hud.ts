@@ -40,6 +40,8 @@ interface HudParts {
   readonly right: readonly HTMLElement[];
   /** The frame meter, of which the bar shows the step rate. */
   readonly meter: HTMLElement;
+  /** How the person leads their fighter, under the bar; null on a screen where they lead none. */
+  readonly control: HTMLElement | null;
   /** The rows of the settings' panel. */
   readonly settings: readonly HTMLElement[];
   /** What floats under the bar, one at a time: the pause menu, and the end where it has its own (`hud-strip`). */
@@ -57,7 +59,7 @@ export class GameHud {
   private readonly line = Object.assign(document.createElement("p"), { className: "hud-line", hidden: true });
 
   /** Builds the HUD in `element`, hidden. */
-  constructor(element: HTMLElement, { left, right, meter, settings, strips, signal }: HudParts) {
+  constructor(element: HTMLElement, { left, right, meter, control, settings, strips, signal }: HudParts) {
     this.element = element;
     element.classList.add("game-hud");
     element.hidden = true;
@@ -81,7 +83,7 @@ export class GameHud {
     bar.append(this.pauseButton, this.clock, button, panel, meter);
     this.line.setAttribute("role", "status");
     this.middle.className = "hud-middle";
-    this.middle.append(bar, this.line, ...strips);
+    this.middle.append(bar, ...(control ? [control] : []), this.line, ...strips);
     for (const strip of strips) keepPointer(strip);
     element.append(...left, this.middle, ...right);
   }

@@ -144,6 +144,7 @@ export async function bootCrowd(context: ScreenContext): Promise<void> {
     left: [teams.left],
     right: [teams.right],
     meter: meter.element,
+    control: null,
     settings: [
       ...viewFields.map((control) => control.element),
       settingsRow("Audio", context.music.control),

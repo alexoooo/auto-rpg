@@ -9,6 +9,9 @@ import type { SensedBody, TeamLevel, TeamSenses } from "./senses.ts";
  */
 export const ARRIVAL = Object.freeze({ point: 0.4, post: 0.6, lastSeen: 0.5 });
 
+/** How near the way a person has it face a member standing turns, rad; within twice that it counts as turned. */
+export const FACED = Math.PI / 16;
+
 export const distance = (a: GroundPoint, b: GroundPoint): number => hypot(a.x - b.x, a.z - b.z);
 
 /** Of `foes`, the nearest to `at`, the first of equals; null for none. */
@@ -41,11 +44,38 @@ export const worthFighting = (foe: SensedBody, since: Readonly<Record<string, nu
 /** How near a foe is upon a member, m: one near enough to be fought where the member stands. */
 export const UPON = 2;
 
-/** The foe of `foes` upon a member at `at` that it is to fight, by id: `current`, or else the nearest it sees; null for none. */
-export function foeUpon(level: TeamLevel, at: GroundPoint, current: string | null, foes: readonly SensedBody[]): string | null {
-  const upon = foes.filter((foe) => level.sees(at, foe.at, UPON));
+/** How far from its post a member goes to fight a foe, m. */
+export const GUARDED = 4;
+
+/**
+ * The foe of `foes` a member at `at` is to fight where it stands, by id: of those about the `post` it keeps (`GUARDED`), or, where it
+ * keeps none, of those upon it, `current`, or else the nearest it sees; null for none.
+ */
+export function foeUpon(
+  level: TeamLevel, at: GroundPoint, post: GroundPoint | null, current: string | null, foes: readonly SensedBody[],
+): string | null {
+  const upon = foes.filter((foe) => post === null ? level.sees(at, foe.at, UPON)
+    : distance(foe.at, post) <= GUARDED && level.sees(at, foe.at, 2 * GUARDED));
   if (upon.some((foe) => foe.id === current)) return current;
   return nearest(at, upon)?.id ?? null;
+}
+
+/** Which foe a person who points a member somewhere means it to strike: one within `metres` of it and `turn` radians of the way there. */
+const AIMED = Object.freeze({ metres: 3, turn: Math.PI / 4 });
+
+/** The foe of `foes` that a member at `at`, pointed at `aim`, is to strike, by id: the nearest to that way (`AIMED`); null for none. */
+export function foeAimed(level: TeamLevel, at: GroundPoint, aim: GroundPoint, foes: readonly SensedBody[]): string | null {
+  const way = direction(at, aim);
+  let best: string | null = null;
+  let most = cos(AIMED.turn);
+  for (const foe of foes) {
+    const to = direction(at, foe.at);
+    const along = to.x * way.x + to.z * way.z;
+    if (along < most || !level.sees(at, foe.at, AIMED.metres)) continue;
+    best = foe.id;
+    most = along;
+  }
+  return best;
 }
 
 /** The room a goal is given beyond a body's footprint, m: about what a club carried at its side reaches out. */

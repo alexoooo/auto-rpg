@@ -58,15 +58,26 @@ export interface MemberSense {
 }
 
 /**
- * A person's live input to the team they lead. The keys steer one member: the one selected, or
- * the leader where several are.
+ * **A person's live input to the team they lead**, in the world's frame. It steers one member: the
+ * one selected, or the leader where several are. Who walks it and who has it face and strike are
+ * two questions, each answered by the person or not.
  */
-interface Lead {
+export interface PlayerLead {
   /** The step on the ground the keys ask of the member they steer, where the keys steer it; null where they do not. */
   readonly keys: GroundPoint | null;
   /** Whether that member walks, not runs, where it moves. */
   readonly walk: boolean;
+  /**
+   * Where the person points that member: it faces there, and strikes a foe there (`foeAimed`) while `strike`, and
+   * no other. Null leaves whom it faces and strikes to its Mind.
+   */
+  readonly aim: { readonly at: GroundPoint; readonly strike: boolean } | null;
+  /** Whether the team goes on by itself where the person tells it nothing; else it keeps to where they leave it. */
+  readonly auto: boolean;
 }
+
+/** A person who tells their team nothing. */
+export const NO_LEAD: PlayerLead = Object.freeze({ keys: null, walk: false, aim: null, auto: true });
 
 /** **What a team's host tells it each step** (`Team.step`). */
 export interface TeamSenses {
@@ -79,7 +90,7 @@ export interface TeamSenses {
   /** Every other body there is, seen or not: whom the team sees is read from its level. */
   readonly others: readonly SensedBody[];
   /** What the person leading it steers now; null for a team nobody leads. */
-  readonly lead: Lead | null;
+  readonly lead: PlayerLead | null;
 }
 
 /**

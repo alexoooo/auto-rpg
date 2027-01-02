@@ -1,0 +1,18 @@
+/* The control bar (`control-mode.ts`), under the HUD's bar: who leads the fighter now, and a button for each way to lead it. */
+:where(.game-hud) .hud-control { pointer-events: auto; display: flex; align-items: center; gap: 2px; padding: 3px 4px; }
+:where(.game-hud) .hud-control button { width: auto; min-height: 30px; margin: 0; padding: 4px 10px; border: 1px solid transparent; border-radius: 3px;
+  background: transparent; color: var(--dim); font: 12px/1.2 var(--font); white-space: nowrap; cursor: pointer; }
+:where(.game-hud) .hud-control button:hover { color: var(--ink); background: rgba(255, 255, 255, .06); }
+:where(.game-hud) .hud-control button[aria-pressed="true"] { color: var(--hot); border-color: var(--hot); }
+:where(.game-hud) .hud-source { display: grid; place-items: center; width: 30px; height: 30px; color: var(--ink); }
+:where(.game-hud) .hud-source svg { width: 20px; height: 20px; fill: currentColor; fill-rule: evenodd; }
+@media (max-width: 700px) {
+  :where(.game-hud) .hud-control { flex-wrap: wrap; justify-content: center; max-width: 170px; }
+}
+
+/* The thumbstick (`thumb-stick.ts`), in the corner under the left thumb: on a phone, and on any screen once it is touched. */
+.thumb-stick { display: none; position: fixed; left: max(20px, env(safe-area-inset-left)); bottom: max(20px, env(safe-area-inset-bottom)); z-index: 11;
+  width: 120px; height: 120px; border: 1px solid #e8bc7066; border-radius: 50%; background: #0a0e1680; pointer-events: auto; touch-action: none; }
+.thumb-stick > span { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px; border-radius: 50%; background: #e8bc70aa; }
+.thumb-stick.touched:not([hidden]) { display: block; }
+@media (pointer: coarse) { .thumb-stick:not([hidden]) { display: block; } }

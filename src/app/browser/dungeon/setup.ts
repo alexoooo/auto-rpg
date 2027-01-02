@@ -25,10 +25,9 @@ export interface DungeonSetup {
   readonly choices: LevelChoices;
   /** Writes the level and its layout to `url`, each only where it means something. */
   writeLevel(url: URL): void;
-  readonly partyCommander: HTMLSelectElement;
   readonly enemyCommander: HTMLSelectElement;
-  /** The link carries each Commander that differs from the level's default. */
-  writeCommanders(url: URL): void;
+  /** The link carries the enemies' Commander where it is not the level's default. */
+  writeEnemies(url: URL): void;
 }
 
 /** The Dungeon's setup owns its choices without constructing a renderer or world. */
@@ -94,45 +93,38 @@ function dungeonSetup(context: ScreenContext): DungeonSetup {
   heroChoices.addEventListener("change", updateParty);
   companionCount.addEventListener("change", updateParty);
 
-  // The link can override the level's Commander with any registered kind that leads that side.
-  const partyCommander = need<HTMLSelectElement>("party-commander");
+  // The link can override the enemies' Commander with any registered kind that leads that side.
   const enemyCommander = need<HTMLSelectElement>("enemy-commander");
   const defaults = () => players.terms.battle ?? RUN_COMMANDERS;
+  enemyCommander.replaceChildren(...Object.entries(COMMANDERS).filter(([, entry]) => (entry as CommanderEntry).sides.includes("enemies"))
+    .map(([kind, entry]) => Object.assign(document.createElement("option"), { value: kind, textContent: entry.label })));
+  enemyCommander.value = defaults().enemies.kind;
+  const askedEnemies = setupQuery.get("enemies");
   const unknownCommanders: string[] = [];
-  const sides = [[partyCommander, "party"], [enemyCommander, "enemies"]] as const;
-  for (const [select, side] of sides) {
-    select.replaceChildren(...Object.entries(COMMANDERS).filter(([, entry]) => (entry as CommanderEntry).sides.includes(side))
-      .map(([kind, entry]) => Object.assign(document.createElement("option"), { value: kind, textContent: entry.label })));
-    select.value = defaults()[side].kind;
-    const kind = setupQuery.get(side);
-    if (kind === null) continue;
-    if ([...select.options].some((option) => option.value === kind)) {
-      select.value = kind;
-      continue;
+  if (askedEnemies !== null) {
+    if ([...enemyCommander.options].some((option) => option.value === askedEnemies)) enemyCommander.value = askedEnemies;
+    else {
+      const leader = enemyCommander.selectedOptions[0]?.textContent ?? "none";
+      unknownCommanders.push(`No Commander ${JSON.stringify(askedEnemies)} leads the enemies; ${leader} does.`);
     }
-    const leader = select.selectedOptions[0]?.textContent ?? "none";
-    unknownCommanders.push(`No Commander ${JSON.stringify(kind)} leads the ${side}; ${leader} does.`);
   }
   const unread = [...players.unread, ...unknownCommanders];
   if (unread.length > 0) Object.assign(need("setup-error"), { hidden: false, textContent: unread.join(" ") });
-  // Keep a level's edits when switching away and back, including a deliberate choice to lead it by hand.
-  const drafts = new Map<typeof players.terms, { players: RunPlayers; party: string; enemies: string }>();
+  // Keep a level's edits when switching away and back.
+  const drafts = new Map<typeof players.terms, { players: RunPlayers; enemies: string }>();
   scenes.addEventListener("change", () => {
     showLevelFields();
     const next = SCENARIOS[scenario()].terms;
     if (next === players.terms) return;
-    drafts.set(players.terms, { players, party: partyCommander.value, enemies: enemyCommander.value });
+    drafts.set(players.terms, { players, enemies: enemyCommander.value });
     const draft = drafts.get(next);
     players = draft?.players ?? new RunPlayers(roster, new URLSearchParams(), next, context.signal);
-    partyCommander.value = draft?.party ?? defaults().party.kind;
     enemyCommander.value = draft?.enemies ?? defaults().enemies.kind;
     updateParty();
   });
-  const writeCommanders = (url: URL) => {
-    for (const [select, key] of sides) {
-      if (select.value === defaults()[key].kind) url.searchParams.delete(key);
-      else url.searchParams.set(key, select.value);
-    }
+  const writeEnemies = (url: URL) => {
+    if (enemyCommander.value === defaults().enemies.kind) url.searchParams.delete("enemies");
+    else url.searchParams.set("enemies", enemyCommander.value);
   };
 
   const writeLevel = ({ searchParams }: URL) => {
@@ -152,7 +144,7 @@ function dungeonSetup(context: ScreenContext): DungeonSetup {
   context.own(() => {
     const url = new URL(location.href);
     players.write(url.searchParams);
-    writeCommanders(url);
+    writeEnemies(url);
     url.searchParams.set("seed", seedInput.value);
     writeLevel(url);
     context.remember(url.href);
@@ -160,7 +152,7 @@ function dungeonSetup(context: ScreenContext): DungeonSetup {
   return {
     seedInput, get players() { return players; }, get scenario() { return scenario(); },
     get choices() { return { layout: layout.value as LayoutName, dead: Number(dead.value), passable: bodies.value === "fade" }; },
-    writeLevel, partyCommander, enemyCommander, writeCommanders,
+    writeLevel, enemyCommander, writeEnemies,
   };
 }
 

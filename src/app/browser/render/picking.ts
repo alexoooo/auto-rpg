@@ -1,6 +1,8 @@
 import type { AbstractEngine } from "@babylonjs/core/Engines/abstractEngine.js";
 import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import type { Camera } from "@babylonjs/core/Cameras/camera.js";
 import type { Scene } from "@babylonjs/core/scene.js";
+import type { GroundPoint } from "../../../skills/framework/movement.ts";
 import { localShapeBounds } from "../../../core/bodies/spec/shape-bounds.ts";
 import type { DrawnBody, DrawnSegment } from "./drawn-body.ts";
 
@@ -13,6 +15,17 @@ export function pickingCoordinates(engine: AbstractEngine, { clientX, clientY }:
   const scaling = engine.getHardwareScalingLevel();
   return { x: (clientX - rect.left) * engine.getRenderWidth() * scaling / rect.width,
     y: (clientY - rect.top) * engine.getRenderHeight() * scaling / rect.height };
+}
+
+/** Where `camera` has the floor under `pointer` on the canvas `scene` is drawn on, or null where it has none there. */
+export function floorUnder(
+  scene: Scene, camera: Camera, pointer: { readonly clientX: number; readonly clientY: number },
+): GroundPoint | null {
+  const engine = scene.getEngine();
+  const { x, y } = pickingCoordinates(engine, pointer, engine.getRenderingCanvas()!.getBoundingClientRect());
+  const { origin, direction } = scene.createPickingRay(x, y, null, camera);
+  const t = -origin.y / direction.y;
+  return Number.isFinite(t) && t >= 0 ? { x: origin.x + t * direction.x, z: origin.z + t * direction.z } : null;
 }
 
 /** A segment of a body as a pointer is measured to it: a rod along its longest side, in its own frame, and how thick it is, m. */
