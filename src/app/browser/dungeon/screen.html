@@ -20,9 +20,6 @@
     <dt>Q / E</dt><dd>Turn left / right</dd>
     <dt>H</dt><dd>Hold</dd>
     <dt>X</dt><dd>Cancel orders</dd>
-    <dt>1–4 / click ally</dt><dd>Select member; Shift adds</dd>
-    <dt>0</dt><dd>Select all</dd>
-    <dt>F</dt><dd>Regroup selected companions</dd>
     <dt>WASD / arrows, or the thumbstick</dt><dd>Move</dd>
     <dt>T</dt><dd>Auto on / off</dd>
     <dt>Point, in You fight and Manual</dt><dd>Face</dd>
@@ -54,22 +51,14 @@
         <option value="random-crypt">Random Crypt</option>
         <option value="robbed-crypt">The Robbed Crypt</option>
       </select></label>
-      <label class="field">Companions <select id="companions" aria-label="Companions">
-        <option value="0">None</option>
-        <option>1</option>
-        <option>2</option>
-        <option>3</option>
-      </select></label>
       <button id="start" data-initial-focus class="setup-begin" type="button" disabled>Start</button>
     </div>
     <p id="setup-error" class="setup-note" role="alert" hidden></p>
   </div>
-  <!-- This part alone scrolls. -->
   <div class="setup-choices">
-    <section id="run-players" aria-label="Players"></section>
+    <section id="hero-panel" aria-label="Hero"></section>
     <details id="setup-options" class="ui-drawer"><summary>Dungeon options</summary><div class="setup-options-fields">
       <label class="field">Seed <input id="seed" type="text" inputmode="numeric" maxlength="10" /></label>
-      <label class="field">Enemies <select id="enemy-commander"></select></label>
       <label class="field" hidden>Layout <select id="dungeon-layout"><option value="cut">Halls</option><option value="dug">Burrows</option><option value="blocks">Blocks</option></select></label>
       <label class="field" hidden>The dead <select id="dungeon-dead"><option value="0">Lie still</option><option value="2">Two get up</option></select></label>
       <label class="field" hidden>Fallen bodies <select id="dungeon-bodies"><option value="fade">Fade, walk through them</option><option value="solid">Stay solid</option></select></label>

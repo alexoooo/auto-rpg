@@ -30,8 +30,7 @@ dimensions; the loading screen's, given at 384 × 523, trimmed of its border to 
 
 `public/assets/menu/warrior.webp` and `public/assets/menu/rogue.webp` are the Dungeon's
 hero selection art (`src/app/browser/dungeon/setup.ts`). The radio labels remain HTML.
-The roster offers Warrior and Rogue; companions use the same roster. Skeleton remains an
-enemy with its own attributes and mind settings.
+They are the Warrior and the Rogue.
 
 **Source.** Generated with the built-in image generation tool from the base prompts below;
 the Rogue's bow uses the edit prompt after its base prompt.

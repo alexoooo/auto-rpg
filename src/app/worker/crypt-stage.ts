@@ -23,8 +23,8 @@ import type { Stage, StageRuntime } from "./stage.ts";
 import { damageCues } from "./damage-cues.ts";
 
 /**
- * **A Crypt run as its page starts it** (`cryptStage`), plain data: the run's fighters, level,
- * commanders and the person's lead as it stands.
+ * **A Crypt run as its page starts it** (`cryptStage`), plain data: the run's fighters, level, the
+ * party's Commander and the person's lead as it stands. The enemies' is the level's.
  */
 export interface CryptStart {
   readonly seed: number;
@@ -32,7 +32,6 @@ export interface CryptStart {
   readonly layout: DungeonMap;
   readonly fighters: RunFighters;
   readonly party: CommanderConfig;
-  readonly enemies: CommanderConfig;
   readonly lead: PlayerLead;
 }
 
@@ -150,7 +149,7 @@ async function buildCryptRun(context: GameContext, start: CryptStart, { cues, mi
     const seen = (point: Vec3) => run.visible.has(cellKey(run.map, { x: point[0], z: point[2] }));
     const builtOf = (id: string): BuiltBody => run.actors.find((actor) => actor.id === id)!.fighter!.built;
     const run: DungeonRun = scope.own(new DungeonRun({ seed: start.seed, layout, prepared, engine: await loadEngine(),
-      party: start.party, enemies: start.enemies, ...minds ? { minds } : {},
+      party: start.party, ...minds ? { minds } : {},
       onBlow: (blow) => { if (seen(blow.point)) cues.push(...debrisCues(blow, builtOf)); } }, context));
     const apply = cryptInput(run);
     apply({ kind: "lead", lead: start.lead });

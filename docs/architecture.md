@@ -494,8 +494,8 @@ screen's top corners (`corners.css`: the way back at the left, the help and the 
   keeps a shape of its own, by which every fight played is found: `duelFighters` reads its two, `duelOf` writes it. To field
   one: name a character (`plainFighter`) and change what the fight changes. Nothing is added for it anywhere.
 - **An address says a fighter one way** (`src/game/fighter-link.ts`), under the name of its place there: `left.` and `right.` in
-  the Arena, `hero.`, `ally-0.` and `enemy.skeleton.` in the Crypt. So one set up in the Arena is the same fighter in the
-  Crypt once its `left.` is written `hero.`. The Crypt's setup gives all the enemies on one body one fighter.
+  the Arena, `hero.` in the Crypt. So one set up in the Arena is the same fighter in the Crypt once its `left.` is written
+  `hero.`. The Crypt's setup makes the hero alone: who waits in a level is the level's (`defaultFighters`).
 - **A fighter is drawn one way** (`DrawnFighter`, `src/app/browser/render/drawn-fighter.ts`): its skin, its plain shapes, what it
   holds, its shade and its life bar.
 - **Links are recipes.** An Arena address is its bout's recipe (`recipeOf`); a reel (`#reel=`)

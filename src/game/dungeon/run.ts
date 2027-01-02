@@ -104,12 +104,10 @@ export function defaultFighters(context: GameContext, map: DungeonMap, party: re
 
 /** The hero's id among a run's participants. */
 export const HERO_ID = "hero";
-/** The most companions a hero takes into a run, as the setup offers them. */
-export const MOST_COMPANIONS = 3;
 /** The id of a run's `i`th companion. */
 const allyId = (i: number): string => `ally-${i}`;
 /** The party's ids with `companions` companions, as its participants carry them: the hero's, then each companion's in turn. */
-export const partyIds = (companions: number): string[] => [HERO_ID, ...Array.from({ length: companions }, (_, i) => allyId(i))];
+const partyIds = (companions: number): string[] => [HERO_ID, ...Array.from({ length: companions }, (_, i) => allyId(i))];
 
 /** A body of a run: its id, its side and its fighter. */
 export interface Participant extends Pick<DungeonActor, "id" | "side"> {

@@ -60,15 +60,7 @@
 :where(#screen-root[data-screen="dungeon"]) #hero-choices label:hover span { color: #ffe5b6; }
 :where(#screen-root[data-screen="dungeon"]) #start-panel input[type=radio] { position: absolute; opacity: 0; width: 1px; height: 1px; padding: 0; margin: 0; }
 :where(#screen-root[data-screen="dungeon"]) #start-panel input:focus-visible + span { outline: 2px solid #dfc99c; outline-offset: 4px; }
-:where(#screen-root[data-screen="dungeon"]) #run-players { margin-top: 12px; }
-:where(#screen-root[data-screen="dungeon"]) .roster { display: flex; flex-wrap: wrap; gap: 4px; }
-:where(#screen-root[data-screen="dungeon"]) .roster button {
-  flex: auto; padding: 10px; border: 1px solid #8e705045; border-bottom: none;
-  background: #18111099; color: #b8a58e; font: 16px Georgia, serif; cursor: pointer;
-}
-:where(#screen-root[data-screen="dungeon"]) .roster button:hover { color: #ffe5b6; }
-:where(#screen-root[data-screen="dungeon"]) .roster button[aria-pressed="true"] { color: #f3ddba; background: #492721; border-color: #bc946a; }
-:where(#screen-root[data-screen="dungeon"]) #run-players .contender-choices { padding: 14px; border-top: 2px solid #bc946a; background: linear-gradient(#1b1417d9, #140f10f5); }
+:where(#screen-root[data-screen="dungeon"]) #hero-panel .contender-choices { padding: 14px; border-top: 2px solid #bc946a; background: linear-gradient(#1b1417d9, #140f10f5); }
 :where(#screen-root[data-screen="dungeon"]) #setup-options { margin-top: 22px; font-size: 13px; color: #bca584; }
 :where(#screen-root[data-screen="dungeon"]) .setup-options-fields { display: flex; flex-wrap: wrap; gap: 0 18px; }
 :where(#screen-root[data-screen="dungeon"]) .setup-options-fields .field { margin-top: 12px; }

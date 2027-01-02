@@ -1,10 +1,11 @@
 /* The setup of a game, one layout for every screen that has one and for a phone and a desktop: across the top a band of who plays,
-   under the title; then a row of what is played, ending in the button that begins it, always in view; and then the choices of whoever
-   is picked, the one part that scrolls. */
+   under the title; then a row of what is played, ending in the button that begins it; and then the choices of whoever is picked. What the
+   window has no room for, the whole screen scrolls to. */
 :where(#screen-root) { --setup-band: clamp(150px, 40dvh, 520px); }
+#screen-root:has(> .setup:not(.gone, [hidden])) { position: relative; overflow-y: auto; scrollbar-color: #8b7150 #140f10; }
 .setup {
-  position: fixed; inset: 0; z-index: 10; isolation: isolate;
-  display: grid; grid-template: var(--setup-band) auto minmax(0, 1fr) / minmax(0, 1fr);
+  position: relative; min-height: 100%; z-index: 10; isolation: isolate;
+  display: grid; grid-template: var(--setup-band) auto 1fr / minmax(0, 1fr);
   color: #ecddc5; font-family: Georgia, "Times New Roman", serif;
 }
 #screen-root .setup-title { grid-area: 1 / 1; place-self: start center; z-index: 1; margin: 0; padding: 10px 0 0 .24em; pointer-events: none;
@@ -26,7 +27,6 @@
 #screen-root .setup-begin:disabled { display: none; }
 #screen-root .setup-note { margin: 6px 0 0; color: #b7a790; font: 11px/1.5 system-ui, sans-serif; text-align: center; }
 .setup-note:empty { display: none; }
-.setup-choices { grid-area: 3 / 1; min-height: 0; padding: 4px 14px 58px;
-  overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #8b7150 #140f10; }
+.setup-choices { grid-area: 3 / 1; padding: 4px 14px 58px; }
 .setup-choices > * { width: min(1080px, 100%); margin-inline: auto; }
 .setup :focus-visible { outline: 2px solid #efd3a3; outline-offset: 4px; }

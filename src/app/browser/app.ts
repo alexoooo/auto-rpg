@@ -72,7 +72,7 @@ async function open(route: Route, context: ScreenContext): Promise<void> {
       built.textContent = new Date(built.dateTime).toLocaleString(undefined, {
         year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short",
       });
-      for (const to of ["dungeon", "arena", "ratings", "lab"] as const) {
+      for (const to of ["dungeon", "arena", "lab"] as const) {
         const button = need(`menu-${to}`, root);
         button.addEventListener("click", () => {
           const href = state.drafts.get(to) ?? playHref(to, context.address.search);

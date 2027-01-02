@@ -30,7 +30,7 @@ import { movementRoutes, type MovementRoutes } from "../render/movement-routes.t
 import "@babylonjs/core/Culling/ray.js";
 import { characterNamed } from "../../../core/bodies/models.ts";
 import { CONTEXT } from "../context.ts";
-import { rosterOn, type CryptRoster } from "./run-players.ts";
+import type { Hero } from "./hero-setup.ts";
 import { GameHud, HudColumn, settingsRow } from "../ui/game-hud.ts";
 import { mindInspector } from "../ui/mind-inspector.ts";
 import { loadSkeletonArt } from "../render/skeleton-skin.ts";
@@ -39,9 +39,7 @@ import { dresserFor, type Dresser } from "../render/dress.ts";
 import { GameAudio } from "../audio/game-audio.ts";
 import { Outlines } from "../render/outlines.ts";
 import { FoeRings } from "./foe-rings.ts";
-import {
-  prepareDungeonCharacters,
-} from "../../../game/dungeon/run.ts";
+import { defaultFighters, HERO_ID, prepareDungeonCharacters } from "../../../game/dungeon/run.ts";
 import { RunView, TEAM_COLOURS, type ViewActor } from "./run-view.ts";
 import { openWorld, readPlayback } from "../worker/client.ts";
 import type { CryptCard } from "../../worker/crypt-stage.ts";
@@ -66,8 +64,6 @@ import { GameMenu } from "../ui/game-menu.ts";
 import { nextLevel, type NextLevel } from "./next-level.ts";
 import type { ScreenContext } from "../ui/screen.ts";
 import type { Command } from "../../../minds/command/commands.ts";
-import type { CommanderConfig } from "../../../minds/command/commander.ts";
-import { kindOf } from "../../../parts/kinds.ts";
 import { COMMANDERS } from "../../registration/commanders.ts";
 
 /** How long the fight's music lasts after the last standing enemy leaves the party's sight, ms. */
@@ -97,7 +93,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
   const start = need<HTMLButtonElement>("start");
   const speed = new PlaybackSpeed();
   const partyList = need<HTMLOListElement>("party-list");
-  const { seedInput, writeLevel, enemyCommander, writeEnemies } = setup;
+  const { seedInput, writeLevel } = setup;
   // Every camera but Side: it stands level and close beside the hero, where a room's wall is in its way.
   const cameras = CAMERA_MODES.filter(mode => mode !== "side");
   let view = readViewSettings(location.search, { view: "world", camera: "isometric", projection: "orthographic" }, cameras);
@@ -145,7 +141,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     party: Party | null;
 
     /** What the start panel chose for the run. */
-    roster: CryptRoster | null;
+    hero: Hero | null;
     selectedScenario: DungeonScenario;
     selectedChoices: LevelChoices;
     /** What the hero has: what he came with, and what he has won in every level since. */
@@ -155,7 +151,6 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     /** The end panel's way on: null until `wireControls` has made it. */
     next: NextLevel | null;
     /** Each side's Commander (`DungeonRunOptions.party`, `enemies`). */
-    commanders: { party: CommanderConfig; enemies: CommanderConfig };
 
     /** The run on show and what was built for it; each is null between runs. */
     seed: number;
@@ -260,13 +255,12 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       abort,
       signal: abort.signal,
       party: null,
-      roster: null,
+      hero: null,
       selectedScenario: "generated",
       selectedChoices: { layout: "cut", dead: 0, passable: true },
       stock: [],
       haul: null,
       next: null,
-      commanders: { party: COMMANDERS.clearer.defaults, enemies: { kind: "mob" } },
       seed: 0,
       cryptPlan: null,
       scene: null,
@@ -313,7 +307,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     if (ended && !page.haul) {
       page.haul = haulOf(run.map, run.status, spawn => run.enemies[spawn]!.news.alive, at => run.explored.has(cellKey(run.map, at)));
       page.stock.push(...page.haul);
-      page.next!.offer(page.stock, page.roster!.party[0]!.fighter.loadout);
+      page.next!.offer(page.stock, page.hero!.fighter.loadout);
     }
     // A level where nothing lies says nothing of what was won, and has no next.
     const yields = run.map.yields !== undefined;
@@ -394,7 +388,8 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     const level = make(seed, page.selectedChoices);
     if (isRefused(level)) return level;
     const { map: layout, plan: cryptPlan } = level;
-    const { fighters, garments } = rosterOn(layout, page.roster!);
+    const hero = page.hero!;
+    const fighters = { party: [hero.fighter], enemies: defaultFighters(CONTEXT, layout).enemies };
     const prepared = prepareDungeonCharacters(CONTEXT, layout, fighters);
     if (isRefused(prepared)) return prepared;
     audio.reset();
@@ -445,8 +440,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
         seed,
         layout,
         fighters,
-        party: page.commanders.party,
-        enemies: page.commanders.enemies,
+        party: COMMANDERS.clearer.defaults,
         lead,
       },
     }, page.signal, readPlayback(location.search, speed));
@@ -459,7 +453,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
         visuals: { ...dungeonStone(scene, stone.floor, stone.wall, browserTextures(art)), masonry: crypt ? false : stone.masonry },
         prepared,
         shade,
-        dresser: ({ character }) => dressers.get(character)!, garments,
+        dresser: ({ character }) => dressers.get(character)!, garments: new Map([[HERO_ID, hero.garment]]),
         lead,
         built,
       });
@@ -622,26 +616,20 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
         return;
       }
       seedInput.setCustomValidity("");
-      const { players } = setup;
-      const roster = players.read();
-      if (isRefused(roster)) {
+      const hero = setup.hero.read();
+      if (isRefused(hero)) {
         need("setup-error").hidden = false;
-        need("setup-error").textContent = roster.refused;
+        need("setup-error").textContent = hero.refused;
         return;
       }
-      page.roster = roster;
-      const { left, right } = roster.party[0]!.fighter.loadout;
+      page.hero = hero;
+      const { left, right } = hero.fighter.loadout;
       page.stock = [left, right].filter(carried => carried !== "empty");
       page.selectedScenario = setup.scenario;
       page.selectedChoices = setup.choices;
-      page.commanders = {
-        party: COMMANDERS.clearer.defaults,
-        enemies: kindOf(COMMANDERS, enemyCommander.value)!.defaults,
-      };
-      // The address keeps the scenario and the party's minds, so that a reload opens the same.
+      // The address keeps the level and the hero, so that a reload opens the same.
       const url = new URL(location.href);
-      players.write(url.searchParams);
-      writeEnemies(url);
+      setup.hero.write(url.searchParams);
       url.searchParams.set("seed", seedInput.value);
       writeLevel(url);
       context.replace(url);
@@ -658,10 +646,10 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       if (help.open) setPaused(page, true);
     }, { signal });
     page.next = nextLevel(need("next-level"), { signal, start(held) {
-      setup.players.arm(held);
-      const roster = setup.players.read();
-      if (isRefused(roster)) throw new Error(roster.refused);
-      page.roster = roster;
+      setup.hero.arm(held);
+      const hero = setup.hero.read();
+      if (isRefused(hero)) throw new Error(hero.refused);
+      page.hero = hero;
       void launch(page, randomSeed());
     } });
     for (const [id, kind] of [["hold-order", "hold"], ["cancel-order", "stop"]] as const) {

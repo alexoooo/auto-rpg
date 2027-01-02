@@ -56,9 +56,9 @@
 :where(#screen-root[data-screen="arena"]) { isolation: isolate; }
 :where(#screen-root[data-screen="arena"]) .setup-painting { --painting: url("/assets/menu/arena.webp"); opacity: .6; }
 :where(#screen-root[data-screen="arena"]):has(#curtain.gone) .setup-painting { visibility: hidden; }
-/* The stage is cut to its room, so the painting shows around it. */
+/* The stage is cut to its room, so the painting shows around it, and scrolls with the cards. */
 :where(#screen-root[data-screen="arena"]):has(#curtain:not(.gone)) #stage {
-  bottom: auto; height: var(--setup-band);
+  position: absolute; bottom: auto; height: var(--setup-band);
   mask-image: radial-gradient(calc(var(--setup-band) * .62) calc(var(--setup-band) * .58), #000 86%, transparent);
 }
 :where(#screen-root[data-screen="arena"]) #curtain.gone { visibility: hidden; pointer-events: none; }
