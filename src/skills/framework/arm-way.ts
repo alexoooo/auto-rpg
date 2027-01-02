@@ -12,8 +12,11 @@ export interface RoundState {
   to: number[] | null;
   /** Its freedoms' angles it goes round by; null while its way is straight. */
   by: number[] | null;
-  /** Until when it keeps to its way, s. */
+  /** Until when it keeps to its way round, s. */
   until: number;
+  /** How near where it is going it has come, rad, its furthest freedom's; and when it last came nearer, s. */
+  nearest: number;
+  since: number;
 }
 
 /** **An arm's way to where it is posed that takes what it holds round its own body.** */

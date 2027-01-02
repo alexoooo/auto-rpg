@@ -24,9 +24,10 @@ const SLACK = .015;
 const THERE = .35;
 /** How far off the body the way on from a place on the way round keeps what is held, m: an arm's freedoms do not all get there together. */
 const ROOM = .03;
-/** How long a straight way is kept to before it is looked along again, s. */
-const LOOKS = .05;
-/** How long a way round is kept to, and then the way on from there, s, before the straight way is looked along again. */
+/** An arm is caught once it has come no nearer where it is going, by this far, rad, for this long, s. */
+const NEARER = .05;
+const CAUGHT = .25;
+/** How long a way round is kept to, and then the way on from there, s, before the straight way is taken again. */
 const PATIENCE = .6;
 /** How many places on the way round are looked at, spread evenly over the arm's ranges. */
 const STOPS = 96;
@@ -73,9 +74,9 @@ function depthIn(shape: ShapeSpec, axes: readonly [Vec3, Vec3, Vec3]): (a: Vec3,
 /**
  * **The way of `hand`'s arm to where it is posed, round `built`'s own body** (`WayRound`), where it holds something with a length it
  * covers with, as a blade or a haft; null where it does not. An arm posed goes straight there, each freedom by itself. Where that would
- * take what it holds through the trunk or a leg, as a blade swept behind the back is, it is caught on them and held there. So the
- * straight way is looked along, and where it goes deeper into the body than what is held lies already, the arm goes first to the nearest
- * place that it can reach, and go on from to where it is posed, without that.
+ * take what it holds through the trunk or a leg, as a blade swept behind the back is, it is caught on them and held there. So once the arm
+ * comes no nearer, and the straight way goes deeper into the body than what is held lies already, it goes first to the nearest place that
+ * it can reach, and go on from to where it is posed, without that.
  */
 export function wayRound(built: ReadBody, hand: string): WayRound | null {
   const base = built.spec.effectors?.find((effector) => effector.segment === hand)?.base;
@@ -92,7 +93,7 @@ export function wayRound(built: ReadBody, hand: string): WayRound | null {
   const parts = [...built.segments.values()].filter((part) => !arm.has(part.spec.name))
     .map((part) => ({ part, depth: depthIn(part.spec.shape, [part.frame.x, part.frame.y, part.frame.z]) }));
   const stops = Array.from({ length: STOPS }, (_, n) => free.map(({ min, max }, i) => min + (max - min) * spread(n + 1, PRIMES[i]!)));
-  const state: RoundState = { to: null, by: null, until: 0 };
+  const state: RoundState = { to: null, by: null, until: 0, nearest: Infinity, since: 0 };
   const angles = chain.map((joint) => joint.dofs.map(() => 0));
   const at = new Vector3();
   /** The world point `world` in `part`'s reference body frame. */
@@ -131,6 +132,7 @@ export function wayRound(built: ReadBody, hand: string): WayRound | null {
     state.to = null;
     state.by = null;
     state.until = 0;
+    state.nearest = Infinity;
   };
   return {
     hand,
@@ -146,10 +148,19 @@ export function wayRound(built: ReadBody, hand: string): WayRound | null {
       }
       if (state.to && apart(home, state.to) > THERE) leave();
       state.to ??= home;
-      const reached = state.by !== null && apart(now, state.by) <= THERE;
-      if (reached || view.time >= state.until) {
-        state.by = reached ? null : round(view, now, home);
-        state.until = view.time + (reached || state.by ? PATIENCE : LOOKS);
+      const left = apart(now, home);
+      if (state.by && (view.time >= state.until || apart(now, state.by) <= THERE)) {
+        state.by = null;
+        state.nearest = Infinity;
+      }
+      if (left < state.nearest - NEARER) {
+        state.nearest = left;
+        state.since = view.time;
+      }
+      if (!state.by && view.time - state.since > CAUGHT) {
+        state.by = round(view, now, home);
+        state.until = view.time + PATIENCE;
+        state.since = view.time;
       }
       if (state.by) free.forEach(({ name }, i) => { posture[name] = state.by![i]!; });
       return state.by !== null;
