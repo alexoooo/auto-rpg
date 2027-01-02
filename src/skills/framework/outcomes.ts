@@ -5,7 +5,7 @@
  * trials (`predicted`). One that has no act answers none, and the Option prices it by hand.
  */
 import type { BodySpec } from "../../core/bodies/spec/body.ts";
-import type { ProfileReading } from "./profile/reading.ts";
+import type { Expected, ProfileReading } from "./profile/reading.ts";
 import type { Measured, Postures } from "./profile/profile.ts";
 import type { Change } from "./profile/source.ts";
 import type { ActTable, Predictor } from "./predictor/predictor.ts";
@@ -59,6 +59,28 @@ export function predicted(tables: PredictorTables): OutcomeModel {
 }
 
 /**
+ * **`act` with what its readings expect changed by `as`**, every other answer theirs. Each reading is made once for
+ * the reading it changes, so what a caller keeps by a reading it finds again.
+ */
+function readAs(act: ActOutcomes, as: (expected: Expected) => Expected): ActOutcomes {
+  const changed = remembered((reading: ProfileReading) => Object.create(reading, {
+    expect: {
+      value: (at: Parameters<ProfileReading["expect"]>[0], body: BodySpec | null) => {
+        const expected = reading.expect(at, body);
+        return expected && as(expected);
+      },
+    },
+  }) as ProfileReading);
+  return {
+    stale: act.stale,
+    reading(struck, spec, postures) {
+      const reading = act.reading(struck, spec, postures);
+      return reading && changed(reading);
+    },
+  };
+}
+
+/**
  * **`model` with an act over at its exit**: a reading expects no recovery after it
  * (`Expected.recovers` 0), where its Option ends at its exit and hands the limb on, as a strike's
  * does at its release (`strikeOption`): the limb comes back under whatever is taken next, and its
@@ -68,20 +90,7 @@ export function atExit(model: OutcomeModel): OutcomeModel {
   return {
     act(table, asked) {
       const act = model.act(table, asked);
-      return act && {
-        stale: act.stale,
-        reading(struck, spec, postures) {
-          const reading = act.reading(struck, spec, postures);
-          return reading && Object.create(reading, {
-            expect: {
-              value: (at: Parameters<ProfileReading["expect"]>[0], body: BodySpec | null) => {
-                const expected = reading.expect(at, body);
-                return expected && { ...expected, recovers: 0 };
-              },
-            },
-          }) as ProfileReading;
-        },
-      };
+      return act && readAs(act, (expected) => ({ ...expected, recovers: 0 }));
     },
   };
 }
@@ -96,21 +105,10 @@ export function ownSteps(model: OutcomeModel): OutcomeModel {
   return {
     act(table, asked) {
       const act = model.act(table, asked);
-      return act && {
-        stale: act.stale,
-        reading(struck, spec, postures) {
-          const reading = act.reading(struck, spec, postures);
-          return reading && Object.create(reading, {
-            expect: {
-              value: (at: Parameters<ProfileReading["expect"]>[0], body: BodySpec | null) => {
-                const expected = reading.expect(at, body);
-                const own = expected?.exit?.own;
-                return own === undefined ? expected : { ...expected!, exit: { ...expected!.exit, stays: 0, moved: own } };
-              },
-            },
-          }) as ProfileReading;
-        },
-      };
+      return act && readAs(act, (expected) => {
+        const own = expected.exit?.own;
+        return own === undefined ? expected : { ...expected, exit: { ...expected.exit, stays: 0, moved: own } };
+      });
     },
   };
 }
