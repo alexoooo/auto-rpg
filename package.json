@@ -12,6 +12,7 @@
     "assets:report": "node scripts/art/assets.mjs report",
     "dev": "node scripts/art/assets.mjs build && vite",
     "build": "node scripts/art/assets.mjs build && tsc --noEmit && vite build",
+    "play": "node scripts/art/assets.mjs build && vite build --outDir ../../../.cache/play && vite preview --outDir ../../../.cache/play --strictPort --port 5180",
     "preview": "vite preview",
     "check": "tsc --noEmit",
     "pull:merge": "node scripts/pull-merge.mjs",

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { statSync, existsSync, readFileSync } from "node:fs";
 import { cp, mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -498,7 +498,9 @@ async function buildAssets({ force = false } = {}) {
     await checkAssets(folder);
   }
   await mkdir(OUTPUT, { recursive: true });
-  await cp(folder, OUTPUT, { recursive: true });
+  // Only what differs is written: the development server reloads an open game for each file written here.
+  await cp(folder, OUTPUT, { recursive: true, filter: async (from, to) =>
+    statSync(from).isDirectory() || !existsSync(to) || !(await readFile(from)).equals(await readFile(to)) });
   const keep = new Set((await filesUnder(folder)).map(file => relative(folder, file)));
   for (const file of await filesUnder(OUTPUT)) if (!keep.has(relative(OUTPUT, file))) await rm(file);
   await writeFile(CURRENT, JSON.stringify({ key }));
