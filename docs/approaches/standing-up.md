@@ -28,6 +28,12 @@ Skeleton hold Knee spring (`kip-up`); each can select Rock up. Brace and Flatten
   72 crypts each way, 67.5 ± 6.0 s for 72.5 ± 6.1 and .38 ± .16 falls for .57 ± .18, which 72 do not tell apart. On a heap of
   skeletons a try begins there once in 360 throws: what keeps him down there is the turn off his back stalling, 240 of 360. *Counted.*
 
+- **No brace where he can get up** (`able`, `rise.ts`). Felled by a swordsman who stands off, the empty-handed Warrior braced to the end of
+  the bout: lying costs nothing there, and rising into reach was priced a hair below it. Against the slash alone, 200 bouts each way, 3 ran
+  to the clock for 30 and he was down 2.2 s a bout for 10.8; he wins .265 for .317 ± .048, being finished where he was not before.
+  Against himself and the default swordsman no different. Over 96 crypts, 69.5 s for 75.8 (−19.7 to 7.0) and won all for .958, which 96 do
+  not tell apart. *Shown.* Played with the change on him alone; fallen skeletons brace less too, and what that does to a crypt is not read.
+
 **Does not work, and why**
 
 - **A faster rise does not come from shorter stages or more strength**: the stages wait on balance and the joints run
@@ -90,5 +96,3 @@ Skeleton hold Knee spring (`kip-up`); each can select Rock up. Brace and Flatten
 - **The learned rise** steering step-up's settings, 62 of 64 on its day's target (`68e9ea71`), deleted unread.
 - **A Rogue's rise by a route that does not push up on the arms.**
 - **A kip-up entered with no weight on the trunk.** A man held off the floor by a foot, a forearm and a thigh on a heap reads as on his feet to `GroundReading.onFeet`, which asks no lean, and as down to the Mind's `onFeet` (`rise-memory.ts`), which does. One meaning, with the lean, leaves him lying all the same: the kip-up still refuses him, by its need of the trunk's weight (`onTrunk`) it is thought, untested.
-- **Rising with a swordsman standing over him**: face down, he often stays there to the end of the bout
-  ([its plan](../plans/2027-01-01-foe-face-down.md)).

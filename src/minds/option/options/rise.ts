@@ -422,9 +422,6 @@ export const BRACE_TUMBLING_OPTION = groundKind("brace-tumbling", "Brace while t
   }];
 });
 
-/** A brace's config: on offer wherever the body is down, unless `able` says not where it can get up. */
-interface BraceConfig extends GroundConfig<"brace-down"> { readonly able?: "not" }
-
 /**
  * Whether a body can get up, or is getting up: calm (`calm`) where one of its mind's ways up begins and the skills
  * admit it, or one of them under way.
@@ -438,22 +435,17 @@ function able(given: OptionContext): (now: Situation) => boolean {
   };
 }
 
-const BRACE = groundKind<"brace-down">("brace-down", "Brace", "brace", () => []);
-
 /**
  * **Brace**, down (`brace`), a rest option: by the ground's brace where it fits the body, priced as
- * lying where it lies; on offer on every body. Where the body can get up (`able`) it is on offer only as its
- * config says: by default it is. A foe that stands off and does not strike makes lying cost nothing, and
- * with the brace on offer a body that fears the fight then lies on.
+ * lying where it lies; on offer on every body but where it can get up (`able`): a foe that stands off and does
+ * not strike makes lying cost nothing, and with the brace on offer there a body that fears the fight lies on.
  */
-export const BRACE_OPTION = deepFreeze<OptionPart<BraceConfig>>({
-  ...BRACE, keys: { ...BRACE.keys, able: true } as KeysOf<BraceConfig>,
-  fields: [optionalChoice<BraceConfig, "able">("able", "Where the body can get up", "It is on offer", () =>
-    [["not", "It is not on offer"]])],
-  skills: (config: BraceConfig, spec: BodySpec, parts: PartLookup): NamedSkills =>
+export const BRACE_OPTION = deepFreeze<OptionPart<GroundConfig<"brace-down">>>({
+  ...groundKind("brace-down", "Brace", "brace", () => []),
+  skills: (config: GroundConfig<"brace-down">, spec: BodySpec, parts: PartLookup): NamedSkills =>
     fitting(config, spec, parts) ? { technique: skillOf(config) } : {},
-  make: (config: BraceConfig, given: OptionContext) => {
-    const rising = config.able === "not" ? able(given) : () => false;
+  make: (config: GroundConfig<"brace-down">, given: OptionContext) => {
+    const rising = able(given);
     if (!fitting(config, given.spec, given.parts)) return [brace(null, given.falls, rising)];
     const skill = skillOf(config);
     const part = given.parts.of("technique", skill);
@@ -508,6 +500,6 @@ declare module "../contract/parts.ts" {
     readonly "way-up": GroundConfig<"way-up">;
     readonly flattening: FlattenConfig;
     readonly "brace-tumbling": GroundConfig<"brace-tumbling">;
-    readonly "brace-down": BraceConfig;
+    readonly "brace-down": GroundConfig<"brace-down">;
   }
 }
