@@ -33,13 +33,16 @@ Skeleton hold Knee spring (`kip-up`); each can select Rock up. Brace and Flatten
   to the clock for 30 and he was down 2.2 s a bout for 10.8; he wins .265 for .317 ± .048, being finished where he was not before.
   Against himself and the default swordsman no different. Over 96 crypts, 69.5 s for 75.8 (−19.7 to 7.0) and won all for .958, which 96 do
   not tell apart. *Shown.* Played with the change on him alone; fallen skeletons brace less too, and what that does to a crypt is not read.
+- **Hands kept apart as he turns over and rises** (`handsApart`, `kip-up.ts`). An arm raised overhead comes in over the head, its hand past the middle of the body,
+  so both lay across each other, and a buckler and a sword caught there: in two fights followed he was still down at 60 s, and is up in 3.6 s or less. Nothing else
+  came out different: the empty-handed Warrior against the slash was down 3.6 s a bout for 4.1 and scored .175 for .138 ± .019 over three plays of 200; the Crypt
+  with a sword, 48 starts each way, .50 falls for .50, won .94 for .92, 94 s for 92 (`a05537b6b`). *Shown.* A buckler with a sword is not played by the hub.
 
 **Does not work, and why**
 
-- **Hands kept apart by opening the arms wide and turning them out** (`handsApart`, `kip-up.ts`, a setting, off). An arm raised overhead comes in over the head,
-  so both lie across each other, and a buckler and a sword catch there: in two fights followed he was still down at 60 s, and was up in 3.7 and 9 s with it. But
-  such arms do not press him up. The empty-handed Warrior against the slash was down 18.2 s a bout for 4.4 and 44 bouts of 200 went to the clock for 3 of 100
-  (`7288f9dc5`, `776c3f0f5`), which the Warrior with a sword alone had not shown. Opened less and not turned out, it is still to be played. *Shown.*
+- **Arms opened wide and turned out to keep the hands apart do not press him up.** Overhead, opened 1.2 rad and turned out as far, they cleared each other, but the
+  empty-handed Warrior against the slash was down 18.2 s a bout for 4.4, and 44 bouts of 200 went to the clock for 3 of 100 (`7288f9dc5`, `776c3f0f5`). The
+  Warrior with a sword alone had not shown it. Opened .8 and not turned out, they do press. *Shown.*
 - **A faster rise does not come from shorter stages or more strength**: the stages wait on balance and the joints run
   well under their strength (`7f3ebcdb`, `1a4cfa67`, `317fbf13`). *Repeated.*
 - **By poses alone none rises**: only a bearing phase carrying the centre of mass over the feet does (`63b74deb`,

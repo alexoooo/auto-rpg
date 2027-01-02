@@ -111,7 +111,7 @@ const TUCK_SECONDS = .34;
 type Phase = "gather" | "curl" | "peel" | "load" | "whip" | "post" | "climb";
 
 /** Spring from the knees. Hand over to balance once the feet take weight under an upright trunk. */
-export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard, hands: "across" | "apart"): TechniqueRun<Side> {
+export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): TechniqueRun<Side> {
   const spring: Record<string, number> = { ...RELEASE };
   const support = uprightness(own.built);
   const lain = onTrunk(own.spec);
@@ -119,7 +119,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard, hands
   const pose = poseDrive(own.muscles);
   /** The arms kept off each other: as he turns over, the upper alone, since he rolls over the lower one laid overhead; then both. */
   const opened = (): readonly Side[] => {
-    if (hands === "across" || state.phase === "curl" || state.phase === "peel" && state.time < TUCK_SECONDS) return [];
+    if (state.phase === "curl" || state.phase === "peel" && state.time < TUCK_SECONDS) return [];
     return state.phase === "peel" ? [state.side === "left" ? "right" : "left"] : SIDES;
   };
   const drive: typeof pose = (command, posture, driving) => pose(command, handsApart(posture, opened()), driving);
