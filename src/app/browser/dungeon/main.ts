@@ -153,7 +153,6 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     haul: readonly Item[] | null;
     /** The end panel's way on: null until `wireControls` has made it. */
     next: NextLevel | null;
-    /** Each side's Commander (`DungeonRunOptions.party`, `enemies`). */
 
     /** The run on show and what was built for it; each is null between runs. */
     seed: number;
