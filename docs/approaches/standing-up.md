@@ -33,10 +33,6 @@ Skeleton hold Knee spring (`kip-up`); each can select Rock up. Brace and Flatten
   to the clock for 30 and he was down 2.2 s a bout for 10.8; he wins .265 for .317 ± .048, being finished where he was not before.
   Against himself and the default swordsman no different. Over 96 crypts, 69.5 s for 75.8 (−19.7 to 7.0) and won all for .958, which 96 do
   not tell apart. *Shown.* Played with the change on him alone; fallen skeletons brace less too, and what that does to a crypt is not read.
-- **Hands kept apart as he turns over and rises** (`handsApart`, `kip-up.ts`). An arm raised overhead comes in over the head, its hand past the middle of the body,
-  so both lay across each other, and a buckler and a sword caught there: in two fights followed he was still down at 60 s, and is up in 3.7 and 9 s. With a
-  sword alone, 96 starts of the Crypt each way: .44 falls for .85 (-.42, 95 in 100 from -.76 to -.07), won .917 for .854, 92 s for 102, those two not
-  told apart. Bouts of 200 each against the empty-handed Warrior and himself came out no different. *Shown.* A buckler with a sword is not played by the hub.
 
 **Does not work, and why**
 
