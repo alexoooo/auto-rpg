@@ -12,6 +12,9 @@ The owner's words, and the whole of what "done" means.
    more creative than this"
 4. Of the ideas then put to them: "i like most of these". Of bringing down an arch: "i like the idea, but i'm not sure how to specifically do that". Of playing dead: "no,
    that's too passive for this game".
+5. Of this plan: "doors are ok, i just want additional complexity layered on top of traditional rooms and doors and hallways".
+
+So **rooms, doors and hallways are the ground layer** (step 1), and fire, the dead and the deadfall lie on top of it (steps 2 to 4). None of them stands in for a door.
 
 The art, the story and the foes stay as they are. So does every number of HP.
 
@@ -29,6 +32,8 @@ Read on 2027-01-01 from the maps, and from idle starts played in Node (hero and 
 
 - **The shout is the fault, and not where they stand.** The building already lets him come at each group alone, and the shout takes that away.
 - **They do not let go.** One who is roused sees all round, and searches 7 s after he last saw him. There is no distance at which he gives up.
+- **There is no door and no hallway.** Every arch is a door that is open from the start, and the areas lie wall to wall. The Random Crypt has doors that shut out sight, are drawn,
+  and open as somebody comes near; here only the gate is one.
 - **The four who chase are topped up.** As one falls, the next group may be called.
 
 ## Rules
@@ -40,13 +45,20 @@ Read on 2027-01-01 from the maps, and from idle starts played in Node (hero and 
   named. `crypt fight, robbed` and `crypts, robbed` will move. Steps that add to what a run remembers also take `--relay 127`.
 - A rule of the level is one that **refuses** a building, which is then drawn again. How long a level takes to make is read before and after: under 2 s for 95 in 100.
 
-## Step 1: a safe start, and groups that are apart
+## Step 1: rooms, doors and a hallway, a safe start, and groups that are apart
 
-In `posts.ts` and `shell.ts`:
+The ground layer, in `shell.ts` and `cut.ts`:
+
+- **Doors.** About half the arches hold a closed door, drawn by the seed. It is the door the game has: nobody sees, shouts or shines through it, and it opens to anybody who comes within
+  2.5 m. Nobody waits within 3 m of one, or he would open it himself. The other arches stay open, as do the wide ways with columns and the broken walls.
+- **A hallway** in the Halls layout: a strip 3 m wide through the building, with rooms on both sides that open on it. In it they come at him two abreast at the most. Burrows and Blocks keep their shapes, and get the doors.
+- The rules below are asked with every door open, since a door once opened hides nobody. Closed ones then only make it easier.
+
+The start and the groups, in `posts.ts` and `shell.ts`:
 
 - **The area he comes in by belongs to nobody.** Nobody waits in it, no patrol's way enters it, and nobody notices any of its floor from his post or his way. The draw that lets
   a patrol pass the start when no other is found (`rounds(false)`) goes.
-- **Its way in is narrow.** One heap of fallen stone stands in the arch, set into the wall at one side, and leaves 1.5 m: enough for one body (`LEVEL.clearance` asks 1.3). It is the
+- **Its way in is a door, or is narrow**, as the seed draws. Where it is narrow, one heap of fallen stone stands in the arch, set into the wall at one side, and leaves 1.5 m: enough for one body (`LEVEL.clearance` asks 1.3). It is the
   `cluster` piece that already closes a fallen arch. There is one such way, so nobody comes at him from behind.
 - **One group to an area.** With fewer areas than groups, there are fewer foes: about 7 in place of 9. The patrol is a group of his own and crosses areas.
 - **Each group can be met alone**, in some order, by one who sets out from the start: the reading in the table, made a rule.
@@ -58,21 +70,25 @@ In `watch.ts` and `mob.ts`:
 - **One man looks.** A new thing a watch can do: where something is odd, the nearest of one group who could see it goes there, and the others stay. If he has not come back to his
   post after 15 s, two go. Nothing sets it off before step 2, so it is built there.
 
-**Done when**, over 240 levels, no post or way notices the start's area and every level passes the rule of groups apart; 24 idle starts of 40 s are all left alone; and in the browser
+**Done when** every Halls level has its hallway and every level at least two closed doors; over 240 levels, no post or way notices the start's area and every level passes the rule of groups apart; 24 idle starts of 40 s are all left alone; and in the browser
 I have walked to one group, fought it, and nobody else came.
 
 **It is then tried to be proved wrong** by a fresh reader given this step and the code: a seed where somebody comes to an idle hero, or where one fight calls a second group.
 
-## Step 2: fixtures, and the first of them: fire
+## Step 2: fixtures, and the first two of them: doors and fire
 
 **The fixture** (`src/game/dungeon/fixtures.ts`), one short file:
 
-- `DungeonMap.fixtures`: each has an id, a kind (`fire`, later `tomb` and `deadfall`), where it is, and the place it is used from.
+- `DungeonMap.fixtures`: each has an id, a kind (`door` and `fire`, later `tomb` and `deadfall`), where it is, and the place it is used from.
 - A command `{ kind: "use", fixture }` beside `go` and `attack`. He walks there as `go` has him walk, faces it, and it is done when he has stood there for the kind's time. A foe's
   Commander gives the same as an objective.
 - The run keeps what each is now (`burning` or `out`), and one function with a case for each kind says what using it does.
 - The page: a fixture under the pointer is ringed in chalk as a foe is, and a click uses it. A click on a foe comes first. Where the pointer aims the fighter, a click orders
   nothing, so the key **E** uses the nearest fixture within 2 m, in every control mode.
+
+**A door can be shut**, at once, by one who has gone through it. It hides him, and it holds up who comes after: a door that was shut on somebody opens to him only when he has stood at it for
+1.5 s. So a doorway is a place to stand and fight one at a time, and a shut door is a lead of a second or two. It does not shut on anybody who stands in it. What is kept of who sees what
+(`sightIndex`) was made for doors that only open, so it is made again when one shuts.
 
 **Light decides what is noticed**:
 
@@ -134,7 +150,7 @@ columns do, and is seen through as they are. One look says what it will do.
 - **What it does to a man** is what the rules give. My estimate is 1 to 2 HP of 6 from a stone on the head, and he is knocked down. That is read before anything is changed, and the
   rules of wounds are not bent for it.
 - When they have lain 3 s they are held still where they are. The arch is then an obstacle to every route, and everybody finds another way. Nothing new is put where a man may be lying.
-- **A level has one at most**, in an arch whose loss leaves every area reached and the gate too: the rule `exchange` keeps for a collapse today. Where no arch will do, there is none.
+- **A level has one at most**, in an arch whose loss leaves every area reached and the gate too: the rule `exchange` keeps for a collapse today. It is never an arch with a door. Where no arch will do, there is none.
 
 **It is built in this order**, each looked at before the next:
 
@@ -152,7 +168,7 @@ columns do, and is seen through as they are. One look says what it will do.
 - **Playing dead**: refused by the owner.
 - **The Level-clearer using any of it.** Where the hero goes on by himself he fights as he does today. It is worth doing once a person has shown which of the three wins fights.
 - **A gesture for using a thing.** He stands at it for its time. If that looks wrong when I watch it, a hand that reaches is made after step 2, once for every kind.
-- **Foes who find their dead**, doors he can bar, and oil that burns.
+- **Foes who find their dead**, a bar or a lock on a door, and oil that burns.
 
 ## Order
 
