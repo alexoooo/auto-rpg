@@ -136,10 +136,10 @@ export function actionInstances(executors: readonly ExecutorBinding[], actions: 
   /**
    * What `action` holds with `effector` (`Executor.needs`): a thrown error where it names a
    * resource the body has not, leaves out its effector, or moves a support effector without the
-   * legs.
+   * legs. A constant, frozen: a memory may keep it, and a load writes into what is not (`loadState`).
    */
   const needsOf = (executor: Executor, action: string, effector: string): readonly Resource[] => {
-    const needs = executor.needs(action, effector);
+    const needs = deepFreeze(executor.needs(action, effector));
     resources.check(needs);
     if (!hasResource(needs, segmentResource(effector))) throw new Error(`action ${action} does not reserve its effector`);
     const supports = resources.holds(LEGS, resources.effector.get(effector) ?? -1);
