@@ -7,7 +7,7 @@ import {
 } from "../fighter-link.ts";
 import { duelOf, SIDES, type DuelRecipe } from "./duel.ts";
 import { gapFits, LEVELS, type ArenaLevel } from "./levels.ts";
-import { BLOW_READINGS, rulebook, type BlowReading } from "../../combat/rulebook.ts";
+import { BLOW_READINGS, CUT_READINGS, rulebook, type BlowReading, type CutReading } from "../../combat/rulebook.ts";
 import { bySeat, type ArenaSeat as Side } from "./seat.ts";
 
 /** A link chooses a named stage; malformed UI input starts on the open stage. */
@@ -85,6 +85,12 @@ export function readReads(search: string): BlowReading {
   return BLOW_READINGS.find((one) => one === reads) ?? rulebook("arena").reads;
 }
 
+/** What an address says a cut does to a limb's use: `&cuts=`; the rules' own for anything else. */
+export function readCuts(search: string): CutReading {
+  const cuts = new URLSearchParams(search).get("cuts");
+  return CUT_READINGS.find((one) => one === cuts) ?? rulebook("arena").cuts;
+}
+
 /** Bind the reading of an Arena address to one immutable application context. */
 export function createMatchup(context: GameContext) {
   const { chosenFighter, readFighter } = createFighterLinks(context);
@@ -101,10 +107,13 @@ export function createMatchup(context: GameContext) {
     const gap = readGap(search, level);
     const capSeconds = readCap(search);
     const seed = readSeed(search);
+    const own = rulebook("arena");
     const reads = readReads(search);
+    const cuts = readCuts(search);
+    const rules = { ...reads === own.reads ? {} : { reads }, ...cuts === own.cuts ? {} : { cuts } };
     return duelOf(bySeat((side) => chosenFighter(linked[side])), {
       level, ...gap === undefined ? {} : { gap }, ...capSeconds === undefined ? {} : { capSeconds },
-      ...seed === undefined ? {} : { seed }, ...reads === rulebook("arena").reads ? {} : { rules: { reads } },
+      ...seed === undefined ? {} : { seed }, ...Object.keys(rules).length ? { rules } : {},
     });
   }
   return { readFighters, recipeOf };

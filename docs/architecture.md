@@ -442,8 +442,8 @@ any page.
   drives it (`pointWound`). A bite wounds by the impulse it brings beyond a threshold load
   (`pointLoadDamage`).
 - **Life** (`pool.ts`): one bar a body and one a limb. An empty limb bar cripples it
-  (`crippleLimb`); an edge strong enough severs (`cutOff`). A body is out when slain, beheaded or
-  maimed.
+  (`crippleLimb`); an edge strong enough severs (`cutOff`), by its damage or by how deep it goes
+  (`Rulebook.cuts`). A body is out when slain, beheaded or maimed.
 - **Levels** (`levelsOf`, `src/game/levels.ts`): a body with nothing to do and nobody near is `fixed`; any
   other is `full` in the fight and `limp` out of it. Where the level says so (`DungeonMap.passable`, a choice at the start
   panel) the living go through the dead once their fall has ended, and the page fades those (`FadedBodies`).

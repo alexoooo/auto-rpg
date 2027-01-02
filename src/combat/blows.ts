@@ -12,7 +12,7 @@ import type { World } from "../core/world/world.ts";
 import type { Hold } from "../core/bodies/build/contact-mass.ts";
 import type { MuscleDriver } from "../core/bodies/muscle/driver.ts";
 import { thicknessOf, woundBody, type Pool, type Wound } from "./pool.ts";
-import { joltDamage, pointLoadDamage, pointWound, sideDamage, type Mechanism, type Rulebook } from "./rulebook.ts";
+import { joltDamage, limbCut, pointLoadDamage, pointWound, sideDamage, type Mechanism, type Rulebook } from "./rulebook.ts";
 import { joltEnergy } from "./impact.ts";
 import { energyShares } from "./share.ts";
 
@@ -314,9 +314,12 @@ export function watchBlows(world: World, starting: readonly Fighter[], rules: Ru
         : 0;
       const damage = (mechanism === "point" ? pierce?.damage ?? 0 : pierce?.damage ?? sideDamage(rules, mechanism, energy, share, spared))
         + joltDamage(rules, jolt);
+      const depth = rules.cuts === "depth" && (mechanism === "edge" || mechanism === "axe")
+        ? limbCut(rules, share * energy, thickness.get(name)!)
+        : null;
       return { fighter: part.body.id, segment: name, item: surfaces[k].item, ...(surfaces[k].region ? { region: surfaces[k].region } : {}),
         ...(mechanism === "blunt" ? {} : { mechanism }), kg: kg[k], share, ...(jolt > 0 ? { jolt } : {}), damage,
-        wound: share > 0 ? wound(part.body, { part: name, damage, mechanism }) : null };
+        wound: share > 0 ? wound(part.body, { part: name, damage, mechanism, depth }) : null };
     };
     publish({ kind: "impact", time: world.time, point: location.point, normal: location.normal, closing, energy,
       sides: [side(first, 0), side(second, 1)] });

@@ -27,3 +27,5 @@ of 288 bouts when it was new (`fd8ec9d56`), and level without it on the search's
 
 - **`back-step/retreat`**, a real step out: in its drill 0 of 21 are hit for 8 with the old one and 18 standing, but asked
   again and again it is caught between steps. In development, at rest, unread in fights.
+- **Turning with the foe through a back step**: he was seen left facing away from one who walked round him
+  ([its plan](../plans/2027-01-01-back-step-turn.md)).

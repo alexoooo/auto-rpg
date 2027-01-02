@@ -84,6 +84,24 @@ const SOURCES = Object.freeze(ownerQuoted({
       + "J Biomech 29(9):1223-1230.",
     link: "https://doi.org/10.1016/0021-9290(95)00178-6",
   },
+  "pissarenko-2020": {
+    kind: "literature",
+    cite: "Pissarenko A, Yang W, Quan H, Poyer B, Williams A, Brown KA, Meyers MA (2020). The toughness of porcine skin: "
+      + "quantitative measurements and microstructural characterization. J Mech Behav Biomed Mater 109:103848.",
+    link: "https://doi.org/10.1016/j.jmbbm.2020.103848",
+  },
+  "aryeetey-2022": {
+    kind: "literature",
+    cite: "Aryeetey OJ, Frank M, Lorenz A, Pahr D (2022). Fracture toughness determination of porcine muscle tissue based on "
+      + "AQLV model derived viscous dissipated energy. J Mech Behav Biomed Mater 135:105429.",
+    link: "https://doi.org/10.1016/j.jmbbm.2022.105429",
+  },
+  "okaluk-2026": {
+    kind: "literature",
+    cite: "Okaluk, Dallmann, Cohen, Shai (2026). The subtle divide: a new method for identifying chop marks on long bone "
+      + "diaphyses using fracture morphology. Front Environ Archaeol 5.",
+    link: "https://doi.org/10.3389/fearc.2026.1733292",
+  },
   "bohannon-1997": {
     kind: "literature",
     cite: "Bohannon RW (1997). Comfortable and maximum walking speed of adults aged 20-79 years: reference values "

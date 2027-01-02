@@ -73,6 +73,18 @@ share of a blow's energy is its compliance over the sum, the more the softer it 
 (`energyShares`). So a fist on a face takes 0.22 of the blow, on a skull 0.50, on a chest 0.02 and
 on a bare rib cage 0.007; a club, rigid, takes none and what it strikes takes all.
 
+## Cuts
+
+Where `Rulebook.cuts` is `depth`, a cut through a limb costs work in turn (`limbCut`, `Rulebook.cutting`):
+its skin, 30 J a metre round it, its flesh, 840 J/m2 over its section, and its bone, 30 J. The limb is
+taken as round and as thick as its collider's least width. The use it loses is the share of skin and
+flesh cut, for the muscles and tendons that move it run there; through the bone, what is beyond is off.
+
+- **Torn, not cut**: the skin's and the muscle's figures are of pig tissue pulled apart. A keen blade
+  needs less, and no figure of one was found.
+- **One bone for every limb**: 30 J is the least that broke a bare pig's femur under an axe, lent whole
+  to a hand, a forearm and a thigh. No cut through a person's limb was found with its energy.
+
 ## The fist
 
 A bare fist that strikes flesh takes only what its share brings past a threshold

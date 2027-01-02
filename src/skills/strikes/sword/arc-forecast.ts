@@ -20,8 +20,14 @@ const STANDS = 14;
 /** How much more another swing must do than the one he is at for him to go over to it: a hair's difference has him waver. */
 const BETTER = 1.1;
 
+/** The share of what the best place gives that one further off gives for it to be stood in: out there less reaches him. */
+const AS_GOOD = .7;
+
 /** The share of the best from any place that where the body stands must give for the swing to be thrown from there. */
 const THROWN = .4;
+
+/** The least a swing is to do for it to be thrown, as a share of what its blade holds at its fastest: less is no cut. */
+const LEAST = .1;
 
 /** How far behind its path the blade runs, s: what the arm's muscles fall behind by. */
 const LATE = .035;
@@ -53,6 +59,12 @@ export interface PlaneSwing {
 /** Each of `stands`, one behind another, worth what it does with what those either side of it do: a foe moves on before it is swung. */
 const ready = <T extends Work>(stands: readonly T[]): readonly T[] => stands.map((stand, i) => ({ ...stand,
   worth: (stand.worth && ((stands[i - 1]?.worth ?? 0) + stand.worth + (stands[i + 1]?.worth ?? 0)) / 3) }));
+
+/** The first of `stands`, the furthest first, that is about as good as any. */
+function furthestGood<T extends Work>(stands: readonly T[]): T {
+  const most = Math.max(...stands.map(({ worth }) => worth));
+  return stands.find(({ worth }) => worth >= AS_GOOD * most)!;
+}
 
 /** **What an arc's swings would do to a foe**, and which of them would do most (`arcForecast`). */
 export interface ArcForecast extends CutPath {
@@ -102,6 +114,12 @@ export function arcForecast(
   const nearest = hypot(halfway[0]![0], halfway[0]![2]);
   const furthest = Math.max(...path.flatMap(({ points }) => points.slice(0, POINTS).map(([x, , z]) => hypot(x, z))));
 
+  /** What the blade holds at its fastest, J. */
+  const full = Math.max(...path.slice(1).flatMap(({ time, points }, i) => points.slice(0, POINTS).map((point, p) => {
+    const [x, y, z] = path[i]!.points[p]!;
+    const speed = hypot(point[0] - x, point[1] - y, point[2] - z) / (time - path[i]!.time);
+    return behind[p]! * speed * speed / 2;
+  })));
   const limit = acos(inPlane(own.slant).swing.alignment);
   /** How likely an edge planned to meet a surface `off` square, rad, is to cut it, turned up to `OFF` from its plan either way. */
   const likely = (off: number): number => Math.max(0, Math.min(1, (limit + OFF - off) / (2 * OFF)));
@@ -126,6 +144,8 @@ export function arcForecast(
       worth += put;
       if (put > most) [most, hit] = [put, met];
       kept *= goesOn(met, mass, struck);
+      // A hand or a guard is hooked by what it runs into, where an edge slides on over it: that ends the swing.
+      if (met.point >= POINTS && met.point < behind.length - 1) break;
     }
     return { worth, hit };
   };
@@ -163,9 +183,9 @@ export function arcForecast(
     x: position.x, y: position.y, z: position.z, face, going: [velocity.x - foe.velocity.x, velocity.z - foe.velocity.z],
     up: Vector3.Up().applyRotationQuaternionToRef(rotation, new Vector3()).asArray(),
   });
-  /** `from` with the walk of the body of `view` come to rest `off` from `foe`, where it is on its way there. */
-  const halting = (from: Footing, { legs: { velocity } }: CutAsk["view"], { centre }: BodySense, off: number): Footing => {
-    const [x, z] = [centre.x - from.x, centre.z - from.z];
+  /** `from` with the walk of the body of `view` come to rest with its middle `off` from `foe`, where it is on its way there. */
+  const halting = (from: Footing, { legs: { velocity, centre: middle } }: CutAsk["view"], { centre }: BodySense, off: number): Footing => {
+    const [x, z] = [centre.x - middle.x, centre.z - middle.z];
     const apart = hypot(x, z);
     const seconds = 2 * (apart - off) * apart / (from.going[0] * x + from.going[1] * z);
     return seconds > 0 && Number.isFinite(seconds) ? { ...from, halts: { walk: [velocity.x, velocity.z], seconds } } : from;
@@ -175,20 +195,22 @@ export function arcForecast(
 
   /**
    * The best place to stand along the line to the middle of `foe`, the furthest first, facing so that the blade is over it halfway. He
-   * leans there as he does now: a place is better for where it is, not for how still he would stand there.
+   * leans there as he does now: a place is better for where it is, not for how still he would stand there. It is his middle's, as a
+   * walk there has it: leaning, he has it elsewhere than over where he is turned about.
    */
   const bestStand = (view: CutAsk["view"], foe: BodySense, region: readonly string[], since: number, at: SwingAim) => {
-    const { root: { position: { y } }, legs: { centre } } = view;
+    const { root: { position: { x, y, z } }, legs: { centre } } = view;
     const { up } = standing(view, foe);
     const line = atan2(foe.centre.x - centre.x, foe.centre.z - centre.z);
     const placed = (off: number): Footing =>
-      ({ x: foe.centre.x - off * sin(line), y, z: foe.centre.z - off * cos(line), face: line - aside, going: [0, 0], up });
+      ({ x: foe.centre.x - off * sin(line) + x - centre.x, y, z: foe.centre.z - off * cos(line) + z - centre.z,
+        face: line - aside, going: [0, 0], up });
     const thrown = (off: number, aim: SwingAim): Work =>
       workOn(foe, region, placed(off), since, woundAt(view, since, aim.slant), aim);
-    const standAs = (aim: SwingAim) => ready(Array.from({ length: STANDS }, (_, i) => {
+    const standAs = (aim: SwingAim) => furthestGood(ready(Array.from({ length: STANDS }, (_, i) => {
       const off = furthest - (furthest - nearest) * i / (STANDS - 1);
       return { off, aim, ...thrown(off, aim) };
-    })).reduce((a, b) => b.worth > a.worth ? b : a);
+    })));
     let stand = standAs({ ...at, out: 0, round: 0 });
     // A foe its own swing goes over, one lying or getting up, another may not.
     for (const tilt of stand.worth > 0 ? [] : tilts) {
@@ -210,7 +232,7 @@ export function arcForecast(
       const going = halting(from, view, foe, stand.off);
       const { aim, worth } = best((one) => onTheWhole(foe, region, going, since,
         swung === null ? woundAt(view, since, one.slant) : since - swung, one), start, towardFoe(from, foe), swung !== null);
-      return { aim, worth };
+      return { aim, worth: swung === null && worth < LEAST * full ? 0 : worth };
     },
     readiness({ view, target }) {
       const foe = sensedActionTarget(view, target);
@@ -224,7 +246,7 @@ export function arcForecast(
       const here = best((aim) => onTheWhole(foe, region, standingHere, since, woundAt(view, since, aim.slant), aim), own,
         towardFoe(standingHere, foe), false);
       if (stand.worth === 0 && here.worth === 0) return { kind: "beyond", reason: "its path cuts nothing there" };
-      const thrown = here.worth > 0 && here.worth >= THROWN * stand.worth;
+      const thrown = here.worth >= Math.max(LEAST * full, THROWN * stand.worth);
       const [ahead, across] = [stand.off * cos(aside), stand.off * sin(aside)];
       const { hit, aim } = thrown ? here : stand;
       const window: Window = {

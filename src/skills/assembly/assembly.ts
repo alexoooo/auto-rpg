@@ -13,6 +13,7 @@ import type { PartLookup } from "../../parts/lookup.ts";
 import type { PartConfig } from "../../parts/parts.ts";
 import { legsOf, motorOf } from "./filled.ts";
 import { guardRepertoire } from "./guards.ts";
+import { waysRound } from "../reach/way-round.ts";
 import { navigatorOf } from "../framework/navigation.ts";
 import { stockClearance } from "../locomotion/shared/navigation/clear-step.ts";
 
@@ -61,6 +62,7 @@ export function makeSkills(
     planner: config.navigation,
     clearance,
     guard,
+    ways: config.arms === "round" ? waysRound(made.built) : [],
     spot: windowSpotFinder(clearance),
     aims,
     executors: [

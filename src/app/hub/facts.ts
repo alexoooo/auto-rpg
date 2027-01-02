@@ -54,7 +54,7 @@ import { isOptionMind, optionsOf } from "../../minds/option/assembly/config.ts";
 import { isPackage, packageOf, packageSettings, type PackageConfig } from "../../minds/package/controller.ts";
 import { heldSettings } from "../../minds/package/settings.ts";
 import { renamedMind } from "../../minds/catalog/renamed.ts";
-import type { BlowReading } from "../../combat/rulebook.ts";
+import type { BoutRules } from "../../combat/rulebook.ts";
 import { createFighterLinks, fighterSearch } from "../../game/fighter-link.ts";
 import { skillsToday } from "../../game/skill-link.ts";
 
@@ -374,8 +374,8 @@ export interface LapsesRead extends Checked {
    */
   readonly starts?: number | null;
   readonly dither?: number;
-  /** What its weapons' blows were read from, where not as the Arena's own (`Rulebook.reads`). */
-  readonly reads?: BlowReading;
+  /** What of its bouts' rules was set, where not the Arena's own. */
+  readonly rules?: BoutRules;
   /** The fighter it is read beside and the main tree's code of those plays (`POST /lapses`'s `beside`): a set read against three. */
   readonly beside?: { readonly fighter: string; readonly code: string };
   /** The commit whose play these bouts are, where `checked` of them played on this code came out the same (`hub/play.mjs`). */
@@ -515,11 +515,11 @@ export function boutRefusal(c: Configuration): string | null {
  * character under its mind, holding its loadout, with its attributes and skills (`writeFighter`). A preset is named;
  * a mind of its own is carried whole, its side's control left to its body's default. The hub plays the
  * recipe the Arena reads from it (`recipeOf`, `hub/play.mjs`), so the link plays the bout the hub played.
- * Throws for a mind it would not carry whole (`tuningRefusal`), which would play as another. `reads` is what its weapons'
- * blows are read from (`readReads`), where that is not the Arena's own.
+ * Throws for a mind it would not carry whole (`tuningRefusal`), which would play as another. `rules` are those of its rules
+ * that are not the Arena's own.
  */
-export function boutSearch(left: Configuration, right: Configuration, gap: number, reads?: BlowReading): string {
-  const query = new URLSearchParams({ play: "arena", gap: String(gap), ...reads ? { reads } : {} });
+export function boutSearch(left: Configuration, right: Configuration, gap: number, rules: BoutRules = {}): string {
+  const query = new URLSearchParams({ play: "arena", gap: String(gap), ...rules });
   for (const [side, c] of [["left", left], ["right", right]] as const) {
     const refused = typeof c.mind === "string" ? null : tuningRefusal(c.mind);
     if (refused) throw new Error(refused);

@@ -36,17 +36,39 @@ type PartGroup = "vital" | "trunk" | "limb";
 export const BLOW_READINGS = Object.freeze(["pushed", "traced"] as const);
 export type BlowReading = typeof BLOW_READINGS[number];
 
+/**
+ * **What a cut does to a limb's use**: its bar loses the blow's damage, and a heavy one that empties it takes the limb off (`worth`,
+ * `Rulebook.severBlow`); or its bar loses what of the flesh the cut goes through, and a cut through the bone too takes the limb off
+ * (`depth`, `limbCut`). The life it takes is the same.
+ */
+export const CUT_READINGS = Object.freeze(["worth", "depth"] as const);
+export type CutReading = typeof CUT_READINGS[number];
+
 export interface Rulebook {
   readonly mode: Mode;
   /** Which shapes a blow with a carried item is read from. */
   readonly reads: BlowReading;
+  /** What a cut does to a limb's use. */
+  readonly cuts: CutReading;
+  /**
+   * **What cutting a limb takes** (`limbCut`): its skin, for each metre of it cut, its flesh, for each square metre, and its bone, the
+   * same in every limb.
+   */
+  readonly cutting: {
+    readonly skin: Quantity<number>;
+    readonly flesh: Quantity<number>;
+    readonly bone: Quantity<number>;
+  };
   /** **What a blow costs the body's life**, by the struck part's group: the life it takes over its damage (`src/combat/pool.ts`). */
   readonly life: Readonly<Record<PartGroup, Quantity<number>>>;
   /**
    * **A crippled limb's strength**: the share of their peak torques the muscles of every joint whose child is in it keep (`crippleLimb`).
    */
   readonly crippled: Quantity<number>;
-  /** **A cut that takes off a limb**: an edge's or an axe's damage at least this share of the limb's full bar, with the bar left empty. */
+  /**
+   * **A cut that takes off a limb**, where `cuts` is `worth`: an edge's or an axe's damage at least this share of the limb's full
+   * bar, with the bar left empty.
+   */
   readonly severBlow: Quantity<number>;
   /** **What a cut costs**, a share of the body's full life, beside what the blow took. */
   readonly severLoss: Quantity<number>;
@@ -106,6 +128,10 @@ interface Layer {
   readonly breach: Readonly<Partial<Record<Mechanism, Quantity<number>>>>;
 }
 
+/** **The rules a bout may choose among**, each with its kinds: what the Arena offers, and a set of the hub's bouts is played by. */
+export const BOUT_RULES = Object.freeze({ reads: BLOW_READINGS, cuts: CUT_READINGS });
+export type BoutRules = Partial<Pick<Rulebook, keyof typeof BOUT_RULES>>;
+
 /** What an experiment may set in place of a mode's rules. */
 export type RulebookOverride = Partial<Omit<Rulebook, "mode">>;
 
@@ -123,7 +149,14 @@ const MECHANISM_PRICE: Readonly<Record<Priced, Quantity<number>>> = Object.freez
 const KNUCKLE_INJURY = sourced(3.0, "kN", "carpanen-2019", "abstract, the metacarpophalangeal joints' axial force at 50 % risk");
 
 const RULES: Omit<Rulebook, "mode"> = Object.freeze({
-  reads: "pushed",
+  reads: "traced",
+  cuts: "worth",
+  cutting: Object.freeze({
+    skin: sourced(30, "J/m", "pissarenko-2020", "section 3.1, a tear's steady force, generally about 15 N; "
+      + "equation 1, its work is twice that"),
+    flesh: sourced(840, "J/m2", "aryeetey-2022", "abstract, muscle's fracture toughness by experiment, 0.84 kJ/m2 (sd 0.80)"),
+    bone: sourced(30, "J", "okaluk-2026", "section 3.2, the least energy of an axe found to break a pig's femur whole, across its shaft"),
+  }),
   life: Object.freeze({
     vital: sourced(2, "1", "life", "a blow on a vital part takes twice its damage from life"),
     trunk: sourced(1, "1", "life", "a blow on the trunk takes its damage from life"),
@@ -219,6 +252,24 @@ export function pointWound(rules: Rulebook, energy: number, length: number, thic
   }
   const depth = Math.min(length, left / rules.resistance.value);
   return { kind: "pierced", depth, damage: rules.through.value * life * Math.min(1, depth / thickness) };
+}
+
+/** **What a cut does to a limb**: the share of its use it costs, and whether it goes through (`limbCut`). */
+export interface LimbCut {
+  readonly use: number;
+  readonly through: boolean;
+}
+
+/**
+ * **How far a cut of `energy` J goes through a limb** `thickness` m thick, taken as round (`Rulebook.cutting`): first its skin and its
+ * flesh, the share of them cut being the use the limb loses, since what moves it runs there, and then its bone.
+ */
+export function limbCut(rules: Rulebook, energy: number, thickness: number): LimbCut {
+  if (!(energy >= 0) || !Number.isFinite(energy)) throw new Error(`a cut's energy is a finite joules >= 0, not ${energy}`);
+  if (!(thickness > 0 && Number.isFinite(thickness))) throw new Error("a limb that is cut has a positive thickness");
+  const { skin, flesh, bone } = rules.cutting;
+  const toBone = Math.PI * thickness * (skin.value + flesh.value * thickness / 4);
+  return { use: Math.min(1, energy / toBone), through: energy >= toBone + bone.value };
 }
 
 /** Piercing injury, HP, from the interval's summed aligned normal impulse, N s. */

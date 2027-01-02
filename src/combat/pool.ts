@@ -1,7 +1,7 @@
 import type { BodySpec, LimbSpec, ShapeSpec } from "../core/bodies/spec/body.ts";
 import type { BuiltBody } from "../core/bodies/build/build-body.ts";
 import { derive, type Quantity, type Vec3 } from "../core/quantity.ts";
-import type { Mechanism, Rulebook } from "./rulebook.ts";
+import type { LimbCut, Mechanism, Rulebook } from "./rulebook.ts";
 
 /**
  * **A body's life and its limbs** (`life` in `src/core/sources.ts`).
@@ -13,6 +13,8 @@ import type { Mechanism, Rulebook } from "./rulebook.ts";
  *   and further blows take only life.
  * - **A cut takes a limb off**: an edge or axe blow worth at least `Rulebook.severBlow` of the
  *   limb's full bar that leaves the bar at 0 takes off the struck segment and every one beyond it.
+ *   Where cuts are read by their depth (`Rulebook.cuts`), a cut takes from the bar the share of the
+ *   limb's flesh it goes through in place of its damage, and takes off what it goes right through.
  *   **A lethal cut beheads**: an edge or axe blow on a vital part not `whole` that spends life
  *   takes it off the same way. Either costs `Rulebook.severLoss` of full life beside the blow. A
  *   point never cuts, nor does a blunt blow; the trunk never comes off.
@@ -127,6 +129,8 @@ interface Blow {
   readonly damage: number;
   /** How it wounds: only an edge or an axe cuts. */
   readonly mechanism: Mechanism;
+  /** How far a cut goes through a limb, where `Rulebook.cuts` is `depth`; absent or null, its damage says what it does. */
+  readonly depth?: LimbCut | null;
 }
 
 /** What one blow did. */
@@ -310,7 +314,7 @@ export function createPool(spec: BodySpec, rules: Rulebook): Pool {
       return !state.cut.has(segment);
     },
     ending: () => state.ending,
-    wound({ part, damage, mechanism }) {
+    wound({ part, damage, mechanism, depth = null }) {
       const group = groupOf(part);
       if (state.cut.has(part) || !(damage > 0)) return { life: 0, limb: null, crippled: false, cut: [], ending: state.ending };
       const had = state.life;
@@ -323,11 +327,12 @@ export function createPool(spec: BodySpec, rules: Rulebook): Pool {
         case "limb": {
           const name = group.limb.name;
           const before = state.bars.get(name)!;
-          const after = Math.max(0, before - damage);
+          const after = Math.max(0, before - (depth ? depth.use * full(group.limb) : damage));
           state.bars.set(name, after);
           limb = { name, bar: before - after };
           crippled = before > 0 && after === 0;
-          if (cuts && after === 0 && damage >= rules.severBlow.value * full(group.limb)) cut = beyond(part);
+          const through = depth ? depth.through : after === 0 && damage >= rules.severBlow.value * full(group.limb);
+          if (cuts && through) cut = beyond(part);
           break;
         }
         case "vital":
