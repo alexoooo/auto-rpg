@@ -98,6 +98,9 @@ export class RunView {
   readonly explored = new Set<number>();
   visible: ReadonlySet<number> = new Set();
   status: RunStatus = "playing";
+  /** When the run ended, s of its clock, and whether what follows has been played too (`CryptNews.done`). */
+  ended: number | null = null;
+  done = false;
   /** The run's clock, s. */
   clock = 0;
   /** What the person is told of the walks they asked of the party, or "". */
@@ -224,6 +227,8 @@ export class RunView {
     if (this.disposed) return;
     this.clock = news.clock;
     this.status = news.status;
+    this.ended = news.ended;
+    this.done = news.done;
     this.notice = news.notice;
     this.leaderId = news.leader;
     this.selected = new Set(news.selected);

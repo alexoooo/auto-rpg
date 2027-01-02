@@ -567,11 +567,8 @@ class ArenaPage {
     const decided = !!this.bout?.news?.verdict || this.trialShown;
     this.paused = value && this.bout !== null && !decided;
     this.choosing = this.paused && why === "choice";
-    if (this.paused && !this.choosing) this.menu.pause();
-    else if (!this.verdictShown && !this.trialShown) this.menu.hide();
+    if (!this.verdictShown && !this.trialShown) this.hud.frame.showPaused(this.paused, this.paused && !this.choosing);
     this.hud.showChoosing(this.choosing);
-    this.hud.frame.pauseButton.hidden = !this.bout || decided;
-    this.hud.frame.showPaused(this.paused);
     this.audio.setActive(!this.paused && this.bout !== null);
     this.sync();
     this.requestFrame();
@@ -1005,21 +1002,19 @@ class ArenaPage {
     this.trialShown = true;
     const outcome = trial.outcome === null ? "" : `: ${trial.outcome}`;
     const decided = verdict ? `${verdict.winner ? `${this.matchupLabel(verdict.winner)} ` : ""}${endingText(verdict.ending)} · ` : "";
-    this.menu.end({
+    this.hud.frame.showEnd({
       verdict: `Trial ${reel.at + 1} of ${reel.trials.length}${outcome}`,
       lines: [`${trial.condition} · ${decided}${news.clock.toFixed(1)} s`],
       colour: verdict?.winner ? ARENA_SIDES[verdict.winner].colour : "var(--hot)",
       onward: false,
     });
-    this.hud.frame.pauseButton.hidden = true;
     if (reel.auto && !last) this.playNextSoon(reel);
   }
 
   /** Shows the bout's verdict. */
   private showVerdict({ winner, ending, time }: Verdict): void {
-    this.hud.frame.pauseButton.hidden = true;
     this.verdictShown = true;
-    this.menu.end({
+    this.hud.frame.showEnd({
       verdict: winner ? `${ARENA_SIDES[winner].label} wins${winner === this.you ? " (you)" : ""}` : "Draw",
       lines: [`${winner ? `${this.matchupLabel(winner)} ` : ""}${endingText(ending)} · ${time.toFixed(1)} s`],
       colour: winner ? ARENA_SIDES[winner].colour : "var(--hot)",

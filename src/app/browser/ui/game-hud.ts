@@ -13,7 +13,7 @@ import { svgIcon } from "../dom.ts";
 import { choicePanel, type PickedStrike } from "./choices.ts";
 import { fighterHud } from "./fighter-hud.ts";
 import { floatingPanel } from "./floating-panel.ts";
-import type { GameMenu } from "./game-menu.ts";
+import type { GameEnd, GameMenu } from "./game-menu.ts";
 import type { MindInspector } from "./mind-inspector.ts";
 import { soundMenu } from "./sound-menu.ts";
 
@@ -66,11 +66,13 @@ export class GameHud {
   private readonly foesCount = document.createElement("span");
   /** How many foes the bar says are left; null while it says nothing of them. */
   private foesLeft: number | null = null;
+  private readonly menu: GameMenu;
   private readonly line = Object.assign(document.createElement("p"), { className: "hud-line", hidden: true });
 
   /** Builds the HUD in `element`, hidden. */
   constructor(element: HTMLElement, { left, right, meter, control, settings, menu, signal }: HudParts) {
     this.element = element;
+    this.menu = menu;
     element.classList.add("game-hud");
     element.hidden = true;
     this.pauseButton.type = "button";
@@ -110,11 +112,20 @@ export class GameHud {
     this.element.hidden = !shown;
   }
 
-  /** Marks the pause button as `paused`: it stays where it is, and a click on it then resumes. */
-  showPaused(paused: boolean): void {
+  /** Shows a game under way, or `paused`: the pause button then resumes it, and its `menu` is out unless the screen says otherwise. */
+  showPaused(paused: boolean, menu = paused): void {
+    this.pauseButton.hidden = false;
     this.pauseButton.replaceChildren(svgIcon(paused ? ICON.resume : ICON.pause));
     this.pauseButton.title = `${paused ? "Resume" : "Pause"} (Space / Esc)`;
     this.pauseButton.setAttribute("aria-label", paused ? "Resume" : "Pause");
+    if (menu) this.menu.pause();
+    else this.menu.hide();
+  }
+
+  /** Shows how the game ended, from the moment it did: there is nothing left to pause. */
+  showEnd(end: GameEnd): void {
+    this.pauseButton.hidden = true;
+    this.menu.end(end);
   }
 
   /** Shows the clock's text. */

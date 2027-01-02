@@ -21,7 +21,7 @@ interface MenuOffer {
 }
 
 /** How a game ended. */
-interface GameEnd {
+export interface GameEnd {
   readonly verdict: string;
   readonly lines: readonly string[];
   /** The winner's colour, where there is one. */

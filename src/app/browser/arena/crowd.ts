@@ -31,8 +31,6 @@ import { ARENA_SEATS as SIDES, bySeat, type ArenaSeat as Side } from "../../../g
 import { damageFlashes } from "../render/damage-flashes.ts";
 import { isSeed } from "../../../core/math/random.ts";
 
-/** How long the bodies go on moving once the verdict is given, s. */
-const AFTERMATH_SECONDS = 3;
 /** How high over the floor the camera looks, m, set by eye: low, so that the nearest bodies and their bars clear the frame's foot. */
 const LOOK_HEIGHT = .6;
 
@@ -58,7 +56,7 @@ export async function bootCrowd(context: ScreenContext): Promise<void> {
   // The worker builds the world while the page builds the scene.
   const speed = new PlaybackSpeed();
   const playback = readPlayback(location.search, speed);
-  const opening = openWorld<TeamCard>({ kind: "team", start: { recipe, aftermath: AFTERMATH_SECONDS } }, context.signal, playback);
+  const opening = openWorld<TeamCard>({ kind: "team", start: { recipe } }, context.signal, playback);
   context.own(() => void opening.then((link) => link.dispose(), () => { /* A world that failed to open has no worker left. */ }));
   const arena = buildArena(engine, context.signal);
   const { scene, camera, shadows } = arena;
@@ -159,9 +157,7 @@ export async function bootCrowd(context: ScreenContext): Promise<void> {
   let decided: number | null = null;
   const setPaused = (value: boolean) => {
     paused = value && decided === null;
-    hud.showPaused(paused);
-    if (paused) menu.pause();
-    else if (decided === null) menu.hide();
+    if (decided === null) hud.showPaused(paused);
   };
   hud.pauseButton.addEventListener("click", () => {
     hud.pauseButton.blur();
@@ -184,9 +180,8 @@ export async function bootCrowd(context: ScreenContext): Promise<void> {
       const { winner, ending, time } = verdict;
       decided = time;
       context.music.play("calm");
-      hud.pauseButton.hidden = true;
       setPaused(false);
-      menu.end({
+      hud.showEnd({
         verdict: winner ? `${ARENA_SIDES[winner].label} wins` : "Draw",
         lines: [`${ending === "time" ? "at the bell" : endingText(ending)} · ${time.toFixed(1)} s`],
         colour: winner ? ARENA_SIDES[winner].colour : null,

@@ -383,6 +383,8 @@ the bit in Node and in the page (`buildBout`, `src/evaluation/bout.ts`).
   have): a body is out by the first end rule that puts it out (`END_RULES`, the game's
   `GAME_ENDS`), and a side is beaten when every body of it is out. Both on one step is a draw; at
   the cap the side with more life wins.
+- **Aftermath** (`aftermathLeft`, `src/game/aftermath.ts`): a page plays a bout, a team bout or a Crypt run on for a few
+  seconds once it is decided, under the menu that says how it ended (`GameHud.showEnd`), and then holds it.
 - **Tape** (`Duel.tape`): every order with its step; recipe and tape are the whole bout
   (`Duel.play`). **Order sheets** (`SheetLog`) replay a bout with no mind (`replayedBody`).
 - **Save** (`Duel.save`, `Duel.load`) loads into a bout of the same recipe less its minds and the

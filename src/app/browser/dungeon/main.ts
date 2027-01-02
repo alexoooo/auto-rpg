@@ -85,6 +85,9 @@ function verdictText(run: RunView): string {
   }
 }
 
+/** The time the run has taken, which stops as it ends. */
+const clockText = (run: RunView): string => `${(run.ended ?? run.clock).toFixed(1)} s`;
+
 /** Mount a dungeon whose DOM and resources belong to this screen's lifetime. */
 export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => void {
   const location = context.address;
@@ -292,35 +295,31 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     return page;
   }
 
-  /** Pauses or resumes the run. A run that has ended stays paused, and its menu says how it ended. */
+  /** Pauses or resumes the run; one that has ended is paused no more. */
   function setPaused(page: DungeonPage, value: boolean): void {
     const { run } = page;
     if (!run || !page.scene) return;
-    if (run.status !== "playing") value = true;
-    page.paused = value;
-    if (value) run.play(false);
-    // A run that has ended is still heard: the blow that ended it, and the crypt after.
-    page.audio.setActive(!value || run.status !== "playing");
+    const ended = run.status !== "playing";
+    page.paused = value && !ended;
+    if (page.paused) run.play(false);
+    page.audio.setActive(!page.paused);
     page.controls?.reset();
     run.lead = control.rest;
-    const ended = run.status !== "playing";
-    if (ended && !page.haul) {
-      page.haul = haulOf(run.map, run.status, spawn => run.enemies[spawn]!.news.alive, at => run.explored.has(cellKey(run.map, at)));
-      page.stock.push(...page.haul);
-      page.next!.offer(page.stock, page.hero!.fighter.loadout);
-    }
+    if (!ended) page.hud.showPaused(page.paused);
+    for (const order of ["hold-order", "cancel-order"]) need<HTMLButtonElement>(order).disabled = page.paused || ended;
+  }
+
+  /** Counts what the run won and shows how it ended, while the world plays its aftermath. */
+  function showEnd(page: DungeonPage, run: RunView): void {
+    const haul = haulOf(run.map, run.status, spawn => run.enemies[spawn]!.news.alive, at => run.explored.has(cellKey(run.map, at)));
+    page.haul = haul;
+    page.stock.push(...haul);
+    page.next!.offer(page.stock, page.hero!.fighter.loadout);
+    setPaused(page, false);
     // A level where nothing lies says nothing of what was won, and has no next.
     const yields = run.map.yields !== undefined;
-    const won = yields && page.haul ? [`Won: ${page.haul.map(carriedName).join(", ") || "nothing"}`] : [];
-    if (ended) {
-      const lines = [`${run.clock.toFixed(1)} s`, ...won];
-      page.menu.end({ verdict: verdictText(run), lines, colour: null, onward: yields && run.status === "won" });
-    } else if (value) page.menu.pause();
-    else page.menu.hide();
-    page.hud.pauseButton.hidden = ended;
-    page.hud.showPaused(value);
-    need<HTMLButtonElement>("hold-order").disabled = value;
-    need<HTMLButtonElement>("cancel-order").disabled = value;
+    const won = yields ? [`Won: ${haul.map(carriedName).join(", ") || "nothing"}`] : [];
+    page.hud.showEnd({ verdict: verdictText(run), lines: [clockText(run), ...won], colour: null, onward: yields && run.status === "won" });
   }
 
   /** The common camera follows the party's leader; fog, lighting and movement read its actual pose. */
@@ -817,9 +816,9 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     window.addEventListener("blur", unhover, { signal });
   }
 
-  /** Draws each living party member's current navigation path. */
+  /** Draws each living party member's current navigation path, while there is anywhere to go. */
   function drawRoutes(page: DungeonPage): void {
-    page.routes?.update(page.run?.party.filter(member => member.alive).map(member => ({
+    page.routes?.update(page.run?.party.filter(member => member.alive && page.run!.status === "playing").map(member => ({
       forced: member.news.forced, attacking: member.news.target !== null, from: member.news.feet, points: member.news.route ?? [],
       goal: member.news.going ? member.news.told ? "person" as const : "own" as const : null,
     })) ?? []);
@@ -832,7 +831,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     if (!run) return;
     run.present();
     page.lighting?.refreshFog(run.explored);
-    page.hud.showClock(`${run.clock.toFixed(1)} s`);
+    page.hud.showClock(clockText(run));
     page.hud.showFoes(run.foesLeft, goalText(run));
     page.hud.say(run.fault !== null ? `The run stopped: ${run.fault}` : run.status === "playing" ? run.notice : "");
     party.partyStatus();
@@ -895,7 +894,8 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
    */
   function hoverEnemy(page: DungeonPage, scene: Scene, run: RunView): void {
     const { hoverPointer, camera } = page;
-    if (!hoverPointer || !camera || document.elementFromPoint(hoverPointer.clientX, hoverPointer.clientY) !== canvas) {
+    if (run.status !== "playing" || !hoverPointer || !camera
+      || document.elementFromPoint(hoverPointer.clientX, hoverPointer.clientY) !== canvas) {
       hoverOn(page, null);
       return;
     }
@@ -927,10 +927,11 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       const seconds = page.freshFrame ? 0 : engine.getDeltaTime() / 1000;
       page.freshFrame = false;
       const playing = () => run.status === "playing";
-      // The world runs while the page draws it, unpaused: never under the loading screen or in a hidden tab.
-      run.play(!page.paused && playing());
-      meter.world(run.received(), !page.paused && playing() ? run.speed : 0);
-      if (!page.paused && playing()) {
+      // The world runs while the page draws it, unpaused, to the end of its aftermath: never under the loading screen.
+      const runs = !page.paused && !run.done;
+      run.play(runs);
+      meter.world(run.received(), runs ? run.speed : 0);
+      if (runs) {
         const { lighting, referenceLook } = page;
         if (lighting && view.view === "world") {
           lighting.burn(seconds);
@@ -939,7 +940,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       }
       run.pose(run.between(performance.now()));
       // The steps may have ended the run.
-      if (!page.paused && !playing()) setPaused(page, true);
+      if (!playing() && !page.haul) showEnd(page, run);
       framing(page);
       if (!page.paused && playing()) {
         run.lead = page.controls!.sample(toward);
@@ -953,7 +954,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
         page.lastUi = performance.now();
         refreshHud(page, party);
         if (playing() && run.foeInSight) page.foeSeen = page.lastUi;
-        context.music.play(page.lastUi - page.foeSeen < FIGHT_LINGERS_MS ? "fight" : "calm");
+        context.music.play(playing() && page.lastUi - page.foeSeen < FIGHT_LINGERS_MS ? "fight" : "calm");
       }
       hoverEnemy(page, scene, run);
       page.rings?.show(run.fought, page.hovered);
