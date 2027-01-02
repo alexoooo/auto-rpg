@@ -1,0 +1,18 @@
+/* What stands in the window's top corners outside a game: the way back at the left, the help and the sound menu at the right.
+   Each is a button of one look. A screen keeps 68px clear at the left of a narrow window and 120px at the right. */
+.corner { position: fixed; z-index: 12; top: max(12px, env(safe-area-inset-top)); display: flex; gap: 8px; }
+.corner.start { left: max(12px, env(safe-area-inset-left)); }
+.corner.end { right: max(12px, env(safe-area-inset-right)); }
+#screen-root :is(.back, .corner > button, .corner > .sound-menu > button) {
+  display: grid; grid-auto-flow: column; place-content: center; place-items: center; gap: 8px; min-width: 44px; height: 40px; margin: 0; padding: 0 var(--inset, 0);
+  border: 0; border-radius: 3px; background: var(--ui-panel); box-shadow: none; color: var(--ui-ink); font: 14px system-ui, sans-serif;
+  letter-spacing: normal; text-decoration: none; cursor: pointer; }
+#screen-root .corner > button { font-size: 18px; }
+.back { --inset: 14px; }
+.back::before { content: "\2190"; }
+#screen-root :is(.back, .corner > button):hover { color: var(--ui-brass); }
+/* A window with no room beside the title shows the arrow alone. */
+@media (max-width: 1000px) {
+  .corner > .back { --inset: 0; }
+  .corner > .back > span { display: none; }
+}

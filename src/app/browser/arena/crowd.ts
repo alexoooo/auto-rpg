@@ -3,7 +3,6 @@ import { unhookConsole } from "../console-hook.ts";
 import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import type { ScreenContext } from "../ui/screen.ts";
 import { need as find } from "../dom.ts";
-import { MENU_HREF } from "../../../game/route.ts";
 import { wornBy } from "../../../game/appearance/models.ts";
 import { dresserFor } from "../render/dress.ts";
 import { DrawnFighter } from "../render/drawn-fighter.ts";
@@ -15,6 +14,7 @@ import { cameraControls } from "../ui/camera-controls.ts";
 import type { Control } from "../ui/controls.ts";
 import { frameMeter } from "../ui/frame-meter.ts";
 import { GameHud, settingsRow } from "../ui/game-hud.ts";
+import { GameMenu } from "../ui/game-menu.ts";
 import { PlaybackSpeed } from "../ui/playback-speed.ts";
 import { cameraChoices, qualityChoice } from "../ui/view-controls.ts";
 import { openWorld, readPlayback, type Between } from "../worker/client.ts";
@@ -39,7 +39,7 @@ const LOOK_HEIGHT = .6;
 /**
  * **The crowd fight's screen** (`?play=crowd`, `&seed=` its bout's seed): the crowd fight
  * (`crowdFight`) played in the arena from its first step, under the game's HUD (`GameHud`): each
- * side's bars in its column, a bar for each body, and the verdict on the strip. The world steps
+ * side's bars in its column, a bar for each body, and the verdict in its menu. The world steps
  * in a worker (`openWorld`, `src/app/worker/`): the page draws a puppet of each body between two
  * steps it holds, played as its address says (`readPlayback`), so it keeps its frame rate when the
  * world cannot keep real time and the fight plays in slow motion. The camera frames the two sides'
@@ -50,9 +50,6 @@ export async function bootCrowd(context: ScreenContext): Promise<void> {
   const seed = Number(new URLSearchParams(context.address.search).get("seed") ?? 0);
   const recipe = crowdFight(isSeed(seed) ? seed : 0);
   const canvas = need<HTMLCanvasElement>("stage");
-  const strip = need("crowd-strip");
-  const resume = need<HTMLButtonElement>("crowd-resume");
-  need<HTMLButtonElement>("crowd-menu").addEventListener("click", () => context.navigate(MENU_HREF));
   const engine = gameEngine(canvas);
   context.own(() => {
     engine.stopRenderLoop();
@@ -140,6 +137,9 @@ export async function bootCrowd(context: ScreenContext): Promise<void> {
     return fill;
   });
   const meter = frameMeter(engine, speed, context.signal);
+  const menu = new GameMenu({
+    resume: () => setPaused(false), replay: null, random: null, setup: null, onward: null, exits: [],
+  });
   const hud = new GameHud(need("crowd-hud"), {
     left: [teams.left],
     right: [teams.right],
@@ -149,24 +149,27 @@ export async function bootCrowd(context: ScreenContext): Promise<void> {
       ...viewFields.map((control) => control.element),
       settingsRow("Seed", need("crowd-seed")),
     ],
-    strips: [strip],
+    menu,
     signal: context.signal,
   });
   need("crowd-seed").textContent = String(isSeed(seed) ? seed : 0);
 
-  // The pause, and the end: the strip carries both.
+  // The pause, and the end.
   let paused = false;
   let decided: number | null = null;
   const setPaused = (value: boolean) => {
     paused = value && decided === null;
     hud.showPaused(paused);
-    strip.hidden = !paused && decided === null;
+    if (paused) menu.pause();
+    else if (decided === null) menu.hide();
   };
   hud.pauseButton.addEventListener("click", () => {
     hud.pauseButton.blur();
     setPaused(!paused);
   });
-  resume.addEventListener("click", () => setPaused(false));
+  need("help").addEventListener("toggle", () => {
+    if (need<HTMLDialogElement>("help").open) setPaused(true);
+  });
   window.addEventListener("keydown", (event) => {
     if (event.code !== "Escape" && event.code !== "Space") return;
     if (event.target instanceof HTMLElement && event.target.matches("input, select, textarea")) return;
@@ -181,13 +184,14 @@ export async function bootCrowd(context: ScreenContext): Promise<void> {
       const { winner, ending, time } = verdict;
       decided = time;
       context.music.play("calm");
-      if (winner) strip.style.setProperty("--side-colour", ARENA_SIDES[winner].colour);
-      need("crowd-verdict").textContent = winner ? `${ARENA_SIDES[winner].label} wins` : "Draw";
-      need("crowd-ending").textContent = `${ending === "time" ? "at the bell" : endingText(ending)} · ${time.toFixed(1)} s`;
-      need("crowd-end").hidden = false;
-      resume.hidden = true;
       hud.pauseButton.hidden = true;
       setPaused(false);
+      menu.end({
+        verdict: winner ? `${ARENA_SIDES[winner].label} wins` : "Draw",
+        lines: [`${ending === "time" ? "at the bell" : endingText(ending)} · ${time.toFixed(1)} s`],
+        colour: winner ? ARENA_SIDES[winner].colour : null,
+        onward: false,
+      });
     },
     fault: (message) => hud.say(`The world stopped: ${message}`),
   });

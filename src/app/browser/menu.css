@@ -64,5 +64,3 @@
   .directory-screen nav :is(button, .menu-entry) { transition: none; }
 }
 .directory-screen .menu-entry { display: block; text-align: center; text-decoration: none; }
-.directory-screen .menu-back { color: #c9b597; text-decoration: none; padding: 8px 12px; }
-.directory-screen .menu-back:hover { color: #ffe5b6; }

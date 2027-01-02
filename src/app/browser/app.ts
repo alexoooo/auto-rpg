@@ -1,7 +1,9 @@
 /** The persistent shell mounts one screen and owns each navigation's lifetime. */
 import "./app.css";
 import "./menu.css";
+import "./ui/corners.css";
 import "./ui/game-hud.css";
+import "./ui/setup.css";
 import "./ui/mind.css";
 import "./ui/attributes.css";
 import "./ui/skills.css";
@@ -10,6 +12,7 @@ import type { Contenders } from "./arena/contenders.ts";
 import { Music, type Mood } from "./audio/music.ts";
 import { need } from "./dom.ts";
 import { isolatePage } from "./isolate.ts";
+import { wireHelp } from "./ui/help.ts";
 import { soundMenu } from "./ui/sound-menu.ts";
 import { paintLoading, screenLifetime, screenTask, type NavigationOptions, type ScreenContext, type ScreenLifetime } from "./ui/screen.ts";
 
@@ -33,18 +36,17 @@ const modules = {
   ratings: () => import("./ratings/main.ts"),
 };
 
-/** Shows a screen's markup, a sound menu in each place it keeps for one (`data-sound`). */
+/** Shows a screen's markup, a sound menu in each place it keeps for one (`data-sound`), and its help ready to open. */
 async function mount(source: Promise<{ default: string }>, context: ScreenContext): Promise<void> {
   const { default: html } = await source;
   context.signal.throwIfAborted();
   const template = document.createElement("template");
   template.innerHTML = html;
   for (const place of template.content.querySelectorAll("[data-sound]")) {
-    const menu = soundMenu(context.signal);
-    menu.classList.add(...place.classList);
-    place.replaceWith(menu);
+    place.replaceWith(soundMenu(context.signal));
   }
   context.root.replaceChildren(template.content);
+  wireHelp(context);
 }
 
 async function open(route: Route, context: ScreenContext): Promise<void> {

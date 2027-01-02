@@ -472,9 +472,12 @@ screen's HTML from beside its UI code, selected by `?play=` (`src/game/route.ts`
 Lab has its own `index.html`.
 
 The Arena, the crowd fight and the Crypt play under one HUD, `src/app/browser/ui/game-hud.ts`: the bar
-(pause, clock, settings, step rate), the strip under it for the pause and the end, and a column at
+(pause, clock, settings, step rate), the menu under it for the pause and the end (`GameMenu`), and a column at
 each side, where a body shows as its damage figure until a click opens its details (`HudColumn`). A
 change to it is a change to every one of them; a screen fills it and adds only what is its own.
+
+What comes before a game is shared likewise (`src/app/browser/ui/`): the setup's layout (`setup.css`), the buttons in a
+screen's top corners (`corners.css`: the way back at the left, the help and the sound at the right) and the help (`help.ts`).
 
 | Screen | Where | What it is |
 |---|---|---|

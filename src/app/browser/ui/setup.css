@@ -1,0 +1,32 @@
+/* The setup of a game, one layout for every screen that has one and for a phone and a desktop: across the top a band of who plays,
+   under the title; then a row of what is played, ending in the button that begins it, always in view; and then the choices of whoever
+   is picked, the one part that scrolls. */
+:where(#screen-root) { --setup-band: clamp(150px, 40dvh, 520px); }
+.setup {
+  position: fixed; inset: 0; z-index: 10; isolation: isolate;
+  display: grid; grid-template: var(--setup-band) auto minmax(0, 1fr) / minmax(0, 1fr);
+  color: #ecddc5; font-family: Georgia, "Times New Roman", serif;
+}
+#screen-root .setup-title { grid-area: 1 / 1; place-self: start center; z-index: 1; margin: 0; padding: 10px 0 0 .24em; pointer-events: none;
+  font: 400 clamp(20px, 3vw, 38px)/1.2 Georgia, "Times New Roman", serif; letter-spacing: .24em; text-transform: uppercase;
+  color: #eadbc2; text-shadow: 0 3px 16px #000; }
+.setup-lineup { grid-area: 1 / 1; min-height: 0; }
+.setup-actions { grid-area: 2 / 1; justify-self: center; width: min(560px, 100%); padding: 8px 14px; }
+.setup-row { display: flex; flex-wrap: wrap; align-items: end; justify-content: center; gap: 8px 10px; }
+#screen-root .setup-row .field { display: grid; gap: 8px; margin: 0; color: #b7a790; font-size: 12px; text-align: center; }
+/* The level has the longest names, and a narrow window gives the button a line of its own before it cuts them. */
+#screen-root .setup-row .field:first-child { flex: 1 1 140px; }
+#screen-root .setup-row .field[aria-busy="true"] select { opacity: .7; }
+#screen-root .setup-row select { width: 100%; min-width: 0; margin: 0; padding: 10px 8px; font: 14px Georgia, serif; color: #ecddc5; text-align: center;
+  background: #141013df; border: 1px solid #8b684861; border-radius: 0; cursor: pointer; }
+#screen-root .setup-begin { width: auto; margin: 0; padding: 10px 22px; font: clamp(17px, 1.5vw, 21px) Georgia, serif; letter-spacing: .2em; text-transform: uppercase;
+  color: #f0dfbf; background: linear-gradient(#752c24, #391411); border: 1px solid #b68b57; border-radius: 0;
+  box-shadow: inset 0 0 0 3px #1e0f0dcc, 0 5px 30px #0008; cursor: pointer; }
+#screen-root .setup-begin:hover { background: linear-gradient(#8b382b, #512017); color: #fff0d4; }
+#screen-root .setup-begin:disabled { display: none; }
+#screen-root .setup-note { margin: 6px 0 0; color: #b7a790; font: 11px/1.5 system-ui, sans-serif; text-align: center; }
+.setup-note:empty { display: none; }
+.setup-choices { grid-area: 3 / 1; min-height: 0; padding: 4px 14px 58px;
+  overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #8b7150 #140f10; }
+.setup-choices > * { width: min(1080px, 100%); margin-inline: auto; }
+.setup :focus-visible { outline: 2px solid #efd3a3; outline-offset: 4px; }

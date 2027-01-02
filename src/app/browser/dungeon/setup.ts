@@ -36,21 +36,21 @@ function dungeonSetup(context: ScreenContext): DungeonSetup {
   const need = <T extends HTMLElement>(id: string): T => find<T>(id, context.root);
   const heroChoices = need("hero-choices");
   const seedInput = need<HTMLInputElement>("seed");
-  const companionCount = need<HTMLFieldSetElement>("companions");
-  const choice = (group: HTMLElement): string => group.querySelector<HTMLInputElement>("input:checked")!.value;
+  const companionCount = need<HTMLSelectElement>("companions");
+  const hero = (): string => heroChoices.querySelector<HTMLInputElement>("input:checked")!.value;
   const setupQuery = new URLSearchParams(location.search);
   const linkedSeed = setupQuery.get("seed");
   seedInput.value = linkedSeed !== null && isSeedText(linkedSeed) ? linkedSeed : String(randomSeed());
   const linkedHero = partyCharacter(setupQuery, HERO_ID);
-  for (const hero of HERO_CHARACTERS) {
-    const { label: called, portrait: art } = characterNamed(hero);
+  for (const character of HERO_CHARACTERS) {
+    const { label: called, portrait: art } = characterNamed(character);
     const label = document.createElement("label");
     const input = document.createElement("input");
     const name = document.createElement("span");
     input.type = "radio";
     input.name = "hero";
-    input.value = hero;
-    input.checked = hero === linkedHero;
+    input.value = character;
+    input.checked = character === linkedHero;
     name.textContent = called;
     label.append(input, name);
     if (art) {
@@ -65,17 +65,17 @@ function dungeonSetup(context: ScreenContext): DungeonSetup {
     heroChoices.append(label);
   }
   const companions = linkedCompanions(setupQuery);
-  companionCount.querySelector<HTMLInputElement>(`input[value="${companions.length}"]`)!.checked = true;
-  const scenes = need<HTMLFieldSetElement>("dungeon-scene");
+  companionCount.value = String(companions.length);
+  const scenes = need<HTMLSelectElement>("dungeon-level");
   const layout = need<HTMLSelectElement>("dungeon-layout");
-  scenes.querySelector<HTMLInputElement>(`input[value="${scenarioNamed(setupQuery.get("scene")) ?? "generated"}"]`)!.checked = true;
+  scenes.value = scenarioNamed(setupQuery.get("scene")) ?? "generated";
   const dead = need<HTMLSelectElement>("dungeon-dead");
   dead.value = setupQuery.get("dead") === "2" ? "2" : "0";
   const bodies = need<HTMLSelectElement>("dungeon-bodies");
   bodies.value = setupQuery.get("bodies") === "solid" ? "solid" : "fade";
   const linkedLayout = setupQuery.get("layout");
   layout.value = linkedLayout !== null && Object.hasOwn(LAYOUTS, linkedLayout) ? linkedLayout : "cut";
-  const scenario = (): DungeonScenario => scenarioNamed(choice(scenes))!;
+  const scenario = (): DungeonScenario => scenarioNamed(scenes.value)!;
   const showLevelFields = () => {
     const { layouts } = SCENARIOS[scenario()];
     for (const field of [layout, dead, bodies]) field.parentElement!.hidden = !layouts;
@@ -85,10 +85,10 @@ function dungeonSetup(context: ScreenContext): DungeonSetup {
   let players = new RunPlayers(roster, setupQuery, SCENARIOS[scenario()].terms, context.signal);
   players.show(linkedHero, companions);
   const updateParty = () => {
-    const hero = choice(heroChoices);
-    const at = HERO_CHARACTERS.indexOf(hero);
-    const count = Number(choice(companionCount));
-    players.show(hero, Array.from({ length: count }, (_, i) => HERO_CHARACTERS[(at + 1 + i) % HERO_CHARACTERS.length]!));
+    const leader = hero();
+    const at = HERO_CHARACTERS.indexOf(leader);
+    const count = Number(companionCount.value);
+    players.show(leader, Array.from({ length: count }, (_, i) => HERO_CHARACTERS[(at + 1 + i) % HERO_CHARACTERS.length]!));
   };
   heroChoices.addEventListener("change", updateParty);
   companionCount.addEventListener("change", updateParty);

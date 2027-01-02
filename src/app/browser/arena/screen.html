@@ -22,58 +22,39 @@
 <!-- Setup covers the arena because no bout exists yet. Pause does not: its compact sibling
      below leaves the frozen arena visible. While setup shows, the stage is the band at the top,
      the ring; the same layout serves a phone and a desktop. -->
-<div id="curtain">
-  <div data-sound class="corner"></div>
-  <header class="duel-title">
-    <h1>Arena</h1>
-  </header>
+<div id="curtain" class="setup">
+  <div class="corner start">
+    <a class="back" href="./" title="Main menu"><span>Main menu</span></a>
+    <!-- Where a case opened from the Ratings returns (src/app/browser/arena/case-link.ts). -->
+    <a id="case-back" class="back" hidden title="Ratings"><span>Ratings</span></a>
+  </div>
+  <div class="corner end">
+    <button data-help type="button" title="Controls (?)" aria-label="Controls">?</button>
+    <div data-sound></div>
+  </div>
+  <h1 class="setup-title">Arena</h1>
   <!-- A card for each side, over its end of the ring. Choosing a card shows that side's panel
        below. Filled by src/app/browser/arena/main.ts. -->
-  <div id="contenders"></div>
-  <div class="bout-actions">
-    <label class="field bout-choice" hidden>Level <select id="arena-level" aria-label="Arena level"></select></label>
-    <label class="field bout-choice">Blade hits <select id="arena-reads" aria-label="Blade hits"></select></label>
-    <label class="field bout-choice">Limb cuts <select id="arena-cuts" aria-label="Limb cuts"></select></label>
-    <button id="begin" data-initial-focus class="action" type="button" disabled>Fight</button>
-    <p class="note" id="boot-note" role="status">Loading&hellip;</p>
+  <div id="contenders" class="setup-lineup"></div>
+  <div class="setup-actions">
+    <div class="setup-row">
+      <label class="field" hidden>Level <select id="arena-level" aria-label="Level"></select></label>
+      <label class="field">Blade hits <select id="arena-reads" aria-label="Blade hits"></select></label>
+      <label class="field">Limb cuts <select id="arena-cuts" aria-label="Limb cuts"></select></label>
+      <button id="begin" data-initial-focus class="setup-begin" type="button" disabled>Fight</button>
+    </div>
+    <p class="setup-note" id="boot-note" role="status">Loading&hellip;</p>
   </div>
   <!-- This part alone scrolls. -->
   <div class="setup-choices">
     <!-- Each side's panel. Filled by src/app/browser/arena/main.ts from the core's models, so an
          option that is offered is one the core has. -->
     <div id="matchup"></div>
-    <footer class="duel-footer">
-      <button id="help-open" class="link" type="button">How to play</button>
-      <a href="?play=ratings&amp;evaluation=tournament">Ratings</a>
-      <!-- Where a case opened from the Ratings returns (src/app/browser/arena/case-link.ts). -->
-      <a id="case-back" hidden>&larr; Back to the case's ratings</a>
-      <a href="./">&larr; Main menu</a>
-    </footer>
   </div>
 </div>
-<aside id="pause-menu" class="hud-strip gone" aria-label="Game paused">
-  <button id="resume" class="action" type="button">Resume</button>
-  <button id="restart" class="action quiet" type="button">Replay</button>
-  <button id="random-replay" class="action quiet" type="button">Random replay</button>
-  <button id="leave" class="action quiet" type="button">Setup</button>
-  <button id="to-menu" class="action quiet" type="button">Main menu</button>
-  <button id="pause-help" class="action quiet" type="button" title="Controls (?)" aria-label="Controls">?</button>
-</aside>
-<!-- The end of a bout: the verdict, then the same fight again or the right side redrawn. -->
-<aside id="bout-end" class="hud-strip gone" aria-label="Bout over">
-  <div class="hud-result" role="status" aria-live="polite" aria-atomic="true">
-    <strong id="bout-verdict"></strong>
-    <span id="bout-ending"></span>
-  </div>
-  <button id="bout-end-replay" class="action" type="button">Replay</button>
-  <button id="bout-end-random" class="action" type="button">Random replay</button>
-  <button id="bout-end-leave" class="action quiet" type="button">Setup</button>
-  <button id="bout-end-back" class="action quiet" type="button" hidden>Ratings</button>
-</aside>
-<div id="help" class="gone">
-  <div class="panel">
-    <h1>Controls</h1>
-    <dl class="keys">
+<dialog id="help" class="help" aria-label="Controls">
+  <h2>Controls</h2>
+  <dl class="keys">
       <dt>W A S D, the arrows, or the thumbstick</dt><dd>Move</dd>
       <dt>T</dt><dd>Auto on / off</dd>
       <dt>Point, in You fight and Manual</dt><dd>Face</dd>
@@ -88,7 +69,6 @@
       <dt>Two fingers</dt><dd>Drag to orbit the Free camera, pinch to zoom</dd>
       <dt>Pause / Resume</dt><dd>Space / Esc</dd>
       <dt>R</dt><dd>Replay</dd>
-    </dl>
-    <button id="help-close" class="action" type="button">Close</button>
-  </div>
-</div>
+  </dl>
+  <form method="dialog"><button class="action">Close</button></form>
+</dialog>

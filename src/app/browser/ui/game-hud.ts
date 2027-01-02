@@ -2,7 +2,7 @@
  * **The HUD every screen of the game plays under**, at every size of window. `GameHud` is its
  * frame: a side to the left and one to the right, and between them the bar: the pause, the clock and the foes left,
  * the step rate, how the person leads, the sound menu and, last, the settings' button. Under the bar stands a line of
- * what the screen says, and the strips: the pause menu, and the end. `HudColumn` is a side that shows one body: its damage
+ * what the screen says, and the menu of a paused or ended game (`GameMenu`). `HudColumn` is a side that shows one body: its damage
  * figure, which a click opens to its name, life, actions, choices and mind. Both own DOM only: the
  * screen says what each shows, and hears its controls.
  */
@@ -13,6 +13,7 @@ import { svgIcon } from "../dom.ts";
 import { choicePanel, type PickedStrike } from "./choices.ts";
 import { fighterHud } from "./fighter-hud.ts";
 import { floatingPanel } from "./floating-panel.ts";
+import type { GameMenu } from "./game-menu.ts";
 import type { MindInspector } from "./mind-inspector.ts";
 import { soundMenu } from "./sound-menu.ts";
 
@@ -48,8 +49,8 @@ interface HudParts {
   readonly control: HTMLElement | null;
   /** The rows of the settings' panel. */
   readonly settings: readonly HTMLElement[];
-  /** What floats under the bar, one at a time: the pause menu, and the end where it has its own (`hud-strip`). */
-  readonly strips: readonly HTMLElement[];
+  /** What floats under the bar while the game is paused, and once it has ended. */
+  readonly menu: GameMenu;
   /** Ends the listeners of the page. */
   readonly signal: AbortSignal;
 }
@@ -68,7 +69,7 @@ export class GameHud {
   private readonly line = Object.assign(document.createElement("p"), { className: "hud-line", hidden: true });
 
   /** Builds the HUD in `element`, hidden. */
-  constructor(element: HTMLElement, { left, right, meter, control, settings, strips, signal }: HudParts) {
+  constructor(element: HTMLElement, { left, right, meter, control, settings, menu, signal }: HudParts) {
     this.element = element;
     element.classList.add("game-hud");
     element.hidden = true;
@@ -99,8 +100,8 @@ export class GameHud {
     bar.append(readings, choices);
     this.line.setAttribute("role", "status");
     this.middle.className = "hud-middle";
-    this.middle.append(bar, this.line, ...strips);
-    for (const strip of strips) keepPointer(strip);
+    this.middle.append(bar, this.line, menu.element);
+    keepPointer(menu.element);
     element.append(...left, this.middle, ...right);
   }
 

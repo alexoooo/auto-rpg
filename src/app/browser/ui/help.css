@@ -1,0 +1,8 @@
+/* A screen's help (`help.ts`): the list of its controls, over everything else. */
+#screen-root .help { width: min(520px, calc(100vw - 32px)); max-height: calc(100dvh - 40px); padding: 26px 30px; overflow-y: auto;
+  border: 1px solid var(--ui-edge); border-radius: 3px; background: var(--ui-panel); color: var(--ui-ink); font: 12px/1.5 system-ui, sans-serif; }
+#screen-root .help::backdrop { background: #060709b8; }
+#screen-root .help h2 { margin: 0 0 16px; font: 400 21px Georgia, serif; letter-spacing: .1em; color: #f1dfbc; }
+#screen-root .help .keys { display: grid; grid-template-columns: 1fr 1.3fr; gap: 6px 16px; margin: 0 0 20px; }
+#screen-root .help dt { color: var(--ui-brass); }
+#screen-root .help dd { margin: 0; color: var(--ui-dim); }

@@ -62,6 +62,7 @@ import { cryptLook, dressReference, REFERENCE_LOOK, type ReferenceDressing } fro
 import { need as find } from "../dom.ts";
 import { carriedName, type Item } from "../../../core/bodies/items/carried.ts";
 import { haulOf } from "../../../game/dungeon/haul.ts";
+import { GameMenu } from "../ui/game-menu.ts";
 import { nextLevel, type NextLevel } from "./next-level.ts";
 import type { ScreenContext } from "../ui/screen.ts";
 import type { Command } from "../../../minds/command/commands.ts";
@@ -194,6 +195,8 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     readonly controlMenu: ControlMenu;
     /** The HUD, its two columns, a party member's and an enemy's, and the body each shows, if any. */
     readonly hud: GameHud;
+    /** The run's menu, paused or ended. */
+    readonly menu: GameMenu;
     readonly columns: Readonly<Record<ViewActor["side"], HudColumn>>;
     readonly shown: Record<ViewActor["side"], ViewActor | null>;
     /** The seed, in the settings. */
@@ -228,13 +231,21 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     columns.party.element.append(partyList, need("party-orders"));
     const controlMenu = new ControlMenu(context.signal);
     controlMenu.element.hidden = false;
+    const menu = new GameMenu({
+      resume: () => setPaused(page, false),
+      replay: { title: "The same dungeon again", act: () => void launch(page, page.seed) },
+      random: { title: "The same choices, with a new random seed", act: () => void launch(page, randomSeed()) },
+      setup: { title: "Change the hero and the dungeon", act: () => leaveRun(page) },
+      onward: Object.assign(document.createElement("div"), { id: "next-level" }),
+      exits: [],
+    });
     const hud = new GameHud(need("dungeon-hud"), {
       left: [columns.party.element],
       right: [columns.enemy.element],
       meter: meter.element,
       control: controlMenu.element,
       settings: [...viewFields.map(control => control.element), settingsRow("Seed", seedLine)],
-      strips: [need("pause-panel")],
+      menu,
       signal: context.signal,
     });
     hud.shown = true;
@@ -279,6 +290,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       hovered: null,
       controlMenu,
       hud,
+      menu,
       columns,
       shown: { party: null, enemy: null },
       seedLine,
@@ -286,7 +298,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     return page;
   }
 
-  /** Pauses or resumes the run. A run that has ended stays paused, and its panel says how it ended. */
+  /** Pauses or resumes the run. A run that has ended stays paused, and its menu says how it ended. */
   function setPaused(page: DungeonPage, value: boolean): void {
     const { run } = page;
     if (!run || !page.scene) return;
@@ -297,11 +309,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     page.audio.setActive(!value || run.status !== "playing");
     page.controls?.reset();
     run.lead = control.rest;
-    need("pause-panel").hidden = !value;
     const ended = run.status !== "playing";
-    need("run-end").hidden = !ended;
-    need("run-verdict").textContent = verdictText(run);
-    need("run-time").textContent = `${run.clock.toFixed(1)} s`;
     if (ended && !page.haul) {
       page.haul = haulOf(run.map, run.status, spawn => run.enemies[spawn]!.news.alive, at => run.explored.has(cellKey(run.map, at)));
       page.stock.push(...page.haul);
@@ -309,9 +317,12 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     }
     // A level where nothing lies says nothing of what was won, and has no next.
     const yields = run.map.yields !== undefined;
-    need("run-haul").textContent = yields && page.haul ? `Won: ${page.haul.map(carriedName).join(", ") || "nothing"}` : "";
-    need("next-level").hidden = !(yields && run.status === "won");
-    need("resume").hidden = ended;
+    const won = yields && page.haul ? [`Won: ${page.haul.map(carriedName).join(", ") || "nothing"}`] : [];
+    if (ended) {
+      const lines = [`${run.clock.toFixed(1)} s`, ...won];
+      page.menu.end({ verdict: verdictText(run), lines, colour: null, onward: yields && run.status === "won" });
+    } else if (value) page.menu.pause();
+    else page.menu.hide();
     page.hud.pauseButton.hidden = ended;
     page.hud.showPaused(value);
     need<HTMLButtonElement>("hold-order").disabled = value;
@@ -331,13 +342,6 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     page.referenceLook?.setAzimuth(azimuth);
     run.sight.show(camera, hero, run.seenThrough);
     lighting.update(hero, run.sight, rig.extent, pitch, toward);
-  }
-
-  function toggleHelp(page: DungeonPage): void {
-    const panel = need("help");
-    panel.hidden = !panel.hidden;
-    need("help-button").setAttribute("aria-expanded", String(!panel.hidden));
-    if (!panel.hidden) setPaused(page, true);
   }
 
   /** Frees what the page drew for the bodies. */
@@ -553,12 +557,24 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     need("dungeon-play").hidden = screen !== "playing";
   }
 
+  /** Ends the run on show and goes back to the start panel, with its choices as they were and the seed last played. */
+  function leaveRun(page: DungeonPage): void {
+    page.audio.setActive(false);
+    teardownRun(page);
+    page.paused = true;
+    page.menu.hide();
+    showScreen("setup");
+    context.music.play("calm");
+    start.focus();
+  }
+
   /** Builds a run of `nextSeed`, one build at a time. A build that fails leaves the start panel, with the reason. */
   async function launch(page: DungeonPage, nextSeed: number): Promise<void> {
     if (page.launching) return;
     page.launching = true;
     start.disabled = true;
-    start.textContent = "Loading…";
+    // The setup names the seed last played, so that going back to it and starting plays the same.
+    seedInput.value = String(nextSeed);
     need("setup-error").hidden = true;
     need("start-panel").inert = true;
     const previousScene = page.scene;
@@ -570,8 +586,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       page.run?.play(false);
       page.paused = true;
       showScreen("setup");
-      need("pause-panel").hidden = true;
-      need("help").hidden = true;
+      page.menu.hide();
       need("setup-error").hidden = false;
       need("setup-error").textContent = `Could not load level: ${message}`;
     };
@@ -594,7 +609,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     }
   }
 
-  /** The start panel, the pause panel and the help. */
+  /** The start panel, the pause button, the help and the way on. */
   function wireControls(page: DungeonPage): () => void {
     const { signal } = page;
     start.disabled = false;
@@ -638,9 +653,10 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       pauseButton.blur();
       setPaused(page, !page.paused);
     }, { signal });
-    need("resume").addEventListener("click", () => setPaused(page, false), { signal });
-    need("retry").addEventListener("click", () => void launch(page, page.seed), { signal });
-    need("new-run").addEventListener("click", () => void launch(page, randomSeed()), { signal });
+    const help = need<HTMLDialogElement>("help");
+    help.addEventListener("toggle", () => {
+      if (help.open) setPaused(page, true);
+    }, { signal });
     page.next = nextLevel(need("next-level"), { signal, start(held) {
       setup.players.arm(held);
       const roster = setup.players.read();
@@ -648,14 +664,12 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       page.roster = roster;
       void launch(page, randomSeed());
     } });
-    need("help-button").addEventListener("click", () => toggleHelp(page), { signal });
     for (const [id, kind] of [["hold-order", "hold"], ["cancel-order", "stop"]] as const) {
       need(id).addEventListener("click", () => {
         page.run?.command({ kind });
         canvas.focus();
       }, { signal });
     }
-    need("close-help").addEventListener("click", () => toggleHelp(page), { signal });
     return startRun;
   }
 
@@ -723,12 +737,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       if (event.code === "Escape" || event.code === "Space") {
         event.preventDefault();
         if (event.repeat) return;
-        if (!need("help").hidden) toggleHelp(page);
-        else setPaused(page, !page.paused);
-        return;
-      }
-      if (event.key === "?") {
-        if (!event.repeat) toggleHelp(page);
+        setPaused(page, !page.paused);
         return;
       }
       const { run } = page;
