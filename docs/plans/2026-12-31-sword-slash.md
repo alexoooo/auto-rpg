@@ -1,6 +1,6 @@
 # A sword slash
 
-**Read by the owner on 2026-12-31. Not begun.** The Warrior with a sword and an empty off hand. One attack, one plan: it leans on no other.
+**Read by the owner on 2026-12-31. Steps 1 to 3 are met, and he has it (`171f92b29`); the hub's own finish is still to play.** The Warrior with a sword and an empty off hand. One attack, one plan: it leans on no other.
 
 ## What was asked for
 
@@ -33,7 +33,7 @@ It is not a poke, not a chop that stops, and he does not lean away from it.
 
 ## What there is today
 
-Neither slash in the game is this. `sword/slash`, the one he uses, and `sword/over`, the last attempt, are each two fixed poses with a swing between them. Neither tracks. `sword/over` has the better wind-up, but its cut
+When this was written neither slash in the game was this. `sword/slash`, the one he used, and `sword/over`, the last attempt, are each two fixed poses with a swing between them. Neither tracks. `sword/over` has the better wind-up, but its cut
 gets to belly height and stops, and its last look said no. Both stay in the game to compare with.
 
 ## The steps

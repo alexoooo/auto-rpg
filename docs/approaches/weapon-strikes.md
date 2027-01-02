@@ -1,18 +1,16 @@
 # Weapon strikes
 
 **Where it stands.** The club swings at the head (`club-swing/head`), held out 29 of 30 (`9ef3f183`,
-`fbd33453`); the sword thrusts, and slashes at whatever its path meets (`sword/slash`, `d219022cc`); the
+`fbd33453`); the sword thrusts, and slashes with a swing picked for what is in its way (`sword/arc`, `171f92b29`); the
 buckler's part is its ward, under Guarding. Not yet: the club's swing takes 1.9 s to land, most of it
-footwork; it misses from another start or on a moving target; a slash takes less than half of what a thrust
-does, in about a third of its time; and the thrust's settings are of 3 November, not searched on the game as it is.
+footwork; it misses from another start or on a moving target; and the thrust's settings are of 3 November, not searched on the game as it is.
 
-**The slash that was asked for is not built**: one that looks like a slash, picks its swing and tracks the foe ([its plan](../plans/2026-12-31-sword-slash.md)). `sword/over`, made in its name, is one fixed swing from over the
-shoulder: it does not track, its cut stops on the body, and its last look said no (`a591b7c73861`). It was taken on to fights all the same, which a skill may no longer be. **Nor does today's thrust look like one**: he leans away as his arm goes out
-([its plan](../plans/2026-12-31-sword-stab.md)).
+**His slash is `sword/arc`** ([its plan](../plans/2026-12-31-sword-slash.md)), in place of `sword/slash` since `171f92b29`: it picks its plane, slant and place by what its edge
+would do to whatever is in the way, and goes on adjusting until the cut. Its look says yes (`60d2a1d36411`), a fresh reader's narrowly. As his only attack it won 165 of 200 bouts
+against the empty-handed Warrior with all his (`188f05cc7`), and was to win 80 in 100. Not yet: in about half its swings the blade stops where it lands and rests there, and
+its price is worked out by hand. `sword/slash` and `sword/over`, two fixed swings that do not track, stay to be picked; below, "today's" slash is `sword/slash`.
 
-**The slash in the works is `sword/arc`**, a setting and nobody's yet: it picks its plane, slant and place by what its edge would do to whatever is in
-the way, and goes on adjusting until the cut. Its last look said yes (`60d2a1d36411`). As his only attack it won 165 of 200 bouts
-against the empty-handed Warrior with all his (`188f05cc7`; 168 before a fallen one got up sooner, `62117fb29`), and was to win 80 in 100. With no guard and no run it had won 72 of 100 (`75dca0bcd`).
+**Today's thrust does not look like one**: he leans away as his arm goes out ([its plan](../plans/2026-12-31-sword-stab.md)).
 
 **A two-handed weapon** waits for an item that says it takes two hands, the second hand closed on its haft, a guard for it, and `both` as a third
 place for a record beside `front` and `back`. Three things alone were fitted from fights with a weapon in hand: what a foe with a club or a sword
@@ -112,9 +110,9 @@ costs, what the club swing at the head brings, and what the slash brings.
 - **Picking and following beat one fixed swing** on a foe walking in and on one going round him: from the same starts the edge landed in 197 of 234 throws for 166,
   and in 140 of 181 for 74; over every start, thrown or not, the fixed one took .75 ± .11 and .92 ± .11 hp less. The edge does .82 and .89 of what the blade
   takes (`b6cd736b6725`, `cbf35d637334`, at `251886026`). *Shown.*
-- **In place of today's, with all his other attacks, it wins more and he falls less than half as often**, the same starts (`ba2bbd9e9`): a score of .735 for
+- **In place of `sword/slash`, with all his other attacks, it wins more and he falls less than half as often**, the same starts (`ba2bbd9e9`): a score of .735 for
   .48 ± .08 against himself with today's, .085 falls a bout for .26; .74 for .66 ± .01 against the empty-handed Warrior, .13 falls for .34. *Shown.*
-- **In place of today's, it clears the Crypt more often and sooner**: 192 starts, half with each (`ba2bbd9e9`), 95 in 100: .979 won for .844
+- **In place of `sword/slash`, it clears the Crypt more often and sooner**: 192 starts, half with each (`ba2bbd9e9`), 95 in 100: .979 won for .844
   (+.135, .057 to .214), 78.8 s for 105.8 (-27.0, -38.1 to -15.9), .32 falls for .74 (-.42, -.61 to -.23). *Shown.*
 - **His other attacks cost him against empty hands**: 148 of 200 won with all of them, 165 with the slash alone (`188f05cc7`). Why he picks them there is not read. *Counted.*
 - **It looks like a slash, narrowly**: of 16 strips shuffled and unnamed, someone new to it said it goes where a foe rising, kneeling, lying or walking in is, its
