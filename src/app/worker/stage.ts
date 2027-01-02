@@ -5,6 +5,7 @@ import type { GameContext } from "../../game/context.ts";
 import { SIDES } from "../../game/arena/duel.ts";
 import type { Verdict } from "../../game/arena/fight.ts";
 import type { TeamRecipe } from "../../game/arena/team-bout.ts";
+import { aftermathLeft } from "../../game/aftermath.ts";
 
 import { createBout } from "../../evaluation/bout.ts";
 import type { MindPlace } from "../../minds/seat/apart.ts";
@@ -63,20 +64,19 @@ export interface TeamCard {
   readonly index: number;
 }
 
-/** **A team bout as a page starts it** (`teamStage`): its recipe, played until `aftermath` s past its verdict, on `engine`. */
+/** **A team bout as a page starts it** (`teamStage`): its recipe, played to the end of its aftermath (`aftermathLeft`), on `engine`. */
 export interface TeamStart {
   readonly recipe: TeamRecipe;
-  readonly aftermath: number;
   readonly engine?: EngineName;
 }
 
 /**
  * **A team bout's stage**: `start`'s bout built by `buildTeamBout`, its minds' data loaded first,
- * played until its aftermath past its verdict, using the runtime's minds adapter.
+ * played to the end of its aftermath, using the runtime's minds adapter.
  */
 export async function teamStage(
   context: GameContext,
-  { recipe, aftermath, engine }: TeamStart,
+  { recipe, engine }: TeamStart,
   { minds: makeMinds }: StageRuntime,
 ): Promise<Stage<TeamCard>> {
   const { treeData, loadData } = context.catalog;
@@ -117,7 +117,7 @@ export async function teamStage(
         told = true;
         return { verdict: bout.verdict, hits: wounds };
       },
-      over: () => bout.verdict !== null && bout.clock >= bout.verdict.time + aftermath,
+      over: () => aftermathLeft(bout.verdict?.time ?? null, bout.clock) <= 0,
       input() { throw new Error("a team bout takes no input"); },
       tape: () => [],
       dispose,

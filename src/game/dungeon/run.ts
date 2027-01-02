@@ -23,7 +23,6 @@ import type { MindPlace } from "../../minds/seat/apart.ts";
 import { contactLabels } from "../contact-labels.ts";
 import { atExit, canSee, clearSegment, distance, explorationGoal, longestUnseen, findPath, knownExit, pastGate, reveal, sightIndex,
   walkable, type DungeonMap, type Point, type SightIndex } from "./map.ts";
-import type { PlayerLead } from "../player-input.ts";
 import { dungeonSolids, type DungeonLevel } from "./solids.ts";
 import { companionSpawn } from "./party-placement.ts";
 import { generateEncounterLevel } from "./encounters.ts";
@@ -32,7 +31,9 @@ import type { Skills } from "../../skills/framework/skills.ts";
 import type { Orders } from "../../minds/orders.ts";
 import { namesFoe, STAND_ORDERS } from "../../minds/orders.ts";
 import { createCommander, type CommanderConfig } from "../../minds/command/commander.ts";
-import type { MemberPost, MemberSense, SensedBody, TeamLevel, TeamSenses } from "../../minds/command/senses.ts";
+import {
+  NO_LEAD, type MemberPost, type MemberSense, type PlayerLead, type SensedBody, type TeamLevel, type TeamSenses,
+} from "../../minds/command/senses.ts";
 import { createTeam, type MemberReport, type Team } from "../../minds/command/team.ts";
 
 /** Each side's Commander where a run names none: a party that follows its leader, and a mob. */
@@ -103,12 +104,10 @@ export function defaultFighters(context: GameContext, map: DungeonMap, party: re
 
 /** The hero's id among a run's participants. */
 export const HERO_ID = "hero";
-/** The most companions a hero takes into a run, as the setup offers them. */
-export const MOST_COMPANIONS = 3;
 /** The id of a run's `i`th companion. */
 const allyId = (i: number): string => `ally-${i}`;
 /** The party's ids with `companions` companions, as its participants carry them: the hero's, then each companion's in turn. */
-export const partyIds = (companions: number): string[] => [HERO_ID, ...Array.from({ length: companions }, (_, i) => allyId(i))];
+const partyIds = (companions: number): string[] => [HERO_ID, ...Array.from({ length: companions }, (_, i) => allyId(i))];
 
 /** A body of a run: its id, its side and its fighter. */
 export interface Participant extends Pick<DungeonActor, "id" | "side"> {
@@ -368,7 +367,7 @@ interface RunMemory {
 export class DungeonRun {
   readonly state: RunMemory = {
     map: null, world: null, senses: null, team: null, foes: null, watch: null,
-    actors: {}, lead: { keys: null, walk: false },
+    actors: {}, lead: NO_LEAD,
     explored: new Set(), visible: new Set(),
     status: "playing", nextPerception: 0, given: new Map(),
   };
@@ -439,10 +438,11 @@ export class DungeonRun {
     if (this.map.battle && this.map.rooms.length > 1) this.state.seenAt = new Float64Array(this.map.size * this.map.size);
     this.groundLevel = this.ground((places) => { this.visible = this.sight(places); });
     const party = options.party ?? this.map.battle?.party ?? RUN_COMMANDERS.party;
-    this.team = createTeam(this.groundLevel, createCommander(context.commanders, this.groundLevel, party));
+    const leading = (config: CommanderConfig) => createCommander(context.commanders, this.groundLevel, config);
+    this.team = createTeam(this.groundLevel, { auto: leading(party), kept: leading(RUN_COMMANDERS.party) });
     const enemies = options.enemies === undefined ? this.map.battle?.enemies ?? RUN_COMMANDERS.enemies : options.enemies;
     const theirs = this.ground(() => {});
-    this.foes = createTeam(theirs, enemies && createCommander(context.commanders, theirs, enemies));
+    this.foes = createTeam(theirs, { auto: enemies && createCommander(context.commanders, theirs, enemies), kept: null });
     this.state.team = this.team.state;
     this.state.foes = this.foes.state;
     // As the step is prepared, before any body's own hooks, so each body's mind reads this step's orders.

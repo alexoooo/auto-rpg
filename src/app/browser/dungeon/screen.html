@@ -7,16 +7,8 @@
   <button id="hold-order" class="action quiet" type="button" title="H">Hold</button>
   <button id="cancel-order" class="action quiet" type="button" title="X">Cancel order</button>
 </div>
-<aside id="pause-panel" class="hud-strip" hidden aria-label="Game paused">
-  <div id="run-end" class="hud-result" role="status" hidden><strong id="run-verdict"></strong><span id="run-time"></span><span id="run-haul"></span></div>
-  <div id="next-level" hidden></div>
-  <button id="resume" class="action" type="button">Resume</button>
-  <button id="retry" class="action quiet" type="button">Retry same seed</button>
-  <button id="new-run" class="action quiet" type="button">New dungeon</button>
-  <a href="./" class="action quiet">Main menu</a>
-  <button id="help-button" class="action quiet" type="button" title="Controls (?)" aria-label="Controls" aria-expanded="false">?</button>
-</aside>
-<section id="help" class="dialog help" hidden>
+</div>
+<dialog id="help" class="help" aria-label="Controls">
   <h2>Controls</h2>
   <dl class="keys">
     <dt>Click a damage figure</dt><dd>Details</dd>
@@ -28,54 +20,48 @@
     <dt>Q / E</dt><dd>Turn left / right</dd>
     <dt>H</dt><dd>Hold</dd>
     <dt>X</dt><dd>Cancel orders</dd>
-    <dt>1–4 / click ally</dt><dd>Select member; Shift adds</dd>
-    <dt>0</dt><dd>Select all</dd>
-    <dt>F</dt><dd>Regroup selected companions</dd>
-    <dt>WASD / arrows</dt><dd>Move</dd>
+    <dt>WASD / arrows, or the thumbstick</dt><dd>Move</dd>
+    <dt>T</dt><dd>Auto on / off</dd>
+    <dt>Point, in You fight and Manual</dt><dd>Face</dd>
+    <dt>Hold the left button, in You fight and Manual</dt><dd>Strike</dd>
     <dt>Shift</dt><dd>Walk</dd>
     <dt>Wheel</dt><dd>Zoom</dd>
     <dt>Space / Esc</dt><dd>Pause / resume</dd>
   </dl>
-  <button id="close-help">Close</button>
-</section>
-</div>
-<main id="start-panel" aria-labelledby="start-title">
+  <form method="dialog"><button class="action">Close</button></form>
+</dialog>
+<main id="start-panel" class="setup" aria-labelledby="start-title">
+  <div class="corner start">
+    <a class="back" href="./" title="Main menu"><span>Main menu</span></a>
+  </div>
+  <div class="corner end">
+    <button data-help type="button" title="Controls (?)" aria-label="Controls">?</button>
+    <div data-sound></div>
+  </div>
   <div class="painting setup-painting"></div>
-  <header class="setup-heading">
-    <a href="./">← Main menu</a>
-    <h1 id="start-title">Choose character</h1>
-    <button id="start" data-initial-focus type="button" disabled>Loading…</button>
-    <p id="setup-error" role="alert" hidden></p>
-  </header>
-  <!-- This part alone scrolls. -->
-  <div class="setup-choices">
-    <fieldset class="hero-lineup" aria-label="Character">
-      <div id="hero-choices"></div>
-    </fieldset>
-    <div class="setup-controls">
-      <div class="setup-map">
-        <fieldset id="dungeon-scene" class="setup-choice level-choice"><legend>Level</legend>
-          <label><input type="radio" name="level" value="generated" checked /><span>Generated depths</span></label>
-          <label><input type="radio" name="level" value="reference" /><span>The Rootbound Crypt</span></label>
-          <label><input type="radio" name="level" value="random-crypt" /><span>Random Crypt</span></label>
-          <label><input type="radio" name="level" value="robbed-crypt" /><span>The Robbed Crypt</span></label>
-        </fieldset>
-        <fieldset id="companions" class="setup-choice"><legend>Companions</legend>
-          <label><input type="radio" name="companions" value="0" checked /><span>None</span></label>
-          <label><input type="radio" name="companions" value="1" /><span>1</span></label>
-          <label><input type="radio" name="companions" value="2" /><span>2</span></label>
-          <label><input type="radio" name="companions" value="3" /><span>3</span></label>
-        </fieldset>
-      </div>
-      <section id="run-players" aria-label="Players"></section>
-      <details id="setup-options" class="ui-drawer"><summary>Dungeon options</summary><div class="setup-options-fields">
-        <label class="field">Seed <input id="seed" type="text" inputmode="numeric" maxlength="10" /></label>
-        <label class="field">Party <select id="party-commander"></select></label>
-        <label class="field">Enemies <select id="enemy-commander"></select></label>
-        <label class="field" hidden>Layout <select id="dungeon-layout"><option value="cut">Halls</option><option value="dug">Burrows</option><option value="blocks">Blocks</option></select></label>
-        <label class="field" hidden>The dead <select id="dungeon-dead"><option value="0">Lie still</option><option value="2">Two get up</option></select></label>
-        <label class="field" hidden>Fallen bodies <select id="dungeon-bodies"><option value="fade">Fade, walk through them</option><option value="solid">Stay solid</option></select></label>
-      </div></details>
+  <h1 id="start-title" class="setup-title">Dungeon</h1>
+  <fieldset class="hero-lineup setup-lineup" aria-label="Character">
+    <div id="hero-choices"></div>
+  </fieldset>
+  <div class="setup-actions">
+    <div class="setup-row">
+      <label class="field">Level <select id="dungeon-level" aria-label="Level">
+        <option value="generated">Generated depths</option>
+        <option value="reference">The Rootbound Crypt</option>
+        <option value="random-crypt">Random Crypt</option>
+        <option value="robbed-crypt">The Robbed Crypt</option>
+      </select></label>
+      <button id="start" data-initial-focus class="setup-begin" type="button" disabled>Start</button>
     </div>
+    <p id="setup-error" class="setup-note" role="alert" hidden></p>
+  </div>
+  <div class="setup-choices">
+    <section id="hero-panel" aria-label="Hero"></section>
+    <details id="setup-options" class="ui-drawer"><summary>Dungeon options</summary><div class="setup-options-fields">
+      <label class="field">Seed <input id="seed" type="text" inputmode="numeric" maxlength="10" /></label>
+      <label class="field" hidden>Layout <select id="dungeon-layout"><option value="cut">Halls</option><option value="dug">Burrows</option><option value="blocks">Blocks</option></select></label>
+      <label class="field" hidden>The dead <select id="dungeon-dead"><option value="0">Lie still</option><option value="2">Two get up</option></select></label>
+      <label class="field" hidden>Fallen bodies <select id="dungeon-bodies"><option value="fade">Fade, walk through them</option><option value="solid">Stay solid</option></select></label>
+    </div></details>
   </div>
 </main>

@@ -7,7 +7,7 @@
 :where(#screen-root[data-screen="dungeon"]) a { color: #d7c5a2; text-decoration: none; } :where(#screen-root[data-screen="dungeon"]) kbd { color: #8b949b; font: 11px system-ui; margin-left: 12px; }
 :where(#screen-root[data-screen="dungeon"]) progress { display: block; width: 100%; height: 6px; appearance: none; border: 0; background: #292c30; border-radius: 3px; overflow: hidden; }
 :where(#screen-root[data-screen="dungeon"]) progress::-webkit-progress-bar { background: #292c30; } :where(#screen-root[data-screen="dungeon"]) progress::-webkit-progress-value { background: #ba6156; }
-/* What the hero takes on: a picker for each hand and the button, in the end panel's line. */
+/* What the hero takes on: a picker for each hand and the button, in the end's line. */
 :where(#screen-root[data-screen="dungeon"]) #next-level { display: flex; gap: 6px; align-items: center; }
 :where(#screen-root[data-screen="dungeon"]) #next-level select { padding: 6px 8px; min-height: 36px; font-size: 12px; }
 /* The party's members under the leader's figure, each a row that selects it; and its orders, among the column's details. */
@@ -18,32 +18,16 @@
 :where(#screen-root[data-screen="dungeon"]) #party-list kbd { margin: 0; }
 :where(#screen-root[data-screen="dungeon"]) #party-list span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :where(#screen-root[data-screen="dungeon"]) #party-list button[aria-pressed="true"] { border-color: #d9bb80; color: #f1e6cf; } :where(#screen-root[data-screen="dungeon"]) #party-list button.fallen { opacity: .45; } :where(#screen-root[data-screen="dungeon"]) #party-list progress { grid-column: 1 / -1; height: 4px; }
-:where(#screen-root[data-screen="dungeon"]) .dialog { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(420px, calc(100vw - 32px)); padding: 34px; background: #10171ff5; border: 1px solid #625844; border-radius: 8px; box-shadow: 0 18px 80px #0009; }
 :where(#screen-root[data-screen="dungeon"]) h1, :where(#screen-root[data-screen="dungeon"]) h2 { font-family: Georgia, serif; font-weight: 400; margin: 12px 0 18px; } :where(#screen-root[data-screen="dungeon"]) h1 { font-size: 39px; } :where(#screen-root[data-screen="dungeon"]) h2 { font-size: 27px; } :where(#screen-root[data-screen="dungeon"]) p { font-size: 13px; line-height: 1.7; color: #aab1ba; }
 :where(#screen-root[data-screen="dungeon"]) .field { display: block; color: #c7bda7; font-size: 12px; margin-top: 18px; } :where(#screen-root[data-screen="dungeon"]) .field select, :where(#screen-root[data-screen="dungeon"]) .field input { display: block; width: 100%; margin-top: 7px; }
 :where(#screen-root[data-screen="dungeon"]) .attributes { margin-top: 18px; color: #c7bda7; font-size: 12px; } :where(#screen-root[data-screen="dungeon"]) .attributes summary { cursor: pointer; }
-:where(#screen-root[data-screen="dungeon"]) .dialog > button { display: block; width: 100%; margin-top: 12px; }
-:where(#screen-root[data-screen="dungeon"]) .help { width: min(500px, calc(100vw - 32px)); max-height: 80vh; overflow: auto; }
 
-:where(#screen-root[data-screen="dungeon"]) #start-panel {
-  position: fixed; inset: 0; isolation: isolate;
-  display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
-  --side: clamp(20px, 5vw, 90px); color: #e8dcc0; background: #080606;
-}
+/* The setup's layout is every setup's (`ui/setup.css`), its band taller here: it holds the heroes' pictures, clear of the title. */
+:where(#screen-root[data-screen="dungeon"]) { --setup-band: clamp(220px, 52dvh, 620px); }
+:where(#screen-root[data-screen="dungeon"]) #start-panel { background: #080606; }
 :where(#screen-root[data-screen="dungeon"]) .setup-painting { --painting: url("/assets/menu/dungeon.webp"); opacity: .7; }
-/* The way back, the title and Start keep one place; the choices scroll below them. */
-:where(#screen-root[data-screen="dungeon"]) .setup-heading {
-  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 0 16px;
-  justify-self: center; width: min(100%, 1200px + 2 * var(--side)); padding: 24px var(--side) 18px;
-}
-:where(#screen-root[data-screen="dungeon"]) .setup-choices {
-  display: flex; flex-direction: column; align-items: center; justify-content: safe center;
-  overflow: auto; scrollbar-gutter: stable both-edges; padding: 10px var(--side) 34px;
-}
-:where(#screen-root[data-screen="dungeon"]) .setup-heading a { justify-self: start; padding-block: 8px; color: #c9b597; font-size: 13px; }
-:where(#screen-root[data-screen="dungeon"]) #start-panel h1 { margin: 0; font: 400 clamp(30px, 3.4vw, 50px) Georgia, serif; color: #dec7a2; letter-spacing: .035em; }
-:where(#screen-root[data-screen="dungeon"]) #start-panel fieldset { border: 0; padding: 0; min-width: 0; margin: 0; }
-:where(#screen-root[data-screen="dungeon"]) .hero-lineup { position: relative; width: min(100%, 760px); height: clamp(290px, 49vh, 560px); flex-shrink: 0; }
+:where(#screen-root[data-screen="dungeon"]) #start-panel fieldset { border: 0; padding-inline: 0; padding-bottom: 0; min-width: 0; margin-block: 0; }
+:where(#screen-root[data-screen="dungeon"]) .hero-lineup { justify-self: center; width: min(100%, 760px); padding-top: clamp(44px, 5vw, 62px); }
 :where(#screen-root[data-screen="dungeon"]) #hero-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); height: 100%; }
 :where(#screen-root[data-screen="dungeon"]) #hero-choices label {
   position: relative; display: flex; align-items: end; justify-content: center; cursor: pointer;
@@ -76,54 +60,14 @@
 :where(#screen-root[data-screen="dungeon"]) #hero-choices label:hover span { color: #ffe5b6; }
 :where(#screen-root[data-screen="dungeon"]) #start-panel input[type=radio] { position: absolute; opacity: 0; width: 1px; height: 1px; padding: 0; margin: 0; }
 :where(#screen-root[data-screen="dungeon"]) #start-panel input:focus-visible + span { outline: 2px solid #dfc99c; outline-offset: 4px; }
-:where(#screen-root[data-screen="dungeon"]) .setup-controls { width: min(100%, 960px); margin-top: 36px; }
-:where(#screen-root[data-screen="dungeon"]) .setup-choice { display: flex; gap: 6px; }
-:where(#screen-root[data-screen="dungeon"]) .setup-choice legend { padding: 0; margin-bottom: 12px; color: #bca584; font-size: 12px; letter-spacing: .12em; }
-:where(#screen-root[data-screen="dungeon"]) .setup-choice label { position: relative; display: flex; cursor: pointer; }
-:where(#screen-root[data-screen="dungeon"]) .setup-choice span {
-  display: flex; align-items: center; justify-content: center; padding: 12px 16px;
-  border: 1px solid #8e705045; background: #18111099; color: #b8a58e; font: 16px Georgia, serif; text-align: center;
-}
-:where(#screen-root[data-screen="dungeon"]) .setup-choice input:checked + span { background: linear-gradient(100deg, #4c2922b0, #2a1918c0); color: #f3ddba; border-color: #bc946a; }
-:where(#screen-root[data-screen="dungeon"]) .setup-choice label:hover span { border-color: #bc946a; color: #f3ddba; }
-:where(#screen-root[data-screen="dungeon"]) .level-choice label { flex: 1; }
-:where(#screen-root[data-screen="dungeon"]) .level-choice span { width: 100%; min-height: 48px; }
-:where(#screen-root[data-screen="dungeon"]) .setup-map { display: flex; align-items: end; gap: 16px 28px; flex-wrap: wrap; }
-:where(#screen-root[data-screen="dungeon"]) .level-choice { flex: 1 1 440px; }
-:where(#screen-root[data-screen="dungeon"]) #run-players { margin-top: 24px; }
-:where(#screen-root[data-screen="dungeon"]) .roster { display: flex; flex-wrap: wrap; gap: 4px; }
-:where(#screen-root[data-screen="dungeon"]) .roster button {
-  flex: auto; padding: 10px; border: 1px solid #8e705045; border-bottom: none;
-  background: #18111099; color: #b8a58e; font: 16px Georgia, serif; cursor: pointer;
-}
-:where(#screen-root[data-screen="dungeon"]) .roster button:hover { color: #ffe5b6; }
-:where(#screen-root[data-screen="dungeon"]) .roster button[aria-pressed="true"] { color: #f3ddba; background: #492721; border-color: #bc946a; }
-:where(#screen-root[data-screen="dungeon"]) #run-players .contender-choices { padding: 14px; border-top: 2px solid #bc946a; background: linear-gradient(#1b1417d9, #140f10f5); }
-:where(#screen-root[data-screen="dungeon"]) #companions span { min-width: 46px; }
+:where(#screen-root[data-screen="dungeon"]) #hero-panel .contender-choices { padding: 14px; border-top: 2px solid #bc946a; background: linear-gradient(#1b1417d9, #140f10f5); }
 :where(#screen-root[data-screen="dungeon"]) #setup-options { margin-top: 22px; font-size: 13px; color: #bca584; }
 :where(#screen-root[data-screen="dungeon"]) .setup-options-fields { display: flex; flex-wrap: wrap; gap: 0 18px; }
 :where(#screen-root[data-screen="dungeon"]) .setup-options-fields .field { margin-top: 12px; }
 :where(#screen-root[data-screen="dungeon"]) .setup-options-fields input { max-width: 160px; }
 :where(#screen-root[data-screen="dungeon"]) #setup-options .field input, :where(#screen-root[data-screen="dungeon"]) #setup-options .field select { background: #171210; border-color: #66513d; border-radius: 0; }
-:where(#screen-root[data-screen="dungeon"]) #start {
-  justify-self: end; width: 230px; min-height: 52px; border: 1px solid #bd946b; border-radius: 0;
-  background: linear-gradient(110deg, #6a3028, #351b19); color: #f3dfbd; font: 22px Georgia, serif; letter-spacing: .08em;
-  box-shadow: inset 0 1px #ffdca528, 0 5px 24px #0005;
-}
-:where(#screen-root[data-screen="dungeon"]) #start:hover { background: linear-gradient(110deg, #804032, #4d2821); border-color: #e2bc86; }
-:where(#screen-root[data-screen="dungeon"]) #setup-error { grid-column: 1 / -1; margin: 12px 0 0; color: #edb8a6; text-align: center; }
 @media (max-width: 700px) {
-  :where(#screen-root[data-screen="dungeon"]) #start-panel { --side: 16px; }
-  :where(#screen-root[data-screen="dungeon"]) .setup-heading { grid-template-columns: auto 1fr; gap: 12px; padding-block: 14px 12px; }
-  :where(#screen-root[data-screen="dungeon"]) #start-panel h1 { grid-area: 2 / 1 / auto / -1; text-align: center; }
-  :where(#screen-root[data-screen="dungeon"]) #start { width: min(230px, 100%); }
-  :where(#screen-root[data-screen="dungeon"]) .hero-lineup { height: clamp(260px, 40vh, 380px); }
   :where(#screen-root[data-screen="dungeon"]) #hero-choices label::before { inset-inline: 4%; }
   :where(#screen-root[data-screen="dungeon"]) #hero-choices img { inset-inline: 4%; width: 92%; }
   :where(#screen-root[data-screen="dungeon"]) #hero-choices span { width: 92%; }
-  :where(#screen-root[data-screen="dungeon"]) .setup-controls { margin-top: 26px; }
-  :where(#screen-root[data-screen="dungeon"]) .setup-choice span { padding: 10px 8px; font-size: 14px; }
 }
-
-:where(#screen-root[data-screen="dungeon"]) .help .keys { display: grid; grid-template-columns: 1fr 1.5fr; gap: 10px 16px; font-size: 12px; line-height: 1.5; }
-:where(#screen-root[data-screen="dungeon"]) .help .keys dd { margin: 0; color: #aab1ba; }

@@ -58,17 +58,21 @@
 :where(.game-hud) .hud-middle > div { border-radius: 3px; background: linear-gradient(125deg, #1e2227f5, #101317f5 55%, #181a1cf5); box-shadow: inset 0 1px #e4be7320, 0 12px 40px #0006; }
 /* What the screen says stands under the bar, and gives its place to a strip. */
 :where(.game-hud) .hud-line { margin: 0; max-width: min(420px, calc(100vw - 150px)); padding: 4px 10px; border-radius: 3px; background: #0a0e16b0; text-align: center; }
-:where(.game-hud) .hud-middle:has(.hud-strip:not(.gone, [hidden])) .hud-line { visibility: hidden; }
+:where(.game-hud) .hud-middle:has(.hud-strip:not([hidden])) .hud-line { visibility: hidden; }
 :where(.game-hud) .hud-reel { display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: 280px; text-align: center; color: var(--ink); }
 :where(.game-hud) .hud-reel label, :where(.game-hud) .hud-reel button { pointer-events: auto; }
 :where(.game-hud) .hud-reel button { width: auto; margin-top: 0; padding: 6px 12px; }
-/* The bar, one line at every size of window: the pause, the clock, the settings' button and the step rate, whose panels float over the page (`floatingPanel`). */
-:where(.game-hud) .hud-tools { pointer-events: auto; display: flex; align-items: center; justify-content: center; }
+/* The bar: what it says and what it sets, on one line where there is room. Its panels float over the page (`floatingPanel`). */
+:where(.game-hud) .hud-tools { pointer-events: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; }
+:where(.game-hud) .hud-tools > div { display: flex; align-items: center; }
 :where(.game-hud) .hud-button { display: grid; place-items: center; width: 44px; height: 40px; margin: 0; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; pointer-events: auto; }
 :where(.game-hud) .hud-button svg { width: 22px; height: 22px; fill: currentColor; }
 :where(.game-hud) .hud-button:hover { background: none; }
 :where(.game-hud) .hud-button:hover, :where(.game-hud) .hud-button[aria-expanded="true"] { color: var(--hot); }
 :where(.game-hud) .hud-time { min-width: 6ch; padding: 0 6px; text-align: center; font-size: 14px; font-variant-numeric: tabular-nums; }
+/* The foes left stand by the clock, each of the two a reading of the game. */
+:where(.game-hud) .hud-foes { display: flex; align-items: center; gap: 4px; min-width: 42px; padding-right: 6px; font-size: 14px; font-variant-numeric: tabular-nums; }
+:where(.game-hud) .hud-foes svg { display: block; width: 20px; height: 20px; fill: currentColor; fill-rule: evenodd; }
 /* Of the frame meter the bar shows the step rate alone, its number over its unit; its panel has the rest. */
 :where(.game-hud) .hud-tools .frame-meter > button { display: grid; place-items: center; width: 48px; height: 40px; padding: 0; }
 :where(.game-hud) .hud-tools .frame-meter > button::before, :where(.game-hud) .hud-tools .frame-rate { display: none; }
@@ -162,6 +166,7 @@
   .game-hud { padding: 8px; gap: 6px; }
   .game-hud .hud-col { gap: 4px; }
   .game-hud .hud-middle { text-align: center; }
+  .game-hud .hud-tools { max-width: calc(100vw - 150px); }
   /* A side's parts each take a row, but its lists, which stand side by side. */
   .game-hud .hud-col[data-side] { flex-flow: row wrap; align-items: flex-start; align-content: flex-start; }
   .game-hud .hud-col[data-side="right"] { justify-content: flex-end; text-align: right; }
@@ -189,9 +194,9 @@
   .game-hud:has(:is(.hud-choices, .hud-mind)[open]) :is(.hud-choices, .hud-mind):not([open]) { visibility: hidden; }
 }
 
-/* ---------- the strips: the pause menu, and the end ---------- */
+/* ---------- the strip: the menu of a paused or ended game ---------- */
 
-/* Each floats under the bar, at every size of window, and moves nothing of the readout. Its buttons
+/* It floats under the bar, at every size of window, and moves nothing of the readout. Its buttons
    wrap where they have no room on one line. */
 .hud-strip {
   position: absolute;
@@ -213,7 +218,6 @@
   box-shadow: inset 0 1px #e4be7320, 0 12px 40px #0006;
   pointer-events: auto;
 }
-.hud-strip.gone, .hud-strip:not(.gone, [hidden]) ~ .hud-strip { display: none; }
 .hud-strip .action { display: inline-grid; place-items: center; width: auto; min-height: 36px; margin: 0; padding: 6px 10px; font-size: 12px; }
 /* The end: what came of it, and how. */
 .hud-result { display: flex; flex-direction: column; padding: 0 6px; text-align: center; font-size: 12px; }

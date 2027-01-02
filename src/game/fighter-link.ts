@@ -17,8 +17,8 @@ import { characterLoadout } from "./model-loadouts.ts";
 import { readSkills, writeSkills } from "./skill-link.ts";
 
 /**
- * **A fighter in an address**: every one of its keys begins with its scope, a seat of the Arena (`left`, `right`) or a slot of the
- * Crypt (`hero`, `ally-0`, `enemy.skeleton`), so a fighter set up in one is the same fighter in the other under its scope.
+ * **A fighter in an address**: every one of its keys begins with its scope, a seat of the Arena (`left`, `right`) or the
+ * Crypt's `hero`, so a fighter set up in one is the same fighter in the other under its scope.
  *
  * - `<scope>.character` is its character, by name, or a body for its own (`readCharacter`);
  * - `<scope>.<attribute>` each attribute it has over its character's (`readAttributes`);

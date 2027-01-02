@@ -3,7 +3,7 @@ import { directMovement, placeMovement, type GroundPoint, type MovementRequest }
 import type { Orders } from "../orders.ts";
 import { travelSpeed, type Going } from "../../skills/locomotion/shared/travel.ts";
 import type { Command, DrawnRoute, StrikeChoice, TeamOrder } from "./commands.ts";
-import { ARRIVAL, TRAIL_METRES, arrived, direction, distance, foeUpon, follow } from "./goals.ts";
+import { ARRIVAL, FACED, TRAIL_METRES, UPON, arrived, direction, distance, foeUpon, follow } from "./goals.ts";
 import { reportOf, throughDoors, type Opening } from "./doors.ts";
 import type { MemberSense, TeamLevel, TeamSenses } from "./senses.ts";
 
@@ -42,8 +42,14 @@ const choiceOf = (of: StrikeChoice): StrikeChoice => ({ ...(of.skill === undefin
 /** How far ahead of a member the keys are taken to send it, m: past a door from as far as it opens. */
 const STEERED = 3;
 
-/** How near the way it was told to face a member counts as turned to it, radians. */
-const TURNED = Math.PI / 8;
+/**
+ * The fastest the keys have a member go, m/s. A way with no end has nothing to slow for: unbounded, it gains speed until it falls.
+ * At this it seldom falls as the keys change, and a faster one comes no farther for its turns.
+ */
+const STEERED_PACE = 2;
+
+/** How long a member let go by the keys takes to come to a stand, s. */
+const COAST = 1.5;
 
 /** What is remembered of a member. */
 interface Memory {
@@ -57,8 +63,10 @@ interface Memory {
   routeStart: number;
   /** The door it is on its way to open. */
   opening: Opening | null;
-  /** Where its person left it, the post it keeps when nothing calls it away; null for none. The leader's stays null. */
+  /** Where its person left it, the post it keeps when nothing calls it away; null for none. */
   post: GroundPoint | null;
+  /** When the keys last had it go, s; null for never. */
+  walked: number | null;
   /** Its order was replaced, and it plans afresh at the next step. */
   replan: boolean;
   /** The way its person turned it to face, where it fights nobody; null leaves its facing to its Mind. */
@@ -106,15 +114,18 @@ export interface PlayerOrders {
   report(member: string): { readonly task: string; readonly forced: boolean } | null;
   /** Whether the person's commands go to `member`. */
   selected(member: string): boolean;
+  /** The member the person's live input steers, by id: the one selected, or the leader where several are. */
+  steered(team: TeamSenses): string;
 }
 
 /**
  * A person's orders to a team on `level`. A member set on a foe goes after it while it is seen, then
- * to where it last was, and strikes it as the order names (`StrikeChoice`); one holding fights only
- * the nearest foe upon it (`foeUpon`); one sent somewhere fights nobody on the way. Members sent to
+ * to where it last was, and strikes it as the order names (`StrikeChoice`); one holding, or walked by
+ * the keys, fights only the nearest foe upon it (`foeUpon`); one sent somewhere fights nobody on the way. Members sent to
  * one point, or along one drawn route, take slots about its end, no faster than the slowest of them
  * goes (`travelSpeed`), so that they arrive together; a member whose way is shut by a door goes to
- * open it first. The keys steer one member (`TeamSenses.lead`), and drop any order of its but a foe's.
+ * open it first. The live input steers one member (`TeamSenses.lead`): its keys drop any order of its but
+ * a foe's, and pointing it, where nobody else leads it, drops that too.
  */
 export function playerOrders(level: TeamLevel): PlayerOrders {
   // Whom the person's commands go to (`selected`), by id: null, everybody, until the person selects.
@@ -126,6 +137,7 @@ export function playerOrders(level: TeamLevel): PlayerOrders {
     routeStart: 0,
     opening: null,
     post: null,
+    walked: null,
     replan: false,
     facing: null,
     end: null,
@@ -135,7 +147,7 @@ export function playerOrders(level: TeamLevel): PlayerOrders {
   /** The members the person's commands go to, in the team's order. */
   const chosen = (view: TeamSenses): MemberSense[] =>
     view.members.filter(member => state.selected === null || state.selected.includes(member.id));
-  /** The member the keys steer: the one selected, or the leader where several are. */
+  /** The member the live input steers (`PlayerOrders.steered`). */
   const steered = (view: TeamSenses): MemberSense => {
     const selected = chosen(view);
     return selected.length === 1 ? selected[0]! : view.members[0]!;
@@ -220,10 +232,14 @@ export function playerOrders(level: TeamLevel): PlayerOrders {
       && memory(other.id).order.kind !== "move" && distance(other.at, member.at) <= CROWDED.metres);
   };
 
-  /** Whether the keys steer `member` now. */
-  const steering = (view: TeamSenses, member: MemberSense): boolean => !!view.lead?.keys && member.id === steered(view).id;
+  /** Whether the person alone points `member` now: it then walks only as the keys say. */
+  const pointing = (view: TeamSenses, member: MemberSense): boolean =>
+    !!view.lead?.aim && !view.lead.auto && member.id === steered(view).id;
+  /** Whether the live input walks `member` now, or stands it still. */
+  const steering = (view: TeamSenses, member: MemberSense): boolean =>
+    !!view.lead?.keys && member.id === steered(view).id || pointing(view, member);
 
-  /** Which foe `member` fights: the one it is set on, or, holding, one upon it (`foeUpon`). */
+  /** Which foe `member` fights: the one it is set on, or, holding or walked by the keys, one upon it (`foeUpon`). */
   const choose = (view: TeamSenses, member: MemberSense): void => {
     const mind = memory(member.id);
     const order = mind.order;
@@ -243,22 +259,28 @@ export function playerOrders(level: TeamLevel): PlayerOrders {
       mind.lastSeen = null;
       return;
     }
-    mind.target = order.kind === "hold" && !steering(view, member)
-      ? foeUpon(level, at, mind.target, view.others.filter(foe => foe.fighting)) : null;
+    mind.target = (order.kind === "hold" || steering(view, member)) && !pointing(view, member)
+      ? foeUpon(level, at, null, mind.target, view.others.filter(foe => foe.fighting)) : null;
   };
+
+  /** Whether the keys have the member go, or let it go so lately that it may not stand yet. */
+  const coasting = (view: TeamSenses, { walked }: Memory): boolean => walked !== null && view.time - walked <= COAST;
 
   /** Where the person sends or steers this member; null where it stands, or fights as its Mind steps. */
   const movement = (view: TeamSenses, member: MemberSense, mind: Memory): MovementRequest | null => {
     const order = mind.order;
     const leader = view.members[0]!;
-    const leads = member.id === leader.id;
     if (steering(view, member)) {
-      const { x, z } = view.lead!.keys!;
-      // Steered, it drops where it was going; a companion keeps to where the keys leave it.
-      if (order.kind !== "idle" && order.kind !== "lock") mind.order = IDLE;
-      if (!leads) mind.post = { x: member.at.x, z: member.at.z };
-      return x || z ? directMovement(x, z) : null;
+      const { x, z } = view.lead!.keys ?? { x: 0, z: 0 };
+      // Steered, it drops where it was going, and keeps to where the keys leave it.
+      if (order.kind !== "idle" && (order.kind !== "lock" || pointing(view, member))) mind.order = IDLE;
+      if (x || z) mind.walked = view.time;
+      if (coasting(view, mind) || !mind.post || !pointing(view, member)) mind.post = { x: member.at.x, z: member.at.z };
+      // Told to stop, its Mind takes no step, and so does not turn: one pointed where it stands is sent to where it stands.
+      return x || z ? directMovement(x, z) : pointing(view, member) ? placeMovement(mind.post, ARRIVAL.post) : null;
     }
+    // Let go, it is left where it comes to a stand, and not where it was as the keys came up: it would walk back there.
+    if (order.kind === "idle" && coasting(view, mind)) mind.post = { x: member.at.x, z: member.at.z };
     if (order.kind === "force") {
       const points = order.route.points;
       const last = points.at(-1);
@@ -266,7 +288,7 @@ export function playerOrders(level: TeamLevel): PlayerOrders {
       const end = mind.end ?? last;
       if (!order.route.drawing && arrived(member, end, ARRIVAL.point)) {
         mind.order = IDLE;
-        if (!leads) mind.post = { ...end };
+        mind.post = { ...end };
         return null;
       }
       const past = end.x === last.x && end.z === last.z ? [] : [{ ...end }];
@@ -288,23 +310,23 @@ export function playerOrders(level: TeamLevel): PlayerOrders {
     if (order.kind === "move") {
       if (arrived(member, order.destination, ARRIVAL.point)) {
         mind.order = IDLE;
-        if (!leads) mind.post = { ...order.destination };
+        mind.post = { ...order.destination };
         return null;
       }
       if (crowded(view, member, mind, order)) {
         mind.order = IDLE;
-        if (!leads) mind.post = { x: member.at.x, z: member.at.z };
+        mind.post = { x: member.at.x, z: member.at.z };
         return null;
       }
       return placeMovement(order.destination, ARRIVAL.point);
     }
-    return null;
+    return mind.facing ? placeMovement(mind.post ??= { x: member.at.x, z: member.at.z }, ARRIVAL.post) : null;
   };
 
   /** Where the person sends `member` (`Told.to`). */
   const sentTo = (view: TeamSenses, member: MemberSense, { order, end }: Memory): GroundPoint | null => {
     if (steering(view, member)) {
-      const { x, z } = view.lead!.keys!;
+      const { x, z } = view.lead!.keys ?? { x: 0, z: 0 };
       const length = distance({ x: 0, z: 0 }, { x, z });
       return length > 0 ? { x: member.at.x + STEERED * x / length, z: member.at.z + STEERED * z / length } : null;
     }
@@ -381,11 +403,7 @@ export function playerOrders(level: TeamLevel): PlayerOrders {
           for (const member of members) ordered(member, { kind: "hold", at: { x: member.at.x, z: member.at.z } });
           return;
         case "stop":
-          // The leader keeps no post: it stands where it is untold.
-          for (const member of members) {
-            const post = member.id === leader ? null : { x: member.at.x, z: member.at.z };
-            ordered(member, IDLE, post).facing = null;
-          }
+          for (const member of members) ordered(member, IDLE, { x: member.at.x, z: member.at.z }).facing = null;
           return;
         case "regroup":
           // The leader is nobody's to call back.
@@ -448,13 +466,14 @@ export function playerOrders(level: TeamLevel): PlayerOrders {
         const status = move && reportOf(member, move)?.status;
         const stuck = status === "stalled" || status === "unreachable";
         const faced = order.kind === "idle" && facing !== null && (member.heading === null
-          || facing.x * sin(member.heading) + facing.z * cos(member.heading) >= cos(TURNED));
-        const pace = ceiling(view, order);
+          || facing.x * sin(member.heading) + facing.z * cos(member.heading) >= cos(2 * FACED));
+        const pace = steers ? STEERED_PACE : ceiling(view, order);
         told.set(member.id, {
           orders: {
-            // A plain attack assigns only the foe: its Mind steps and faces as it fights.
+            // A plain attack assigns only the foe: its Mind steps and faces as it fights. Walked by the keys, it faces the foe upon it.
             ...(move || !target ? { move } : {}),
-            face: target ? null : facing,
+            ...(facing && !target ? { facing: FACED } : {}),
+            face: !target ? facing : steers && distance(member.at, target.at) <= UPON ? direction(member.at, target.at) : null,
             ...(pace === undefined ? {} : { pace }),
             ...(steers && view.lead!.walk && move ? { walk: true as const } : {}),
             ...(target ? { foes: [target.id], ...(order.kind === "lock" ? choiceOf(order) : {}) } : {}),
@@ -481,5 +500,6 @@ export function playerOrders(level: TeamLevel): PlayerOrders {
       return { task: task(mind.order), forced: mind.order.kind === "force" };
     },
     selected: (member: string) => state.selected === null || state.selected.includes(member),
+    steered: (view: TeamSenses) => steered(view).id,
   };
 }

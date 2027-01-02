@@ -5,16 +5,19 @@ import { graphics, QUALITIES, type Quality } from "../render/graphics.ts";
 import { choice, entries, when, type Control, type Named } from "./controls.ts";
 
 const VIEWS: Named<ViewMode> = {
-  world: { name: "World" },
-  tactical: { name: "Tactical" },
+  world: { name: "World", title: "The fighters in their clothes and armour" },
+  tactical: { name: "Tactical", title: "The bodies as they are simulated" },
 };
 const CAMERAS: Named<CameraMode> = {
-  free: { name: "Free" },
-  isometric: { name: "Isometric" },
-  chase: { name: "Chase" },
-  side: { name: "Side" },
+  free: { name: "Free", title: "Turned by a drag" },
+  isometric: { name: "Isometric", title: "From above, at a fixed angle" },
+  chase: { name: "Chase", title: "From behind the fighter" },
+  side: { name: "Side", title: "Level with the fighters, from the side" },
 };
-const DRAWN: Named<Projection> = { orthographic: { name: "Orthographic" }, perspective: { name: "Perspective" } };
+const DRAWN: Named<Projection> = {
+  orthographic: { name: "Orthographic", title: "Far things as large as near ones" },
+  perspective: { name: "Perspective", title: "Far things smaller" },
+};
 const DRAWN_AT: Named<Quality> = {
   full: { name: "Full", title: "Every pixel of the screen, however slowly" },
   high: { name: "High", title: "At most 1920 × 1080, and less where frames come slowly" },

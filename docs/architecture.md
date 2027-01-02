@@ -318,19 +318,23 @@ once the Commander has an objective for that member.
   progress, the foes they see (`TeamView`) and the level (`TeamLevel`), and names each member's
   `Objective`: fight some foes, go to a place, hold one or follow a teammate. It is one interface with
   equal kinds, registered in `COMMANDERS`: Level-clearer, Mob, Watch, Independent and Led by you, whose
-  companions keep with the leader. A Watch's members notice only what is ahead of them or close by, and tell
-  their group (`MemberPost.group`). A destination must never track a foe to position a fighter
+  leader keeps near where its person left it and whose companions keep with the leader. A Watch's members
+  notice only what is ahead of them or close by, and tell their group (`MemberPost.group`). A destination must never track a foe to position a fighter
   for a blow.
 - [PlayerOrders](../src/minds/command/player-orders.ts) keeps what a person told each member:
   sent somewhere, set on a foe, held, turned or steered by the keys. It is no Commander and leads
   nobody. The person can name a skill, limb or aim. A hold lasts until cancelled or replaced.
+- A person's live input is a [PlayerLead](../src/minds/command/senses.ts): the keys, the point aimed at, and
+  whether the side goes on by itself where they tell it nothing (`auto`). A team a person may lead is given two
+  Commanders (`TeamLeaders`), and `auto` picks between them each step. The aim is laid over whatever orders the
+  member has, so each [control mode](../src/app/browser/ui/control-mode.ts) is only who walks and who aims.
 
 Only the team turns an objective into [orders](../src/minds/orders.ts). One to fight becomes
 exactly `{ foes: [ids], face: null }`: fight these and no other. Omitting `move` leaves footwork to the Mind, and a null move
 would ask it to stop. The Mind chooses which of them to fight, its skills, range, facing and timing, and its navigator
 finds a route. Each side of a Crypt run is a team. So is an Arena side a person leads
-([ledSide](../src/game/arena/led-side.ts)), which has no Commander and whose orders go on the
-bout's tape.
+([ledSide](../src/game/arena/led-side.ts)), whose Commander is Independent in Auto and Led by you
+otherwise, and whose orders go on the bout's tape.
 
 A drill's opponent and its subject are led by no Commander. Each is given its orders by a
 **script** ([OrderScript](../src/game/arena/order-script.ts)): Drill, Stand, Sway and Beats, in
@@ -379,6 +383,8 @@ the bit in Node and in the page (`buildBout`, `src/evaluation/bout.ts`).
   have): a body is out by the first end rule that puts it out (`END_RULES`, the game's
   `GAME_ENDS`), and a side is beaten when every body of it is out. Both on one step is a draw; at
   the cap the side with more life wins.
+- **Aftermath** (`aftermathLeft`, `src/game/aftermath.ts`): a page plays a bout, a team bout or a Crypt run on for a few
+  seconds once it is decided, under the menu that says how it ended (`GameHud.showEnd`), and then holds it.
 - **Tape** (`Duel.tape`): every order with its step; recipe and tape are the whole bout
   (`Duel.play`). **Order sheets** (`SheetLog`) replay a bout with no mind (`replayedBody`).
 - **Save** (`Duel.save`, `Duel.load`) loads into a bout of the same recipe less its minds and the
@@ -468,9 +474,12 @@ screen's HTML from beside its UI code, selected by `?play=` (`src/game/route.ts`
 Lab has its own `index.html`.
 
 The Arena, the crowd fight and the Crypt play under one HUD, `src/app/browser/ui/game-hud.ts`: the bar
-(pause, clock, settings, step rate), the strip under it for the pause and the end, and a column at
+(pause, clock, settings, step rate), the menu under it for the pause and the end (`GameMenu`), and a column at
 each side, where a body shows as its damage figure until a click opens its details (`HudColumn`). A
 change to it is a change to every one of them; a screen fills it and adds only what is its own.
+
+What comes before a game is shared likewise (`src/app/browser/ui/`): the setup's layout (`setup.css`), the buttons in a
+screen's top corners (`corners.css`: the way back at the left, the help and the sound at the right) and the help (`help.ts`).
 
 | Screen | Where | What it is |
 |---|---|---|
@@ -487,8 +496,8 @@ change to it is a change to every one of them; a screen fills it and adds only w
   keeps a shape of its own, by which every fight played is found: `duelFighters` reads its two, `duelOf` writes it. To field
   one: name a character (`plainFighter`) and change what the fight changes. Nothing is added for it anywhere.
 - **An address says a fighter one way** (`src/game/fighter-link.ts`), under the name of its place there: `left.` and `right.` in
-  the Arena, `hero.`, `ally-0.` and `enemy.skeleton.` in the Crypt. So one set up in the Arena is the same fighter in the
-  Crypt once its `left.` is written `hero.`. The Crypt's setup gives all the enemies on one body one fighter.
+  the Arena, `hero.` in the Crypt. So one set up in the Arena is the same fighter in the Crypt once its `left.` is written
+  `hero.`. The Crypt's setup makes the hero alone: who waits in a level is the level's (`defaultFighters`).
 - **A fighter is drawn one way** (`DrawnFighter`, `src/app/browser/render/drawn-fighter.ts`): its skin, its plain shapes, what it
   holds, its shade and its life bar.
 - **Links are recipes.** An Arena address is its bout's recipe (`recipeOf`); a reel (`#reel=`)
@@ -509,3 +518,5 @@ change to it is a change to every one of them; a screen fills it and adds only w
   (`src/game/audio/`), and `GameAudio` plays each layer of it, never the same one twice running.
 - **Music** (`src/app/browser/audio/music.ts`) is one player the shell holds across screens. A screen sets its mood,
   calm or a fight; the Dungeon's is a fight while the party sees a standing enemy ([the pieces](art/music.md)).
+- **The volumes** (`src/app/browser/audio/volumes.ts`) are one saved set for every screen. Each screen that can be heard shows
+  the same `soundMenu` (`ui/sound-menu.ts`): in its bar, or where its markup keeps a place (`data-sound`).

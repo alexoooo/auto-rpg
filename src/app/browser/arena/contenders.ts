@@ -96,9 +96,5 @@ export function arenaContenders(context: ScreenContext, matchup: Matchup = readM
     }
     context.remember(fighterSearch(query));
   }, { once: true });
-  for (const [id, open] of [["help-open", true], ["pause-help", true], ["help-close", false]] as const) {
-    need(id, context.root).addEventListener("click", () => need("help", context.root).classList.toggle("gone", !open),
-      { signal: context.signal });
-  }
   return contenders;
 }

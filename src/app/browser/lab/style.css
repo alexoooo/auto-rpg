@@ -16,7 +16,6 @@
 :where(#screen-root[data-screen="lab"]) #lab-scenarios a:hover, :where(#screen-root[data-screen="lab"]) #lab-scenarios a:focus-visible { border-color: var(--accent); outline: none; }
 :where(#screen-root[data-screen="lab"]) #lab-scenarios a:hover strong, :where(#screen-root[data-screen="lab"]) #lab-scenarios a:focus-visible strong { color: var(--accent); }
 :where(#screen-root[data-screen="lab"]) #lab-scenarios strong { font-size: 16px; }
-:where(#screen-root[data-screen="lab"]) #lab-select > a, :where(#screen-root[data-screen="lab"]) #to-scenarios { color: var(--dim); font-size: 12px; }
 
 /* A scenario running: the setup and the character down the left, the readout and the thinking down
    the right, over the transport. Each section is as tall as what it holds and scrolls on its own
@@ -36,7 +35,8 @@
 /* A section's name stays at its top while what it holds scrolls under it. */
 :where(#screen-root[data-screen="lab"]) .section > summary { position: sticky; top: 0; z-index: 1; padding-top: 8px; padding-bottom: 2px; background: var(--panel); }
 :where(#screen-root[data-screen="lab"]) details[open] > summary { margin-bottom: 8px; }
-:where(#screen-root[data-screen="lab"]) #to-scenarios { float: right; font-weight: normal; letter-spacing: 0; }
+#screen-root #to-scenarios { float: right; height: auto; padding: 0; background: none; color: var(--dim); font-size: 12px; font-weight: normal; }
+#screen-root #to-scenarios:hover { color: var(--accent); }
 :where(#screen-root[data-screen="lab"]) #hud button, :where(#screen-root[data-screen="lab"]) #hud select { background: transparent; color: var(--ink); border: 1px solid var(--line); border-radius: 6px;
   padding: 4px 8px; cursor: pointer; font: inherit; }
 :where(#screen-root[data-screen="lab"]) #hud select { width: 100%; min-width: 0; background: var(--bg); }

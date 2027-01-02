@@ -6,7 +6,7 @@
 }
 .contender-choices > :is(.contender-picks, .mind-warning, .settings) { grid-column: 1 / -1; }
 .contender-picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); align-items: start; gap: 8px 14px; }
-.contender-equipment { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 96px), 1fr)); gap: 8px; }
+.contender-equipment { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 /* The front foot, under both hands. */
 .contender-equipment > .field:last-child { grid-column: 1 / -1; }
 .contender-choices > details { margin: 0; min-width: 0; }

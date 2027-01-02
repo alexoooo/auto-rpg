@@ -4,7 +4,7 @@ import { SIDES, type Side } from "../../../core/bodies/bilateral.ts";
 /** How many of `item` there are in `items`. */
 const count = (items: readonly Item[], item: Item): number => items.filter((one) => one === item).length;
 
-/** The end panel's way on: a picker for each hand and the button that starts the next level. */
+/** The way on from a level won: a picker for each hand and the button that starts the next level. */
 export interface NextLevel {
   /** Offers each hand what there is among `items`, beginning with `held`. */
   offer(items: readonly Item[], held: Loadout): void;

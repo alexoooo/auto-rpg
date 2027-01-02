@@ -82,6 +82,7 @@ import { MINDS, GAME } from "../src/app/catalog.ts";
 import { optionsOf } from "../src/minds/option/assembly/config.ts";
 import { tableCells, buildBout, buildTeamBout } from "../src/app/node/evaluation.ts";
 import { saveState } from "../src/core/state.ts";
+import { NO_LEAD } from "../src/minds/command/senses.ts";
 import { STAND_ORDERS } from "../src/minds/orders.ts";
 import { drillTrials, meanValue, playTrial, subjectOf } from "../research/drill-trials.mjs";
 import { readFought } from "../src/evaluation/strike/fought.ts";
@@ -491,8 +492,8 @@ const TOLD = [
   [5, (run) => run.command({ kind: "stop" })],
   [6, (run) => { run.select([run.party[1].id]); run.command({ kind: "go", route: { drawing: false, points: [fromStart(run, 1, 0), fromStart(run, 0, 1)] } }); }],
   [9, (run) => run.command({ kind: "follow", member: run.hero.id })],
-  [10, (run) => { run.select([run.hero.id]); run.lead = { keys: { x: 0, z: 1 }, walk: true }; }],
-  [11, (run) => { run.lead = { keys: null, walk: false }; }],
+  [10, (run) => { run.select([run.hero.id]); run.lead = { ...NO_LEAD, keys: { x: 0, z: 1 }, walk: true }; }],
+  [11, (run) => { run.lead = NO_LEAD; }],
   [12, (run) => { run.select(null); run.command({ kind: "attack", foe: run.enemies[0].id }); }],
   [17, (run) => run.command({ kind: "regroup" })],
 ];

@@ -3,6 +3,7 @@ import { isSeedText, randomSeed, type DungeonSetup } from "./setup.ts";
 import { SCENARIOS, type DungeonScenario, type LevelChoices } from "./scenarios.ts";
 import { unhookConsole } from "../console-hook.ts";
 import { playerControls, type PlayerControls } from "../ui/player-controls.ts";
+import { control, ControlMenu } from "../ui/control-mode.ts";
 import { isRefused, type Refused } from "../../../core/refusal.ts";
 import type { SkeletonArt } from "../../../core/bodies/human/skeleton-art.ts";
 import { ContactShade } from "../render/contact-shade.ts";
@@ -23,14 +24,13 @@ import type { Engine } from "@babylonjs/core/Engines/engine.js";
 import { Scene } from "@babylonjs/core/scene.js";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
-import { Vector3, Matrix } from "@babylonjs/core/Maths/math.vector.js";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { movementRoutes, type MovementRoutes } from "../render/movement-routes.ts";
-import { Plane } from "@babylonjs/core/Maths/math.plane.js";
 import "@babylonjs/core/Culling/ray.js";
 import { characterNamed } from "../../../core/bodies/models.ts";
 import { CONTEXT } from "../context.ts";
-import { rosterOn, type CryptRoster } from "./run-players.ts";
+import type { Hero } from "./hero-setup.ts";
 import { GameHud, HudColumn, settingsRow } from "../ui/game-hud.ts";
 import { mindInspector } from "../ui/mind-inspector.ts";
 import { loadSkeletonArt } from "../render/skeleton-skin.ts";
@@ -39,9 +39,7 @@ import { dresserFor, type Dresser } from "../render/dress.ts";
 import { GameAudio } from "../audio/game-audio.ts";
 import { Outlines } from "../render/outlines.ts";
 import { FoeRings } from "./foe-rings.ts";
-import {
-  prepareDungeonCharacters,
-} from "../../../game/dungeon/run.ts";
+import { defaultFighters, HERO_ID, prepareDungeonCharacters } from "../../../game/dungeon/run.ts";
 import { RunView, TEAM_COLOURS, type ViewActor } from "./run-view.ts";
 import { openWorld, readPlayback } from "../worker/client.ts";
 import type { CryptCard } from "../../worker/crypt-stage.ts";
@@ -49,7 +47,7 @@ import { cellKey } from "../../../game/dungeon/map.ts";
 import { CAMERA_AZIMUTH, CAMERA_PITCH, cameraToward } from "../../../game/dungeon/bearing.ts";
 import { orbitCamera, cameraSubject, type CameraSubject, type OrbitCamera } from "../render/orbit-camera.ts";
 import { VIEW_CAMERA } from "../render/camera-math.ts";
-import { pickingCoordinates } from "../render/picking.ts";
+import { floorUnder, pickingCoordinates } from "../render/picking.ts";
 import { DRESSING, dressingPlacements, torchPlacements, type TorchPlacement } from "../../../game/dungeon/dressing.ts";
 import { lightDungeon, CRYPT_LIGHT, GENERATED_LIGHT, type DungeonLighting } from "./lighting.ts";
 import { lookProbe, type LookProbe } from "./look-probe.ts";
@@ -62,11 +60,10 @@ import { cryptLook, dressReference, REFERENCE_LOOK, type ReferenceDressing } fro
 import { need as find } from "../dom.ts";
 import { carriedName, type Item } from "../../../core/bodies/items/carried.ts";
 import { haulOf } from "../../../game/dungeon/haul.ts";
+import { GameMenu } from "../ui/game-menu.ts";
 import { nextLevel, type NextLevel } from "./next-level.ts";
 import type { ScreenContext } from "../ui/screen.ts";
 import type { Command } from "../../../minds/command/commands.ts";
-import type { CommanderConfig } from "../../../minds/command/commander.ts";
-import { kindOf } from "../../../parts/kinds.ts";
 import { COMMANDERS } from "../../registration/commanders.ts";
 
 /** How long the fight's music lasts after the last standing enemy leaves the party's sight, ms. */
@@ -88,6 +85,9 @@ function verdictText(run: RunView): string {
   }
 }
 
+/** The time the run has taken, which stops as it ends. */
+const clockText = (run: RunView): string => `${(run.ended ?? run.clock).toFixed(1)} s`;
+
 /** Mount a dungeon whose DOM and resources belong to this screen's lifetime. */
 export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => void {
   const location = context.address;
@@ -96,7 +96,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
   const start = need<HTMLButtonElement>("start");
   const speed = new PlaybackSpeed();
   const partyList = need<HTMLOListElement>("party-list");
-  const { seedInput, writeLevel, partyCommander, enemyCommander, writeCommanders } = setup;
+  const { seedInput, writeLevel } = setup;
   // Every camera but Side: it stands level and close beside the hero, where a room's wall is in its way.
   const cameras = CAMERA_MODES.filter(mode => mode !== "side");
   let view = readViewSettings(location.search, { view: "world", camera: "isometric", projection: "orthographic" }, cameras);
@@ -144,7 +144,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     party: Party | null;
 
     /** What the start panel chose for the run. */
-    roster: CryptRoster | null;
+    hero: Hero | null;
     selectedScenario: DungeonScenario;
     selectedChoices: LevelChoices;
     /** What the hero has: what he came with, and what he has won in every level since. */
@@ -153,8 +153,6 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     haul: readonly Item[] | null;
     /** The end panel's way on: null until `wireControls` has made it. */
     next: NextLevel | null;
-    /** Each side's Commander (`DungeonRunOptions.party`, `enemies`). */
-    commanders: { party: CommanderConfig; enemies: CommanderConfig };
 
     /** The run on show and what was built for it; each is null between runs. */
     seed: number;
@@ -190,8 +188,12 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     hoverPointer: { clientX: number; clientY: number } | null;
     /** The enemy a click would attack, outlined; null when there is none. */
     hovered: ViewActor | null;
+    /** The ways to lead, in the HUD's bar. */
+    readonly controlMenu: ControlMenu;
     /** The HUD, its two columns, a party member's and an enemy's, and the body each shows, if any. */
     readonly hud: GameHud;
+    /** The run's menu, paused or ended. */
+    readonly menu: GameMenu;
     readonly columns: Readonly<Record<ViewActor["side"], HudColumn>>;
     readonly shown: Record<ViewActor["side"], ViewActor | null>;
     /** The seed, in the settings. */
@@ -201,9 +203,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
   /** The page before its first run: the engines, the sound, the look's probe and the frame meter. */
   function createPage(skeletonArt: Promise<SkeletonArt>): DungeonPage {
     const engine = gameEngine(canvas);
-    const sound = document.createElement("div");
-    const audio = new GameAudio({ dungeon: true, mount: sound });
-    sound.append(context.music.control);
+    const audio = new GameAudio({ dungeon: true });
     const meter = frameMeter(engine, speed, context.signal);
     const chooseView = (patch: Partial<ViewSettings>) => {
       view = { ...view, ...patch };
@@ -226,12 +226,23 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       });
     const columns = { party: column("party", "left", "Party"), enemy: column("enemy", "right", "Enemy") };
     columns.party.element.append(partyList, need("party-orders"));
+    const controlMenu = new ControlMenu(context.signal);
+    controlMenu.element.hidden = false;
+    const menu = new GameMenu({
+      resume: () => setPaused(page, false),
+      replay: { title: "The same dungeon again", act: () => void launch(page, page.seed) },
+      random: { title: "The same choices, with a new random seed", act: () => void launch(page, randomSeed()) },
+      setup: { title: "Change the hero and the dungeon", act: () => leaveRun(page) },
+      onward: Object.assign(document.createElement("div"), { id: "next-level" }),
+      exits: [],
+    });
     const hud = new GameHud(need("dungeon-hud"), {
       left: [columns.party.element],
       right: [columns.enemy.element],
       meter: meter.element,
-      settings: [...viewFields.map(control => control.element), settingsRow("Audio", sound), settingsRow("Seed", seedLine)],
-      strips: [need("pause-panel")],
+      control: controlMenu.element,
+      settings: [...viewFields.map(control => control.element), settingsRow("Seed", seedLine)],
+      menu,
       signal: context.signal,
     });
     hud.shown = true;
@@ -246,13 +257,12 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       abort,
       signal: abort.signal,
       party: null,
-      roster: null,
+      hero: null,
       selectedScenario: "generated",
       selectedChoices: { layout: "cut", dead: 0, passable: true },
       stock: [],
       haul: null,
       next: null,
-      commanders: { party: { kind: "follow-leader" }, enemies: { kind: "mob" } },
       seed: 0,
       cryptPlan: null,
       scene: null,
@@ -274,7 +284,9 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       controls: null,
       hoverPointer: null,
       hovered: null,
+      controlMenu,
       hud,
+      menu,
       columns,
       shown: { party: null, enemy: null },
       seedLine,
@@ -282,36 +294,31 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     return page;
   }
 
-  /** Pauses or resumes the run. A run that has ended stays paused, and its panel says how it ended. */
+  /** Pauses or resumes the run; one that has ended is paused no more. */
   function setPaused(page: DungeonPage, value: boolean): void {
     const { run } = page;
     if (!run || !page.scene) return;
-    if (run.status !== "playing") value = true;
-    page.paused = value;
-    if (value) run.play(false);
-    // A run that has ended is still heard: the blow that ended it, and the crypt after.
-    page.audio.setActive(!value || run.status !== "playing");
-    page.controls?.reset();
-    run.lead = { keys: null, walk: false };
-    need("pause-panel").hidden = !value;
     const ended = run.status !== "playing";
-    need("run-end").hidden = !ended;
-    need("run-verdict").textContent = verdictText(run);
-    need("run-time").textContent = `${run.clock.toFixed(1)} s`;
-    if (ended && !page.haul) {
-      page.haul = haulOf(run.map, run.status, spawn => run.enemies[spawn]!.news.alive, at => run.explored.has(cellKey(run.map, at)));
-      page.stock.push(...page.haul);
-      page.next!.offer(page.stock, page.roster!.party[0]!.fighter.loadout);
-    }
+    page.paused = value && !ended;
+    if (page.paused) run.play(false);
+    page.audio.setActive(!page.paused);
+    page.controls?.reset();
+    run.lead = control.rest;
+    if (!ended) page.hud.showPaused(page.paused);
+    for (const order of ["hold-order", "cancel-order"]) need<HTMLButtonElement>(order).disabled = page.paused || ended;
+  }
+
+  /** Counts what the run won and shows how it ended, while the world plays its aftermath. */
+  function showEnd(page: DungeonPage, run: RunView): void {
+    const haul = haulOf(run.map, run.status, spawn => run.enemies[spawn]!.news.alive, at => run.explored.has(cellKey(run.map, at)));
+    page.haul = haul;
+    page.stock.push(...haul);
+    page.next!.offer(page.stock, page.hero!.fighter.loadout);
+    setPaused(page, false);
     // A level where nothing lies says nothing of what was won, and has no next.
     const yields = run.map.yields !== undefined;
-    need("run-haul").textContent = yields && page.haul ? `Won: ${page.haul.map(carriedName).join(", ") || "nothing"}` : "";
-    need("next-level").hidden = !(yields && run.status === "won");
-    need("resume").hidden = ended;
-    page.hud.pauseButton.hidden = ended;
-    page.hud.showPaused(value);
-    need<HTMLButtonElement>("hold-order").disabled = value;
-    need<HTMLButtonElement>("cancel-order").disabled = value;
+    const won = yields ? [`Won: ${haul.map(carriedName).join(", ") || "nothing"}`] : [];
+    page.hud.showEnd({ verdict: verdictText(run), lines: [clockText(run), ...won], colour: null, onward: yields && run.status === "won" });
   }
 
   /** The common camera follows the party's leader; fog, lighting and movement read its actual pose. */
@@ -327,13 +334,6 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     page.referenceLook?.setAzimuth(azimuth);
     run.sight.show(camera, hero, run.seenThrough);
     lighting.update(hero, run.sight, rig.extent, pitch, toward);
-  }
-
-  function toggleHelp(page: DungeonPage): void {
-    const panel = need("help");
-    panel.hidden = !panel.hidden;
-    need("help-button").setAttribute("aria-expanded", String(!panel.hidden));
-    if (!panel.hidden) setPaused(page, true);
   }
 
   /** Frees what the page drew for the bodies. */
@@ -386,7 +386,8 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     const level = make(seed, page.selectedChoices);
     if (isRefused(level)) return level;
     const { map: layout, plan: cryptPlan } = level;
-    const { fighters, garments } = rosterOn(layout, page.roster!);
+    const hero = page.hero!;
+    const fighters = { party: [hero.fighter], enemies: defaultFighters(CONTEXT, layout).enemies };
     const prepared = prepareDungeonCharacters(CONTEXT, layout, fighters);
     if (isRefused(prepared)) return prepared;
     audio.reset();
@@ -430,15 +431,14 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     await paint();
     stillShown();
     // The run's world steps in a worker (`cryptStage`), which hears it (`hearRun`) and says what it heard.
-    const lead = { keys: null, walk: false };
+    const lead = control.rest;
     const link = await openWorld<CryptCard>({
       kind: "crypt",
       start: {
         seed,
         layout,
         fighters,
-        party: page.commanders.party,
-        enemies: page.commanders.enemies,
+        party: COMMANDERS.clearer.defaults,
         lead,
       },
     }, page.signal, readPlayback(location.search, speed));
@@ -451,7 +451,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
         visuals: { ...dungeonStone(scene, stone.floor, stone.wall, browserTextures(art)), masonry: crypt ? false : stone.masonry },
         prepared,
         shade,
-        dresser: ({ character }) => dressers.get(character)!, garments,
+        dresser: ({ character }) => dressers.get(character)!, garments: new Map([[HERO_ID, hero.garment]]),
         lead,
         built,
       });
@@ -549,12 +549,24 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     need("dungeon-play").hidden = screen !== "playing";
   }
 
+  /** Ends the run on show and goes back to the start panel, with its choices as they were and the seed last played. */
+  function leaveRun(page: DungeonPage): void {
+    page.audio.setActive(false);
+    teardownRun(page);
+    page.paused = true;
+    page.menu.hide();
+    showScreen("setup");
+    context.music.play("calm");
+    start.focus();
+  }
+
   /** Builds a run of `nextSeed`, one build at a time. A build that fails leaves the start panel, with the reason. */
   async function launch(page: DungeonPage, nextSeed: number): Promise<void> {
     if (page.launching) return;
     page.launching = true;
     start.disabled = true;
-    start.textContent = "Loading…";
+    // The setup names the seed last played, so that going back to it and starting plays the same.
+    seedInput.value = String(nextSeed);
     need("setup-error").hidden = true;
     need("start-panel").inert = true;
     const previousScene = page.scene;
@@ -566,8 +578,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       page.run?.play(false);
       page.paused = true;
       showScreen("setup");
-      need("pause-panel").hidden = true;
-      need("help").hidden = true;
+      page.menu.hide();
       need("setup-error").hidden = false;
       need("setup-error").textContent = `Could not load level: ${message}`;
     };
@@ -590,7 +601,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     }
   }
 
-  /** The start panel, the pause panel and the help. */
+  /** The start panel, the pause button, the help and the way on. */
   function wireControls(page: DungeonPage): () => void {
     const { signal } = page;
     start.disabled = false;
@@ -603,26 +614,20 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
         return;
       }
       seedInput.setCustomValidity("");
-      const { players } = setup;
-      const roster = players.read();
-      if (isRefused(roster)) {
+      const hero = setup.hero.read();
+      if (isRefused(hero)) {
         need("setup-error").hidden = false;
-        need("setup-error").textContent = roster.refused;
+        need("setup-error").textContent = hero.refused;
         return;
       }
-      page.roster = roster;
-      const { left, right } = roster.party[0]!.fighter.loadout;
+      page.hero = hero;
+      const { left, right } = hero.fighter.loadout;
       page.stock = [left, right].filter(carried => carried !== "empty");
       page.selectedScenario = setup.scenario;
       page.selectedChoices = setup.choices;
-      page.commanders = {
-        party: kindOf(COMMANDERS, partyCommander.value)!.defaults,
-        enemies: kindOf(COMMANDERS, enemyCommander.value)!.defaults,
-      };
-      // The address keeps the scenario and the party's minds, so that a reload opens the same.
+      // The address keeps the level and the hero, so that a reload opens the same.
       const url = new URL(location.href);
-      players.write(url.searchParams);
-      writeCommanders(url);
+      setup.hero.write(url.searchParams);
       url.searchParams.set("seed", seedInput.value);
       writeLevel(url);
       context.replace(url);
@@ -634,24 +639,23 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       pauseButton.blur();
       setPaused(page, !page.paused);
     }, { signal });
-    need("resume").addEventListener("click", () => setPaused(page, false), { signal });
-    need("retry").addEventListener("click", () => void launch(page, page.seed), { signal });
-    need("new-run").addEventListener("click", () => void launch(page, randomSeed()), { signal });
+    const help = need<HTMLDialogElement>("help");
+    help.addEventListener("toggle", () => {
+      if (help.open) setPaused(page, true);
+    }, { signal });
     page.next = nextLevel(need("next-level"), { signal, start(held) {
-      setup.players.arm(held);
-      const roster = setup.players.read();
-      if (isRefused(roster)) throw new Error(roster.refused);
-      page.roster = roster;
+      setup.hero.arm(held);
+      const hero = setup.hero.read();
+      if (isRefused(hero)) throw new Error(hero.refused);
+      page.hero = hero;
       void launch(page, randomSeed());
     } });
-    need("help-button").addEventListener("click", () => toggleHelp(page), { signal });
     for (const [id, kind] of [["hold-order", "hold"], ["cancel-order", "stop"]] as const) {
       need(id).addEventListener("click", () => {
         page.run?.command({ kind });
         canvas.focus();
       }, { signal });
     }
-    need("close-help").addEventListener("click", () => toggleHelp(page), { signal });
     return startRun;
   }
 
@@ -719,12 +723,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       if (event.code === "Escape" || event.code === "Space") {
         event.preventDefault();
         if (event.repeat) return;
-        if (!need("help").hidden) toggleHelp(page);
-        else setPaused(page, !page.paused);
-        return;
-      }
-      if (event.key === "?") {
-        if (!event.repeat) toggleHelp(page);
+        setPaused(page, !page.paused);
         return;
       }
       const { run } = page;
@@ -753,10 +752,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
   function pointerOn(page: DungeonPage, scene: Scene, camera: FreeCamera, event: { clientX: number; clientY: number }) {
     const { engine } = page;
     const { x, y } = pickingCoordinates(engine, event, canvas.getBoundingClientRect());
-    const ray = scene.createPickingRay(x, y, Matrix.Identity(), camera);
-    const t = ray.intersectsPlane(new Plane(0, 1, 0, 0));
-    const p = t !== null && t >= 0 ? ray.origin.add(ray.direction.scale(t)) : null;
-    return { x, y, ground: p ? { x: p.x, z: p.z } : null };
+    return { x, y, ground: floorUnder(scene, camera, event) };
   }
 
   /** The enemy a click at `event` would attack, and where it is on the ground. */
@@ -803,7 +799,11 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
         page.run?.command(command);
         party.partyStatus();
       },
+      floor: point => page.scene && page.camera ? floorUnder(page.scene, page.camera, point) : null,
     });
+    const { element } = page.controls.stick;
+    element.hidden = false;
+    page.hud.element.append(element);
     canvas.addEventListener("pointermove", event => {
       page.hoverPointer = { clientX: event.clientX, clientY: event.clientY };
     }, { signal });
@@ -815,10 +815,11 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     window.addEventListener("blur", unhover, { signal });
   }
 
-  /** Draws each living party member's current navigation path. */
+  /** Draws each living party member's current navigation path, while there is anywhere to go. */
   function drawRoutes(page: DungeonPage): void {
-    page.routes?.update(page.run?.party.filter(member => member.alive).map(member => ({
+    page.routes?.update(page.run?.party.filter(member => member.alive && page.run!.status === "playing").map(member => ({
       forced: member.news.forced, attacking: member.news.target !== null, from: member.news.feet, points: member.news.route ?? [],
+      goal: member.news.going ? member.news.told ? "person" as const : "own" as const : null,
     })) ?? []);
   }
 
@@ -829,20 +830,21 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     if (!run) return;
     run.present();
     page.lighting?.refreshFog(run.explored);
-    page.hud.showClock(`${run.clock.toFixed(1)} s`);
-    page.hud.say(run.fault !== null ? `The run stopped: ${run.fault}`
-      : run.status === "playing" ? [goalText(run), run.notice].filter(Boolean).join(" · ") : "");
+    page.hud.showClock(clockText(run));
+    page.hud.showFoes(run.foesLeft, goalText(run));
+    page.hud.say(run.fault !== null ? `The run stopped: ${run.fault}` : run.status === "playing" ? run.notice : "");
     party.partyStatus();
     drawRoutes(page);
+    page.controlMenu.show(page.controls!.source, run.leader.news.told);
     showBodies(page, run);
   }
 
-  /** What a battle asks of the party, and how many of the foes it knows of are down; nothing in an expedition. */
+  /** What the level asks of the party now. */
   function goalText(run: RunView): string {
-    if (!run.map.battle) return "";
-    const foes = run.enemies.filter(({ news }) => news.known).length;
-    const early = run.map.battle.leave === "any time" ? "Defeat all foes, or go to the gate" : "Defeat all foes";
-    return `${run.foesLeft ? early : "Door open"} · ${foes - run.foesLeft}/${foes}`;
+    const { battle } = run.map;
+    if (!battle) return "Find the way out.";
+    if (!run.foesLeft) return "The door is open: go through it.";
+    return battle.leave === "any time" ? "Defeat them all, or go to the gate." : "Defeat them all.";
   }
 
   /**
@@ -880,8 +882,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     if (said) column.condition.render(said.hud, run.clock);
     if (!open) return;
     column.bar.value = actor.vitality;
-    const led = side === "party" ? partyCommander.selectedOptions[0]!.textContent : "";
-    column.status.textContent = actor.alive ? [led, actor.news.task].filter(Boolean).join(" · ") : "Defeated";
+    column.status.textContent = actor.alive ? actor.news.task : "Defeated";
     column.choices.refresh(() => said?.menu ?? null, { picks: false, opens: false });
     column.refreshMind();
   }
@@ -892,7 +893,8 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
    */
   function hoverEnemy(page: DungeonPage, scene: Scene, run: RunView): void {
     const { hoverPointer, camera } = page;
-    if (!hoverPointer || !camera || document.elementFromPoint(hoverPointer.clientX, hoverPointer.clientY) !== canvas) {
+    if (run.status !== "playing" || !hoverPointer || !camera
+      || document.elementFromPoint(hoverPointer.clientX, hoverPointer.clientY) !== canvas) {
       hoverOn(page, null);
       return;
     }
@@ -924,10 +926,11 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       const seconds = page.freshFrame ? 0 : engine.getDeltaTime() / 1000;
       page.freshFrame = false;
       const playing = () => run.status === "playing";
-      // The world runs while the page draws it, unpaused: never under the loading screen or in a hidden tab.
-      run.play(!page.paused && playing());
-      meter.world(run.received(), !page.paused && playing() ? run.speed : 0);
-      if (!page.paused && playing()) {
+      // The world runs while the page draws it, unpaused, to the end of its aftermath: never under the loading screen.
+      const runs = !page.paused && !run.done;
+      run.play(runs);
+      meter.world(run.received(), runs ? run.speed : 0);
+      if (runs) {
         const { lighting, referenceLook } = page;
         if (lighting && view.view === "world") {
           lighting.burn(seconds);
@@ -936,7 +939,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       }
       run.pose(run.between(performance.now()));
       // The steps may have ended the run.
-      if (!page.paused && !playing()) setPaused(page, true);
+      if (!playing() && !page.haul) showEnd(page, run);
       framing(page);
       if (!page.paused && playing()) {
         run.lead = page.controls!.sample(toward);
@@ -950,7 +953,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
         page.lastUi = performance.now();
         refreshHud(page, party);
         if (playing() && run.foeInSight) page.foeSeen = page.lastUi;
-        context.music.play(page.lastUi - page.foeSeen < FIGHT_LINGERS_MS ? "fight" : "calm");
+        context.music.play(playing() && page.lastUi - page.foeSeen < FIGHT_LINGERS_MS ? "fight" : "calm");
       }
       hoverEnemy(page, scene, run);
       page.rings?.show(run.fought, page.hovered);

@@ -1,19 +1,10 @@
 import { isRefused, type Refused } from "../../../core/refusal.ts";
-import { modelCharacter } from "../../../core/bodies/models.ts";
 import { generateCryptDungeon } from "../../../game/dungeon/crypt-dungeon.ts";
 import type { CryptRoomPlan } from "../../../game/dungeon/crypt-plan.ts";
-import { ENCOUNTER_MODELS } from "../../../game/dungeon/encounters.ts";
 import type { DungeonBattle, DungeonMap } from "../../../game/dungeon/map.ts";
 import { REFERENCE_BATTLE, REFERENCE_ZOOM, referenceChamber } from "../../../game/dungeon/reference.ts";
 import { generateRobbedCrypt, ROBBED_BATTLE, type LayoutName } from "../../../game/dungeon/robbed/robbed-crypt.ts";
 import { runMap } from "../../../game/dungeon/run.ts";
-
-/** What a level asks of the party, and the characters that wait in it. Levels that share one share their setup's edits. */
-export interface Terms {
-  readonly battle: DungeonBattle | null;
-  readonly waiting: readonly string[];
-}
-const EXPEDITION: Terms = Object.freeze({ battle: null, waiting: Object.freeze(ENCOUNTER_MODELS.map(modelCharacter)) });
 
 /** A level made: its map, and the plan its look is set out from where it is a crypt of the kit's pieces. */
 interface MadeLevel {
@@ -33,7 +24,8 @@ export interface LevelChoices {
 
 /** **A level the start panel offers** (`SCENARIOS`). */
 interface Scenario {
-  readonly terms: Terms;
+  /** The battle it is, whose loadout its fighters start with; null for an expedition. */
+  readonly battle: DungeonBattle | null;
   /** Whether it is dressed as a crypt (`dressReference`), in place of the generated level's stone. */
   readonly crypt: boolean;
   /** Whether it can be laid out in one style or another (`LAYOUTS`). */
@@ -48,19 +40,19 @@ const planned = (plan: CryptRoomPlan | Refused): MadeLevel | Refused => isRefuse
 /** **Every level**, by the name its address and the start panel give it. */
 export const SCENARIOS = Object.freeze({
   generated: {
-    terms: EXPEDITION, crypt: false, layouts: false, zoom: 10,
+    battle: null, crypt: false, layouts: false, zoom: 10,
     make(seed) {
       const map = runMap({ seed });
       return isRefused(map) ? map : { map, plan: null };
     },
   },
   reference: {
-    terms: Object.freeze({ battle: REFERENCE_BATTLE, waiting: [modelCharacter("skeleton")] }), crypt: true, layouts: false,
+    battle: REFERENCE_BATTLE, crypt: true, layouts: false,
     zoom: REFERENCE_ZOOM, make: (seed) => ({ map: referenceChamber(seed), plan: null }),
   },
-  "random-crypt": { terms: EXPEDITION, crypt: true, layouts: false, zoom: 5.2, make: (seed) => planned(generateCryptDungeon(seed)) },
+  "random-crypt": { battle: null, crypt: true, layouts: false, zoom: 5.2, make: (seed) => planned(generateCryptDungeon(seed)) },
   "robbed-crypt": {
-    terms: Object.freeze({ battle: ROBBED_BATTLE, waiting: ["bandit", modelCharacter("skeleton")] }), crypt: true, layouts: true,
+    battle: ROBBED_BATTLE, crypt: true, layouts: true,
     zoom: 5.2, make: (seed, { layout, dead, passable }) => planned(generateRobbedCrypt(seed, layout, dead, passable)),
   },
 } satisfies Record<string, Scenario>);

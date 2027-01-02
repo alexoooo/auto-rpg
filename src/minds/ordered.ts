@@ -16,11 +16,12 @@ const FACE_NEAR = 1;
  * going to a place or a range, facing the way it goes (`travelFacing`) until its final metre,
  * then as ordered while still walking, so a short correction keeps its ordered facing;
  * and walking a direction, facing as ordered or, ordered no facing, the way it goes; walking or
- * standing by the gait ordered, as low as ordered; the hands keep their guard.
+ * standing by the gait ordered, as low as ordered, and turning on the spot as near to its facing as ordered; the hands keep their guard.
  */
 export function orderedIntent(
   { report }: { readonly report: { readonly legs: { readonly heading: number } } },
-  { move: request, face, pace, walk, gait, lower }: Pick<Orders, "move" | "face" | "pace" | "walk" | "gait" | "lower">,
+  { move: request, face, facing: within, pace, walk, gait, lower }:
+    Pick<Orders, "move" | "face" | "facing" | "pace" | "walk" | "gait" | "lower">,
   guard: Intent["guard"],
 ): Intent {
   const facing = orderedFacing(face);
@@ -29,6 +30,7 @@ export function orderedIntent(
     face: facing ?? report.legs.heading,
     guard,
     actions: [],
+    ...(facing === null || within === undefined ? {} : { facing: within }),
     ...(gait === undefined ? {} : { gait }),
     ...(lower === undefined ? {} : { lower }),
   };

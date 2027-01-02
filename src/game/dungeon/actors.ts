@@ -25,7 +25,7 @@ const ENTRIES: Readonly<Record<BodyModel, {
 /** What a character's entry says of the Crypt: whether it is only ever a foe there. */
 const FOES: Readonly<Record<string, { readonly model: string; readonly foe?: boolean }>> = characters.characters;
 
-/** **The characters a party can be of**, in their file's order: whom the setup offers as the hero and the companions. */
+/** **The characters a party can be of**, in their file's order: whom the setup offers as the hero. */
 export const HERO_CHARACTERS: readonly string[] =
   Object.freeze(CHARACTERS.filter((name) => ENTRIES[characterNamed(name).model].crypt?.hero && !FOES[name]!.foe));
 

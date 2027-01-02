@@ -1,7 +1,9 @@
 import type { Hook } from "../../core/bodies/step-host.ts";
 import type { Command } from "../../minds/command/commands.ts";
+import { FOLLOW_LEADER } from "../../minds/command/follow-leader.ts";
+import { INDEPENDENT } from "../../minds/command/independent.ts";
 import type { TeamLevel, TeamSenses } from "../../minds/command/senses.ts";
-import { createTeam } from "../../minds/command/team.ts";
+import { createTeam, type MemberReport } from "../../minds/command/team.ts";
 import { hypot } from "../../core/math/real.ts";
 import { cryptModel } from "../dungeon/actors.ts";
 import type { Duel } from "./duel.ts";
@@ -26,16 +28,20 @@ export interface LedSide {
   lead: TeamSenses["lead"];
   /** The person's command, heard at once. */
   hear(command: Command): void;
+  /** What its team says of the side. */
+  report(): MemberReport;
   dispose(): void;
 }
 
 /**
- * `side` of `duel` as a team of one under nobody but its person: stepped in the sensing phase, after
+ * `side` of `duel` as a team of one, which goes for its opponent where its person lets it go by itself: stepped in the sensing phase, after
  * the senses and before every Mind, until the verdict, its orders given to the side (`Duel.order`),
  * so the bout's tape holds them and plays it again with no person.
  */
 export function ledSide(duel: Duel, side: Side): LedSide {
-  const team = createTeam(OPEN_GROUND, null);
+  const team = createTeam(OPEN_GROUND, {
+    auto: INDEPENDENT.create(OPEN_GROUND, INDEPENDENT.defaults), kept: FOLLOW_LEADER.create(OPEN_GROUND, FOLLOW_LEADER.defaults),
+  });
   const { model } = duel.duelists[side];
   const { radius } = cryptModel(model);
   const senses = (): TeamSenses => {
@@ -56,6 +62,7 @@ export function ledSide(duel: Duel, side: Side): LedSide {
   const led: LedSide = {
     lead: null,
     hear(command) { team.hear(command, senses()); },
+    report: () => team.report(side),
     dispose() { leading.dispose(); },
   };
   return led;

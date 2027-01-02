@@ -23,7 +23,6 @@
   color: #dec7a2; text-shadow: 0 2px 3px #000, 0 0 32px #000;
 }
 .directory-screen nav { display: grid; gap: 14px; width: min(100%, 300px); }
-.directory-screen #menu-music { accent-color: var(--ui-brass); }
 .directory-screen .menu-build { color: #d3c4ae; text-shadow: 0 1px 4px #000; }
 .directory-screen nav :is(button, .menu-entry) {
   position: relative; font: 22px Georgia, serif; letter-spacing: .08em; padding: 16px 24px; cursor: pointer;
@@ -65,5 +64,3 @@
   .directory-screen nav :is(button, .menu-entry) { transition: none; }
 }
 .directory-screen .menu-entry { display: block; text-align: center; text-decoration: none; }
-.directory-screen .menu-back { color: #c9b597; text-decoration: none; padding: 8px 12px; }
-.directory-screen .menu-back:hover { color: #ffe5b6; }

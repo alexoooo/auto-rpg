@@ -7,29 +7,38 @@ import { paintLoading } from "../ui/screen.ts";
 const shadowsReady = (light: Light): boolean => !light.isEnabled()
   || Array.from(light.getShadowGenerators()?.values() ?? []).every(generator => generator.getShadowMap()?.isReadyForRendering() ?? true);
 
-/** Invisible collision meshes have no drawn material and do not participate in visual readiness. */
-export function drawnReady(scene: Scene): boolean {
-  const texturesReady = scene.textures.every(texture => {
+/** How many of `items` are not `ready`. Each is asked, as being asked is what begins to prepare it. */
+const unready = <T>(items: readonly T[], ready: (item: T) => boolean): number => items.filter(item => !ready(item)).length;
+
+/**
+ * How many things `scene` still lacks to be drawn whole: images, shaders and shadow maps. Invisible collision meshes have no drawn
+ * material and do not count.
+ */
+function unfinished(scene: Scene): number {
+  const textures = unready(scene.textures, texture => {
     if (texture.loadingError) throw new Error(`A required image could not load: ${texture.name}`);
     return texture.isReady();
   });
-  return texturesReady && scene.getWaitingItemsCount() === 0
-    && scene.meshes.every(mesh => !mesh.isEnabled() || !mesh.isVisible || mesh.isReady(true))
-    && (!scene.shadowsEnabled || scene.lights.every(shadowsReady))
-    && (!scene.postProcessesEnabled || (scene.activeCamera?._postProcesses ?? []).every(post => !post || post.isReady()));
+  return textures + scene.getWaitingItemsCount()
+    + unready(scene.meshes, mesh => !mesh.isEnabled() || !mesh.isVisible || mesh.isReady(true))
+    + (scene.shadowsEnabled ? unready(scene.lights, shadowsReady) : 0)
+    + (scene.postProcessesEnabled ? unready(scene.activeCamera?._postProcesses ?? [], post => !post || post.isReady()) : 0);
 }
+
+/** Whether `scene` lacks nothing to be drawn whole. */
+export const drawnReady = (scene: Scene): boolean => unfinished(scene) === 0;
 
 /** Compile and draw the opening view under an opaque overlay, without advancing its world. */
 export async function warmScene(scene: Scene, signal: AbortSignal): Promise<void> {
   signal.throwIfAborted();
-  const state = { ready: false, elapsed: 0, resumed: performance.now(), visible: !document.hidden };
+  const state = { left: Infinity, elapsed: 0, resumed: performance.now(), visible: !document.hidden };
   const visibility = () => {
     if (state.visible) state.elapsed += performance.now() - state.resumed;
     state.resumed = performance.now();
     state.visible = !document.hidden;
   };
   document.addEventListener("visibilitychange", visibility);
-  const observer = scene.onAfterRenderObservable.add(() => { state.ready = drawnReady(scene); });
+  const observer = scene.onAfterRenderObservable.add(() => { state.left = unfinished(scene); });
   try {
     await readyFrames({ signal,
       frame: () => {
@@ -37,7 +46,7 @@ export async function warmScene(scene: Scene, signal: AbortSignal): Promise<void
         scene.getEngine().resize();
         scene.render();
       },
-      ready: () => state.ready,
+      left: () => state.left,
       next: async () => {
         // A hidden tab defers GPU preparation until it can actually render.
         if (document.hidden) await new Promise<void>((resolve, reject) => {

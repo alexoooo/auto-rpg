@@ -13,7 +13,7 @@ import { LIFE_BAR, LifeBars } from "../render/life-bars.ts";
 import type { Between, WorldLink } from "../worker/client.ts";
 import type { ActorNews, BodyLook, CryptCard, CryptNews, LookedNews } from "../../worker/crypt-stage.ts";
 import { BODY_HEAD } from "../../worker/frame.ts";
-import type { PlayerLead } from "../../../game/player-input.ts";
+import { NO_LEAD, type PlayerLead } from "../../../minds/command/senses.ts";
 import { cryptModel } from "../../../game/dungeon/actors.ts";
 import { SeeThrough, type SeenThrough } from "../render/see-through.ts";
 import { cellKey, distance, pastGate, type DungeonMap, type Point } from "../../../game/dungeon/map.ts";
@@ -98,6 +98,9 @@ export class RunView {
   readonly explored = new Set<number>();
   visible: ReadonlySet<number> = new Set();
   status: RunStatus = "playing";
+  /** When the run ended, s of its clock, and whether what follows has been played too (`CryptNews.done`). */
+  ended: number | null = null;
+  done = false;
   /** The run's clock, s. */
   clock = 0;
   /** What the person is told of the walks they asked of the party, or "". */
@@ -111,7 +114,7 @@ export class RunView {
   /** What opens before a body that the level hides. */
   readonly sight = new SeeThrough();
   /** Live movement sent to the worker in world coordinates. */
-  lead: PlayerLead = { keys: null, walk: false };
+  lead: PlayerLead = NO_LEAD;
   private leaderId = HERO_ID;
   /** The foe the person last sent the leader against, by id, and until when, s of the run's clock; null once the run has it. */
   private asked: { readonly foe: string; readonly until: number } | null = null;
@@ -174,6 +177,8 @@ export class RunView {
           target: null,
           task: "",
           forced: false,
+          told: false,
+          going: false,
           route: null,
         },
         drawn: null, idle: null, fadedAt: null, meshes: [], limbs: [],
@@ -222,6 +227,8 @@ export class RunView {
     if (this.disposed) return;
     this.clock = news.clock;
     this.status = news.status;
+    this.ended = news.ended;
+    this.done = news.done;
     this.notice = news.notice;
     this.leaderId = news.leader;
     this.selected = new Set(news.selected);

@@ -3,7 +3,7 @@ import { STAND_ORDERS, type Orders } from "../orders.ts";
 import type { Commander, MemberView, Objective } from "./commander.ts";
 import type { Command } from "./commands.ts";
 import { throughDoors, type Opening } from "./doors.ts";
-import { ARRIVAL, distance, follow } from "./goals.ts";
+import { ARRIVAL, FACED, direction, distance, foeAimed, follow } from "./goals.ts";
 import { playerOrders } from "./player-orders.ts";
 import type { GroundPoint } from "../../skills/framework/movement.ts";
 import type { MemberPost, MemberSense, TeamLevel, TeamSenses } from "./senses.ts";
@@ -16,14 +16,31 @@ export interface MemberReport {
   readonly forced: boolean;
   /** Whether its person's commands go to it. */
   readonly selected: boolean;
+  /** Whether it does as its person tells it now, by an order or the keys; else its Commander leads it, or nobody. */
+  readonly told: boolean;
+  /** Whether it is on its way to a place, its person's or its Commander's choice; not where the keys walk it. */
+  readonly going: boolean;
 }
+
+/** **Who leads a team where its person tells it nothing**, each null for nobody. */
+export interface TeamLeaders {
+  /** While it goes on by itself (`PlayerLead.auto`), and in a team no person leads. */
+  readonly auto: Commander | null;
+  /** While it keeps to its person. */
+  readonly kept: Commander | null;
+}
+
+/** How near a foe it is told to fight a member waits while its person has yet to have it strike, m: in reach of a step and a blow. */
+const WAITS = Object.freeze({ near: 1, far: 1.5 });
+
 
 /**
  * **A team**: the orders its members' Minds are given. A member obeys what a person told it, if
  * anything, and otherwise its Commander's objective; one with neither stands. What a person told a
  * member that is done with, or that cannot be carried out, gives way once the Commander has an
  * objective for that member. So a person may take over any member at any time under any Commander,
- * and a team may have a person, a Commander, both or neither.
+ * and a team may have a person, a Commander, both or neither. Where the person points a member
+ * (`PlayerLead.aim`), it faces there and strikes as they say, whoever walks it.
  */
 export interface Team {
   /** Its memory, its Commander's and its person's orders with it: plain data, saved and loaded whole. */
@@ -45,6 +62,7 @@ export interface Team {
 interface Led {
   readonly task: string;
   readonly waits: boolean;
+  readonly going: boolean;
 }
 
 /** The post of a member a person left at `at`: it stands there, facing any way, with nobody. */
@@ -58,12 +76,13 @@ function viewOf(member: MemberSense, post: MemberPost | null): MemberView {
   return { id, at, vitality, radius, post, heading, navigation: navigation && { status: navigation.status, goal: navigation.goal } };
 }
 
-/** A team on `level` under `commander`, or, where it is null, under nobody but the person who may order it. */
-export function createTeam(level: TeamLevel, commander: Commander | null): Team {
+/** A team on `level` under `leaders`, and the person who may order it. */
+export function createTeam(level: TeamLevel, leaders: TeamLeaders): Team {
   const person = playerOrders(level);
   const state = {
     person: person.state,
-    commander: commander?.state ?? null,
+    auto: leaders.auto?.state ?? null,
+    kept: leaders.kept?.state ?? null,
     /** The objective each member led has, by id. */
     led: {} as Record<string, Led>,
     /** The door each member is on its way to open, by id. */
@@ -102,8 +121,21 @@ export function createTeam(level: TeamLevel, commander: Commander | null): Team 
     }
   };
 
+  /** `orders` as the person points `member`: it faces there, and strikes the foe there or none. */
+  const pointed = (orders: Orders, member: MemberSense, senses: TeamSenses): Orders => {
+    const aim = senses.lead?.aim;
+    if (!aim || member.id !== person.steered(senses)) return orders;
+    const { foes, skill: _skill, limb: _limb, region: _region, ...rest } = orders;
+    const faced = { face: direction(member.at, aim.at), facing: FACED };
+    const foe = aim.strike ? foeAimed(level, member.at, aim.at, senses.others.filter(other => other.fighting)) : null;
+    if (foe) return { ...rest, ...faced, foes: [foe], firm: true };
+    // Told to fight, its Mind would strike: it keeps near the foe until the person says so.
+    return { ...rest, ...faced, ...(rest.move === undefined && foes ? { move: { kind: "range", focus: foes[0]!, ...WAITS } } : {}) };
+  };
+
   /** The objectives of the members `free`, asked of the Commander. */
   const command = (senses: TeamSenses, free: readonly MemberSense[], look: boolean): ReadonlyMap<string, Objective> => {
+    const commander = senses.lead?.auto === false ? leaders.kept : leaders.auto;
     if (!commander) return new Map();
     const foes = senses.others.filter(foe => foe.fighting);
     return commander.command({
@@ -142,16 +174,20 @@ export function createTeam(level: TeamLevel, commander: Commander | null): Team 
         const own = told.get(id);
         if (objective) {
           if (own) person.drop(id);
-          state.led[id] = { task: objective.task, waits: objective.kind === "hold" };
+          state.led[id] = { task: objective.task, waits: objective.kind === "hold",
+            going: objective.kind === "go" || objective.kind === "hold" };
         } else if (own?.notice) state.notice = own.notice;
         // A held body is given its orders once it is let go.
-        orders.set(id, objective && !member.held ? ordersFor(objective, member, senses) : own?.orders ?? STAND_ORDERS);
+        const given = objective && !member.held ? ordersFor(objective, member, senses) : own?.orders ?? STAND_ORDERS;
+        orders.set(id, pointed(given, member, senses));
       }
       return { orders, looked };
     },
     report(member) {
       const task = state.led[member]?.task ?? "standing";
-      return { ...person.report(member) ?? { task, forced: false }, selected: person.selected(member) };
+      const order = person.report(member);
+      return { ...order ?? { task, forced: false }, selected: person.selected(member), told: state.busy.includes(member),
+        going: order ? state.sent[member] !== undefined : state.led[member]?.going ?? false };
     },
     waits: member => state.led[member]?.waits ?? !state.busy.includes(member),
     sentTo: member => state.sent[member] ?? null,

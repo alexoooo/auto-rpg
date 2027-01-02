@@ -20,7 +20,6 @@ import {
 } from "../../../game/arena/matchup.ts";
 import { bySeat } from "../../../game/arena/seat.ts";
 import type { ArenaSeat as Side } from "../../../game/arena/seat.ts";
-import { MENU_HREF } from "../../../game/route.ts";
 import { defaultMind } from "../../catalog.ts";
 import { listedName } from "../../frontier.ts";
 import type { DuelCard, DuelNews, Ray } from "../../worker/duel-stage.ts";
@@ -33,7 +32,7 @@ import { damageFlashes } from "../render/damage-flashes.ts";
 import { dresserFor, type Dresser } from "../render/dress.ts";
 import { gameEngine, graphics } from "../render/graphics.ts";
 import { movementRoutes } from "../render/movement-routes.ts";
-import { pickingCoordinates } from "../render/picking.ts";
+import { floorUnder, pickingCoordinates } from "../render/picking.ts";
 import { drawnReady, warmScene } from "../render/ready.ts";
 import { loadSkeletonArt } from "../render/skeleton-skin.ts";
 import { controllerLabel, readFighters, recipeOf } from "../setup.ts";
@@ -43,6 +42,8 @@ import { choice, following, when, type Control } from "../ui/controls.ts";
 import { frameMeter } from "../ui/frame-meter.ts";
 import { mindInspector } from "../ui/mind-inspector.ts";
 import { playerControls } from "../ui/player-controls.ts";
+import { ControlMenu } from "../ui/control-mode.ts";
+import { GameMenu } from "../ui/game-menu.ts";
 import type { ScreenContext } from "../ui/screen.ts";
 import { viewControls } from "../ui/view-controls.ts";
 import { readPlayback, type ArenaWorld, type Between, type WorldLink } from "../worker/client.ts";
@@ -74,9 +75,10 @@ import { arenaViewSearch, cameraFocuses, normalizeArenaView, readArenaView, type
  * body between the last two steps it holds, and shows what each step's news tells (`DuelNews`), so
  * it keeps its frame rate when the world cannot keep real time and the bout plays in slow motion.
  *
- * A person who takes a side leads it by their orders alone (`ledSide`), under no Commander: the
- * keys walk it, as the camera sees the ground. Clicking selects an opponent or floor destination;
- * holding the left button updates that order. The page turns the keys and pointer into world directions
+ * A person who takes a side leads it (`ledSide`) in the control mode they pick (`control-mode.ts`): the
+ * keys walk it, as the camera sees the ground. Clicking selects an opponent or floor destination, and
+ * holding the left button updates that order; where the person aims it, the pointer is its aim and a
+ * press strikes. The page turns the keys and pointer into world directions
  * and a ray (`orders-input.ts`, `PlayerLead`) before the worker reads them, so nothing of
  * the camera reaches a mind.
  *
@@ -89,7 +91,7 @@ import { arenaViewSearch, cameraFocuses, normalizeArenaView, readArenaView, type
  * decides it is heard and the fall after it: each body's touches and its air
  * (`src/game/audio/body-sounds.ts`), and what a blow takes off (`debrisCues`).
  *
- * Setup owns `#curtain`, pause owns `#pause-menu`, the verdict is `#bout-end`.
+ * Setup owns `#curtain`; the pause and the verdict show in the HUD's menu (`GameMenu`).
  *
  * The page is `ArenaPage`. Its parts are each side's setup (`PlayerSetup`), the level it shows
  * (`LevelView`), the bodies it draws (`BoutCast`) and its HUD (`BoutHud`).
@@ -176,6 +178,10 @@ class ArenaPage {
   private readonly meter;
   private readonly measurement;
   private readonly hud: BoutHud;
+  /** The ways to lead, under the bar. */
+  private readonly controlMenu: ControlMenu;
+  /** The bout's menu, paused or ended. */
+  private readonly menu: GameMenu;
   /** The person's keys and pointer on the canvas. */
   private readonly player;
 
@@ -274,8 +280,7 @@ class ArenaPage {
     this.sides = this.sideSetups(contenders);
     context.own(() => context.remember(this.setupAddress()));
 
-    this.audio = new GameAudio({ mount: this.need("arena-sound") });
-    this.need("arena-sound").append(context.music.control);
+    this.audio = new GameAudio();
     context.own(() => this.audio.dispose());
     this.cast = new BoutCast(scene, shadows);
     context.own(() => this.cast.dispose());
@@ -299,11 +304,20 @@ class ArenaPage {
     context.own(() => this.end());
 
     this.meter = frameMeter(this.engine, this.speed, context.signal);
+    this.controlMenu = new ControlMenu(context.signal);
+    this.menu = new GameMenu({
+      resume: () => this.setPaused(false),
+      replay: { title: "The same fighters again (R)", act: () => this.replay() },
+      random: { title: "The same again, with a random fighter on the right", act: () => void this.begin(this.redrawn()) },
+      setup: { title: "Change the fighters", act: () => this.setup() },
+      onward: null,
+      exits: reel?.link.back ? [{ name: "Ratings", href: reel.link.back }] : [],
+    });
     this.hud = new BoutHud(this.need("hud"), {
       settings: [...this.need("arena-settings").children] as HTMLElement[],
       meter: this.meter.element,
-      pauseMenu: this.need("pause-menu"),
-      boutEnd: this.need("bout-end"),
+      control: this.controlMenu.element,
+      menu: this.menu,
     }, reel?.auto ?? false, {
       signal: context.signal,
       // A choice orders an attack on the person's side and resumes the bout.
@@ -325,7 +339,9 @@ class ArenaPage {
         return { origin: vec(ray.origin), direction: vec(ray.direction), length: camera.maxZ };
       },
       order: (ray) => this.bout?.link.input({ kind: "point", ray }),
+      floor: (point) => floorUnder(scene, camera, point),
     });
+    this.hud.frame.element.append(this.player.stick.element);
     this.wireInput();
 
     this.measurement = new URLSearchParams(address.search).get("measure") === "1" ? arenaMeasurement(document.body) : null;
@@ -364,9 +380,9 @@ class ArenaPage {
     return find<T>(id, this.context.root);
   }
 
-  /** Shows the page's part `id`, or takes it away. */
-  private show(id: string, shown: boolean): void {
-    this.need(id).classList.toggle("gone", !shown);
+  /** Shows the setup over the stage, or takes it away. */
+  private showCurtain(shown: boolean): void {
+    this.need("curtain").classList.toggle("gone", !shown);
   }
 
   private readonly previewFailed = (error: unknown): void => {
@@ -476,8 +492,7 @@ class ArenaPage {
     }
     this.end();
     this.setPaused(false);
-    this.show("bout-end", false);
-    this.show("curtain", true);
+    this.showCurtain(true);
     this.screen = "setup";
     this.context.music.play("calm");
     for (const side of SIDES) this.sides[side].show(this.matchup[side]);
@@ -549,13 +564,11 @@ class ArenaPage {
 
   /** Pauses or resumes the bout: paused for the menu, or for the person to pick a choice (`why: "choice"`), which shows no menu. */
   private setPaused(value: boolean, why: "menu" | "choice" = "menu"): void {
-    const decided = !!this.bout?.news?.verdict;
+    const decided = !!this.bout?.news?.verdict || this.trialShown;
     this.paused = value && this.bout !== null && !decided;
     this.choosing = this.paused && why === "choice";
-    this.show("pause-menu", this.paused && !this.choosing);
+    if (!this.verdictShown && !this.trialShown) this.hud.frame.showPaused(this.paused, this.paused && !this.choosing);
     this.hud.showChoosing(this.choosing);
-    this.hud.frame.pauseButton.hidden = !this.bout || decided;
-    this.hud.frame.showPaused(this.paused);
     this.audio.setActive(!this.paused && this.bout !== null);
     this.sync();
     this.requestFrame();
@@ -697,10 +710,9 @@ class ArenaPage {
       const read = given.outcome === null ? "" : `; read as ${given.outcome}`;
       this.hud.showTrial(`Trial ${reel.at + 1} of ${reel.trials.length}: ${given.condition}${read}`, reel.at + 1 < reel.trials.length);
     } else this.hud.showTrial(null, false);
-    for (const id of ["random-replay", "bout-end-random"]) this.need(id).hidden = given !== null;
+    this.menu.offersRandom = given === null;
     this.hud.frame.shown = true;
-    this.show("curtain", false);
-    this.show("bout-end", false);
+    this.showCurtain(false);
     this.setPaused(false);
     this.screen = "fight";
     this.context.music.play("fight");
@@ -709,6 +721,7 @@ class ArenaPage {
   private showControl(): void {
     const person = this.bout?.person ?? null;
     this.choiceBox.closest("label")!.hidden = person === null;
+    this.controlMenu.element.hidden = this.player.stick.element.hidden = person === null;
     this.hud.showControl(person, (side) => this.matchupLabel(side));
   }
 
@@ -730,7 +743,7 @@ class ArenaPage {
     else void this.begin(this.matchup, null, true);
   }
 
-  /** The buttons of the setup, the pause menu, the verdict and the HUD. */
+  /** The buttons of the setup and the HUD. */
   private wireBout(): void {
     const { choiceBox, context, hud, reel } = this;
     const address = context.address;
@@ -749,25 +762,16 @@ class ArenaPage {
       void this.begin(this.fromPickers());
     });
     const { pauseButton } = hud.frame;
-    for (const button of [pauseButton, this.need("resume")]) {
-      button.addEventListener("click", () => {
-        button.blur();
-        this.setPaused(button === pauseButton && !this.paused);
-      });
-    }
-    for (const id of ["restart", "bout-end-replay"]) this.need(id).addEventListener("click", () => this.replay());
-    for (const id of ["random-replay", "bout-end-random"]) this.need(id).addEventListener("click", () => void this.begin(this.redrawn()));
-    for (const id of ["leave", "bout-end-leave"]) this.need(id).addEventListener("click", () => this.setup());
-    this.need<HTMLButtonElement>("to-menu").addEventListener("click", () => context.navigate(MENU_HREF));
+    pauseButton.addEventListener("click", () => {
+      pauseButton.blur();
+      this.setPaused(!this.paused);
+    });
     if (!reel) return;
     const back = reel.link.back;
     if (back) {
       const link = this.need<HTMLAnchorElement>("case-back");
-      const button = this.need<HTMLButtonElement>("bout-end-back");
       link.href = back;
       link.hidden = false;
-      button.hidden = false;
-      button.addEventListener("click", () => context.navigate(back));
     }
     hud.nextButton.addEventListener("click", () => {
       hud.nextButton.blur();
@@ -805,6 +809,10 @@ class ArenaPage {
     const signal = this.context.signal;
     this.youPicker.addEventListener("change", () => this.leadPicked());
     window.addEventListener("keydown", (event) => this.keyed(event), { signal });
+    const help = this.need<HTMLDialogElement>("help");
+    help.addEventListener("toggle", () => {
+      if (help.open) this.setPaused(true);
+    });
     // Losing focus pauses the bout, and lets go of every key and button: their releases are not heard.
     window.addEventListener("blur", () => {
       this.releaseInput();
@@ -846,11 +854,6 @@ class ArenaPage {
 
   private keyed(event: KeyboardEvent): void {
     if (event.target instanceof HTMLElement && event.target.matches("input, select, textarea")) return;
-    const helping = !this.need("help").classList.contains("gone");
-    if (event.key === "?" || event.key === "Escape" && helping) {
-      this.show("help", !helping);
-      return;
-    }
     if (!this.bout) return;
     if (event.key === " " || event.key === "Escape") {
       event.preventDefault();
@@ -889,7 +892,7 @@ class ArenaPage {
   private coveredByEnd(): Covered | null {
     if (!this.verdictShown && !this.trialShown) return null;
     const stage = this.canvas.getBoundingClientRect();
-    const end = this.need("bout-end").getBoundingClientRect();
+    const end = this.menu.element.getBoundingClientRect();
     const above = end.bottom - stage.top;
     const below = stage.bottom - end.top;
     const room = barRoom(stage, LIFE_BAR.duel);
@@ -910,7 +913,9 @@ class ArenaPage {
     const news = bout?.news;
     if (!bout || !news) return;
     const own = bout.person ? news.sides[bout.person] : null;
-    const route = own && !news.verdict ? [{ from: own.feet, points: own.route ?? [], forced: false, attacking: own.target !== null }] : [];
+    const route = own && !news.verdict ? [{ from: own.feet, points: own.route ?? [], forced: false, attacking: own.target !== null,
+      goal: own.led?.going ? own.led.told ? "person" as const : "own" as const : null }] : [];
+    this.controlMenu.show(this.player.source, own?.led?.told ?? false);
     this.routes.update(route);
     this.showDraining(bout, news);
     const time = news.start + (news.verdict?.time ?? news.clock);
@@ -995,24 +1000,26 @@ class ArenaPage {
     const { verdict } = news;
     const last = reel.at + 1 >= reel.trials.length;
     this.trialShown = true;
-    this.need("bout-end").style.setProperty("--side-colour", verdict?.winner ? ARENA_SIDES[verdict.winner].colour : "var(--hot)");
     const outcome = trial.outcome === null ? "" : `: ${trial.outcome}`;
-    this.need("bout-verdict").textContent = `Trial ${reel.at + 1} of ${reel.trials.length}${outcome}`;
     const decided = verdict ? `${verdict.winner ? `${this.matchupLabel(verdict.winner)} ` : ""}${endingText(verdict.ending)} · ` : "";
-    this.need("bout-ending").textContent = `${trial.condition} · ${decided}${news.clock.toFixed(1)} s`;
-    this.show("bout-end", true);
-    this.hud.frame.pauseButton.hidden = true;
+    this.hud.frame.showEnd({
+      verdict: `Trial ${reel.at + 1} of ${reel.trials.length}${outcome}`,
+      lines: [`${trial.condition} · ${decided}${news.clock.toFixed(1)} s`],
+      colour: verdict?.winner ? ARENA_SIDES[verdict.winner].colour : "var(--hot)",
+      onward: false,
+    });
     if (reel.auto && !last) this.playNextSoon(reel);
   }
 
   /** Shows the bout's verdict. */
   private showVerdict({ winner, ending, time }: Verdict): void {
-    this.hud.frame.pauseButton.hidden = true;
     this.verdictShown = true;
-    this.need("bout-end").style.setProperty("--side-colour", winner ? ARENA_SIDES[winner].colour : "var(--hot)");
-    this.need("bout-verdict").textContent = winner ? `${ARENA_SIDES[winner].label} wins${winner === this.you ? " (you)" : ""}` : "Draw";
-    this.need("bout-ending").textContent = `${winner ? `${this.matchupLabel(winner)} ` : ""}${endingText(ending)} · ${time.toFixed(1)} s`;
-    this.show("bout-end", true);
+    this.hud.frame.showEnd({
+      verdict: winner ? `${ARENA_SIDES[winner].label} wins${winner === this.you ? " (you)" : ""}` : "Draw",
+      lines: [`${winner ? `${this.matchupLabel(winner)} ` : ""}${endingText(ending)} · ${time.toFixed(1)} s`],
+      colour: winner ? ARENA_SIDES[winner].colour : "var(--hot)",
+      onward: false,
+    });
     this.context.music.play("calm");
   }
 

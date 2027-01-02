@@ -28,6 +28,8 @@ export interface Orders {
   readonly lower?: number;
   /** Face this way (its length is not read past 0.08). Null faces the walk, or, standing, as it stands. */
   readonly face: Heading | null;
+  /** Standing, step round until it faces within this of `face`, rad (`Intent.facing`); absent, it turns only as it walks. */
+  readonly facing?: number;
   /** Fight these sensed bodies (`BodySense.id`) and no other: which of them, and when to turn to another, is the mind's choice. */
   readonly foes?: readonly string[];
   /** Aim at this region of an ordered body, a mark or a segment (`Region`); absent, at the regions each strike aims at. */
@@ -92,11 +94,12 @@ const isHeading = (value: unknown): value is Heading => typeof value === "object
 /** Whether `value` is orders: what orders read from outside the program must be before a body is given them. */
 export function isOrders(value: unknown): value is Orders {
   if (typeof value !== "object" || value === null) return false;
-  const { move, pace, walk, gait, lower, face, foes, region, skill, limb, firm } = value as Record<string, unknown>;
+  const { move, pace, walk, gait, lower, face, facing, foes, region, skill, limb, firm } = value as Record<string, unknown>;
   const named = (one: unknown) => one === undefined || typeof one === "string" && one.length > 0 && foes !== undefined;
   return (move === undefined || move === null || isMovement(move))
     && (pace === undefined || typeof pace === "number" && Number.isFinite(pace) && pace >= 0)
     && (face === null || isHeading(face))
+    && (facing === undefined || typeof facing === "number" && Number.isFinite(facing) && facing > 0)
     && (lower === undefined || typeof lower === "number" && Number.isFinite(lower) && lower >= 0)
     && (walk === undefined || walk === true)
     && (firm === undefined || firm === true)
@@ -104,7 +107,7 @@ export function isOrders(value: unknown): value is Orders {
     && (foes === undefined || Array.isArray(foes) && foes.length > 0 && foes.every(foe => typeof foe === "string" && foe.length > 0))
     && (region === undefined || isRegion(region) && foes !== undefined) && named(skill) && named(limb)
     && Object.keys(value).every(key =>
-      ["move", "pace", "walk", "gait", "lower", "face", "foes", "region", "skill", "limb", "firm"].includes(key));
+      ["move", "pace", "walk", "gait", "lower", "face", "facing", "foes", "region", "skill", "limb", "firm"].includes(key));
 }
 
 /** The kind of movement `move` asks for, and the bodies it names; not where its points or direction lie, nor its distances. */

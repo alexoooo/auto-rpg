@@ -7,6 +7,7 @@ import type { ArenaSeat as Side } from "../../../game/arena/seat.ts";
 import { SIDES } from "../../../game/arena/duel.ts";
 import type { MenuEntry } from "../../../skills/framework/menu.ts";
 import type { PickedStrike } from "../ui/choices.ts";
+import type { GameMenu } from "../ui/game-menu.ts";
 import { GameHud, HudColumn, keepPointer } from "../ui/game-hud.ts";
 import { ARENA_SIDES } from "./sides.ts";
 
@@ -33,8 +34,8 @@ interface HudTools {
   /** The rows of the settings. */
   readonly settings: readonly HTMLElement[];
   readonly meter: HTMLElement;
-  readonly pauseMenu: HTMLElement;
-  readonly boutEnd: HTMLElement;
+  readonly control: HTMLElement;
+  readonly menu: GameMenu;
 }
 
 export class BoutHud {
@@ -53,12 +54,12 @@ export class BoutHud {
   private readonly trialText = document.createElement("span");
 
   /** Builds the HUD in `element`, hidden, with `tools` in it; `auto` is whether a reel plays on by itself. */
-  constructor(element: HTMLElement, { settings, meter, pauseMenu, boutEnd }: HudTools, auto: boolean, host: HudHost) {
+  constructor(element: HTMLElement, { settings, meter, control, menu }: HudTools, auto: boolean, host: HudHost) {
     const foe = (id: string): string => ARENA_SIDES[id as Side]?.label ?? id;
     const column = (side: Side): HudColumn => new HudColumn(side, ARENA_SIDES[side], { ...host, foe });
     this.columns = { left: column("left"), right: column("right") };
     this.frame = new GameHud(element, { left: [this.columns.left.element], right: [this.columns.right.element],
-      meter, settings, strips: [pauseMenu, boutEnd], signal: host.signal });
+      meter, control, settings, menu, signal: host.signal });
 
     this.choosingLine.className = "hud-choosing";
     this.choosingLine.hidden = true;

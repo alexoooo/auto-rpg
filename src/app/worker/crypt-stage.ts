@@ -1,4 +1,4 @@
-import type { PlayerLead } from "../../game/player-input.ts";
+import type { PlayerLead } from "../../minds/command/senses.ts";
 import { isRefused, type Refused } from "../../core/refusal.ts";
 import type { Command } from "../../minds/command/commands.ts";
 import type { CommanderConfig } from "../../minds/command/commander.ts";
@@ -9,6 +9,7 @@ import { scopedAsync } from "../../core/construction.ts";
 import type { BuiltBody } from "../../core/bodies/build/build-body.ts";
 import { attachment, type ReadSegment } from "../../core/bodies/read-body.ts";
 import type { Vec3 } from "../../core/quantity.ts";
+import { aftermathLeft } from "../../game/aftermath.ts";
 import type { GameContext } from "../../game/context.ts";
 import type { Air } from "../../game/audio/body-sounds.ts";
 import { debrisCues, type SoundCue } from "../../game/audio/cues.ts";
@@ -23,8 +24,8 @@ import type { Stage, StageRuntime } from "./stage.ts";
 import { damageCues } from "./damage-cues.ts";
 
 /**
- * **A Crypt run as its page starts it** (`cryptStage`), plain data: the run's fighters, level,
- * commanders and the person's lead as it stands.
+ * **A Crypt run as its page starts it** (`cryptStage`), plain data: the run's fighters, level, the
+ * party's Commander and the person's lead as it stands. The enemies' is the level's.
  */
 export interface CryptStart {
   readonly seed: number;
@@ -32,7 +33,6 @@ export interface CryptStart {
   readonly layout: DungeonMap;
   readonly fighters: RunFighters;
   readonly party: CommanderConfig;
-  readonly enemies: CommanderConfig;
   readonly lead: PlayerLead;
 }
 
@@ -88,6 +88,8 @@ export interface ActorNews {
   readonly target: string | null;
   readonly task: string;
   readonly forced: boolean;
+  readonly told: boolean;
+  readonly going: boolean;
   /** The route its mind walks, where it walks one. */
   readonly route: readonly GroundPoint[] | null;
 }
@@ -96,6 +98,9 @@ export interface ActorNews {
 export interface CryptNews {
   readonly clock: number;
   readonly status: RunStatus;
+  /** When it ended, s of its clock, and whether what follows has been played too (`aftermathLeft`). */
+  readonly ended: number | null;
+  readonly done: boolean;
   readonly notice: string;
   /** The party member the camera follows (`DungeonRun.leader`), and those selected. */
   readonly leader: string;
@@ -148,7 +153,7 @@ async function buildCryptRun(context: GameContext, start: CryptStart, { cues, mi
     const seen = (point: Vec3) => run.visible.has(cellKey(run.map, { x: point[0], z: point[2] }));
     const builtOf = (id: string): BuiltBody => run.actors.find((actor) => actor.id === id)!.fighter!.built;
     const run: DungeonRun = scope.own(new DungeonRun({ seed: start.seed, layout, prepared, engine: await loadEngine(),
-      party: start.party, enemies: start.enemies, ...minds ? { minds } : {},
+      party: start.party, ...minds ? { minds } : {},
       onBlow: (blow) => { if (seen(blow.point)) cues.push(...debrisCues(blow, builtOf)); } }, context));
     const apply = cryptInput(run);
     apply({ kind: "lead", lead: start.lead });
@@ -189,11 +194,11 @@ const UNBUILT = Object.freeze({ pose: Object.freeze({ position: Object.freeze({ 
   rotation: Object.freeze({ x: 0, y: 0, z: 0, w: 1 }) }) });
 
 /**
- * **A Crypt run's stage**: `start`'s run built by `buildCryptRun`, stepped while it plays, every
- * body in its frames from the first, each segment of an enemy not yet built at the origin
- * (`ActorNews.built`); each step's news is what the Crypt shows (`CryptNews`). The page's input is
- * applied before the next step and kept on the run's tape, so a run a person played replays from
- * its start and its tape.
+ * **A Crypt run's stage**: `start`'s run built by `buildCryptRun`, stepped to the end of its
+ * aftermath (`aftermathLeft`), every body in its frames from the first, each segment of an enemy not
+ * yet built at the origin (`ActorNews.built`); each step's news is what the Crypt shows
+ * (`CryptNews`). The page's input is applied before the next step and kept on the run's tape, so a
+ * run a person played replays from its start and its tape.
  */
 export async function cryptStage(
   context: GameContext,
@@ -247,6 +252,8 @@ export async function cryptStage(
         reader.sample(run.clock, { actions: looks.some((look) => look.id === id) });
       }
     };
+    let ended: number | null = null;
+    const done = () => aftermathLeft(ended, run.clock) <= 0;
     let explored = 0;
     let visible: ReadonlySet<number> | null = null;
     const lookedEvery = Math.round(run.world.hz / LOOKED_HZ);
@@ -269,7 +276,8 @@ export async function cryptStage(
       const told = lookedNow;
       lookedNow = false;
       return {
-        clock: run.clock, status: run.status, notice: run.notice, leader: run.leader.id, selected: [...run.selected],
+        clock: run.clock, status: run.status, ended, done: done(),
+        notice: run.notice, leader: run.leader.id, selected: [...run.selected],
         actors: run.actors.map((actor) => {
           const report = run.report(actor);
           return {
@@ -286,6 +294,8 @@ export async function cryptStage(
             target: actor.target?.id ?? null,
             task: report.task,
             forced: report.forced,
+            told: report.told,
+            going: report.going,
             route: actor.navigation?.route.map((point) => ({ x: point.x, z: point.z })) ?? null,
           };
         }),
@@ -298,11 +308,12 @@ export async function cryptStage(
       hz: run.world.hz, roster,
       step() {
         run.step();
+        if (run.status !== "playing") ended ??= run.clock;
         sample();
       },
       frame: (into) => packFrame(bodies, into ?? new Float64Array(length), run.world.time, run.world.steps),
       news: () => ({ crypt: news(), hits: hits().filter(cue => run.visible.has(cellKey(run.map, { x: cue.point[0], z: cue.point[2] }))) }),
-      over: () => run.status !== "playing",
+      over: done,
       input(input) {
         if (input.kind === "look") {
           looks = input.bodies;

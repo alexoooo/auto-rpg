@@ -1,12 +1,11 @@
+import { aftermathLeft } from "../aftermath.ts";
 import { levelsOf } from "../levels.ts";
 import { SIDES, type Duel } from "./duel.ts";
 import type { Verdict } from "./fight.ts";
 
-/** Seconds of physical aftermath shown before the Arena holds its final view. */
-const AFTERMATH_SECONDS = 3;
-/** Defeated bodies stay loose throughout the aftermath; survivors retain their own control. */
+/** Defeated bodies stay loose however long the aftermath is; survivors retain their own control. */
 const AFTERMATH_LEVELS = Object.freeze({
-  wake: 0, rest: 0, company: 0, clear: 0, beside: 0, apart: 0, pause: 0, settle: AFTERMATH_SECONDS,
+  wake: 0, rest: 0, company: 0, clear: 0, beside: 0, apart: 0, pause: 0, settle: Infinity,
 });
 
 /**
@@ -35,9 +34,8 @@ export function arenaPlayback(duel: Duel, until = Infinity) {
   const hook = world.sense(settle);
   /** The steps left to play: to `until`, or to the end of the verdict's aftermath. */
   const left = () => {
-    const toUntil = until - duel.clock;
-    const toAftermathEnd = duel.verdict ? duel.verdict.time + AFTERMATH_SECONDS - duel.clock : Infinity;
-    return Math.round(Math.min(toUntil, toAftermathEnd) * world.hz);
+    const toAftermathEnd = aftermathLeft(duel.verdict?.time ?? null, duel.clock);
+    return Math.round(Math.min(until - duel.clock, toAftermathEnd) * world.hz);
   };
   return {
     /** Whether nothing is left to play. */

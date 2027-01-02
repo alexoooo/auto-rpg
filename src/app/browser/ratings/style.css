@@ -5,7 +5,6 @@
 :where(#screen-root[data-screen="ratings"]) a { color: #e3c690; }
 :where(#screen-root[data-screen="ratings"]) a:hover { color: #ffebc9; }
 :where(#screen-root[data-screen="ratings"]) .ratings-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 20px; margin-bottom: 18px; }
-:where(#screen-root[data-screen="ratings"]) .ratings-head > a { color: var(--dim); font-size: 12px; text-decoration: none; }
 :where(#screen-root[data-screen="ratings"]) .ratings-head h1 { margin: 0; font: 400 24px Georgia, serif; letter-spacing: .08em; font-variant: small-caps; color: #dec7a2; }
 :where(#screen-root[data-screen="ratings"]) #ratings-trail { color: var(--dim); }
 :where(#screen-root[data-screen="ratings"]) h2 { margin: 0 0 4px; font: 400 20px Georgia, serif; color: #f1dfbc; }

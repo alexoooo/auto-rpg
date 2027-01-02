@@ -1,8 +1,8 @@
 /**
  * **The HUD every screen of the game plays under**, at every size of window. `GameHud` is its
- * frame: a side to the left and one to the right, and between them the bar: the pause, the clock,
- * the settings' button and the step rate. Under the bar stands a line of what the screen says,
- * and the strips: the pause menu, and the end. `HudColumn` is a side that shows one body: its damage
+ * frame: a side to the left and one to the right, and between them the bar: the pause, the clock and the foes left,
+ * the step rate, how the person leads, the sound menu and, last, the settings' button. Under the bar stands a line of
+ * what the screen says, and the menu of a paused or ended game (`GameMenu`). `HudColumn` is a side that shows one body: its damage
  * figure, which a click opens to its name, life, actions, choices and mind. Both own DOM only: the
  * screen says what each shows, and hears its controls.
  */
@@ -13,12 +13,17 @@ import { svgIcon } from "../dom.ts";
 import { choicePanel, type PickedStrike } from "./choices.ts";
 import { fighterHud } from "./fighter-hud.ts";
 import { floatingPanel } from "./floating-panel.ts";
+import type { GameEnd, GameMenu } from "./game-menu.ts";
 import type { MindInspector } from "./mind-inspector.ts";
+import { soundMenu } from "./sound-menu.ts";
 
-/** The bar's pictures: the pause button's say what a click on it does. */
+/** The bar's pictures: the pause button's say what a click on it does, a skull stands for the foes left, and a door for none. */
 const ICON = {
   pause: "M7 5h4v14H7ZM13 5h4v14h-4Z",
   resume: "M8 5v14l11-7Z",
+  foes: "M12 2a8 8 0 0 0-8 8c0 2.7 1.3 4.8 3.5 6.1V21h9v-4.9C18.7 14.8 20 12.7 20 10a8 8 0 0 0-8-8ZM8.7 8.5a2.1 2.1 0 1 1 0 4.2 2.1 "
+    + "2.1 0 0 1 0-4.2ZM15.3 8.5a2.1 2.1 0 1 1 0 4.2 2.1 2.1 0 0 1 0-4.2ZM12 13l1.3 2.6h-2.6ZM10 18h1.2v3H10ZM12.8 18H14v3h-1.2Z",
+  door: "M14 6v15H3v-2h2V3h9v1h5v15h2v2h-4V6ZM10 11v2h2v-2Z",
   settings: "M4 6h8v2H4ZM16 6h4v2h-4ZM13 4h2v6h-2ZM4 11h3v2H4ZM11 11h9v2h-9ZM8 9h2v6H8ZM4 16h10v2H4ZM18 16h2v2h-2ZM15 14h2v6h-2Z",
 };
 
@@ -40,10 +45,12 @@ interface HudParts {
   readonly right: readonly HTMLElement[];
   /** The frame meter, of which the bar shows the step rate. */
   readonly meter: HTMLElement;
+  /** How the person leads their fighter, in the bar; null on a screen where they lead none. */
+  readonly control: HTMLElement | null;
   /** The rows of the settings' panel. */
   readonly settings: readonly HTMLElement[];
-  /** What floats under the bar, one at a time: the pause menu, and the end where it has its own (`hud-strip`). */
-  readonly strips: readonly HTMLElement[];
+  /** What floats under the bar while the game is paused, and once it has ended. */
+  readonly menu: GameMenu;
   /** Ends the listeners of the page. */
   readonly signal: AbortSignal;
 }
@@ -53,12 +60,19 @@ export class GameHud {
   readonly pauseButton = document.createElement("button");
   /** The bar and what stands under it, where a screen adds its own. */
   readonly middle = document.createElement("div");
-  private readonly clock = Object.assign(document.createElement("span"), { className: "hud-time" });
+  private readonly clock = Object.assign(document.createElement("span"), { className: "hud-time", title: "Time" });
+  private readonly foes = Object.assign(document.createElement("span"), { className: "hud-foes", hidden: true });
+  private readonly foesIcon = document.createElement("span");
+  private readonly foesCount = document.createElement("span");
+  /** How many foes the bar says are left; null while it says nothing of them. */
+  private foesLeft: number | null = null;
+  private readonly menu: GameMenu;
   private readonly line = Object.assign(document.createElement("p"), { className: "hud-line", hidden: true });
 
   /** Builds the HUD in `element`, hidden. */
-  constructor(element: HTMLElement, { left, right, meter, settings, strips, signal }: HudParts) {
+  constructor(element: HTMLElement, { left, right, meter, control, settings, menu, signal }: HudParts) {
     this.element = element;
+    this.menu = menu;
     element.classList.add("game-hud");
     element.hidden = true;
     this.pauseButton.type = "button";
@@ -77,12 +91,19 @@ export class GameHud {
     for (const part of [button, panel]) keepPointer(part);
     floatingPanel(button, panel, signal);
 
+    this.foes.setAttribute("role", "img");
+    this.foes.append(this.foesIcon, this.foesCount);
     const bar = Object.assign(document.createElement("div"), { className: "hud-tools" });
-    bar.append(this.pauseButton, this.clock, button, panel, meter);
+    // What the bar says and what it sets: where it has no room for one line, it breaks between the two.
+    const readings = document.createElement("div");
+    const choices = document.createElement("div");
+    readings.append(this.pauseButton, this.clock, this.foes, meter);
+    choices.append(...(control ? [control] : []), soundMenu(signal), button, panel);
+    bar.append(readings, choices);
     this.line.setAttribute("role", "status");
     this.middle.className = "hud-middle";
-    this.middle.append(bar, this.line, ...strips);
-    for (const strip of strips) keepPointer(strip);
+    this.middle.append(bar, this.line, menu.element);
+    keepPointer(menu.element);
     element.append(...left, this.middle, ...right);
   }
 
@@ -91,16 +112,39 @@ export class GameHud {
     this.element.hidden = !shown;
   }
 
-  /** Marks the pause button as `paused`: it stays where it is, and a click on it then resumes. */
-  showPaused(paused: boolean): void {
+  /** Shows a game under way, or `paused`: the pause button then resumes it, and its `menu` is out unless the screen says otherwise. */
+  showPaused(paused: boolean, menu = paused): void {
+    this.pauseButton.hidden = false;
     this.pauseButton.replaceChildren(svgIcon(paused ? ICON.resume : ICON.pause));
     this.pauseButton.title = `${paused ? "Resume" : "Pause"} (Space / Esc)`;
     this.pauseButton.setAttribute("aria-label", paused ? "Resume" : "Pause");
+    if (menu) this.menu.pause();
+    else this.menu.hide();
+  }
+
+  /** Shows how the game ended, from the moment it did: there is nothing left to pause. */
+  showEnd(end: GameEnd): void {
+    this.pauseButton.hidden = true;
+    this.menu.end(end);
   }
 
   /** Shows the clock's text. */
   showClock(text: string): void {
     this.clock.textContent = text;
+  }
+
+  /** Shows how many foes are `left`, a door once there are none, and the `goal` under the pointer. */
+  showFoes(left: number, goal: string): void {
+    if (this.foesLeft !== left) {
+      this.foesLeft = left;
+      this.foesIcon.replaceChildren(svgIcon(left ? ICON.foes : ICON.door));
+      this.foesCount.textContent = left ? String(left) : "";
+      this.foes.hidden = false;
+    }
+    const hint = left ? `${left} ${left === 1 ? "foe" : "foes"} left. ${goal}` : goal;
+    if (this.foes.title === hint) return;
+    this.foes.title = hint;
+    this.foes.setAttribute("aria-label", hint);
   }
 
   /** Says `text` under the bar, or nothing. */
