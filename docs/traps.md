@@ -133,5 +133,6 @@ and in the tools on the development machine. Read the section before work of its
   such rows in blocks under 1 GB (`priorLaid`).
 - **The run's envelope is not measured on a body whose character has no run**: `walk-envelope.mjs --legs run` stops, saying it
   runs no one variation. The man has had none since `8ae484d04`.
-- **A hub's `fork` run can stop with "does not reserve its effector"** on a punch (`src/skills/framework/action-instances.ts`), twice so far, once
-  with each sword slash. Its cause is not found. Run it again: it keeps the states it has read and plays the rest.
+- **A constant a state points at must be frozen** (`deepFreeze`): `loadState` writes into what is not. From `e0745420c` to `33a21e2c7` a fork on
+  a fight used again could overwrite what a strike holds: it stopped with "does not reserve its effector", or between two strikes of one hand went on wrong
+  and said nothing. Readings of forks made between the two may be off by it; fights played from their start are not.
