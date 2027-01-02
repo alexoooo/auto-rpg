@@ -1,13 +1,13 @@
 # A foe who falls face down gets up
 
-**Noted 2027-01-01, not begun.** The owner asked for it to be kept track of, having said on 30 December that standing up was "not great but ok"
-and that no more was to be done on it unless asked.
+**Asked for by the owner on 1 January 2027** ("yes, work on getting the face-down fighter back up"). Noted the same day, when standing up was
+to be left alone unless asked.
 
 ## The fault
 
 Watching the sword slash against the empty-handed Warrior, a foe felled face down often did not rise again before the bout ended. The slash
-reaches nothing below about .35 m, so nobody could finish it, and it ran to the cap of 120 s, where whoever has more life wins. In one bout
-the two stayed so for 28 s and more. *A few bouts, watched: how often is not counted.*
+reaches nothing below about .35 m, so nobody could finish it, and it ran to the cap of 120 s, where whoever has more life wins. Of 100
+bouts of the slash alone against empty hands (`8208a58b1`), 12 were so decided by the clock: 5 won, 7 lost. *Counted.*
 
 It matters beyond the slash: it decides bouts by who was ahead, not by who won, and it is dull to watch.
 
