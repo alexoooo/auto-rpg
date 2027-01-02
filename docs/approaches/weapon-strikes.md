@@ -112,6 +112,9 @@ costs, what the club swing at the head brings, and what the slash brings.
 - **Picking and following beat one fixed swing** on a foe walking in and on one going round him: from the same starts the edge landed in 197 of 234 throws for 166,
   and in 140 of 181 for 74; over every start, thrown or not, the fixed one took .75 ± .11 and .92 ± .11 hp less. The edge does .82 and .89 of what the blade
   takes (`b6cd736b6725`, `cbf35d637334`, at `251886026`). *Shown.*
+- **In place of today's, with all his other attacks, it wins more and he falls less than half as often**, the same starts (`ba2bbd9e9`): a score of .735 for
+  .48 ± .08 against himself with today's, .085 falls a bout for .26; .74 for .66 ± .01 against the empty-handed Warrior, .13 falls for .34. *Shown.*
+- **His other attacks cost him against empty hands**: 148 of 200 won with all of them, 165 with the slash alone (`188f05cc7`). Why he picks them there is not read. *Counted.*
 - **It looks like a slash, narrowly**: of 16 strips shuffled and unnamed, someone new to it said it goes where a foe rising, kneeling, lying or walking in is, its
   edge first. In about half the blade stops where it lands and rests on the foe, "a sword laid on someone", and a low swing at a foe too close is barely one. *Shown.*
 - **What a swing does is judged at more than one place**: the foe is seldom just where foreseen, .07 m off (a standard deviation) as the cut begins and .13 m
