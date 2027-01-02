@@ -513,3 +513,5 @@ change to it is a change to every one of them; a screen fills it and adds only w
   (`src/game/audio/`), and `GameAudio` plays each layer of it, never the same one twice running.
 - **Music** (`src/app/browser/audio/music.ts`) is one player the shell holds across screens. A screen sets its mood,
   calm or a fight; the Dungeon's is a fight while the party sees a standing enemy ([the pieces](art/music.md)).
+- **The volumes** (`src/app/browser/audio/volumes.ts`) are one saved set for every screen. Each screen that can be heard shows
+  the same `soundMenu` (`ui/sound-menu.ts`): in its bar, or where its markup keeps a place (`data-sound`).

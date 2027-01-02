@@ -4,7 +4,7 @@ import {
 } from "../../../game/audio/cues.ts";
 import type { Substance } from "../../../core/bodies/spec/body.ts";
 import { DRIPS, FIRE, loadRecordings, RECORDINGS, SWINGS } from "./recordings.ts";
-import { VolumeControl } from "./volume-control.ts";
+import { volumes } from "./volumes.ts";
 
 /** A playing sound: its nodes, and the gain it was played at. */
 type Voice = { source: AudioBufferSourceNode; filter: BiquadFilterNode; gain: GainNode; pan: StereoPannerNode; level: number };
@@ -17,8 +17,8 @@ type SwingSound = { readonly voice: Voice; most: number; readonly vary: number }
  * it says ms.
  */
 const MIX = Object.freeze({
-  /** The slider before a person moves it; the master's gain at a full slider, and the time constant it is reached with. */
-  volume: .5, master: .65, masterSeconds: .025,
+  /** The master's gain at a full slider, and the time constant it is reached with. */
+  master: .65, masterSeconds: .025,
   /** The limiter on the master: its threshold, dB, and its ratio. */
   compressor: { threshold: -12, ratio: 8 },
   /**
@@ -94,7 +94,6 @@ export class GameAudio {
   private active = false;
   private disposed = false;
   private failed = false;
-  private readonly volume: VolumeControl;
   private listener: SoundPoint = { x: 0, z: 0 };
   private toward: SoundPoint = { x: 0, z: 1 };
   private torches: SoundPoint[] = [];
@@ -112,20 +111,15 @@ export class GameAudio {
     return (x >>> 0) / 4294967296;
   };
 
-  /** `mount` takes the volume control, in line with what it holds. */
-  constructor({ dungeon = false, mount }: { readonly dungeon?: boolean; readonly mount: HTMLElement }) {
+  constructor({ dungeon = false }: { readonly dungeon?: boolean } = {}) {
     this.dungeon = dungeon;
-    this.volume = new VolumeControl({
-      name: "Sound", storage: "auto-rpg-sound-v1", volume: MIX.volume,
-      changed: () => {
-        if (this.volume.level === 0) this.reset();
-        this.refreshGain();
-        void this.unlock();
-      },
-    });
-    mount.append(this.volume.element);
     void loadRecordings().then((recordings) => { this.recordings = recordings; }, (error: unknown) => this.fail(error));
     const signal = this.abort.signal;
+    volumes.watch(() => {
+      if (volumes.level("effects") === 0) this.reset();
+      this.refreshGain();
+      void this.unlock();
+    }, signal);
     // Capture unlocks even when a HUD control stops the combat gesture later.
     for (const type of ["pointerdown", "keydown"]) window.addEventListener(type, () => { void this.unlock(); }, { capture: true, signal });
     document.addEventListener("visibilitychange", () => this.refreshActive(), { signal });
@@ -133,12 +127,12 @@ export class GameAudio {
   }
   private refreshGain(): void {
     if (this.context && this.master) {
-      const gain = this.active ? this.volume.level * MIX.master : 0;
+      const gain = this.active ? volumes.level("effects") * MIX.master : 0;
       this.master.gain.setTargetAtTime(gain, this.context.currentTime, MIX.masterSeconds);
     }
   }
   private async unlock(): Promise<void> {
-    if (this.disposed || this.failed || this.volume.level === 0) return;
+    if (this.disposed || this.failed || volumes.level("effects") === 0) return;
     try {
       if (!this.context) {
         const ctx = this.context = new AudioContext();
@@ -178,7 +172,7 @@ export class GameAudio {
   }
   private fail(error: unknown): void {
     this.failed = true;
-    this.volume.fail();
+    volumes.fail("effects");
     this.reset();
     this.refreshGain();
     console.warn("Game audio disabled:", error);
@@ -222,7 +216,7 @@ export class GameAudio {
     swing.given = due;
     this.swing(swing);
   }
-  private ready(): boolean { return this.active && this.volume.level > 0 && this.context?.state === "running"; }
+  private ready(): boolean { return this.active && volumes.level("effects") > 0 && this.context?.state === "running"; }
   setView(listener: SoundPoint, toward: SoundPoint, torches: readonly SoundPoint[] = []): void {
     // Babylon Vector3 stores coordinates behind prototype getters; spread drops them.
     this.listener = { x: listener.x, z: listener.z };
@@ -391,7 +385,6 @@ export class GameAudio {
     this.active = false;
     this.reset();
     this.abort.abort();
-    this.volume.element.remove();
     void this.context?.close().catch(() => {});
   }
 }

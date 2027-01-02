@@ -147,7 +147,6 @@ export async function bootCrowd(context: ScreenContext): Promise<void> {
     control: null,
     settings: [
       ...viewFields.map((control) => control.element),
-      settingsRow("Audio", context.music.control),
       settingsRow("Seed", need("crowd-seed")),
     ],
     strips: [strip],

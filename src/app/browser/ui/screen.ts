@@ -43,7 +43,7 @@ export interface ScreenContext {
   readonly signal: AbortSignal;
   readonly autostart: boolean;
   readonly busy: boolean;
-  /** The page's music, whose mood the screen sets and whose volume it mounts. */
+  /** The page's music, whose mood the screen sets. */
   readonly music: Music;
   own(cleanup: () => void): void;
   navigate(href: string, options?: NavigationOptions): void;

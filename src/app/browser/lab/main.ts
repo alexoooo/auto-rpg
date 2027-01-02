@@ -14,6 +14,7 @@ import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import { Scene } from "@babylonjs/core/scene.js";
 import { GameAudio } from "../audio/game-audio.ts";
+import { soundMenu } from "../ui/sound-menu.ts";
 import { loadEngine } from "../../../core/physics/engines.ts";
 import type { PhysicsEngine } from "../../../core/physics/engine.ts";
 import { buildBody, type BuiltBody } from "../../../core/bodies/build/build-body.ts";
@@ -81,7 +82,7 @@ const FLOOR = 200;
  *
  * The body is heard (`sound-log.ts`): its touches, its air, and the scenario's own instruments,
  * logged at the mind's time and played as the time shown passes them, so a replay sounds as the
- * run did, and a pause, a scrub and a seek are silent. The volume control sits at the transport's end.
+ * run did, and a pause, a scrub and a seek are silent. The sound menu sits at the transport's end.
  *
  * The world (`src/core/world/world.ts`) owns the clock, and the render only draws what its steps
  * produced. Loading a body or a new rate makes a new world, and starts the scenario on it anew.
@@ -238,7 +239,8 @@ export async function bootLab(address: LabAddress & { readonly scenario: Scenari
   sections.scenario.append(...(scenario.panels.scenario ?? []).map((control) => control.element), underWay);
   sections.readout.append(...(scenario.panels.readout ?? []).map((control) => control.element));
   const shellControls = [...Object.values(controls).flat(), ...restart];
-  const audio = new GameAudio({ mount: need("transport") });
+  need("transport").append(soundMenu(context.signal));
+  const audio = new GameAudio();
   context.own(() => audio.dispose());
   context.own(() => {
     disposed = true;

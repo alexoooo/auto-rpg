@@ -1,0 +1,21 @@
+/* The sound menu (`sound-menu.ts`): its button, in a bar or in a screen's corner, and the panel that floats by it.
+   A screen keeps 68px clear at its side for the corner. */
+.sound-menu { pointer-events: auto; }
+.sound-menu.corner { position: fixed; z-index: 12; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); }
+#screen-root .sound-menu > button { display: grid; place-items: center; width: 44px; height: 40px; min-width: 0; min-height: 0; margin: 0; padding: 0;
+  border: 0; background: none; box-shadow: none; color: var(--ui-ink); cursor: pointer; }
+#screen-root .sound-menu.corner > button { border-radius: 3px; background: var(--ui-panel); }
+.sound-menu > button svg { width: 22px; height: 22px; fill: currentColor; }
+#screen-root .sound-menu > button:is(:hover, [aria-expanded="true"]) { color: var(--ui-brass); }
+.sound-menu > [popover] { position: fixed; inset: auto; margin: 0; box-sizing: border-box; width: min(260px, calc(100vw - 16px)); padding: 8px 14px;
+  border: 1px solid var(--ui-edge); border-radius: 3px; background: var(--ui-panel); color: var(--ui-ink); font: 13px/1.4 system-ui, sans-serif; letter-spacing: normal; }
+.sound-menu label { display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: center; gap: 12px; min-height: 36px; margin: 0; text-align: left; }
+.sound-menu label > span { color: var(--ui-dim); }
+.sound-menu input { margin: 0; accent-color: var(--ui-brass); cursor: pointer; }
+.sound-menu input[type="range"] { width: 100%; }
+.sound-menu input[type="range"]:disabled { opacity: .4; cursor: default; }
+/* The switch: a knob that slides over its track. */
+.sound-menu input[type="checkbox"] { appearance: none; position: relative; width: 38px; height: 20px; border: 1px solid var(--ui-edge); border-radius: 10px; background: #0a0e16; }
+.sound-menu input[type="checkbox"]::before { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--ui-dim); transition: left 120ms; }
+.sound-menu input[type="checkbox"]:checked { border-color: var(--ui-brass); }
+.sound-menu input[type="checkbox"]:checked::before { left: 20px; background: var(--ui-brass); }

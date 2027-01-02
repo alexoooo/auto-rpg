@@ -203,9 +203,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
   /** The page before its first run: the engines, the sound, the look's probe and the frame meter. */
   function createPage(skeletonArt: Promise<SkeletonArt>): DungeonPage {
     const engine = gameEngine(canvas);
-    const sound = document.createElement("div");
-    const audio = new GameAudio({ dungeon: true, mount: sound });
-    sound.append(context.music.control);
+    const audio = new GameAudio({ dungeon: true });
     const meter = frameMeter(engine, speed, context.signal);
     const chooseView = (patch: Partial<ViewSettings>) => {
       view = { ...view, ...patch };
@@ -235,7 +233,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       right: [columns.enemy.element],
       meter: meter.element,
       control: controlBar.element,
-      settings: [...viewFields.map(control => control.element), settingsRow("Audio", sound), settingsRow("Seed", seedLine)],
+      settings: [...viewFields.map(control => control.element), settingsRow("Seed", seedLine)],
       strips: [need("pause-panel")],
       signal: context.signal,
     });

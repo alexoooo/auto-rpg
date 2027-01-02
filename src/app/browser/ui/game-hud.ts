@@ -1,7 +1,7 @@
 /**
  * **The HUD every screen of the game plays under**, at every size of window. `GameHud` is its
  * frame: a side to the left and one to the right, and between them the bar: the pause, the clock,
- * the settings' button and the step rate. Under the bar stands a line of what the screen says,
+ * the step rate, the sound menu and, last, the settings' button. Under the bar stands a line of what the screen says,
  * and the strips: the pause menu, and the end. `HudColumn` is a side that shows one body: its damage
  * figure, which a click opens to its name, life, actions, choices and mind. Both own DOM only: the
  * screen says what each shows, and hears its controls.
@@ -14,6 +14,7 @@ import { choicePanel, type PickedStrike } from "./choices.ts";
 import { fighterHud } from "./fighter-hud.ts";
 import { floatingPanel } from "./floating-panel.ts";
 import type { MindInspector } from "./mind-inspector.ts";
+import { soundMenu } from "./sound-menu.ts";
 
 /** The bar's pictures: the pause button's say what a click on it does. */
 const ICON = {
@@ -80,7 +81,7 @@ export class GameHud {
     floatingPanel(button, panel, signal);
 
     const bar = Object.assign(document.createElement("div"), { className: "hud-tools" });
-    bar.append(this.pauseButton, this.clock, button, panel, meter);
+    bar.append(this.pauseButton, this.clock, meter, soundMenu(signal), button, panel);
     this.line.setAttribute("role", "status");
     this.middle.className = "hud-middle";
     this.middle.append(bar, ...(control ? [control] : []), this.line, ...strips);

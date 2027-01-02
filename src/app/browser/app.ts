@@ -10,6 +10,7 @@ import type { Contenders } from "./arena/contenders.ts";
 import { Music, type Mood } from "./audio/music.ts";
 import { need } from "./dom.ts";
 import { isolatePage } from "./isolate.ts";
+import { soundMenu } from "./ui/sound-menu.ts";
 import { paintLoading, screenLifetime, screenTask, type NavigationOptions, type ScreenContext, type ScreenLifetime } from "./ui/screen.ts";
 
 declare const __BUILD_TIME__: string;
@@ -32,11 +33,17 @@ const modules = {
   ratings: () => import("./ratings/main.ts"),
 };
 
+/** Shows a screen's markup, a sound menu in each place it keeps for one (`data-sound`). */
 async function mount(source: Promise<{ default: string }>, context: ScreenContext): Promise<void> {
   const { default: html } = await source;
   context.signal.throwIfAborted();
   const template = document.createElement("template");
   template.innerHTML = html;
+  for (const place of template.content.querySelectorAll("[data-sound]")) {
+    const menu = soundMenu(context.signal);
+    menu.classList.add(...place.classList);
+    place.replaceWith(menu);
+  }
   context.root.replaceChildren(template.content);
 }
 
@@ -73,7 +80,6 @@ async function open(route: Route, context: ScreenContext): Promise<void> {
         button.addEventListener("pointerenter", preload, { once: true });
         button.addEventListener("focus", event => { if (event.relatedTarget) preload(); }, { once: true });
       }
-      need("menu-music", root).append(music.control);
       need("menu-tools", root).addEventListener("click", () => context.navigate(playHref("tools"), { setup: true }));
       return;
     }

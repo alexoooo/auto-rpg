@@ -1,5 +1,5 @@
 import { publicAssetUrl } from "../asset-url.ts";
-import { VolumeControl } from "./volume-control.ts";
+import { volumes } from "./volumes.ts";
 
 /** What the music is for: the menus and a quiet dungeon, or a fight. */
 export type Mood = "calm" | "fight";
@@ -18,8 +18,8 @@ const PIECES: Readonly<Record<Mood, Piece>> = {
 
 /** The mix, set by ear. */
 const MIX = Object.freeze({
-  /** The slider before a person moves it, and the gain at a full slider. */
-  volume: .5, full: .5,
+  /** The gain at a full slider. */
+  full: .5,
   /** The time constant the volume follows the slider with, s. */
   volumeSeconds: .05,
   /** A piece that gives way fades with this time constant, s, and stops after `stop`. */
@@ -57,9 +57,6 @@ interface Voice {
  * be heard only after a person's first click or key.
  */
 export class Music {
-  /** The volume's control, one element, which the screen on show mounts. */
-  readonly control: HTMLElement;
-  private readonly volume: VolumeControl;
   private output: { readonly context: AudioContext; readonly master: GainNode } | null = null;
   private readonly loaded = new Map<Mood, Promise<Loaded>>();
   private mood: Mood | null = null;
@@ -67,8 +64,7 @@ export class Music {
   private touched = false;
 
   constructor() {
-    this.volume = new VolumeControl({ name: "Music", storage: "auto-rpg-music-v1", volume: MIX.volume, changed: () => this.refresh() });
-    this.control = this.volume.element;
+    volumes.watch(() => this.refresh());
     for (const type of ["pointerdown", "keydown"]) {
       window.addEventListener(type, () => {
         this.touched = true;
@@ -87,7 +83,7 @@ export class Music {
 
   private refresh(): void {
     void this.follow().catch((error: unknown) => {
-      this.volume.fail();
+      volumes.fail("music");
       void this.output?.context.suspend();
       console.warn("Music disabled:", error);
     });
@@ -95,7 +91,7 @@ export class Music {
 
   /** Brings what is heard to what is asked for. */
   private async follow(): Promise<void> {
-    const level = this.volume.level;
+    const level = volumes.level("music");
     if (!this.touched || level === 0 || document.hidden) {
       await this.output?.context.suspend();
       return;

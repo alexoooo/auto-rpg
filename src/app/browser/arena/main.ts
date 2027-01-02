@@ -278,8 +278,7 @@ class ArenaPage {
     this.sides = this.sideSetups(contenders);
     context.own(() => context.remember(this.setupAddress()));
 
-    this.audio = new GameAudio({ mount: this.need("arena-sound") });
-    this.need("arena-sound").append(context.music.control);
+    this.audio = new GameAudio();
     context.own(() => this.audio.dispose());
     this.cast = new BoutCast(scene, shadows);
     context.own(() => this.cast.dispose());
