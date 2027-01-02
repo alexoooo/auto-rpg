@@ -17,7 +17,7 @@ import { FORGE_GRADE, GRADE, postPipeline, type Grade } from "../render/post.ts"
 import { publicAssetUrl } from "../asset-url.ts";
 import { BurningLights, lightRange } from "../render/burning-lights.ts";
 import { FOG_LOOK } from "./fog-plugin.ts";
-import { cutAway, type SeenThrough } from "../../../game/dungeon/fog.ts";
+import type { SeeThrough } from "../render/see-through.ts";
 import { cellKey, type DungeonMap, type Point } from "../../../game/dungeon/map.ts";
 import type { TorchPlacement } from "../../../game/dungeon/dressing.ts";
 
@@ -83,8 +83,8 @@ export interface DungeonLighting {
   readonly clustered: boolean;
   readonly torchCount: number;
   readonly look: Readonly<LookSwitches>;
-  /** Follows the hero, the first of `fighters`, and thins each flame as what stands about it is seen through (`cutAway`). */
-  update(fighters: readonly SeenThrough[], zoom: number, pitch: number, toward: Point): void;
+  /** Follows the hero, and thins each flame as what stands about it is seen through (`sight`). */
+  update(hero: Point, sight: SeeThrough, zoom: number, pitch: number, toward: Point): void;
   /** A flame whose floor is unexplored would show where a room is before the fog does. */
   refreshFog(explored: ReadonlySet<number>): void;
   /** What the torches burn in (`BurningLights.holdBy`). */
@@ -186,15 +186,14 @@ export function lightDungeon(scene: Scene, camera: FreeCamera, { map, torches, a
   return {
     lantern, clustered: fires.clustered, torchCount: torches.length,
     get look() { return { ...look }; },
-    update(fighters, nextZoom, nextPitch, toward) {
+    update(hero, sight, nextZoom, nextPitch, toward) {
       if (isTactical(scene)) return;
-      const hero = fighters[0]!;
       const behind = DUNGEON_LOOK.lantern.behind;
       lantern.position.set(hero.x + toward.x * behind, DUNGEON_LOOK.lantern.height, hero.z + toward.z * behind);
       zoom = nextZoom;
       pitch = nextPitch;
       setMaxZ();
-      fires.flames.forEach((flame, i) => fires.setFade(i, 1 - cutAway(fighters, flame.position, pitch, toward)));
+      fires.thin(sight);
       if (Math.hypot(hero.x - lastHero.x, hero.z - lastHero.z) > 0.5) {
         lastHero = { x: hero.x, z: hero.z };
         fires.keepNearest(hero);

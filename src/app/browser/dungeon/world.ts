@@ -12,8 +12,9 @@ import type { Scene } from "@babylonjs/core/scene.js";
 import { cellKey, isFloor, knownExit, type DungeonMap, type Point, type Yield } from "../../../game/dungeon/map.ts";
 import { carriedItem } from "../../../core/bodies/items/carried.ts";
 import { drawItem } from "../render/body-shapes.ts";
-import { WALL_HEIGHT, wallSurface, type SeenThrough, type WallFace } from "../../../game/dungeon/fog.ts";
+import { WALL_HEIGHT, wallSurface, type WallFace } from "../../../game/dungeon/fog.ts";
 import { dungeonFog, type DungeonFog } from "./fog-plugin.ts";
+import type { SeeThrough } from "../render/see-through.ts";
 import { flatStone, type DungeonSurfaces } from "./stone.ts";
 import { masonryQuads, type Quad } from "./masonry.ts";
 import {
@@ -205,17 +206,15 @@ export interface DungeonWorld {
    */
   dress(dressing: readonly Dressing[]): Mesh[];
   /** Writes the fog mask from what the hero sees and has seen. A closed door is drawn wherever the mask shows it. */
-  present(visible: ReadonlySet<number>, explored: ReadonlySet<number>, hero: Point, pitch: number, toward: Point): void;
-  /** Who is seen through what stands before them. The page calls it every frame; `present` runs every 100 ms. */
-  seeThrough(fighters: readonly SeenThrough[]): void;
+  present(visible: ReadonlySet<number>, explored: ReadonlySet<number>, hero: Point): void;
   dispose(): void;
 }
 
 /**
  * **The level drawn**: its solids (`dungeonSolids`, with no physics) and its look, the page's chosen stone
- * (`dungeonStone` in `stone.ts`); a door's leaf hides as it opens.
+ * (`dungeonStone` in `stone.ts`), which opens before a fighter as `sight` says; a door's leaf hides as it opens.
  */
-export function buildDungeonWorld(scene: Scene, map: DungeonMap, look: DungeonSurfaces): DungeonWorld {
+export function buildDungeonWorld(scene: Scene, map: DungeonMap, look: DungeonSurfaces, sight: SeeThrough): DungeonWorld {
   const wood = flatStone(scene, "ironbound doors", "#806044", 0.8);
   const level = dungeonSolids(map, undefined, (door) => { for (const mesh of doors[door.id]!.leaf) mesh.isVisible = false; });
   const iron = flatStone(scene, "door and sconce iron", "#3b3734", 0.5);
@@ -276,7 +275,7 @@ export function buildDungeonWorld(scene: Scene, map: DungeonMap, look: DungeonSu
     return { leaf };
   });
   // Fog is a mask the surfaces read (`fog-plugin.ts`), so nothing here is shown or hidden cell by cell.
-  const fog = dungeonFog(scene, map);
+  const fog = dungeonFog(scene, map, sight);
   const surfaces: Mesh[] = [];
   const fittings: { mesh: Mesh; floor: number }[] = [];
   fog.attach(look.floor.material, look.floor.textured ? "floor" : null);
@@ -471,13 +470,12 @@ export function buildDungeonWorld(scene: Scene, map: DungeonMap, look: DungeonSu
       }
       return meshes;
     },
-    present(visible: ReadonlySet<number>, explored: ReadonlySet<number>, hero: Point, pitch: number, toward: Point) {
+    present(visible: ReadonlySet<number>, explored: ReadonlySet<number>, hero: Point) {
       fog.setHero(hero);
-      fog.update(visible, explored, pitch, toward);
+      fog.update(visible, explored);
       exit.isVisible = knownExit(map, explored) !== null;
       for (const { mesh, floor } of fittings) mesh.isVisible = explored.has(floor);
     },
-    seeThrough(fighters: readonly SeenThrough[]) { fog.seeThrough(fighters); },
     dispose() {
       level.dispose();
       fog.dispose();

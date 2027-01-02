@@ -11,8 +11,9 @@ import type { AssetContainer } from "@babylonjs/core/assetContainer.js";
 import { loadForge } from "./forge-assets.ts";
 import { dressForgeRoom } from "./forge-room.ts";
 import type { BurningLights } from "../render/burning-lights.ts";
+import { SeeThrough } from "../render/see-through.ts";
 import { FORGE_GRADE, postPipeline } from "../render/post.ts";
-import { arenaRoom, type ArenaRoom, type Place } from "./room.ts";
+import { arenaRoom, type ArenaRoom } from "./room.ts";
 import { sceneModel } from "../render/asset-cache.ts";
 import { loadArtAssets } from "../render/art-assets.ts";
 import { levelDefinition, type ArenaLevel } from "../../../game/arena/levels.ts";
@@ -24,6 +25,12 @@ import "@babylonjs/core/Rendering/depthRendererSceneComponent.js";
 import "@babylonjs/core/PostProcesses/RenderPipeline/postProcessRenderPipelineManagerSceneComponent.js";
 import "@babylonjs/loaders/glTF/2.0/glTFLoader.js";
 
+/** A place on the floor, m. */
+interface Ground {
+  readonly x: number;
+  readonly z: number;
+}
+
 /** The arena's scene as the page draws it (`buildArena`). */
 export interface Arena {
   scene: Scene;
@@ -31,8 +38,10 @@ export interface Arena {
   shadows: ShadowGenerator;
   setLevel(level: ArenaLevel): Promise<void>;
   setEnabled(on: boolean): void;
-  /** Keeps the room out of the way between the camera and the targets (`ArenaRoom`). */
-  updateRoomOcclusion(targets: readonly Place[]): void;
+  /** What opens before a fighter that the level hides. */
+  readonly sight: SeeThrough;
+  /** Keeps the level out of the way between the camera, as it stands now, and who stands at `fighters`. */
+  clearSight(fighters: readonly Ground[]): void;
   /** The posts' fire, which the page burns each frame it is not paused. */
   burn(seconds: number): void;
 }
@@ -103,6 +112,7 @@ export function buildArena(engine: Engine, signal: AbortSignal): Arena {
     if (shadows.mapSize !== size) shadows.mapSize = size;
   }), { once: true });
 
+  const sight = new SeeThrough();
   let world: ArenaRoom | undefined;
   let fire: BurningLights | undefined;
   let roomVisuals: Presentation | undefined;
@@ -113,6 +123,7 @@ export function buildArena(engine: Engine, signal: AbortSignal): Arena {
     const before = new Set(scene.meshes);
     const forge = await loadForge(scene);
     signal.throwIfAborted();
+    for (const material of Object.values(forge.materials)) sight.attach(material);
     const { pieces, fires } = await dressForgeRoom(scene, forge);
     signal.throwIfAborted();
     fire = fires;
@@ -130,7 +141,7 @@ export function buildArena(engine: Engine, signal: AbortSignal): Arena {
   let request = 0;
 
   return {
-    scene, camera, shadows,
+    scene, camera, shadows, sight,
     async setLevel(next) {
       const revision = ++request;
       const templates = levelDefinition(next).furniture.length
@@ -155,6 +166,10 @@ export function buildArena(engine: Engine, signal: AbortSignal): Arena {
       fire?.burn(seconds);
       fire?.keepNearest(camera.getTarget());
     },
-    updateRoomOcclusion: targets => world?.updateOcclusion(camera.position, targets),
+    clearSight(fighters) {
+      world?.face(camera.position);
+      sight.show(camera, camera.getTarget(), fighters.map(({ x, z }) => ({ x, z, opening: "body" })));
+      fire?.thin(sight);
+    },
   };
 }

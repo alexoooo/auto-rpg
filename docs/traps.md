@@ -37,8 +37,8 @@ and in the tools on the development machine. Read the section before work of its
   has needs a define of its own (`CryptGround`), or its code is silently left out. To see whether it is in, look for it in what
   `shaderSource` is given.
 - **Observers are removed asynchronously**: count the active ones, not the calls to remove.
-- **A transparent overlay over geometry keeps stencil masks read-only** (`material.stencil.enabled = true`,
-  `mask = 0`), or a HighlightLayer fills its quad with a character's silhouette.
+- **A HighlightLayer fills what hides a mesh with the mesh's colour**: it paints wherever the stencil does not say the mesh is
+  in sight. Outline through `Outlines` (`src/app/browser/render/outlines.ts`), which marks the whole mesh and lets nothing else mark.
 - **An environment map's brightest pixel must fit a half float** (65504): a phone makes a brighter one
   infinite and every surface reflecting it loses that channel. `node scripts/art/radiance.mjs cap` dims
   such pixels, and `npm run assets:check` refuses them.

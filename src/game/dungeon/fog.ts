@@ -1,5 +1,4 @@
 import { isFloor, type DungeonMap, type Point } from "./map.ts";
-import { cos, hypot, sin } from "../../core/math/real.ts";
 
 /** What the fog mask holds for a cell: never seen, seen before, in sight now. A numeric setting: the bytes are an
  * encoding, which the shader reads as none, half and all. */
@@ -69,77 +68,6 @@ export function doorCells(door: DungeonMap["doors"][number]): Point[] {
 
 /** How tall a wall stands, m, its collider and its drawn skin alike. */
 export const WALL_HEIGHT = 2.8;
-
-/**
- * How what stands between the camera and a fighter is seen through, a wall, a pillar or a tomb alike, set by eye. The
- * shader drops a share of its pixels by a 4x4 ordered dither; the share is greatest where it covers the fighter's body on
- * screen and falls smoothly to none at the rim of an oval around it, so the opening has no edge. The hero's shows a bit
- * of the room around them too, so it is wide and most of its radius is the fade. Its heart keeps half the stone, as a
- * checkerboard: a wall only partly transparent makes it obvious that somebody is behind it, where one nearly gone reads
- * as no wall.
- */
-export const CUT_AWAY = Object.freeze({
-  /** The oval's centre above the fighter's feet: the middle of the body. */
-  centre: 0.9,
-  /** The oval's half-width and half-height on screen, in metres at the hero: the body and about a body-length either
-   * side, and the whole of a wall in front of the hero at pitch 30. */
-  across: 3.6, up: 3.2,
-  /** Out to this share of the oval's radius the drop is full; beyond it, it falls to none at the rim, so four fifths
-   * of the radius are a visible fade. */
-  soft: 0.2,
-  /** Everybody else's oval: `scale` times as wide and high, which is the body alone, so that a bench at its feet stays whole, and
-   * full out to `soft` of its radius. */
-  others: Object.freeze({ scale: 0.32, soft: 0.6 }),
-  /** For how many fighters at once, the hero among them: what the shader works through for each pixel. */
-  fighters: 8,
-  /** The share dropped at the oval's heart: 8 of 16 pixels, which the dither draws as a checkerboard. */
-  most: 0.5,
-  /** A wall behind the hero hides nothing: the drop rises from none to full over this far toward the camera. A wall
-   * the hero is pressed against has its face 0.28 m off a human's centre, toward a camera square to it: at 0.32 that
-   * is 0.957 of the full drop, which the 4x4 dither draws as the full 8 of 16 pixels. A 2 cm step changes the share by
-   * at most 0.03 / `ahead` of `most`: a tenth of it at 0.30. */
-  ahead: 0.32,
-  /** A wall's foot stays whole below the first height and is fully in the cut above the second: the footprint reads. */
-  foot: Object.freeze([0.1, 0.5] as const),
-});
-
-const smoothstep = (a: number, b: number, v: number) => {
-  const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
-
-/** A fighter who is seen through what stands before them: where they stand, how large their oval is, as a share of `CUT_AWAY`'s, and
- * out to what share of its radius the drop is full. */
-export interface SeenThrough extends Point {
-  readonly scale: number;
-  readonly soft: number;
-}
-
-/** Who is seen through what stands before them: the hero at `hero`, and those of `others` nearest the hero. */
-export function seenThrough(hero: Point, others: readonly Point[]): SeenThrough[] {
-  const off = ({ x, z }: Point) => hypot(x - hero.x, z - hero.z);
-  const nearest = [...others].sort((a, b) => off(a) - off(b)).slice(0, CUT_AWAY.fighters - 1);
-  return [{ x: hero.x, z: hero.z, scale: 1, soft: CUT_AWAY.soft }, ...nearest.map(({ x, z }) => ({ x, z, ...CUT_AWAY.others }))];
-}
-
-/**
- * The share of the pixels at `at` that the cut-away drops, 0 to `CUT_AWAY.most`, for the `fighters` who are seen through what
- * stands before them, with the camera at `pitch` and standing `toward` of them (`cameraToward` of its azimuth). The shader in
- * `fog-plugin.ts` is the same rule: change both.
- */
-export function cutAway(fighters: readonly SeenThrough[], at: { x: number; y: number; z: number }, pitch: number, toward: Point): number {
-  let open = 0;
-  for (const { x, z, scale, soft } of fighters) {
-    const dx = at.x - x;
-    const dz = at.z - z;
-    const along = dx * toward.x + dz * toward.z;
-    const across = dx * toward.z - dz * toward.x;
-    const up = (at.y - CUT_AWAY.centre) * cos(pitch) - along * sin(pitch);
-    const r = hypot(across / CUT_AWAY.across, up / CUT_AWAY.up) / scale;
-    open = Math.max(open, (1 - smoothstep(soft, 1, r)) * smoothstep(0, CUT_AWAY.ahead, along));
-  }
-  return CUT_AWAY.most * open * smoothstep(CUT_AWAY.foot[0], CUT_AWAY.foot[1], at.y);
-}
 
 /** A rock cell with floor among its eight neighbours: where a wall stands, and a collider with it. */
 export function boundary(map: DungeonMap, x: number, z: number): boolean {

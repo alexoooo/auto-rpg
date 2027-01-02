@@ -3,8 +3,8 @@
  * worker built, with its skin for the World view, its plain shapes for the Tactical view and what
  * it holds, posed between the frames the worker sends.
  */
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import type { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator.js";
-import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import type { Clothing } from "../../../game/appearance/garments.ts";
@@ -18,13 +18,15 @@ import { LIFE_BAR, LifeBars } from "../render/life-bars.ts";
 import type { Between, WorldLink } from "../worker/client.ts";
 import type { ArenaSubjects } from "./camera.ts";
 import { ContactShade } from "../render/contact-shade.ts";
-import { sideHighlights } from "./side-highlights.ts";
+import { Outlines } from "../render/outlines.ts";
 import { ARENA_SIDES } from "./sides.ts";
 
-/** A side's fighter drawn: its body, its head, and what the camera follows of it. */
+/** How much of its side's colour an outline has: enough to tell a fighter from the dark, and no lamp in the room. */
+const OUTLINE = .45;
+
+/** A side's fighter drawn: its body, and what the camera follows of it. */
 interface CastFighter {
   readonly body: DrawnFighter;
-  readonly head: TransformNode | null;
   readonly subject: ArenaSubjects[Side];
 }
 
@@ -41,13 +43,13 @@ export class BoutCast {
   private readonly shade: ContactShade;
   private readonly shadows: ShadowGenerator;
   /** Each side's outline in its colour. */
-  private readonly highlights;
+  private readonly outlines: Outlines;
   constructor(scene: Scene, shadows: ShadowGenerator) {
     this.scene = scene;
     this.bars = new LifeBars(scene, LIFE_BAR.duel);
     this.shade = new ContactShade(scene);
     this.shadows = shadows;
-    this.highlights = sideHighlights(scene);
+    this.outlines = new Outlines("arena.sides", scene);
   }
 
   /**
@@ -62,9 +64,9 @@ export class BoutCast {
       const body = new DrawnFighter(stage, { spec: specs[side], segments, offset: link.offsets[k]!, newest: link.newest,
         dress: dress.get(side)!, wears: wears[side], colour, tint: colour });
       this.bodies.push(body);
-      this.highlights.add(side, [...body.skin.meshes, ...body.shapes!.meshes, ...body.carried.meshes]);
-      const head = body.puppet.segments.get("head")?.node ?? null;
-      this.fighters.set(side, { body, head, subject: cameraSubject(body.puppet, body.centre) });
+      this.outlines.add([...body.skin.meshes, ...body.shapes!.meshes, ...body.carried.meshes],
+        Color3.FromHexString(colour).scale(OUTLINE));
+      this.fighters.set(side, { body, subject: cameraSubject(body.puppet, body.centre) });
       for (const mesh of body.carried.meshes) this.shadows.addShadowCaster(mesh);
     });
     this.subjects = { left: this.fighters.get("left")!.subject, right: this.fighters.get("right")!.subject };
@@ -89,7 +91,7 @@ export class BoutCast {
   clear(): void {
     this.bars.clear();
     this.shade.clear();
-    this.highlights.clear();
+    this.outlines.clear();
     for (const body of this.bodies) {
       for (const mesh of body.meshes) this.shadows.removeShadowCaster(mesh);
       body.dispose();
@@ -103,6 +105,6 @@ export class BoutCast {
   dispose(): void {
     this.bars.dispose();
     this.shade.dispose();
-    this.highlights.dispose();
+    this.outlines.dispose();
   }
 }

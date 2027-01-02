@@ -13,10 +13,9 @@ import { LIFE_BAR, LifeBars } from "../render/life-bars.ts";
 import type { Between, WorldLink } from "../worker/client.ts";
 import type { ActorNews, BodyLook, CryptCard, CryptNews, LookedNews } from "../../worker/crypt-stage.ts";
 import { BODY_HEAD } from "../../worker/frame.ts";
-import { CAMERA_PITCH } from "../../../game/dungeon/bearing.ts";
 import type { PlayerLead } from "../../../game/player-input.ts";
 import { cryptModel } from "../../../game/dungeon/actors.ts";
-import { seenThrough, type SeenThrough } from "../../../game/dungeon/fog.ts";
+import { SeeThrough, type SeenThrough } from "../render/see-through.ts";
 import { cellKey, distance, pastGate, type DungeonMap, type Point } from "../../../game/dungeon/map.ts";
 import { actorName, HERO_ID, type PreparedDungeonCharacters, type RunStatus } from "../../../game/dungeon/run.ts";
 import { FadedBodies } from "../render/faded.ts";
@@ -109,9 +108,8 @@ export class RunView {
   looked: ReadonlyMap<string, LookedNews> = new Map();
   /** Why the run's worker failed, or null while it has not. */
   fault: string | null = null;
-  /** The camera's elevation and the unit step on the ground toward it, which the cut-away and the keys follow. The page sets them. */
-  pitch = CAMERA_PITCH;
-  toward: Point;
+  /** What opens before a body that the level hides. */
+  readonly sight = new SeeThrough();
   /** Live movement sent to the worker in world coordinates. */
   lead: PlayerLead = { keys: null, walk: false };
   private leaderId = HERO_ID;
@@ -141,7 +139,7 @@ export class RunView {
   constructor(scene: Scene, link: WorldLink<CryptCard>, options: {
     readonly map: DungeonMap; readonly visuals: DungeonSurfaces; readonly prepared: PreparedDungeonCharacters;
     readonly shade: ContactShade; readonly dresser: (card: CryptCard) => Dresser;
-    readonly haircuts: ReadonlyMap<string, Haircut>; readonly lead: PlayerLead; readonly toward: Point;
+    readonly haircuts: ReadonlyMap<string, Haircut>; readonly lead: PlayerLead;
     readonly built: (actor: ViewActor) => void;
   }) {
     this.scene = scene;
@@ -153,9 +151,8 @@ export class RunView {
     this.haircuts = options.haircuts;
     this.flashes = damageFlashes(scene, new Map(link.roster.map(({ id, card }) => [id, LOOKS[card.model].tint])));
     this.map = options.map;
-    this.level = buildDungeonWorld(scene, this.map, options.visuals);
+    this.level = buildDungeonWorld(scene, this.map, options.visuals, this.sight);
     this.lead = options.lead;
-    this.toward = { ...options.toward };
     this.sentLead = JSON.stringify(options.lead);
     const { bodies, participants } = options.prepared;
     this.actors = link.roster.map(({ card }, k): ViewActor => {
@@ -334,7 +331,7 @@ export class RunView {
 
   /** The fog from what the party sees and has seen, and each body shown where the party sees it. */
   present(): void {
-    this.level.present(this.visible, this.explored, this.leader.feet(), this.pitch, this.toward);
+    this.level.present(this.visible, this.explored, this.leader.feet());
     for (const actor of this.actors) {
       const shown = this.shown(actor);
       for (const mesh of actor.meshes) mesh.isVisible = shown;
@@ -349,10 +346,10 @@ export class RunView {
     for (const { meshes } of this.actors) for (const mesh of meshes) mesh.isVisible = true;
   }
 
-  /** Who is seen through what stands before them: the leader, and the others nearest who stand in sight. */
+  /** Who is seen through what stands before them: the leader, with some of the room round them, and the others who stand in sight. */
   get seenThrough(): SeenThrough[] {
     const others = this.actors.filter((actor) => actor !== this.leader && actor.drawn && actor.alive && this.shown(actor));
-    return seenThrough(this.leader.feet(), others.map((actor) => actor.feet()));
+    return [{ ...this.leader.feet(), opening: "room" }, ...others.map((actor): SeenThrough => ({ ...actor.feet(), opening: "body" }))];
   }
 
   /** Whether the party sees an enemy that stands. */

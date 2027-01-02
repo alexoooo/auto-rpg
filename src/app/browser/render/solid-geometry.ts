@@ -10,6 +10,7 @@ import type { Scene } from "@babylonjs/core/scene.js";
 /** Untextured physical geometry in one mesh (`solidGeometry`). */
 export interface SolidGeometry {
   readonly mesh: Mesh;
+  readonly material: StandardMaterial;
   setEnabled(on: boolean): void;
   /** Shows each solid `predicate` takes and hides the rest. */
   show(predicate: (solid: SolidSense, index: number) => boolean): void;
@@ -77,7 +78,7 @@ export function solidGeometry(scene: Scene, solids: readonly SolidSense[]): Soli
   data.applyToMesh(mesh, true);
   const shown = solids.map(() => true);
   return {
-    mesh,
+    mesh, material,
     setEnabled(on: boolean) { mesh.setEnabled(on); },
     show(predicate: (solid: SolidSense, index: number) => boolean) {
       let changed = false;

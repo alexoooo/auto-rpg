@@ -17,14 +17,11 @@ interface ShadowRegistry {
   remove(mesh: AbstractMesh): void;
 }
 
-/** A place in the scene, m. */
-export interface Place {
+/** A place on the ground, m. */
+interface Place {
   readonly x: number;
-  readonly y: number;
   readonly z: number;
 }
-
-const CARTESIAN_AXES = Object.freeze(["x", "y", "z"] as const);
 
 /** The corners of a solid, which is the space between them. */
 function corners(solid: SolidSense): readonly Vec3[] {
@@ -69,35 +66,12 @@ export function validateSolidVisuals(
   });
 }
 
-/** Whether the way from `from` to `to` passes through the box round `mesh`. */
-function standsBetween(from: Place, to: Place, mesh: AbstractMesh): boolean {
-  const bounds = mesh.getBoundingInfo().boundingBox;
-  let first = 0;
-  let last = 1;
-  for (const axis of CARTESIAN_AXES) {
-    const start = from[axis];
-    const low = bounds.minimumWorld[axis];
-    const high = bounds.maximumWorld[axis];
-    const delta = to[axis] - start;
-    if (Math.abs(delta) < 1e-9) {
-      if (start < low || start > high) return false;
-      continue;
-    }
-    const a = (low - start) / delta;
-    const b = (high - start) / delta;
-    first = Math.max(first, Math.min(a, b));
-    last = Math.min(last, Math.max(a, b));
-    if (first > last) return false;
-  }
-  return true;
-}
-
 /** The Arena's room in a scene, and the furniture of its level. */
 export interface ArenaRoom {
   /** Stands `level`'s furniture up in place of the last one's, and gives its meshes. */
   setLevel(level: ArenaLevel, kit: AssetContainer | undefined): readonly AbstractMesh[];
-  /** Shows the walls the camera is on the inner side of, and what stands in the ring but where it is before a target. */
-  updateOcclusion(camera: Place, targets: readonly Place[]): void;
+  /** Shows the walls that a camera at `camera` is on the inner side of: they have no back. */
+  face(camera: Place): void;
 }
 
 /**
@@ -135,10 +109,9 @@ export function arenaRoom(pieces: readonly RoomPiece[], furniture: Material, sha
       removeFurniture = remove;
       return props;
     },
-    updateOcclusion(camera, targets) {
-      for (const { meshes, side } of pieces) {
-        const shown = side ? camera.x * side.x + camera.z * side.z < side.radius
-          : !targets.some(target => standsBetween(camera, target, meshes[0]!));
+    face(camera) {
+      for (const { meshes, side } of pieces) if (side) {
+        const shown = camera.x * side.x + camera.z * side.z < side.radius;
         for (const mesh of meshes) mesh.isVisible = shown;
       }
     },

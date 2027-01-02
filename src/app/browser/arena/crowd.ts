@@ -231,7 +231,7 @@ export async function bootCrowd(context: ScreenContext): Promise<void> {
       pose(link.between(now));
       rig.frame("fight", subjects, seconds, engine.getAspectRatio(camera));
       if (!paused) arena.burn(seconds);
-      arena.updateRoomOcclusion(bodies.filter(({ drawn }) => !drawn.out).map(({ drawn }) => drawn.centre));
+      arena.clearSight(bodies.filter(({ drawn }) => !drawn.out).map(({ drawn }) => drawn.centre));
       scene.render();
     });
   });

@@ -11,6 +11,7 @@ import "@babylonjs/core/Lights/Clustered/clusteredLightingSceneComponent.js";
 import { flames, type FlameSize } from "./fire.ts";
 import { flameFalloff } from "./flame-falloff.ts";
 import { orthographicLightProxy } from "./light-proxy.ts";
+import type { SeeThrough } from "./see-through.ts";
 
 /** One fire: the middle of its flame and where its light stands, m, and its light's colour and steady strength. */
 export interface Fire {
@@ -148,9 +149,9 @@ export class BurningLights {
     });
   }
 
-  /** How much of flame `i` is drawn, from 0 to 1. */
-  setFade(i: number, fade: number): void {
-    this.look.setFade(this.flames[i]!, fade);
+  /** Thins each flame as `sight` opens what stands where it burns, to nothing: half a fire still outshines who is behind it. */
+  thin(sight: SeeThrough): void {
+    for (const flame of this.flames) this.look.setFade(flame, 1 - sight.openness(flame.position));
   }
 
   dispose(): void {

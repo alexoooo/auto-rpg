@@ -128,9 +128,6 @@ export function woundSpray(scene: Scene): WoundSpray {
   });
   material.backFaceCulling = false;
   material.disableDepthWrite = true;
-  // The silhouettes round the fighters are drawn by the stencil, which a drop leaves as it was.
-  material.stencil.enabled = true;
-  material.stencil.mask = 0;
   mesh.material = material;
   mesh.isPickable = false;
   mesh.alwaysSelectAsActiveMesh = true;

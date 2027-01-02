@@ -497,6 +497,9 @@ change to it is a change to every one of them; a screen fills it and adds only w
   visible room is checked against them (`validateSolidVisuals`). The Arena and the crowd fight
   stand in that one room: its walls carry their firelight baked in, its floor and the fighters are
   lit by the fires as the page runs ([the forge kit](../assets/forge/README.md)).
+- **What hides a fighter is seen through one way** (`SeeThrough`, `src/app/browser/render/see-through.ts`), in the Arena, the
+  crowd fight and the Crypt, in both views: a scene attaches it to the materials of what stands there, and shows it the camera
+  and the fighters each frame. The line round a body is `Outlines`'.
 - **Drawing** (`src/app/browser/render/`): a skin reads only segment poses; art comes through the
   asset pipeline ([assets](art/assets.md)).
 - **Input, view and sound** are shared by the screens: `src/app/browser/ui/player-controls.ts`

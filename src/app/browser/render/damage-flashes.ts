@@ -161,8 +161,6 @@ function markerMaterial(name: string, texture: DynamicTexture, scene: Scene): Sh
   material.disableDepthWrite = true;
   // Skins may cover the physical contact point; the small marker stays readable over them.
   material.depthFunction = Constants.ALWAYS;
-  material.stencil.enabled = true;
-  material.stencil.mask = 0;
   // Markers share a material, so each one's fade is written as it binds.
   material.onBindObservable.add(mesh => {
     const effect = material.getEffect();

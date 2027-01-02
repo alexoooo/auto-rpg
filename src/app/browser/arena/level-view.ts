@@ -7,7 +7,7 @@
 import { LEVELS, type ArenaLevel } from "../../../game/arena/levels.ts";
 import { arenaSolids } from "../../../game/arena/solids.ts";
 import { sceneProfile } from "../render/scene-profile.ts";
-import { solidGeometry } from "../render/solid-geometry.ts";
+import { solidGeometry, type SolidGeometry } from "../render/solid-geometry.ts";
 import type { Arena } from "./scene.ts";
 
 /** What the level's view asks of the page. */
@@ -34,7 +34,7 @@ export class LevelView {
   private readonly host: LevelHost;
   private readonly field: HTMLLabelElement;
   /** The solids' shapes drawn, the level they are of, and what takes them out of the Tactical view. */
-  private geometry;
+  private geometry: SolidGeometry;
   private geometryLevel: ArenaLevel;
   private unregister;
   /** The level asked for last. Undefined before the first, and after one that failed. */
@@ -54,7 +54,7 @@ export class LevelView {
     this.profile = sceneProfile(arena.scene);
     this.profile.register("world", arena);
     this.geometryLevel = level;
-    this.geometry = solidGeometry(arena.scene, arenaSolids(level));
+    this.geometry = this.solids(level);
     this.unregister = this.profile.register("tactical", this.geometry);
   }
 
@@ -66,7 +66,7 @@ export class LevelView {
       if (this.host.signal.aborted || this.stage?.ready !== ready || next === this.geometryLevel) return;
       this.unregister();
       this.geometry.dispose();
-      this.geometry = solidGeometry(this.arena.scene, arenaSolids(next));
+      this.geometry = this.solids(next);
       this.unregister = this.profile.register("tactical", this.geometry);
       this.geometryLevel = next;
     });
@@ -81,6 +81,13 @@ export class LevelView {
       this.host.failed(error);
     });
     return ready;
+  }
+
+  /** `level`'s solids drawn plainly, which open before a fighter as the room does. */
+  private solids(level: ArenaLevel): SolidGeometry {
+    const geometry = solidGeometry(this.arena.scene, arenaSolids(level));
+    this.arena.sight.attach(geometry.material);
+    return geometry;
   }
 
   /** Frees the views and the shapes. */

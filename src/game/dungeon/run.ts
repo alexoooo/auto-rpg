@@ -25,7 +25,6 @@ import { atExit, canSee, clearSegment, distance, explorationGoal, longestUnseen,
   walkable, type DungeonMap, type Point, type SightIndex } from "./map.ts";
 import type { PlayerLead } from "../player-input.ts";
 import { dungeonSolids, type DungeonLevel } from "./solids.ts";
-import { CAMERA_PITCH } from "./bearing.ts";
 import { companionSpawn } from "./party-placement.ts";
 import { generateEncounterLevel } from "./encounters.ts";
 import type { NavigationReport } from "../../skills/framework/navigation.ts";
@@ -393,8 +392,6 @@ export class DungeonRun {
   set visible(visible: Set<number>) { this.state.visible = visible; }
   get status(): RunStatus { return this.state.status; }
   set status(status: RunStatus) { this.state.status = status; }
-  /** The camera's elevation, which decides where on a wall in front of the hero the cut-away falls. The page sets it. */
-  pitch = CAMERA_PITCH;
   private get nextPerception(): number { return this.state.nextPerception; }
   private set nextPerception(time: number) { this.state.nextPerception = time; }
   /** The map's sight index, and how many of its doors were open when it was made: `sight` makes it again when another has opened. */
