@@ -1,5 +1,6 @@
 //! **Motor control's solvers**: the reach (`reach.rs`), the body's accelerations by least squares (`rows.rs`)
-//! and the ground's wrench shared among what bears (`share.rs`). `npm run native` builds them into one
+//! and the ground's wrench shared among what bears (`share.rs`); and what a stroke goes through of a body
+//! (`sweep.rs`), which a swing is chosen by. `npm run native` builds them into one
 //! WebAssembly, `solvers.bin`, which `src/control/solvers.ts` loads.
 //!
 //! Their arithmetic is JavaScript's: 64-bit floats, no fused operations, and fdlibm's tangent and
@@ -15,6 +16,7 @@ fn panic(_: &core::panic::PanicInfo) -> ! { core::arch::wasm32::unreachable() }
 mod reach;
 mod rows;
 mod share;
+mod sweep;
 
 use core::arch::wasm32::*;
 #[inline(always)] fn sqrt(x: f64) -> f64 { f64x2_extract_lane::<0>(f64x2_sqrt(f64x2_splat(x))) }

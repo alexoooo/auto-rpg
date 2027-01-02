@@ -300,10 +300,17 @@ export function arcCut(spec: BodySpec, hand: Side, arc: Arc, rules: Rulebook): H
       const [at, out] = goes(time, slant, [middle, add(middle, blade.faces)]);
       return sub(out!, at!);
     });
-    return { slant, tipped: (tilt: number) => ({
+    const tip = (tilt: number) => ({
       path: path.map(({ time, points }) => ({ time, points: points.map((at) => add(shoulder, tipped(sub(at, shoulder), tilt))) })),
       faces: faces.map((way) => tipped(way, tilt)),
-    }), swing: { ...arc, alignment: blade.alignment, path, faces,
+    });
+    // Many places are tried with each tilt there is to pick, and then, as he swings, with the one he has come to.
+    const each = new Map(arc.tilts.map((tilt) => [tilt, tip(tilt)]));
+    let last = { tilt: 0, ...tip(0) };
+    return { slant, tipped(tilt: number) {
+      if (last.tilt !== tilt && !each.has(tilt)) last = { tilt, ...tip(tilt) };
+      return each.get(tilt) ?? last;
+    }, swing: { ...arc, alignment: blade.alignment, path, faces,
       through: (part: number) => Math.round(between(setsOff, ends, part) / arc.cutSeconds * INTERVALS),
       winds: (angles: Readonly<Record<string, number>>) => windTime(top, arc.windSeconds, angles, arc.posed),
     } };

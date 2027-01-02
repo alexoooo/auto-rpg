@@ -9,7 +9,7 @@ import { wrap } from "../../../core/math/turn.ts";
 import { Vector3 } from "../../../core/math/vector.ts";
 import type { Window } from "../../framework/action.ts";
 import { regionSegments, sensedActionTarget } from "../../framework/action-aim.ts";
-import { crossings, type Crossing } from "../../perception/sweep.ts";
+import { crossingsOf, type Crossing, type SweepSample } from "../../perception/sweep.ts";
 import {
   MIDDLE, POINTS, swingOf, type CutAsk, type CutPath, type Footing, type KnownSwing, type SwingAim, type SwingChoice,
 } from "./cut-path.ts";
@@ -49,12 +49,23 @@ interface Work {
   readonly hit: Crossing | null;
 }
 
+/** The foe as they are seen `since` s ago when a swing is asked of: which of their parts count, and what of them a path goes through. */
+interface Seen {
+  readonly foe: BodySense;
+  readonly region: readonly string[];
+  readonly since: number;
+  readonly through: (path: readonly SweepSample[]) => readonly Crossing[];
+}
+
 /** **The swing in one plane**: its slant, rad, and it as it goes, and tipped up about its shoulder by any angle, rad. */
 export interface PlaneSwing {
   readonly slant: number;
   readonly swing: KnownSwing;
   tipped(tilt: number): Pick<KnownSwing, "path" | "faces">;
 }
+
+/** Whether two aims are one. */
+const same = (a: SwingAim, b: SwingAim): boolean => a.slant === b.slant && a.out === b.out && a.tilt === b.tilt && a.round === b.round;
 
 /** Each of `stands`, one behind another, worth what it does with what those either side of it do: a foe moves on before it is swung. */
 const ready = <T extends Work>(stands: readonly T[]): readonly T[] => stands.map((stand, i) => ({ ...stand,
@@ -124,8 +135,14 @@ export function arcForecast(
   /** How likely an edge planned to meet a surface `off` square, rad, is to cut it, turned up to `OFF` from its plan either way. */
   const likely = (off: number): number => Math.max(0, Math.min(1, (limit + OFF - off) / (2 * OFF)));
 
-  /** What the swing `aim` does thrown `from` there, wound up at `after`, the foe seen `since` s ago: from now on, once it is under way. */
-  const workOn = (foe: BodySense, region: readonly string[], from: Footing, since: number, after: number, aim: SwingAim): Work => {
+  /** `target` as the body of `view` sees them; null where it does not. */
+  const see = ({ view, target }: CutAsk): Seen | null => {
+    const foe = sensedActionTarget(view, target);
+    return foe && target.kind === "body" ? { foe, region: regionSegments(foe.spec, target.region),
+      since: Math.max(0, view.time - (foe.time ?? view.time)), through: crossingsOf(foe) } : null;
+  };
+  /** What the swing `aim` does thrown `from` there, wound up at `after`: from now on, once it is under way. */
+  const workOn = ({ foe, region, since, through: meets }: Seen, from: Footing, after: number, aim: SwingAim): Work => {
     const { swing, tipped } = inPlane(aim.slant);
     const runs = after + LATE;
     const { goes, offSquare } = swingOf({ ...swing, ...tipped(aim.tilt) });
@@ -135,7 +152,7 @@ export function arcForecast(
     let worth = 0;
     let most = 0;
     let hit: Crossing | null = null;
-    for (const met of crossings(foe, goes(there, since, runs).filter(({ time }) => time >= since))) {
+    for (const met of meets(goes(there, since, runs))) {
       const struck = segmentMass(foe.spec, met.segment);
       const mass = behind[met.point]!;
       const off = region.includes(met.segment) ? offSquare(met, runs, there) : null;
@@ -150,9 +167,9 @@ export function arcForecast(
     return { worth, hit };
   };
   /** What it does on the whole, the foe as likely to come nearer than foreseen as further: halfway between the two. */
-  const onTheWhole = (foe: BodySense, region: readonly string[], from: Footing, since: number, after: number, aim: SwingAim): Work => {
-    const [near, far] = [STRAY, -STRAY].map((off) => workOn(foe, region,
-      { ...from, x: from.x + off * sin(from.face), z: from.z + off * cos(from.face) }, since, after, aim)) as [Work, Work];
+  const onTheWhole = (seen: Seen, from: Footing, after: number, aim: SwingAim): Work => {
+    const [near, far] = [STRAY, -STRAY].map((off) => workOn(seen,
+      { ...from, x: from.x + off * sin(from.face), z: from.z + off * cos(from.face) }, after, aim)) as [Work, Work];
     const most = near.worth > far.worth ? near : far;
     return { hit: most.hit, worth: (near.worth + far.worth) / 2 };
   };
@@ -161,7 +178,8 @@ export function arcForecast(
     const start = swung ? was : { ...was, round: toward };
     let at = { aim: start, ...works(start) };
     const among = (aims: readonly SwingAim[]): void => {
-      const one = aims.map((aim) => ({ aim, ...works(aim) })).reduce((a, b) => b.worth > a.worth ? b : a);
+      const others = aims.filter((aim) => !same(aim, at.aim)).map((aim) => ({ aim, ...works(aim) }));
+      const one = others.reduce((a, b) => b.worth > a.worth ? b : a, at);
       if (one.worth > at.worth * BETTER) at = one;
     };
     const deep = (): void => among(outs.map((out) => ({ ...at.aim, out })));
@@ -196,9 +214,10 @@ export function arcForecast(
   /**
    * The best place to stand along the line to the middle of `foe`, the furthest first, facing so that the blade is over it halfway. He
    * leans there as he does now: a place is better for where it is, not for how still he would stand there. It is his middle's, as a
-   * walk there has it: leaning, he has it elsewhere than over where he is turned about.
+   * walk there has it: leaning, he has it elsewhere than over where he is turned about. And, asked, the best of its swings from there.
    */
-  const bestStand = (view: CutAsk["view"], foe: BodySense, region: readonly string[], since: number, at: SwingAim) => {
+  const bestStand = (view: CutAsk["view"], seen: Seen, at: SwingAim) => {
+    const { foe, since } = seen;
     const { root: { position: { x, y, z } }, legs: { centre } } = view;
     const { up } = standing(view, foe);
     const line = atan2(foe.centre.x - centre.x, foe.centre.z - centre.z);
@@ -206,7 +225,7 @@ export function arcForecast(
       ({ x: foe.centre.x - off * sin(line) + x - centre.x, y, z: foe.centre.z - off * cos(line) + z - centre.z,
         face: line - aside, going: [0, 0], up });
     const thrown = (off: number, aim: SwingAim): Work =>
-      workOn(foe, region, placed(off), since, woundAt(view, since, aim.slant), aim);
+      workOn(seen, placed(off), woundAt(view, since, aim.slant), aim);
     const standAs = (aim: SwingAim) => furthestGood(ready(Array.from({ length: STANDS }, (_, i) => {
       const off = furthest - (furthest - nearest) * i / (STANDS - 1);
       return { off, aim, ...thrown(off, aim) };
@@ -217,37 +236,38 @@ export function arcForecast(
       const one = standAs({ ...own, tilt });
       if (one.worth > stand.worth) stand = one;
     }
-    const whole = (aim: SwingAim): Work => onTheWhole(foe, region, placed(stand.off), since, woundAt(view, since, aim.slant), aim);
-    return { off: stand.off, ...best(whole, stand.aim, 0, false) };
+    const whole = (aim: SwingAim): Work => onTheWhole(seen, placed(stand.off), woundAt(view, since, aim.slant), aim);
+    return { off: stand.off, swung: () => best(whole, stand.aim, 0, false) };
   };
 
   return {
-    choose({ view, target }, was, swung) {
-      const foe = sensedActionTarget(view, target);
+    choose(ask, was, swung) {
+      const { view } = ask;
+      const seen = see(ask);
       const start = was ?? own;
-      if (!foe || target.kind !== "body") return { aim: start, worth: 0 };
-      const since = Math.max(0, view.time - (foe.time ?? view.time));
-      const [region, from] = [regionSegments(foe.spec, target.region), standing(view, foe)];
-      const stand = bestStand(view, foe, region, since, start);
-      const going = halting(from, view, foe, stand.off);
-      const { aim, worth } = best((one) => onTheWhole(foe, region, going, since,
+      if (!seen) return { aim: start, worth: 0 };
+      const { foe, since } = seen;
+      const from = standing(view, foe);
+      const going = halting(from, view, foe, bestStand(view, seen, start).off);
+      const { aim, worth } = best((one) => onTheWhole(seen, going,
         swung === null ? woundAt(view, since, one.slant) : since - swung, one), start, towardFoe(from, foe), swung !== null);
       return { aim, worth: swung === null && worth < LEAST * full ? 0 : worth };
     },
-    readiness({ view, target }) {
-      const foe = sensedActionTarget(view, target);
-      if (!foe || target.kind !== "body") return { kind: "blocked", reason: "no sensed opponent" };
+    readiness(ask) {
+      const { view } = ask;
+      const seen = see(ask);
+      if (!seen) return { kind: "blocked", reason: "no sensed opponent" };
+      const { foe, since } = seen;
       const { velocity } = view.legs;
       const { position } = view.root;
-      const region = regionSegments(foe.spec, target.region);
-      const since = Math.max(0, view.time - (foe.time ?? view.time));
-      const stand = bestStand(view, foe, region, since, own);
-      const standingHere = halting(standing(view, foe), view, foe, stand.off);
-      const here = best((aim) => onTheWhole(foe, region, standingHere, since, woundAt(view, since, aim.slant), aim), own,
+      const { off, swung } = bestStand(view, seen, own);
+      const stand = swung();
+      const standingHere = halting(standing(view, foe), view, foe, off);
+      const here = best((aim) => onTheWhole(seen, standingHere, woundAt(view, since, aim.slant), aim), own,
         towardFoe(standingHere, foe), false);
       if (stand.worth === 0 && here.worth === 0) return { kind: "beyond", reason: "its path cuts nothing there" };
       const thrown = here.worth >= Math.max(LEAST * full, THROWN * stand.worth);
-      const [ahead, across] = [stand.off * cos(aside), stand.off * sin(aside)];
+      const [ahead, across] = [off * cos(aside), off * sin(aside)];
       const { hit, aim } = thrown ? here : stand;
       const window: Window = {
         at: [foe.centre.x, position.y + inPlane(aim.slant).tipped(aim.tilt).path[half]!.points[MIDDLE]![1], foe.centre.z], on: foe.id,

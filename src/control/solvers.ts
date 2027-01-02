@@ -19,6 +19,10 @@ interface Solvers {
   /** A problem of the ground's wrench written, and a wrench shared in it (`contact-wrench.ts`). */
   readonly share_prepare: () => void;
   readonly share_solve: () => void;
+  readonly sweep_io: () => number;
+  readonly sweep_size: () => number;
+  /** What a stroke goes through of a body (`src/skills/perception/sweep.ts`). */
+  readonly sweep_cross: () => void;
 }
 
 let loaded: Solvers | null = null;

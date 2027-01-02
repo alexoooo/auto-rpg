@@ -122,7 +122,8 @@ driven points, a balance goal) into muscle commands.
 - **The motor** is a part of role `motor` (`MOTORS`); the game's is the whole-body solve (`motor.ts`,
   `solve.ts`): the bearing solve and the servo in one weighted least-squares problem. The angles that put a
   hand or a foot at a place are the reach solver's (`reach.ts`). Its solvers are written in Rust (`native/lib.rs`,
-  `solvers.ts`): the reach, the least squares and the ground's wrench shared among the feet (`contact-wrench.ts`). A
+  `solvers.ts`): the reach, the least squares and the ground's wrench shared among the feet (`contact-wrench.ts`). Built with
+  them is what a stroke goes through of a body (`native/sweep.rs`, `src/skills/perception/sweep.ts`), asked of many swings at once. A
   body on paws has the paw support (`src/control/quadruped/paw-motor.ts`). A motor is given a step's whole
   command at once (`MotorCommand`) and says which goals it carries (`carries`); whoever gives the command refuses a goal it
   does not. Each says once a step who drives each freedom (`FreedomDrives`, `drives.ts`).

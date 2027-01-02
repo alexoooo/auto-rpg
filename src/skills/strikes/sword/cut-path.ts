@@ -13,7 +13,7 @@ import type { Vec3 } from "../../../core/quantity.ts";
 import type { Readiness, TargetRef, Window } from "../../framework/action.ts";
 import { regionSegments, sensedActionTarget } from "../../framework/action-aim.ts";
 import { straightSpot } from "../../intent/action-window.ts";
-import { firstCrossing, swungFrom, type Crossing, type SweepSample } from "../../perception/sweep.ts";
+import { firstCrossing, type Crossing, type SweepSample } from "../../perception/sweep.ts";
 import { nearestSurface } from "../../perception/targets.ts";
 import type { HandCut } from "./cut.ts";
 import { clearAhead, trunksClear } from "../shared/strike-window.ts";
@@ -187,15 +187,39 @@ const slowed = (time: number, seconds: number): number =>
 /** **A known swing about a body where it stands**: where it goes, and whether what it meets there is cut. */
 export function swingOf({ path, faces, cutSeconds }: KnownSwing) {
   return {
-    /** Where its points go, thrown by a body that stands `from` there now, `since` s after its foe was seen, wound up at `after`. */
-    goes(from: Footing, since: number, after: number): readonly SweepSample[] {
-      return swungFrom({ path, height: from.y, after }, from.x, from.z, from.face).map(({ time, points: at }) => {
+    /**
+     * Where its points go from now on, thrown by a body that stands `from` there now, `since` s after its foe was seen, wound up at
+     * `after`. A swing is chosen out of many by where each goes, so a point is carried there in numbers.
+     */
+    goes({ x, y, z, face, going, up, halts }: Footing, since: number, after: number): readonly SweepSample[] {
+      const forward = sin(face);
+      const right = cos(face);
+      return path.filter(({ time }) => time + after >= since).map(({ time: into, points }) => {
+        const time = into + after;
         const gone = time - since;
-        const short = from.halts ? slowed(gone, from.halts.seconds) : 0;
-        const [x, z] = from.halts?.walk ?? [0, 0];
-        const on: Vec3 = [from.going[0] * gone - x * short, 0, from.going[1] * gone - z * short];
-        const hips: Vec3 = [from.x, from.y, from.z];
-        return { time, points: at.map((point) => add(from.up ? add(hips, leant(sub(point, hips), from.up)) : point, on)) };
+        const short = halts ? slowed(gone, halts.seconds) : 0;
+        const onX = going[0] * gone - (halts ? halts.walk[0] : 0) * short;
+        const onZ = going[1] * gone - (halts ? halts.walk[1] : 0) * short;
+        return { time, points: points.map(([px, h, pz]): Vec3 => {
+          const atX = x + px * right + pz * forward;
+          const atY = y + h;
+          const atZ = z - px * forward + pz * right;
+          if (!up) return [atX + onX, atY, atZ + onZ];
+          // `leant`, about the hips.
+          const [ux, uy, uz] = up;
+          const upright = 1 / (1 + uy);
+          const wx = atX - x;
+          const wy = atY - y;
+          const wz = atZ - z;
+          const ax = ux * wy;
+          const ay = -ux * wx - uz * wz;
+          const az = uz * wy;
+          return [
+            x + (wx + ax + ux * ay * upright) + onX,
+            y + (wy + ay + (-ux * ax - uz * az) * upright),
+            z + (wz + az + uz * ay * upright) + onZ,
+          ];
+        }) };
       });
     },
     /** How squarely the edge meets `met`, its body standing as it does, rad off square; null, something else of the sword meets it. */
