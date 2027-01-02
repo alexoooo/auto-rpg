@@ -166,12 +166,12 @@ export function arcForecast(
     }
     return { worth, hit };
   };
-  /** What it does on the whole, the foe as likely to come nearer than foreseen as further: halfway between the two. */
+  /** What it does on the whole, the foe as likely to be where foreseen as somewhat nearer or further: the mean of the three. */
   const onTheWhole = (seen: Seen, from: Footing, after: number, aim: SwingAim): Work => {
-    const [near, far] = [STRAY, -STRAY].map((off) => workOn(seen,
-      { ...from, x: from.x + off * sin(from.face), z: from.z + off * cos(from.face) }, after, aim)) as [Work, Work];
-    const most = near.worth > far.worth ? near : far;
-    return { hit: most.hit, worth: (near.worth + far.worth) / 2 };
+    const works = [0, STRAY, -STRAY].map((off) => workOn(seen,
+      { ...from, x: from.x + off * sin(from.face), z: from.z + off * cos(from.face) }, after, aim));
+    const most = works.reduce((a, b) => b.worth > a.worth ? b : a);
+    return { hit: most.hit, worth: works.reduce((sum, { worth }) => sum + worth, 0) / works.length };
   };
   /** The best of its swings by `works`, from `start` on: one of its ways at a time, and its depth again once another way has it cut. */
   const best = (works: (aim: SwingAim) => Work, was: SwingAim, toward: number, swung: boolean): Work & { readonly aim: SwingAim } => {

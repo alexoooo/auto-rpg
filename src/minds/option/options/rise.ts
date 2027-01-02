@@ -363,6 +363,26 @@ export const FLATTEN_OPTION = deepFreeze<OptionPart<FlattenConfig>>({
     [["not", "It is not on offer"]])],
 });
 
+/** A way up of a mind's, as its body has it: the technique, and its config. */
+interface OwnWay {
+  readonly part: TechniquePart;
+  readonly config: ConfigFor<"technique">;
+}
+
+/** The ways up a mind declares (`waysUpIn`) that fit its body. */
+const ownWays = (given: OptionContext): readonly OwnWay[] => waysUpIn(given.parts, given.spec, given.options).flatMap((config) => {
+  const part = given.parts.of("technique", config);
+  return part.fits(given.spec, config, given.parts) === null ? [{ part, config }] : [];
+});
+
+/** Whether the skills admit the way up `way` on the body as it lies, on any of its sides (`SkillsActions.readiness`). */
+const admits = (now: Situation, spec: BodySpec, { part, config }: OwnWay): boolean => part.bindings(spec, config).some((binding) =>
+  !refused(now.sight.actions.readiness(now.sight.view, config.kind, binding.segment, HERE, now.sight.actions.around)));
+
+/** Whether a way up begins where `g` lies. */
+const beginsAt = (g: GroundReading, { part }: OwnWay): boolean =>
+  part.edges.some((edge) => edge.from === g.position || edge.from === g.raw);
+
 /**
  * **Brace while tumbling**, in its rise off its feet and moving: not calm (`calm`), or lying, its
  * position read, where one of its mind's ways up (`waysUpIn`) begins but none admits the body yet
@@ -376,23 +396,12 @@ export const BRACE_TUMBLING_OPTION = groundKind("brace-tumbling", "Brace while t
   const memory = { id: null as number | null, start: part.starts[0]!,  from: null };
   const sides = bindingSegments(part, given.spec, skillOf(config));
   const NOT_MOVING = blocked("not moving unbraced");
-  const ways = waysUpIn(given.parts, given.spec, given.options).flatMap((skill) => {
-    const way = given.parts.of("technique", skill);
-    return way.fits(given.spec, skill, given.parts) === null ? [{ part: way, config: skill }] : [];
-  });
+  const ways = ownWays(given);
   const { way: settling, reads } = groundWay(given, skillOf(config), "brace while tumbling", "settle");
-  /** Whether `g` lies where one of the ways up begins and none admits the body on any of its sides. */
+  /** Whether `g` lies where one of the ways up begins and none of those admits the body on any of its sides. */
   const unready = (now: Situation, g: GroundReading): boolean => {
-    let begins = false;
-    for (const { part: way, config } of ways) {
-      if (!way.edges.some((edge) => edge.from === g.position || edge.from === g.raw)) continue;
-      begins = true;
-      for (const binding of way.bindings(given.spec, config)) {
-        const readiness = now.sight.actions.readiness(now.sight.view, config.kind, binding.segment, HERE, now.sight.actions.around);
-        if (!refused(readiness)) return false;
-      }
-    }
-    return begins;
+    const here = ways.filter((way) => beginsAt(g, way));
+    return here.length > 0 && !here.some((way) => admits(now, given.spec, way));
   };
   return [{
     ...PLAIN_OPTION, name: () => "brace while tumbling", kind: "brace", state: memory, reads,
@@ -414,18 +423,33 @@ export const BRACE_TUMBLING_OPTION = groundKind("brace-tumbling", "Brace while t
 });
 
 /**
+ * Whether a body can get up, or is getting up: calm (`calm`) where one of its mind's ways up begins and the skills
+ * admit it, or one of them under way.
+ */
+function able(given: OptionContext): (now: Situation) => boolean {
+  const ways = ownWays(given);
+  return (now) => {
+    if (now.sight.report.actions.some((action) => ways.some(({ config }) => config.kind === action.action))) return true;
+    const g = now.ground;
+    return g !== null && g.settled && calm(now, g) && ways.some((way) => beginsAt(g, way) && admits(now, given.spec, way));
+  };
+}
+
+/**
  * **Brace**, down (`brace`), a rest option: by the ground's brace where it fits the body, priced as
- * lying where it lies; on offer on every body.
+ * lying where it lies; on offer on every body but where it can get up (`able`): a foe that stands off and does
+ * not strike makes lying cost nothing, and with the brace on offer there a body that fears the fight lies on.
  */
 export const BRACE_OPTION = deepFreeze<OptionPart<GroundConfig<"brace-down">>>({
   ...groundKind("brace-down", "Brace", "brace", () => []),
   skills: (config: GroundConfig<"brace-down">, spec: BodySpec, parts: PartLookup): NamedSkills =>
     fitting(config, spec, parts) ? { technique: skillOf(config) } : {},
   make: (config: GroundConfig<"brace-down">, given: OptionContext) => {
-    if (!fitting(config, given.spec, given.parts)) return [brace(null, given.falls)];
+    const rising = able(given);
+    if (!fitting(config, given.spec, given.parts)) return [brace(null, given.falls, rising)];
     const skill = skillOf(config);
     const part = given.parts.of("technique", skill);
-    return [brace({ action: skill.kind, effector: bindingSegments(part, given.spec, skill)(part.starts[0]!) }, given.falls)];
+    return [brace({ action: skill.kind, effector: bindingSegments(part, given.spec, skill)(part.starts[0]!) }, given.falls, rising)];
   },
 });
 

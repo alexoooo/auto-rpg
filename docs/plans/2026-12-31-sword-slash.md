@@ -63,7 +63,8 @@ Measured by throws at those same foes, beside the same slash with its choice and
 
 Only now. By the hub, the Warrior with the sword and **this slash as his only attack**, so that no stab, punch or kick wins it for him, against the empty-handed Warrior with all his punches and his kick.
 
-*Met* when he wins at least 95 bouts in 100, over at least 100 bouts from both sides. The number is my reading of "trivially". I watch some of the bouts in the game, those he lost first.
+*Met* when he wins at least 80 bouts in 100, over at least 100 bouts from both sides. The owner set the number on 1 January 2027, at 70 won of 100
+("lets change the gate to 80"); it was 95, my reading of "trivially". I watch some of the bouts in the game, those he lost first.
 
 **Until then this step is not over.** The bouts he lost and the slashes that did nothing are gone through for the cause, the largest is mended, and it is played again on new starts. A change to the motion goes back to step 1's look.
 `sword/over` took nothing with a third of its swings, and made him fall more after swings that met nothing, so those two are looked at first.

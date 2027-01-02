@@ -170,15 +170,23 @@ export const GUARDING: readonly Resource[] = Object.freeze([GUARD_RESOURCE]);
  * **Brace**, where the legs cannot carry the body (`legsReadiness`; on offer at a state where it is
  * down): the whole body, facing the way it faces, held by `by` (an action of the body's and the
  * effector it is asked on, which holds the whole body while it lies: the ground's brace) where it
- * has one, else asked for nothing; priced as lying where it lies (`holding`). Its memory is the
- * instance it asks.
+ * has one, else asked for nothing; priced as lying where it lies (`holding`); not on offer where
+ * the body is `rising`. Its memory is the instance it asks.
  */
-export function brace(by: { readonly action: string; readonly effector: string } | null, falls: FallRate): Option {
+export function brace(
+  by: { readonly action: string; readonly effector: string } | null,
+  falls: FallRate,
+  rising: (now: Situation) => boolean,
+): Option {
   const STANDING = blocked("the legs carry the body");
+  const RISING = blocked("it can get up");
   const state = { id: null as number | null };
   return { ...RESTING, name: () => "brace", kind: "brace", state,
     begin() { state.id = null; }, end() { state.id = null; },
-    entry: (now) => ({ readiness: legsReadiness(now.sight.view).kind === "ready" ? STANDING : READY, claims: WHOLE }),
+    entry: (now) => {
+      const standing = legsReadiness(now.sight.view).kind === "ready";
+      return { readiness: standing ? STANDING : rising(now) ? RISING : READY, claims: WHOLE };
+    },
     model: (at, _target, ask) => at.down ? holding(at, ask, falls) : null,
     step(now) {
       if (!by) return { asked: { move: null, face: now.sight.report.legs.heading, actions: [] }, holds: NOTHING };

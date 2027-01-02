@@ -49,6 +49,7 @@ type TechniqueFields<C extends { readonly kind: string } & Varied> =
   readonly make: (...args: Parameters<TechniquePart<C>["make"]>) => TechniqueRun<Side>;
   readonly requires?: TechniquePart["requires"];
   readonly reads?: Part["reads"]; readonly moving?: boolean;
+  readonly fields?: TechniquePart<C>["fields"];
 };
 
 /**
@@ -57,7 +58,7 @@ type TechniqueFields<C extends { readonly kind: string } & Varied> =
  * technique's climb does.
  */
 export const techniquePart = <C extends { readonly kind: string } & Varied>(
-  { sides, make, defaults, keys, ...rest }: TechniqueFields<C>,
+  { sides, make, defaults, keys, fields = [], ...rest }: TechniqueFields<C>,
 ): TechniquePart<C> => {
   const kind = defaults.kind;
   const supported = (start: string): start is Side => sides.some(side => side === start);
@@ -69,7 +70,7 @@ export const techniquePart = <C extends { readonly kind: string } & Varied>(
     fits: [soleRefusal],
   });
   const made: TechniquePart<C> = { moving: false, starts: sides, bindings: (spec: BodySpec) => bilateralBindings(spec, sides), ...rest,
-    role: "technique", defaults: Object.freeze(defaults), keys: Object.freeze(keys), fields: [], slots: [],
+    role: "technique", defaults: Object.freeze(defaults), keys: Object.freeze(keys), fields, slots: [],
     fits: varying.fits, faults: () => [], variations: varying.variations,
     make(...args: Parameters<TechniquePart<C>["make"]>): TechniqueRun {
       const run = varying.make(...args);

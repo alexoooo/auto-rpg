@@ -2,7 +2,7 @@ import { SERVO_SECONDS, type BodyView } from "../../../../control/body.ts";
 import { standReady, type GroundReading } from "../../../../control/ground-reading.ts";
 import { uprightness } from "../../../../control/ground.ts";
 import { carrying } from "../../../../control/motor.ts";
-import type { Side } from "../../../../core/bodies/bilateral.ts";
+import { SIDES, type Side } from "../../../../core/bodies/bilateral.ts";
 import type { OwnBody } from "../../../../core/bodies/own-body.ts";
 import { dataOf } from "../../../../core/data/store.ts";
 import type { SkillRecords } from "../../../framework/records.ts";
@@ -93,17 +93,36 @@ const RELEASE = bothSides({
 const SHORT = bothSides({ ...LOAD, "shoulder.@ flexion": 2.73, "shoulder.@ abduction": -.17, "elbow.@ flexion": .2 });
 const REPLANT = bothSides({ ...TUCK, "wrist.@ flexion": .6, "shoulder.@ abduction": .85,
   "lumbar flexion": -.2, "thoracic flexion": -.14, "knee.@ flexion": 2 });
+/** How far an arm is raised before its hand comes in over the head, rad. */
+const OVERHEAD = 2.3;
+/**
+ * `posture` with the hands of `arms` kept apart. An arm raised ahead and overhead comes in over the head, its hand past the middle of the
+ * body, so both arms raised so lie across each other, and what the hands hold catches there. Raised less far, turned out and opened, a hand
+ * stays before its own shoulder.
+ */
+function handsApart(posture: Readonly<Record<string, number>>, arms: readonly Side[]): Readonly<Record<string, number>> {
+  const raised = arms.filter((side) => (posture[`shoulder.${side} flexion`] ?? 0) > OVERHEAD);
+  return Object.assign({ ...posture }, ...raised.map((side) => ({
+    [`shoulder.${side} flexion`]: OVERHEAD, [`shoulder.${side} abduction`]: 1.2, [`shoulder.${side} internal rotation`]: -1.2,
+  })));
+}
 const SNAP = { within: .065, top: 10, activation: 1 };
 const TUCK_SECONDS = .34;
 type Phase = "gather" | "curl" | "peel" | "load" | "whip" | "post" | "climb";
 
 /** Spring from the knees. Hand over to balance once the feet take weight under an upright trunk. */
-export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): TechniqueRun<Side> {
+export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard, hands: "across" | "apart"): TechniqueRun<Side> {
   const spring: Record<string, number> = { ...RELEASE };
   const support = uprightness(own.built);
   const lain = onTrunk(own.spec);
   const roomTo = turnRoom(own.spec);
-  const drive = poseDrive(own.muscles);
+  const pose = poseDrive(own.muscles);
+  /** The arms kept off each other: as he turns over, the upper alone, since he rolls over the lower one laid overhead; then both. */
+  const opened = (): readonly Side[] => {
+    if (hands === "across" || state.phase === "curl" || state.phase === "peel" && state.time < TUCK_SECONDS) return [];
+    return state.phase === "peel" ? [state.side === "left" ? "right" : "left"] : SIDES;
+  };
+  const drive: typeof pose = (command, posture, driving) => pose(command, handsApart(posture, opened()), driving);
   const entry = supportedEntry(own, view);
   const seated = entry?.settings.springAfter === "sit back";
   const motor = carrying(fitted.motor.make(own, { seconds: SERVO_SECONDS, posture: fitted.posture, assist: null }), ["balance"], "kip up");
